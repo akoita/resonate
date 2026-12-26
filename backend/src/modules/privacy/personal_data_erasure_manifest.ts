@@ -239,13 +239,6 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "survives is a working key to a person who asked to be gone.",
   },
   {
-    model: "SessionKey",
-    disposition: "delete",
-    reason:
-      "Holds a raw ECDSA private key and replayable passkey approvals for spending on the person's "
-      + "behalf; there is no version of this row that is safe to keep after closure.",
-  },
-  {
     model: "SignupFaucetAttempt",
     disposition: "delete",
     reason:
@@ -262,7 +255,7 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       "The agent session is the billing container that retained `License`, `Payment` and "
       + "`AgentTransaction` rows hang off, and it carries the budget actually spent.",
     note:
-      "Not the browser session, and not a credential — that is `SessionKey`, which is deleted. Its "
+      "Not the browser session, and not a credential. Its "
       + "children are declared RESTRICT, so a delete here would fail against a person's own purchases.",
   },
   {
@@ -274,8 +267,8 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     note:
       "Accepted residue, stated rather than implied: `context` is untyped Json and may "
       + "carry an agent address. It is not scrubbed. The address belongs to the agent key, "
-      + "not to the person — and the `SessionKey` holding that key is deleted by this same "
-      + "erasure, so what survives is a reference to a credential that no longer exists, "
+      + "not to the person — and the table that held those keys was dropped in December "
+      + "2026, so what survives is a reference to a credential that no longer exists, "
       + "with the row's `userId` already rotated. Scrubbing it would gut the trail an "
       + "incident investigation needs. Revisit if `context` ever starts carrying the "
       + "person's own wallet address.",

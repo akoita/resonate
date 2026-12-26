@@ -21,8 +21,6 @@ const A_WALLET_CHECKSUMMED = "0xAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAa1771";
 const A_WALLET_LOWERCASE = A_WALLET_CHECKSUMMED.toLowerCase();
 const B_WALLET_CHECKSUMMED = "0xBbBbBbBbBbBbBbBbBbBbBbBbBbBbBbBbBbBb1771";
 
-const A_AGENT_PRIVATE_KEY = `0x${"a7".repeat(32)}`;
-const B_AGENT_PRIVATE_KEY = `0x${"b7".repeat(32)}`;
 
 // Two full batches plus a remainder: enough to cross the 500-row page size
 // more than once and to end on a short final page.
@@ -36,7 +34,6 @@ const service = new PersonalDataExportService(new PersonalDataResolverService())
 interface Seed {
   userId: string;
   wallet: string;
-  privateKey: string;
   tokenId: bigint;
   suffix: string;
 }
@@ -44,14 +41,12 @@ interface Seed {
 const SEED_A: Seed = {
   userId: USER_A,
   wallet: A_WALLET_CHECKSUMMED,
-  privateKey: A_AGENT_PRIVATE_KEY,
   tokenId: A_TOKEN_ID,
   suffix: "a",
 };
 const SEED_B: Seed = {
   userId: USER_B,
   wallet: B_WALLET_CHECKSUMMED,
-  privateKey: B_AGENT_PRIVATE_KEY,
   tokenId: B_TOKEN_ID,
   suffix: "b",
 };
@@ -199,26 +194,12 @@ async function seed(person: Seed) {
       envelope: { marker: `${TEST_PREFIX}raw_envelope_${person.suffix}` },
     },
   });
-
-  // The record whose contents must never leave the backend.
-  await prisma.sessionKey.create({
-    data: {
-      id: id("session_key"),
-      userId: person.userId,
-      agentPrivateKey: person.privateKey,
-      agentAddress: `0xdead${person.suffix.repeat(2)}00000000000000000000000000000000`.slice(0, 42),
-      approvalData: `${TEST_PREFIX}approval_${person.suffix}`,
-      permissions: { target: "0x0", totalCap: 1 },
-      validUntil: new Date("2027-01-01T00:00:00.000Z"),
-    },
-  });
 }
 
 async function cleanup() {
   const where = { id: { startsWith: TEST_PREFIX } };
   await prisma.managementTransferRecoveryRequest.deleteMany({ where });
   await prisma.managementTransfer.deleteMany({ where });
-  await prisma.sessionKey.deleteMany({ where });
   await prisma.analyticsEvent.deleteMany({ where });
   await prisma.royaltyPayment.deleteMany({ where });
   await prisma.notification.deleteMany({ where });
@@ -436,8 +417,6 @@ describe("PersonalDataExportService integration", () => {
     // Without both forms in the manifest this passes for the pseudonymous row
     // and silently omits every server-emitted event the person generated.
     expect(ids("AnalyticsEvent")).toContain(`${TEST_PREFIX}analytics_raw_a`);
-    // Security material: the record exists so it can be reviewed and revoked.
-    expect(ids("SessionKey")).toContain(`${TEST_PREFIX}session_key_a`);
     // The account itself.
     expect(ids("User")).toEqual([USER_A]);
     expect(ids("ManagementTransferRecoveryRequest")).toContain(`${TEST_PREFIX}management_recovery_a`);
@@ -487,20 +466,7 @@ describe("PersonalDataExportService integration", () => {
   it("never lets key material or derivation secrets into the file", () => {
     // Asserted against the serialized text, not a parsed field: a leak through
     // an unexpected nesting must fail this too.
-    expect(textA).not.toContain(A_AGENT_PRIVATE_KEY);
-    expect(textA).not.toContain(B_AGENT_PRIVATE_KEY);
-    expect(textA).not.toContain(`${TEST_PREFIX}approval_a`);
     expect(textA).not.toContain(`${TEST_PREFIX}derivation_salt_a`);
-
-    const sessionKey = documentA.data.SessionKey.find(
-      (row) => row.id === `${TEST_PREFIX}session_key_a`,
-    );
-    // Existence and revocability survive redaction; the key does not.
-    expect(sessionKey).toMatchObject({ userId: USER_A, revokedAt: null });
-    expect(sessionKey).not.toHaveProperty("agentPrivateKey");
-    expect(sessionKey).not.toHaveProperty("approvalData");
-    expect(sessionKey?.validUntil).toBe("2027-01-01T00:00:00.000Z");
-    expect(sessionKey?.permissions).toEqual({ target: "0x0", totalCap: 1 });
 
     const wallet = documentA.data.Wallet.find((row) => row.id === `${TEST_PREFIX}wallet_a`);
     expect(wallet).toBeDefined();
@@ -525,7 +491,6 @@ describe("PersonalDataExportService integration", () => {
       expect(documentA.counts[model]).toBe(rows.length);
     }
     expect(documentA.counts.User).toBe(1);
-    expect(documentA.counts.SessionKey).toBe(1);
   });
 
   it("pages past the batch size without dropping or repeating a row", () => {
@@ -550,7 +515,5 @@ describe("PersonalDataExportService integration", () => {
     expect(documentB.data.User.map((row) => row.id)).toEqual([USER_B]);
     expect(textB).not.toContain(USER_A);
     expect(textB).not.toContain(A_WALLET_CHECKSUMMED);
-    expect(textB).not.toContain(A_AGENT_PRIVATE_KEY);
-    expect(textB).not.toContain(B_AGENT_PRIVATE_KEY);
   }, 60000);
 });

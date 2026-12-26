@@ -88,7 +88,6 @@ model User {
   emailSignInSigners          EmailSignInSigner[]
   passkeySignInSigners        PasskeySignInSigner[]
   claudeIdentity              ClaudeIdentity?
-  sessionKeys                 SessionKey[]
   showCampaignEvents          ShowCampaignEvent[]           @relation("ShowCampaignEventActor")
   showCampaignDisputes        ShowCampaignDispute[]         @relation("ShowCampaignDisputeInitiator")
   showPledges                 ShowPledge[]
@@ -2965,24 +2964,6 @@ model AgentReputationFeedback {
   @@index([submitterUserId])
   @@index([createdAt])
   @@index([submitterUserId, createdAt])
-}
-
-model SessionKey {
-  id              String    @id @default(uuid())
-  userId          String
-  agentPrivateKey String    @db.Text // Agent-owned ECDSA private key (never leaves backend)
-  agentAddress    String // Public address of the agent's key
-  approvalData    String?   @db.Text // Serialized permission approval from user's passkey
-  permissions     Json // {target, function, totalCap, perTxCap, rateLimit}
-  validUntil      DateTime
-  revokedAt       DateTime?
-  txHash          String?
-  revokeTxHash    String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  user            User      @relation(fields: [userId], references: [id])
-
-  @@index([userId])
 }
 
 model LibraryTrack {

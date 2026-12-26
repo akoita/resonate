@@ -46,7 +46,6 @@ const DEVELOPMENT_SWITCHES: Array<{ variable: string; what: string }> = [
   { variable: "SIGNUP_FAUCET_ENABLED", what: "the sign-up test-token faucet" },
   { variable: "SIGNUP_SEPOLIA_FAUCET_ENABLED", what: "the sign-up test-token faucet" },
   { variable: "NEXT_PUBLIC_MOCK_AUTH", what: "mock authentication" },
-  { variable: "ALLOW_PLAINTEXT_AGENT_KEYS", what: "plaintext agent keys" },
 ];
 
 /**
@@ -98,16 +97,6 @@ export function productionConfigViolations(env: Env = process.env): ConfigViolat
       variable: "MINT_AUTHORIZER_PRIVATE_KEY",
       message: "is the deployer key (PRIVATE_KEY); use a dedicated signer.",
     });
-  }
-
-  const kmsProvider = (value(env, "KMS_PROVIDER") || "local").toLowerCase();
-  if (kmsProvider !== "gcp-kms") {
-    violations.push({
-      variable: "KMS_PROVIDER",
-      message: `is "${kmsProvider}"; agent keys must be wrapped by a managed key service (gcp-kms with GCP_KMS_KEY_NAME).`,
-    });
-  } else if (!value(env, "GCP_KMS_KEY_NAME")) {
-    violations.push({ variable: "GCP_KMS_KEY_NAME", message: "is not set for KMS_PROVIDER=gcp-kms." });
   }
 
   for (const { variable, what } of DEVELOPMENT_SWITCHES) {

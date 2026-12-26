@@ -48,7 +48,6 @@
     "contracts:backfill-sale-splits:prod": "node dist/scripts/backfill_sale_splits.js"
   },
   "dependencies": {
-    "@google-cloud/kms": "^6.0.0",
     "@google-cloud/pubsub": "^6.3.0",
     "@google/adk": "^2.3.0",
     "@google/genai": "^1.45.0",
@@ -79,8 +78,6 @@
     "@x402/core": "^2.29.0",
     "@x402/evm": "^2.29.0",
     "@x402/express": "^2.29.0",
-    "@zerodev/ecdsa-validator": "^5.4.9",
-    "@zerodev/permissions": "^5.6.3",
     "@zerodev/sdk": "^5.5.10",
     "async-mutex": "^0.5.0",
     "bullmq": "^6.9.0",
@@ -95,7 +92,6 @@
     "oidc-provider": "9.15.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
-    "permissionless": "^0.4.0",
     "prisma": "^7.10.1",
     "redis": "^6.2.1",
     "reflect-metadata": "^0.2.2",

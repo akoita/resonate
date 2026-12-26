@@ -163,17 +163,7 @@ describe("personal data export manifest", () => {
       expect(undecided).toEqual([]);
     });
 
-    it("refuses to export the agent private key, whatever else changes", () => {
-      // The single worst outcome this whole slice exists to prevent: a raw
-      // ECDSA private key leaving the backend through a user-triggered
-      // download. Named explicitly so a refactor of the generic rules above
-      // cannot quietly drop it.
-      expect(REDACTED_FIELDS.SessionKey?.agentPrivateKey).toBeTruthy();
-      expect(EXPORTED_MODELS.some((entry) => entry.model === "SessionKey")).toBe(true);
-    });
-
     it.each([
-      ["SessionKey", "approvalData"],
       ["AgentConfig", "identityCredential"],
       ["WebAuthnCredential", "publicKey"],
       ["WebAuthnCredential", "counter"],
