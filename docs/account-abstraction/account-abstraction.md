@@ -161,8 +161,9 @@ agent never buys, and a purchase is made by the person, with their own passkey
 or wallet, on a priced quote they approved
 ([ADR-TE-1](../strategy/taste-engine-decisions.md)).
 
-The `SessionKey` table and the identity columns on `AgentConfig` remain until a
-later migration drops them; no code reads a stored agent key.
+The stored agent keys are deleted by migration
+`20261226100000_delete_agent_session_keys`. The empty `SessionKey` table and the
+identity columns on `AgentConfig` remain until a later migration drops them.
 
 ---
 
