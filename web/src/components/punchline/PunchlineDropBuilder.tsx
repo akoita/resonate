@@ -588,6 +588,7 @@ export function PunchlineDropBuilder({
                   artworkUrl: editor.moment.artworkUrl,
                   editionSize: editor.moment.editionSize,
                   priceCents: editor.moment.priceCents,
+                  claimRule: editor.moment.claimRule,
                   startMs: editor.moment.startMs,
                   endMs: editor.moment.endMs,
                 }

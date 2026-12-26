@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   collectPunchlineMoment,
+  fetchPunchlineClaimStatus,
   fetchPunchlineMomentQuote,
   listArtistCommunityRooms,
   listMyPunchlineCollectibles,
@@ -31,7 +32,7 @@ import {
 } from "../consent/deliveryConsent";
 import { PunchlineCollectibleCard } from "./PunchlineCollectibleCard";
 import { MomentShareButton } from "./MomentShareButton";
-import { DROP_KIND_LABEL, formatPriceCents } from "./punchlineDropHelpers";
+import { DROP_KIND_LABEL, formatPriceCents, readClaimRule } from "./punchlineDropHelpers";
 import {
   collectedMomentShareMessage,
   dropShareMessage,
@@ -222,6 +223,48 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
       cancelled = true;
     };
   }, [communityEnabled, ownedArtistIdsKey]);
+
+  // #3144: for each reserved moment the viewer does not hold, whether they
+  // earned it. Signed out, the "how to earn it" line shows without an answer.
+  const [earnedByMoment, setEarnedByMoment] = useState<ReadonlyMap<string, boolean>>(
+    () => new Map(),
+  );
+  const reservedMomentIdsKey = useMemo(() => {
+    const ids: string[] = [];
+    for (const drops of dropsByTrack?.values() ?? []) {
+      for (const drop of drops) {
+        for (const m of drop.moments) {
+          if (readClaimRule(m.claimRule) !== "open" && !ownedMomentIds.has(m.id)) ids.push(m.id);
+        }
+      }
+    }
+    return ids.sort().join(",");
+  }, [dropsByTrack, ownedMomentIds]);
+  useEffect(() => {
+    if (!token || !reservedMomentIdsKey) {
+      setEarnedByMoment(new Map());
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const entries = await Promise.all(
+        reservedMomentIdsKey.split(",").map(async (momentId) => {
+          try {
+            const status = await fetchPunchlineClaimStatus(momentId, token);
+            return [momentId, status.earned] as const;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      if (!cancelled) {
+        setEarnedByMoment(new Map(entries.filter((entry) => entry !== null)));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, reservedMomentIdsKey]);
 
   // Owned moments for the signed-in viewer (drives owned states + set progress).
   useEffect(() => {
@@ -614,6 +657,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                 <div className="punchline-collect-grid">
                   {drop.moments.map((moment) => {
                     const collectedCount = effectiveCollectedCount(moment);
+                    const claimRule = readClaimRule(moment.claimRule);
                     const state = momentCollectState({
                       moment: { ...moment, collectedCount },
                       ownedMomentIds,
@@ -645,6 +689,17 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                             aria-hidden="true"
                           />
                         </div>
+                        {claimRule !== "open" && state !== "owned" && state !== "sold_out" && (
+                          <p
+                            className={`punchline-collect-earn ${
+                              earnedByMoment.get(moment.id) ? "is-earned" : ""
+                            }`}
+                          >
+                            {earnedByMoment.get(moment.id)
+                              ? t("collect.earned")
+                              : t(`collect.earn.${claimRule}`)}
+                          </p>
+                        )}
                         <div className="punchline-collect-item-footer">
                           <span
                             className={`punchline-collect-remaining ${

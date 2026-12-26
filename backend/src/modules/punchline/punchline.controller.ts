@@ -275,6 +275,13 @@ export class PunchlineController {
     });
   }
 
+  /** Whether the caller has earned a reserved free moment (#3144). */
+  @UseGuards(AuthGuard("jwt"))
+  @Get("moments/:momentId/claim-status")
+  getClaimStatus(@Req() req: any, @Param("momentId") momentId: string) {
+    return this.collectService.getClaimStatus(req.user.userId, momentId);
+  }
+
   /**
    * Public x402 quote for a priced moment (#1462): the USD amount, 15% personal
    * take breakdown, USDC asset, and payout address the fan's passkey wallet

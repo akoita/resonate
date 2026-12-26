@@ -6902,7 +6902,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Priced moments (paid collecting)",
-            text: "Artists set each moment's price: free, or $0.50 to $9.99 per edition. You pay from your Resonate wallet in a digital dollar (USDC), and the artist keeps at least 85% of every sale.",
+            text: "Most moments are free. An artist can price one from $3.00 to $9.99 per edition. You pay from your Resonate wallet in a digital dollar (USDC), and the artist keeps at least 85% of every sale.",
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Moments you earn",
+            text: "An artist can reserve a free moment for fans who listened to the track, listened to the whole release, or backed one of their Shows. The moment says how to earn it. One listen is enough: playing a track again earns nothing more.",
           },
           {
             kind: "list",

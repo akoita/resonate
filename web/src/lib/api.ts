@@ -170,6 +170,7 @@ import type {
   PlaybackIntentResolveResponse,
   ProductAnalyticsInput,
   PublicCommunityProfileResponse,
+  PunchlineClaimStatus,
   PunchlineCollectResult,
   PunchlineCollectibleItem,
   PunchlineDrop,
@@ -1816,6 +1817,15 @@ export async function listTrackPunchlineDrops(trackId: string) {
  * Collect one edition of a published moment. Free moments grant immediately;
  * paid moments currently return the `payment_rail_pending` denial (#1462).
  */
+/** Whether the signed-in fan has earned a reserved free moment (#3144). */
+export async function fetchPunchlineClaimStatus(momentId: string, token: string) {
+  return apiRequest<PunchlineClaimStatus>(
+    `/punchline/moments/${encodeURIComponent(momentId)}/claim-status`,
+    {},
+    token,
+  );
+}
+
 export async function collectPunchlineMoment(
   momentId: string,
   token: string,

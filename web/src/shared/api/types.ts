@@ -1800,6 +1800,11 @@ export type PunchlineMoment = {
   editionSize: number;
   priceCents: number;
   rightsLabel: string;
+  /**
+   * Who may claim a free moment (#3144): open, track_listeners,
+   * release_listeners or show_supporters. Absent on older payloads = open.
+   */
+  claimRule?: string;
   collectedCount: number;
 };
 
@@ -1920,6 +1925,15 @@ export type PunchlineMomentInput = {
   sourceStemType?: string;
   /** Presentation kind (#1476): punchline, crescendo, hook or solo. */
   momentKind?: string;
+  /** Who may claim a free moment (#3144). Omitted = open to everyone. */
+  claimRule?: string;
+};
+
+/** Whether the signed-in fan has earned a reserved free moment (#3144). */
+export type PunchlineClaimStatus = {
+  momentId: string;
+  claimRule: string;
+  earned: boolean;
 };
 
 export type PunchlineDropListResult = {
