@@ -109,8 +109,13 @@ type AuthState = {
    * The signed-in person's own account, ready to sign: from memory, from the
    * email session, or from their passkey. Never opens the sign-in window for
    * someone who is signed in; for anyone else it does, and returns null.
+   *
+   * `quiet` is for work done in the background, which must never put a window
+   * in front of the person: it returns null where it would have opened the
+   * sign-in window or asked to confirm an email address again. A passkey can
+   * still ask the device, because nothing signs without it.
    */
-  openAccount: () => Promise<LoginResult | null>;
+  openAccount: (options?: { quiet?: boolean }) => Promise<LoginResult | null>;
   /** Sign in with a passkey, whatever this browser remembers. Opens the device's passkey prompt. */
   loginWithPasskey: () => Promise<LoginResult | null>;
   /** Create an account. In invitation mode a new account needs `inviteCode` (#2662). */
@@ -789,14 +794,15 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     if (confirming && status !== "authenticated") endConfirmation();
   }, [confirming, status, endConfirmation]);
 
-  const openAccount = useCallback(async (): Promise<LoginResult | null> => {
-    if (status !== "authenticated" || !token) return login();
+  const openAccount = useCallback(async ({ quiet = false }: { quiet?: boolean } = {}): Promise<LoginResult | null> => {
+    if (status !== "authenticated" || !token) return quiet ? null : login();
     const session = { token, userId, smartAccountAddress };
     try {
       if (signedInWithEmail()) {
         // Not the account in memory: its provider session may have ended since.
         const held = (await restoreHostedKernelAccount(publicClient, chainId)) as { address: string } | null;
         const isMine = held && (!smartAccountAddress || held.address.toLowerCase() === smartAccountAddress.toLowerCase());
+        if (!isMine && quiet) return null;
         const opened = signedInAccount(isMine ? held : await askToConfirm(), smartAccountAddress);
         setActiveAccount(opened.account);
         return { ...opened, ...session };
