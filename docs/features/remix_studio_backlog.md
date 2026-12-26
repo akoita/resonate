@@ -370,6 +370,21 @@ share, publish and export.
 Vocals, instrumentation, composition, post-production and lyrics; one badge on
 cards, player and release pages; "No AI used" for DSP-only work.
 
+### G7. Rights of use per song (ADR-LD-9…12, accepted 2026-12-26)
+
+Epic [#3132](https://github.com/akoita/resonate/issues/3132). Rights are sold
+by use, per song, and the parts come with the right. This amends G5: the
+track-level licence is the only remix licence and has four levels.
+
+- Business use becomes a request; the Commercial tier leaves checkout (#3133).
+- Machine-separated stems are not sold as downloads (#3134).
+- One pricing screen per song replaces the per-stem panel (#3135).
+- Remix licence in four levels: Play, For me and my friends, Public on
+  Resonate, Release anywhere (#3136).
+- Official stem pack for personal use (#3137).
+- Use licence priced by who uses it, quotes for advertising (#3138).
+- Licence texts rewritten, with legal review (#3139).
+
 ## Workstream H: Studio Experience (proposed 2026-11)
 
 Proposed by the [Remix Studio experience plan](../roadmap/2026-11-remix-studio-experience.md):

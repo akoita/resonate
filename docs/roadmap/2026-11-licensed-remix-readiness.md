@@ -12,8 +12,9 @@ related:
 
 # Licensed Remix Readiness Roadmap (2026-11)
 
-This is the phased plan that implements the proposed
-[ADR-LD-1…8](../strategy/licensed-derivatives-decisions.md). The goal is that
+This is the phased plan that implements
+[ADR-LD-1…8](../strategy/licensed-derivatives-decisions.md), extended on
+2026-12-26 by ADR-LD-9…12 (see "Added 2026-12-26" below). The goal is that
 when licensed fan remixing becomes mainstream (expected early 2027), Resonate
 is already the version artists trust: every remix is consented to song by song,
 credits and pays the original visibly, and plays below the original, never over
@@ -86,7 +87,7 @@ UX polish in this phase:
 
 | Candidate issue | Decision |
 | --- | --- |
-| Track-level remix licence ("Remix this song"), with an artist-set price and bundle default, issued by the platform without needing a stem mint; one checkout for card or wallet | ADR-LD-3 |
+| Track-level remix licence ("Remix this song"), with an artist-set price, issued by the platform without needing a stem mint; one checkout for card or wallet. Since 2026-12-26 it has four levels and is the only remix licence ([#3136](https://github.com/akoita/resonate/issues/3136)) | ADR-LD-3, ADR-LD-10 |
 | Restyle sheet on the now-playing screen and track cards: Vibes plus "Describe it", instant DSP preview of up to 60 s, original credit on screen (#283) | ADR-LD-8 §1–2 |
 | Licence gate at save, share, publish and export, with "Edit more" that opens the studio with the same settings | ADR-LD-8 §3 |
 | Shareable restyle link that plays the restyle *and* the original, with the "No AI used" or AI category badge | ADR-LD-4, 7, 8 |
@@ -100,6 +101,23 @@ UX polish in this phase:
   AI fatigue.
 - Empty states explain why a track can't be restyled ("This artist hasn't
   opened restyles") without nagging the artist.
+
+## Added 2026-12-26 — Rights of use per song
+
+The owner adopted [ADR-LD-9…12](../strategy/licensed-derivatives-decisions.md):
+rights are sold by use, per song, and the parts come with the right. Epic
+[#3132](https://github.com/akoita/resonate/issues/3132). This changes P3 and
+adds two protective items that need no other phase.
+
+| Issue | Decision | When |
+| --- | --- | --- |
+| Business use becomes a request; the Commercial tier leaves checkout ([#3133](https://github.com/akoita/resonate/issues/3133)) | ADR-LD-12 §5 | First |
+| Machine-separated stems are not sold as downloads ([#3134](https://github.com/akoita/resonate/issues/3134)) | ADR-LD-11 §2 | First |
+| One pricing screen per song ([#3135](https://github.com/akoita/resonate/issues/3135)) | ADR-LD-9 | With P2 and P3 |
+| Remix licence in four levels, one checkout ([#3136](https://github.com/akoita/resonate/issues/3136)); replaces the P3 "track-level remix licence" row | ADR-LD-10 | With P3 |
+| Official stem pack ([#3137](https://github.com/akoita/resonate/issues/3137)) | ADR-LD-11 §1 | With P3 |
+| Use licence by buyer size, quotes for advertising ([#3138](https://github.com/akoita/resonate/issues/3138)) | ADR-LD-12 | After payee verification, invoices and reviewed licence texts |
+| Licence texts rewritten, with legal review ([#3139](https://github.com/akoita/resonate/issues/3139)) | ADR-LD-9…12 | Before real money |
 
 ## P4 — Say exactly what was done
 
