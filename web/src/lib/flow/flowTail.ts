@@ -169,6 +169,14 @@ function clampLevel(level: number): number {
   return Number.isFinite(level) ? Math.min(1, Math.max(0, level)) : 0;
 }
 
+/**
+ * An audio element of the flow's own, never attached to the page. Made through
+ * the document so the player's single `Audio` stays the only one constructed.
+ */
+export function createFlowAudio(): HTMLAudioElement {
+  return document.createElement("audio");
+}
+
 let fadeSupport: boolean | null = null;
 
 /**
@@ -178,9 +186,9 @@ let fadeSupport: boolean | null = null;
  */
 export function canFadeAudio(): boolean {
   if (fadeSupport !== null) return fadeSupport;
-  if (typeof Audio === "undefined") return false;
+  if (typeof document === "undefined") return false;
   try {
-    const probe = new Audio();
+    const probe = createFlowAudio();
     probe.volume = 0.5;
     fadeSupport = probe.volume === 0.5;
   } catch {

@@ -8,7 +8,7 @@ import { catalogTrackIdOf } from "../trackIdentity";
 import { knownFlowFacts, loadFlowFacts } from "./flowFacts";
 import { DEFAULT_FLOW_MODE, readFlowMode, writeFlowMode, type FlowMode } from "./flowMode";
 import { flowGains, planFlow, UNKNOWN_FLOW_FACTS, type FlowFacts, type FlowPlan } from "./flowPlan";
-import { canFadeAudio, FlowTail } from "./flowTail";
+import { canFadeAudio, createFlowAudio, FlowTail } from "./flowTail";
 
 /**
  * Blends the end of one track into the start of the next, for the player.
@@ -171,7 +171,7 @@ export function usePlayerFlow(input: PlayerFlowInput) {
     const trackId = next.id;
     void resolveTrackPlayback(next).then(({ url }) => {
       if (!url || seamRef.current.next?.id !== trackId || preloadRef.current?.trackId === trackId) return;
-      const el = new Audio();
+      const el = createFlowAudio();
       el.preload = "auto";
       el.src = url;
       preloadRef.current = { trackId, el };
@@ -242,7 +242,7 @@ export function usePlayerFlow(input: PlayerFlowInput) {
     const tail = tailRef.current;
     if (!tail) {
       if (remaining <= plan.seconds + ARM_LEAD_SECONDS && remaining > plan.seconds / 2) {
-        tailRef.current = new FlowTail(new Audio(), audio, () => stepRef.current());
+        tailRef.current = new FlowTail(createFlowAudio(), audio, () => stepRef.current());
       }
       return;
     }
