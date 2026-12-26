@@ -3,7 +3,7 @@ import { PolicyGuardService } from "../modules/agents/policy_guard.service";
 const baseInput = {
   sessionId: "session-1",
   userId: "user-1",
-  rail: "erc4337_marketplace" as const,
+  rail: "x402" as const,
   licenseType: "personal" as const,
   priceUsd: 1,
   budgetRemainingUsd: 5,
@@ -37,8 +37,7 @@ describe("PolicyGuardService", () => {
     expect(
       service.evaluate({
         ...baseInput,
-        rail: "x402",
-        allowedRails: ["erc4337_marketplace"],
+        allowedRails: [],
       }),
     ).toEqual({
       allowed: false,

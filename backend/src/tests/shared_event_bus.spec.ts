@@ -86,7 +86,6 @@ describe("shared EventBus wiring", () => {
         { setBudget: jest.fn().mockResolvedValue({}) } as any,
         eventBus,
         {} as any,
-        {} as any,
       );
       await sessions.startSession({
         userId: "user_shared_bus",

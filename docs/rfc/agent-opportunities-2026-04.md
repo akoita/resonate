@@ -6,7 +6,7 @@
 
 Research pulled from four parallel tracks: **codebase inventory**, **docs/RFCs**, **issue backlog (318 issues / 45 PRs mined)**, and **Q1/Q2-2026 ecosystem survey** (primary sources). Below is the synthesis, then ranked opportunities, then a staged roadmap.
 
-> **Frozen (ADR-TE-6, 2026-09-30).** ERC-8004 identity and reputation publishing and on-chain curator agents proved the technology but serve no current customer. The code stays behind `ERC8004_ENABLED` and `ERC8004_REPUTATION_SCHEDULER_ENABLED` (both default off); no new work without a new ADR naming a user and a revenue line. Every ERC-8004 and curator-agent item below (opportunities 2 and 3, Wave 2 items 4 to 6, priorities P5 and P6) is frozen, not scheduled. Stem quality ratings from #322 stay as data, for the future Crate Digger quality filter; only their on-chain publishing is frozen. See [ADR-TE-6](../strategy/taste-engine-decisions.md).
+> **Frozen (ADR-TE-6, 2026-09-30).** ERC-8004 identity and reputation publishing and on-chain curator agents proved the technology but serve no current customer. The identity and reputation publishing code was removed on 2026-12-26, with the agent wallet it signed with; no new work without a new ADR naming a user and a revenue line. Every ERC-8004 and curator-agent item below (opportunities 2 and 3, Wave 2 items 4 to 6, priorities P5 and P6) is frozen, not scheduled. Stem quality ratings from #322 stay as data, for the future Crate Digger quality filter; only their on-chain publishing is frozen. See [ADR-TE-6](../strategy/taste-engine-decisions.md).
 
 ## 0. 2026-04-25 status update
 
@@ -398,7 +398,6 @@ Avoid the LangChain/Spleeter/Suno-wrapper dead ends.
 - [docs/rfc/RESONATE_SPECS.md](RESONATE_SPECS.md)
 - [docs/rfc/agent-platform-refactor.md](agent-platform-refactor.md)
 - [docs/account-abstraction/agentic_ai_orchestration.md](../account-abstraction/agentic_ai_orchestration.md)
-- [docs/security/agent-wallet-security.md](../security/agent-wallet-security.md)
 - [docs/features/agent-platform-refactor-backlog.md](../features/agent-platform-refactor-backlog.md)
 - [AGENTS.md](../../AGENTS.md)
 

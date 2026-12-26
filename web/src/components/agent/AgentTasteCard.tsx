@@ -13,18 +13,14 @@ export const PRESET_VIBES = [
 type Props = {
     config: AgentConfig;
     onUpdateVibes?: (vibes: string[]) => Promise<void>;
-    onMintIdentity?: () => Promise<void>;
-    onAttestReputation?: () => Promise<void>;
 };
 
-export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, onAttestReputation }: Props) {
+export default function AgentTasteCard({ config, onUpdateVibes }: Props) {
     const t = useTranslations("DjSetup");
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState<string[]>(config.vibes);
     const [saving, setSaving] = useState(false);
     const [customInput, setCustomInput] = useState("");
-    const [mintingIdentity, setMintingIdentity] = useState(false);
-    const [attestingReputation, setAttestingReputation] = useState(false);
 
     const toggleVibe = (vibe: string) => {
         setDraft((prev) =>
@@ -79,43 +75,6 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
         : (reputation?.genresExplored?.length ? reputation.genresExplored : config.vibes);
     const signalCount = learnedTaste?.signals ?? 0;
     const acceptanceRate = Math.round((learnedTaste?.acceptanceRate ?? reputation?.acceptanceRate ?? 0) * 100);
-    const credentialAvailable = Boolean(config.identityCredential);
-    // ADR-TE-6: ERC-8004 identity and reputation are frozen; only surface them when the backend flag is on.
-    const showIdentity = config.erc8004Enabled === true;
-
-    const handleCredentialExport = async () => {
-        if (!config.identityCredential) return;
-        const blob = new Blob([JSON.stringify(config.identityCredential, null, 2)], {
-            type: "application/json",
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `${config.id}-identity-credential.json`;
-        link.click();
-        URL.revokeObjectURL(url);
-    };
-
-    const handleMintIdentity = async () => {
-        if (!onMintIdentity) return;
-        setMintingIdentity(true);
-        try {
-            await onMintIdentity();
-        } finally {
-            setMintingIdentity(false);
-        }
-    };
-
-    const handleAttestReputation = async () => {
-        if (!onAttestReputation) return;
-        setAttestingReputation(true);
-        try {
-            await onAttestReputation();
-        } finally {
-            setAttestingReputation(false);
-        }
-    };
-
     return (
         <div className="aid-card aid-card--taste">
             <div className="aid-card-header">
@@ -208,7 +167,7 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                     </div>
                 </div>
 
-                {/* ── Side column: Score + Genres + Identity ── */}
+                {/* ── Side column: Score + Genres ── */}
                 <div className="aid-taste-col">
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         <span className="aid-taste-lbl">{t("taste.score")}</span>
@@ -220,7 +179,6 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                         </div>
                         <div className="aid-score-pills">
                             <span className="aid-tier-pill">{tier}</span>
-                            {showIdentity && <span className="aid-tier-pill">{config.identityStatus}</span>}
                         </div>
                         <p className="aid-taste-hint">
                             {learnedTaste
@@ -244,47 +202,6 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                             </p>
                         ) : null}
                     </div>
-
-                    {showIdentity && (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                            <div className="aid-taste-col-header">
-                                <span className="aid-taste-lbl">{t("taste.identity")}</span>
-                                <button
-                                    className="aid-ghost-btn"
-                                    onClick={handleCredentialExport}
-                                    disabled={!credentialAvailable}
-                                >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                        <polyline points="7 10 12 15 17 10" />
-                                        <line x1="12" x2="12" y1="15" y2="3" />
-                                    </svg>
-                                    VC
-                                </button>
-                            </div>
-                            <p className="aid-taste-hint">
-                                {config.identityTokenId
-                                    ? t("taste.token", { identityTokenId: config.identityTokenId })
-                                    : t("taste.localIdentity")}
-                            </p>
-                            <div className="aid-identity-actions">
-                                <button
-                                    className="aid-ghost-btn"
-                                    onClick={handleMintIdentity}
-                                    disabled={!onMintIdentity || mintingIdentity || config.identityStatus === "minted" || config.identityStatus === "attested"}
-                                >
-                                    {mintingIdentity ? t("taste.minting") : t("taste.mint")}
-                                </button>
-                                <button
-                                    className="aid-ghost-btn"
-                                    onClick={handleAttestReputation}
-                                    disabled={!onAttestReputation || attestingReputation || !config.identityTokenId}
-                                >
-                                    {attestingReputation ? t("taste.attesting") : t("taste.attest")}
-                                </button>
-                            </div>
-                        </div>
-                    )}
                 </div>
             </div>
         </div>

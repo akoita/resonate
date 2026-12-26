@@ -128,7 +128,6 @@ describe("PaymentRouterService x402 rail (integration)", () => {
       x402Rail,
       service: new PaymentRouterService(
         new PolicyGuardService(),
-        { purchase: jest.fn() } as any,
         x402Rail as any,
         x402Config as any,
         paymentsService as any,

@@ -22,7 +22,7 @@ each caller inventing its own response contract.
 | --- | --- |
 | Listener | Starts an AI DJ session and receives track recommendations within budget and taste constraints. |
 | Backend developer | Calls the session recommendation API or `AgentRuntimeService.runCommerce()` for a normalized commerce result. |
-| Agent/API developer | Uses the normalized result and payment-router boundary for x402 and ERC-4337 payment routing. |
+| Agent/API developer | Uses the normalized result and payment-router boundary for x402 payment routing. |
 
 ## Current Status
 
@@ -45,7 +45,7 @@ Available now:
 - Metadata-derived `agentAudioFeatures` are persisted on `Track.generationMetadata` as a first durable feature-vector seed. Current schema version `agent-audio-features/v2` exposes confidence, source, extractor version, tempo/duration/energy bands, normalized genre, descriptors, tags, warnings, and a normalized numeric vector while leaving full DSP/model extraction as a future implementation behind the same service boundary.
 - `npm run eval:recommendations` writes replayable JSON and Markdown eval artifacts for exact matches, semantic-near matches, recent-track rejection, sparse/strict no-match behavior, precision thresholds, listing coverage, novelty, and explanation coverage. The generated `eval-results/` directory stays ignored unless an artifact is intentionally promoted into docs.
 - `PolicyGuardService` centralizes pre-execution checks for budget and license policy.
-- `PaymentRouterService` centralizes ERC-4337 marketplace and x402 rail execution behind one result envelope.
+- `PaymentRouterService` runs the x402 rail behind one result envelope. It is the only rail: the ERC-4337 marketplace rail, which paid with a key the server held for the listener (the agent wallet and its session keys), was removed on 2026-12-26. A purchase is settled only from a payment proof a person's client sends for a priced quote (ADR-TE-1).
 - The x402 rail builds one canonical exact-payment total from `StemPricing` or a matching active stablecoin listing, blocks policy failures before verification, verifies/settles payment proofs, records `X402Settlement` plus `x402.purchase` provenance, and returns a structured receipt with explicit settlement status. Quote, smart-account verification, receipt, and marketplace settlement use that same server-derived amount; client-supplied price, fee, asset, and destination fields are ignored. When contract settlement is enabled, listed-stem x402 redemptions execute marketplace `buyFor` to the requested buyer wallet before download.
 - The human smart-account rail (`POST /api/stems/:stemId/x402/smart-account`) requires a signed-in buyer, and a payment is redeemable only by the buyer it belongs to: the payer must be one of the buyer's addresses, or the paying x402 account signs an EIP-712 `PaymentBinding` before the transfer; any other caller gets `403 payer_not_linked` (`x402/x402.payer-binding.ts`, [x402 Payments](../architecture/x402_payments.md)).
 - Creator listing flows default to the configured marketplace stablecoin asset when available and convert listing prices with the selected token decimals before calling the marketplace contract.
@@ -313,25 +313,8 @@ breakdown is missing or inconsistent.
 ## Developer Payment-Router Flow
 
 Use `PaymentRouterService.purchase(input)` when trusted backend code needs one
-policy and result envelope across supported rails. This is a backend service
+policy and result envelope for the x402 rail. This is a backend service
 contract, not a public HTTP endpoint.
-
-ERC-4337 marketplace purchase:
-
-```typescript
-await paymentRouter.purchase({
-  sessionId,
-  userId,
-  rail: "erc4337_marketplace",
-  licenseType: "remix",
-  listingId,
-  tokenId,
-  amount: 1n,
-  totalPriceWei,
-  priceUsd,
-  budgetRemainingUsd,
-});
-```
 
 x402 purchase challenge:
 

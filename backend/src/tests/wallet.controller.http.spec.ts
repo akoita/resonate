@@ -11,9 +11,6 @@ import request from 'supertest';
 import { ConflictException, ForbiddenException, type INestApplication, NotFoundException } from '@nestjs/common';
 import { WalletController } from '../modules/identity/wallet.controller';
 import { WalletService } from '../modules/identity/wallet.service';
-import { SessionKeyService } from '../modules/identity/session_key.service';
-import { AgentWalletService } from '../modules/agents/agent_wallet.service';
-import { AgentPurchaseService } from '../modules/agents/agent_purchase.service';
 
 import { writeAdminAuditEvent } from '../modules/admin_audit/admin_audit_event';
 import { createControllerTestApp, authToken } from './e2e-helpers';
@@ -36,24 +33,6 @@ const mockWalletService = {
   getWalletForCaller: jest.fn().mockResolvedValue({ balanceUsd: 100 }),
 };
 
-const mockSessionKeyService = {
-  issue: jest.fn().mockReturnValue({ token: 'sk' }),
-  validate: jest.fn().mockReturnValue({ valid: true }),
-};
-
-const mockAgentWalletService = {
-  enable: jest.fn().mockResolvedValue({ agentAddress: '0xAgent' }),
-  activateSessionKey: jest.fn().mockResolvedValue({ ok: true }),
-  disable: jest.fn().mockResolvedValue({ ok: true }),
-  getStatus: jest.fn().mockResolvedValue({ enabled: false }),
-  rotateKey: jest.fn().mockResolvedValue({ newAddress: '0xNew' }),
-};
-
-const mockAgentPurchaseService = {
-  getTransactions: jest.fn().mockResolvedValue([]),
-  purchase: jest.fn().mockResolvedValue({ txHash: '0x123' }),
-};
-
 describe('WalletController (e2e)', () => {
   let app: INestApplication;
   const listenerToken = authToken('user-1', 'listener');
@@ -62,9 +41,6 @@ describe('WalletController (e2e)', () => {
   beforeAll(async () => {
     app = await createControllerTestApp(WalletController, [
       { provide: WalletService, useValue: mockWalletService },
-      { provide: SessionKeyService, useValue: mockSessionKeyService },
-      { provide: AgentWalletService, useValue: mockAgentWalletService },
-      { provide: AgentPurchaseService, useValue: mockAgentPurchaseService },
     ]);
   });
 
@@ -231,22 +207,23 @@ describe('WalletController (e2e)', () => {
     expect(res.body.code).toBe('wallet_address_verified');
   });
 
-  // ----- Agent wallet routing -----
+  // ----- The agent wallet and session keys are gone -----
 
-  it('POST /wallet/agent/enable → 201 with JWT', async () => {
-    const res = await request(app.getHttpServer())
-      .post('/wallet/agent/enable')
-      .set('Authorization', `Bearer ${listenerToken}`)
-      .expect(201);
-
-    expect(res.body.agentAddress).toBeDefined();
-  });
-
-  it('GET /wallet/agent/status → 200 with JWT', async () => {
-    await request(app.getHttpServer())
-      .get('/wallet/agent/status')
-      .set('Authorization', `Bearer ${listenerToken}`)
-      .expect(200);
+  it.each([
+    ['post', '/wallet/agent/enable'],
+    ['post', '/wallet/agent/session-key/activate'],
+    ['post', '/wallet/agent/rotate'],
+    ['post', '/wallet/agent/purchase'],
+    ['delete', '/wallet/agent/session-key'],
+    ['get', '/wallet/agent/status'],
+    ['get', '/wallet/agent/transactions'],
+    ['post', '/wallet/session-key'],
+    ['post', '/wallet/session-key/validate'],
+  ] as const)('%s %s → 404: no route lets the server hold or use a key for a listener', async (method, path) => {
+    await request(app.getHttpServer())[method](path)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({})
+      .expect(404);
   });
 
   // ----- Value rules (#2361): the real service rejects before touching the DB -----
@@ -264,9 +241,6 @@ describe('WalletController (e2e)', () => {
       );
       rulesApp = await createControllerTestApp(WalletController, [
         { provide: WalletService, useValue: realWallet },
-        { provide: SessionKeyService, useValue: mockSessionKeyService },
-        { provide: AgentWalletService, useValue: mockAgentWalletService },
-        { provide: AgentPurchaseService, useValue: mockAgentPurchaseService },
       ]);
     });
 
@@ -305,26 +279,23 @@ describe('WalletController (e2e)', () => {
   describe('admin wallet routes: audit (#2362)', () => {
     beforeEach(() => jest.clearAllMocks());
 
-    it('records provider, session key and paymaster changes without step-up', async () => {
+    it('records provider and paymaster changes without step-up', async () => {
       const auth = { Authorization: `Bearer ${adminToken}` };
       await request(app.getHttpServer()).post('/wallet/provider').set(auth).send({ userId: 'u1', provider: 'erc4337' }).expect(201);
       await request(app.getHttpServer()).post('/wallet/refresh').set(auth).send({ userId: 'u1' }).expect(201);
-      await request(app.getHttpServer()).post('/wallet/session-key').set(auth).send({ userId: 'u1', scope: 'purchase', ttlSeconds: 60 }).expect(201);
       await request(app.getHttpServer()).post('/wallet/paymaster/reset').set(auth).send({ userId: 'u1' }).expect(201);
       await request(app.getHttpServer()).post('/wallet/paymaster').set(auth).send({ sponsorMaxUsd: 5, paymasterAddress: '0xpm' }).expect(201);
       expect(mockAudit.mock.calls.map(([event]) => [event.action, event.targetUserId, event.detail])).toEqual([
         ['wallet.provider_set', 'u1', { provider: 'erc4337' }],
         ['wallet.refreshed', 'u1', undefined],
-        ['wallet.session_key_issued', 'u1', { scope: 'purchase', ttlSeconds: 60 }],
         ['wallet.paymaster_reset', 'u1', undefined],
         ['wallet.paymaster_configured', null, { sponsorMaxUsd: 5, paymasterAddress: '0xpm' }],
       ]);
     });
 
-    it('does not record the read-only paymaster status, a validation, or a refused caller', async () => {
+    it('does not record the read-only paymaster status or a refused caller', async () => {
       const auth = { Authorization: `Bearer ${adminToken}` };
       await request(app.getHttpServer()).get('/wallet/paymaster').set(auth).expect(200);
-      await request(app.getHttpServer()).post('/wallet/session-key/validate').set(auth).send({ token: 't', scope: 'purchase' }).expect(201);
       await request(app.getHttpServer()).post('/wallet/provider').set('Authorization', `Bearer ${listenerToken}`).send({ userId: 'u1', provider: 'local' }).expect(403);
       expect(mockAudit).not.toHaveBeenCalled();
     });

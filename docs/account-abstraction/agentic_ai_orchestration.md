@@ -61,9 +61,9 @@
   - ADK handles multi-turn tool calling, retries, and conversation state natively.
   - The Vertex AI and LangGraph runtimes were retired in #2754; any other
     `AGENT_RUNTIME` value runs the deterministic orchestrator alone.
-- **On-chain purchase integration**: Negotiator looks up active `StemListing`
-  records and routes purchases through `AgentPurchaseService` for real UserOps.
-  Falls back to off-chain tracking for unlisted tracks (no marketplace listing).
+- **Listings are read, never bought**: the negotiator looks up active
+  `StemListing` records as data. The agent has no wallet or key and sends no
+  transaction; a purchase is made by a person, on a quote they approved (ADR-TE-1).
 - **Listing is data, not a ranking input**: `catalog.search` annotates results
   with a `hasListing` flag so the negotiator and storefront filters can use it,
   but it never orders results, and neither the selector nor the ADK

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { AgentLicenseType } from "./agent_runtime.types";
 
-export type AgentPaymentRail = "erc4337_marketplace" | "x402";
+export type AgentPaymentRail = "x402";
 
 export interface PolicyGuardInput {
   sessionId: string;
@@ -23,7 +23,7 @@ export interface PolicyGuardResult {
 @Injectable()
 export class PolicyGuardService {
   evaluate(input: PolicyGuardInput): PolicyGuardResult {
-    const allowedRails = input.allowedRails ?? ["erc4337_marketplace", "x402"];
+    const allowedRails = input.allowedRails ?? ["x402"];
     if (!allowedRails.includes(input.rail)) {
       return {
         allowed: false,

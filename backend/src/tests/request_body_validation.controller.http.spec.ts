@@ -194,13 +194,6 @@ const SUITES: Array<{ controller: Type<unknown>; cases: Case[]; guards?: Array<{
       { name: "refresh", verb: "post", url: "/wallet/refresh", bad: { userId: "u", provider: 3 }, ok: { userId: "u" } },
       { name: "configure paymaster", verb: "post", url: "/wallet/paymaster", bad: { sponsorMaxUsd: "1", paymasterAddress: "0x1" }, ok: { sponsorMaxUsd: 1, paymasterAddress: "0x1" } },
       { name: "reset paymaster", verb: "post", url: "/wallet/paymaster/reset", bad: { userId: 1 }, ok: { userId: "u" } },
-      { name: "create a session key", verb: "post", url: "/wallet/session-key", bad: { userId: "u", scope: "s", ttlSeconds: "60" }, ok: { userId: "u", scope: "s", ttlSeconds: 60 } },
-      { name: "validate a session key", verb: "post", url: "/wallet/session-key/validate", bad: { token: 1, scope: "s" }, ok: { token: "t", scope: "s" } },
-      { name: "enable the agent wallet", verb: "post", url: "/wallet/agent/enable", bad: { permissions: { target: 1 } }, ok: { validityHours: 2 } },
-      { name: "activate the session key", verb: "post", url: "/wallet/agent/session-key/activate", bad: { approvalData: 5 }, ok: { approvalData: "a" } },
-      { name: "disable the agent wallet", verb: "delete", url: "/wallet/agent/session-key", bad: { revokeTxHash: 5 }, ok: { revokeTxHash: "0x1" } },
-      { name: "rotate the agent key", verb: "post", url: "/wallet/agent/rotate", bad: { validityHours: "2" }, ok: { validityHours: 2 } },
-      { name: "agent purchase", verb: "post", url: "/wallet/agent/purchase", bad: { sessionId: "s", listingId: "1", tokenId: "1", amount: "1", totalPriceWei: "1", priceUsd: "1" }, ok: { sessionId: "s", listingId: "1", tokenId: "1", amount: "1", totalPriceWei: "1", priceUsd: 1 } },
     ],
   },
   {

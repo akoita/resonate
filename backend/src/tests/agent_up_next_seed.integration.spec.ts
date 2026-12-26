@@ -25,7 +25,7 @@ describe("AI DJ seed track and rejected picks (integration)", () => {
   const runCommerce = jest.fn();
   const published: Array<Record<string, any>> = [];
   const eventBus = new EventBus();
-  const sessions = new SessionsService({} as any, eventBus, { runCommerce } as any, {} as any);
+  const sessions = new SessionsService({} as any, eventBus, { runCommerce } as any);
   let sessionId: string;
 
   beforeAll(async () => {

@@ -1,6 +1,5 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
-import { type AgentPurchaseInput, AgentPurchaseService } from "./agent_purchase.service";
 import type { AgentLicenseType } from "./agent_runtime.types";
 import {
   type AgentPaymentRail,
@@ -18,7 +17,7 @@ import { PaymentsService } from "../payments/payments.service";
 import { loadX402DirectPurchaseCommerceSettled, publishCommerceSettled } from "../analytics/analytics_commerce_settled";
 import { EventBus } from "../shared/event_bus";
 
-export interface PaymentRouterInput extends Partial<AgentPurchaseInput> {
+export interface PaymentRouterInput {
   sessionId: string;
   userId: string;
   rail?: AgentPaymentRail;
@@ -59,8 +58,6 @@ export class PaymentRouterService {
   constructor(
     private readonly policyGuard: PolicyGuardService,
     @Optional()
-    private readonly erc4337Rail?: AgentPurchaseService,
-    @Optional()
     private readonly x402Rail?: X402PaymentService,
     @Optional()
     private readonly x402Config?: X402Config,
@@ -72,76 +69,15 @@ export class PaymentRouterService {
 
   private readonly logger = new Logger(PaymentRouterService.name);
 
+  /**
+   * The x402 rail is the only one: without a payment proof it answers with a
+   * priced quote (`payment_required`), and it settles only the proof a person's
+   * client sends back. The server holds no key that can pay for a listener.
+   */
   async purchase(input: PaymentRouterInput): Promise<PaymentRouterResult> {
-    const rail = input.rail ?? "erc4337_marketplace";
+    const rail = input.rail ?? "x402";
     const licenseType = input.licenseType ?? "personal";
-    if (rail === "x402") {
-      return this.purchaseWithX402({ ...input, rail, licenseType });
-    }
-
-    if (!this.hasErc4337Fields(input)) {
-      return {
-        success: false,
-        rail,
-        status: "rejected",
-        reason: "invalid_erc4337_purchase_input",
-      };
-    }
-
-    if (!this.erc4337Rail) {
-      return {
-        success: false,
-        rail,
-        status: "rejected",
-        reason: "erc4337_not_configured",
-      };
-    }
-
-    const policy = this.policyGuard.evaluate({
-      sessionId: input.sessionId,
-      userId: input.userId,
-      rail,
-      licenseType,
-      priceUsd: input.priceUsd,
-      budgetRemainingUsd: input.budgetRemainingUsd,
-      allowedRails: input.allowedRails,
-      allowedLicenseTypes: input.allowedLicenseTypes,
-    });
-
-    if (!policy.allowed) {
-      return {
-        success: false,
-        rail,
-        status: "rejected",
-        reason: policy.reason,
-        remaining: policy.remainingUsd,
-        policy,
-      };
-    }
-
-    const result = await this.erc4337Rail.purchase(input);
-    if (result.success) {
-      return {
-        success: true,
-        rail,
-        status: "confirmed",
-        transactionId: result.transactionId,
-        txHash: result.txHash,
-        remaining: result.remaining,
-        policy,
-      };
-    }
-
-    return {
-      success: false,
-      rail,
-      status: "failed",
-      reason: result.reason,
-      message: result.message,
-      transactionId: result.transactionId,
-      remaining: result.remaining ?? policy.remainingUsd,
-      policy,
-    };
+    return this.purchaseWithX402({ ...input, rail, licenseType });
   }
 
   private async purchaseWithX402(
@@ -348,17 +284,6 @@ export class PaymentRouterService {
       receipt,
       policy,
     };
-  }
-
-  private hasErc4337Fields(input: PaymentRouterInput): input is PaymentRouterInput & AgentPurchaseInput {
-    return (
-      input.rail === undefined ||
-      input.rail === "erc4337_marketplace"
-    ) && input.listingId !== undefined &&
-      input.tokenId !== undefined &&
-      input.amount !== undefined &&
-      input.totalPriceWei !== undefined &&
-      input.priceUsd !== undefined;
   }
 
   private findX402Stem(stemId: string) {

@@ -15,7 +15,6 @@ import {
   type QualityRatingSummary,
   type StemQualityRatingPayload,
 } from "./stem_quality";
-import { toDataUriJson } from "./erc8004_identity";
 
 export type StemQualityRatingView = {
   id: string;
@@ -83,7 +82,7 @@ export class AgentStemQualityService {
       stemType: stem.type,
       audio: blob.data,
     });
-    const analysisUri = toDataUriJson(analysis);
+    const analysisUri = `data:application/json;base64,${Buffer.from(JSON.stringify(analysis), "utf8").toString("base64")}`;
     const payload = buildStemQualityRatingPayload({
       analysis,
       curatorUserId: input.userId,
@@ -95,7 +94,7 @@ export class AgentStemQualityService {
     const taskHash = computeStemQualityTaskHash(payload);
     const metadataKey = buildStemQualityMetadataKey(taskHash);
 
-    let rating = await prisma.stemQualityRating.upsert({
+    const rating = await prisma.stemQualityRating.upsert({
       where: {
         stemId_curatorUserId: {
           stemId: stem.id,
@@ -129,28 +128,6 @@ export class AgentStemQualityService {
         }),
       },
     });
-
-    try {
-      const onchain = await this.identityService.publishMetadata(input.userId, metadataKey, payload);
-      rating = await prisma.stemQualityRating.update({
-        where: { id: rating.id },
-        data: {
-          onchainStatus: onchain.txHash ? "attested" : onchain.reason ?? "local",
-          onchainTxHash: onchain.txHash,
-          onchainError: null,
-        },
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(`ERC-8004 stem quality publication failed for ${stem.id}: ${message}`);
-      rating = await prisma.stemQualityRating.update({
-        where: { id: rating.id },
-        data: {
-          onchainStatus: "failed",
-          onchainError: message,
-        },
-      });
-    }
 
     return this.toView(rating);
   }

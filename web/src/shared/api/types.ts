@@ -3321,8 +3321,6 @@ export type AgentConfig = {
   stemTypes: string[];
   /** Always runs as curate; a stored legacy "buy" is read as curate (ADR-TE-1.4). */
   sessionMode: "curate" | "buy";
-  /** Operator flag: ERC-8004 identity and reputation publishing (frozen, ADR-TE-6). */
-  erc8004Enabled?: boolean;
   monthlyCapUsd: number;
   isActive: boolean;
   /** Include tracks flagged explicit in the DJ's picks. Off unless the listener turns it on (#2088). */
@@ -3377,14 +3375,6 @@ export type AgentConfig = {
   reputationTxHash: string | null;
   createdAt: string;
   updatedAt: string;
-  onchain?: {
-    status: AgentIdentityStatus;
-    chainId: number | null;
-    registry: string | null;
-    txHash: string | null;
-    tokenId: string | null;
-    reason?: "erc8004_disabled" | "missing_session_key" | "already_minted" | "missing_token_id";
-  };
 };
 
 export interface AgentSessionLicense {
@@ -3834,31 +3824,7 @@ export type DiscoveryJournal = {
   newFromDiscovered?: DiscoveryJournalNewReleaseItem[];
 };
 
-// ========== Agent Wallet API ==========
-
-export type SessionKeyPermissions = {
-  target: string;
-  function: string;
-  totalCapWei: string;
-  perTxCapWei: string;
-  rateLimit: number;
-};
-
-export type AgentWalletStatus = {
-  enabled: boolean;
-  walletAddress: string | null;
-  accountType: string;
-  sessionKeyValid: boolean;
-  sessionKeyExpiresAt: number | null;
-  budgetCapUsd: number;
-  spentUsd: number;
-  remainingUsd: number;
-  alertLevel: "none" | "warning" | "critical" | "exhausted";
-  // On-chain session key fields (self-custodial)
-  sessionKeyTxHash: string | null;
-  sessionKeyExplorerUrl: string | null;
-  sessionKeyPermissions: SessionKeyPermissions | null;
-};
+// ========== Agent Session History ==========
 
 export type AgentTransaction = {
   id: string;
@@ -3877,11 +3843,6 @@ export type AgentTransaction = {
   trackId: string | null;
   trackTitle: string | null;
   trackArtist: string | null;
-};
-
-export type EnableAgentWalletResponse = {
-  agentAddress: string;
-  status: AgentWalletStatus;
 };
 
 // ========== Library API ==========

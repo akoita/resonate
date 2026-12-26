@@ -46,7 +46,6 @@ describe("Session filters summary (integration)", () => {
     {} as any,
     new EventBus(),
     { runCommerce } as any,
-    {} as any,
   );
 
   const storedFilters = async (id: string) =>
@@ -137,7 +136,7 @@ describe("Session filters summary (integration)", () => {
 
   it("SessionsService.startSession stores the summary too", async () => {
     const walletStub = { setBudget: jest.fn().mockResolvedValue({}) };
-    const service = new SessionsService(walletStub as any, new EventBus(), { runCommerce } as any, {} as any);
+    const service = new SessionsService(walletStub as any, new EventBus(), { runCommerce } as any);
     const session = await service.startSession({
       userId: USER,
       budgetCapUsd: 10,

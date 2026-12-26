@@ -50,7 +50,7 @@ export class SessionsController {
     @Body() body: PlayTrackDto,
     @Request() req: AuthenticatedPlaybackRequest,
   ) {
-    // Only these fields: the on-chain purchase inputs are never taken from the body.
+    // Only these fields are read from the body.
     return this.sessionsService.playTrack(authenticatedUserId(req), {
       sessionId: body?.sessionId,
       trackId: body?.trackId,

@@ -4,7 +4,6 @@ import { WalletService } from "../identity/wallet.service";
 import { prisma } from "../../db/prisma";
 import { endOpenSessions } from "./open_sessions";
 import { EventBus } from "../shared/event_bus";
-import { AgentPurchaseService } from "../agents/agent_purchase.service";
 import { type AgentRuntimeCommerceResult } from "../agents/agent_runtime.types";
 import { AgentRuntimeService } from "../agents/agent_runtime.service";
 import type { MyMixContext, MyMixPreferences } from "../agents/agent_my_mix";
@@ -144,7 +143,6 @@ export class SessionsService {
     private readonly walletService: WalletService,
     private readonly eventBus: EventBus,
     private readonly agentRuntimeService: AgentRuntimeService,
-    private readonly agentPurchaseService: AgentPurchaseService,
     private readonly agentLearningService?: AgentLearningService,
     private readonly unmetDemand?: UnmetDemandService,
     @Optional() private readonly audioFeatures?: AgentAudioFeatureService,
@@ -252,10 +250,6 @@ export class SessionsService {
     sessionId: string;
     trackId: string;
     priceUsd: number;
-    listingId?: bigint;
-    tokenId?: bigint;
-    amount?: bigint;
-    totalPriceWei?: string;
   }) {
     if (typeof input.sessionId !== "string" || !input.sessionId) {
       throw new BadRequestException("sessionId is required");
@@ -272,43 +266,8 @@ export class SessionsService {
       return { allowed: false, reason: "session_inactive" };
     }
 
-    // Check if agent wallet supports on-chain purchases
-    const wallet = await this.walletService.getWallet(session.userId);
-    const isOnChain =
-      (wallet as any)?.accountType === "erc4337" &&
-      input.listingId !== undefined;
-
-    if (isOnChain) {
-      // Delegate to AgentPurchaseService for on-chain (or mock on-chain) purchase
-      const result = await this.agentPurchaseService.purchase({
-        sessionId: input.sessionId,
-        userId: session.userId,
-        listingId: input.listingId!,
-        tokenId: input.tokenId ?? BigInt(0),
-        amount: input.amount ?? BigInt(1),
-        totalPriceWei: input.totalPriceWei ?? "0",
-        priceUsd: input.priceUsd,
-      });
-
-      if (result.success) {
-        await prisma.session.update({
-          where: { id: input.sessionId },
-          data: { spentUsd: session.spentUsd + input.priceUsd },
-        });
-      }
-
-      return {
-        allowed: result.success,
-        reason: result.success ? undefined : (result as any).reason,
-        trackId: input.trackId,
-        txHash: (result as any).txHash,
-        transactionId: (result as any).transactionId,
-        remaining: (result as any).remaining,
-        mode: (result as any).mode,
-      };
-    }
-
-    // Fallback: off-chain mock purchase (local wallet or no listing info)
+    // The session's own budget ledger: nothing here signs or sends a payment.
+    // The server holds no key that can spend for a listener.
     const spend = await this.walletService.spend(session.userId, input.priceUsd);
     if (!spend.allowed) {
       return { allowed: false, reason: "budget_exceeded", remaining: spend.remaining };
@@ -336,15 +295,15 @@ export class SessionsService {
       },
     });
 
-    // Also record as AgentTransaction so wallet card surfaces it
+    // Also recorded as an AgentTransaction, which Session History reads.
     await prisma.agentTransaction.create({
       data: {
         sessionId: input.sessionId,
         userId: session.userId,
-        listingId: input.listingId ?? BigInt(0),
-        tokenId: input.tokenId ?? BigInt(0),
-        amount: input.amount ?? BigInt(1),
-        totalPriceWei: input.totalPriceWei ?? "0",
+        listingId: BigInt(0),
+        tokenId: BigInt(0),
+        amount: BigInt(1),
+        totalPriceWei: "0",
         priceUsd: input.priceUsd,
         status: "confirmed",
         txHash: mockTxHash,

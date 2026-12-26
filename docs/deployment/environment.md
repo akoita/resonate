@@ -161,10 +161,8 @@ When adding a new environment variable:
 | `AA_ENTRY_POINT` | Backend | EntryPoint v0.7 address used by AA services and exposed runtime configuration. |
 | `AA_FACTORY` | Backend | Kernel v3.1 factory address paired with `AA_ENTRY_POINT`. |
 | `AA_KERNEL` | Backend | Kernel v3.1 implementation address produced by the local/custom deployment. |
-| `AA_KERNEL_VERSION` | Backend | Must be `0.3.1`; backend session-key flows reject a different configured account surface. |
+| `AA_KERNEL_VERSION` | Backend | Must be `0.3.1`; the backend refuses to start with a different configured account surface. |
 | `AA_CHAIN_ID` | Backend | Positive execution-chain ID used by AA clients. Custom devnet IDs are preserved rather than mapped to Sepolia. |
-| `AA_FUNDER_KEY` | Backend secret | Optional explicit 32-byte key for local/custom-chain account funding. The well-known Anvil key is used automatically only on chain `31337`; every other chain requires this explicit value or external funding. |
-| `AA_STRICT_MODE` | Backend | When `true`, disables all automatic local account funding so tests exercise production-style gas ownership. |
 | `PIMLICO_API_KEY` | Frontend server runtime | Optional server-side Pimlico key used by `/api/bundler` without exposing it to the browser |
 | `FRONTEND_URL` | Backend | Public frontend origin used for generated metadata links, self-hosted WebAuthn fallback, CORS allowlisting and (first entry) the Stripe Checkout and Customer Portal return pages (#2407; required for billing in production, `http://localhost:3001` in development) |
 | `PUBLIC_API_URL` | Backend / email job | Public base URL of this API, used for absolute links that must reach the API directly (the RFC 8058 one-click unsubscribe URL in notice emails). Required when `EMAIL_TRANSPORT=smtp`; the development `log` transport falls back to `http://localhost:3000` |
@@ -267,7 +265,7 @@ When adding a new environment variable:
 | `TRUST_STAKE_USD_ESTABLISHED` | Backend | Optional canonical USD stake requirement for established creators; quoted into the selected stake asset |
 | `TRUST_STAKE_USD_TRUSTED` | Backend | Optional canonical USD stake requirement for trusted creators; quoted into the selected stake asset |
 | `TRUST_STAKE_USD_MIN` | Backend | Optional protocol minimum canonical USD stake requirement per release track. Defaults to `5`, keeping USDC upload staking at 5 USDC per release track |
-| `AGENT_KEY_ENCRYPTION_KEY` | Backend | Generate with `./backend/scripts/generate-agent-encryption-key.sh` for local KMS mode |
+| `AGENT_KEY_ENCRYPTION_KEY` | Backend | Generate with `./backend/scripts/generate-agent-encryption-key.sh` for local KMS mode. The key wrapping service has no caller since the agent wallet was removed (2026-12-26); it stays until the `SessionKey` table is dropped |
 | `STREAM_RENDITION_SWEEP_INTERVAL_MS` | Backend | Interval of the streaming rendition sweep (#2661), which makes the listener copy of new uploads and backfills the catalog. Default `30000`. Runs in `combined` and `worker` modes only |
 | `STREAM_RENDITION_SWEEP_BATCH` | Backend | Stems transcoded per sweep pass (#2661). Default `4` |
 | `REMIX_GENERATION_ENABLED` | Backend | Optional opt-in flag (`true`) for AI remix draft generation through the `RemixGenerationProvider` boundary. Default off: `POST /remix/projects/:id/generate` returns a normalized `provider_disabled` error until a real provider rollout enables it |
@@ -461,15 +459,6 @@ When adding a new environment variable:
 | `SOFTWARE_RELEASE_TOKEN` | GitHub Actions secret in the protected `software-release` environment | Separate release-publisher credential used only after environment approval to create the immutable software tag and draft release. It must not be exposed to the automatic Release Please job |
 | `RELEASE_TAG_RULESET_ID` | GitHub Actions variable in the protected `software-release` environment | Positive numeric ID of the active tag ruleset that includes `refs/tags/v*`, protects creation/deletion/non-fast-forward updates, and has an always-enabled bypass actor. The publish workflow fetches and validates it before creating a tag |
 | `MILESTONE_TAG_RULESET_ID` | GitHub Actions variable in the protected `software-release` environment | Positive numeric ID of the active tag ruleset that includes `refs/tags/milestone-*`, protects creation/deletion/non-fast-forward updates, and has an always-enabled bypass actor. The publish workflow fetches and validates it before creating a tag |
-| `ERC8004_ENABLED` | Backend | Enables ERC-8004 identity registration and reputation metadata writes. Defaults to disabled |
-| `ERC8004_IDENTITY_REGISTRY_ADDRESS` | Backend | Optional ERC-8004 Identity Registry override. When omitted, the backend selects the official mainnet or testnet registry for supported chain IDs |
-| `ERC8004_CHAIN_ID` | Backend | Optional ERC-8004 chain override; falls back to `AA_CHAIN_ID`, then `CHAIN_ID`, then local Anvil |
-| `ERC8004_RPC_URL` | Backend | Optional RPC override for ERC-8004 receipt reads; falls back to `RPC_URL` / `LOCAL_RPC_URL` |
-| `ERC8004_PUBLIC_BASE_URL` | Backend | Optional public base URL included in the ERC-8004 registration file service endpoints |
-| `ERC8004_REPUTATION_SCHEDULER_ENABLED` | Backend | Enables periodic reputation attestation refreshes for active minted agents. Defaults to `false` and also requires `ERC8004_ENABLED=true` |
-| `ERC8004_REPUTATION_SCHEDULER_INTERVAL_MS` | Backend | Optional scheduler interval; defaults to `21600000` (6 hours) when the scheduler is enabled |
-| `ERC8004_REPUTATION_FRESHNESS_MS` | Backend | Optional freshness window before an agent is eligible for another reputation attestation; defaults to `86400000` (24 hours) |
-| `ERC8004_REPUTATION_SCHEDULER_BATCH_SIZE` | Backend | Optional maximum active minted agents refreshed per scheduler sweep; defaults to `25` |
 
 The CI-built standalone frontend bundle includes glibc-linked Sharp binaries, so
 the runtime defined by `web/Dockerfile.runtime` must provide the matching glibc
@@ -510,7 +499,7 @@ It exits `1` and lists the problems, or exits `0`.
 | `HUMAN_VERIFICATION_PROVIDER` | `passport` or `worldcoin`. Unset means `mock`, which passes everyone. |
 | `ENCRYPTION_SECRET` | Set, and different from `JWT_SECRET`, while content encryption is on with the AES provider (the default). Unset, the content key is derived from `JWT_SECRET`. |
 | `MINT_AUTHORIZER_PRIVATE_KEY` | Set, and different from the deployer key `PRIVATE_KEY`. Unset, mint and attestation vouchers fall back to the deployer key. |
-| `KMS_PROVIDER`, `GCP_KMS_KEY_NAME` | `gcp-kms` with a key name. `local` (the default) wraps agent keys with a key held in the environment. |
+| `KMS_PROVIDER`, `GCP_KMS_KEY_NAME` | `gcp-kms` with a key name. `local` (the default) wraps keys with a key held in the environment. No code stores a key since the agent wallet was removed (2026-12-26); the check stays until the key wrapping service is removed. |
 | `STORAGE_PROVIDER` | `gcs`. `local` (the default) keeps audio on the instance disk; `ipfs` and `filecoin` cannot delete audio after a takedown, a withdrawal or an erasure. |
 | `AUTH_DEV_LOGIN_ENABLED`, `ENABLE_DEV_WIPE`, `SIGNUP_FAUCET_ENABLED`, `SIGNUP_SEPOLIA_FAUCET_ENABLED`, `NEXT_PUBLIC_MOCK_AUTH`, `ALLOW_PLAINTEXT_AGENT_KEYS` | Unset or `false`. |
 
@@ -545,7 +534,7 @@ signal (every image sets it to `production`). Accepted values: `true`/`false`
 | `PAID_COLLECTS_ENABLED` | Paid Punchline collects. Free collects stay available | `GET /punchline/moments/:id/collect/quote` |
 | `STEM_PURCHASES_ENABLED` | Stem and licence buying, the Crate quote and purchase path | `GET /api/stems/:id/x402`, `POST /crates/:id/quote`, `POST /purchase-consents`; MCP `stem.quote`/`stem.download` answer `X402_DISABLED` |
 | `WALLET_ENABLED` | The Wallet page, self-custody and budget-cap panels | `POST /wallet/fund`, `POST /wallet/budget`, `POST /wallet/provider` |
-| `AGENT_PAYMENTS_ENABLED` | Agent payments and the agent storefront purchase tools | `POST /wallet/agent/enable`, `POST /wallet/agent/session-key/activate`, `POST /wallet/agent/purchase`; MCP `stem.quote`/`stem.download` answer `X402_DISABLED` |
+| `AGENT_PAYMENTS_ENABLED` | The agent storefront purchase tools | MCP `stem.quote`/`stem.download` answer `X402_DISABLED` |
 | `AI_GENERATION_ENABLED` | AI generation and prompted remix drafts. Stem-mix renders (no AI) stay available | `POST /generation/create`, `/generation/complementary`, `/generation/artwork`; prompted remix drafts and AI parts answer `provider_disabled` (also requires `REMIX_GENERATION_ENABLED=true`) |
 | `FEEDBACK_ENABLED` | "Tell us" feedback from signed-in people (#3034) | `POST /support/feedback` |
 | `PERSONAL_UPLOADS_ENABLED` | Uploading your own music (#3081). Copies already online still play and can be removed | `POST /library/uploads` |
