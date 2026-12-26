@@ -3,6 +3,7 @@ title: "On-Chain Roadmap: what the blockchain is for (2026-12)"
 status: proposed
 owner: "@akoita"
 created: "2026-12-17"
+updated: "2026-12-26"
 related:
   - docs/rfc/business-model.md
   - docs/strategy/business-model-phase0-decisions.md
@@ -38,6 +39,12 @@ asking us, and keeps them checkable if Resonate changes or disappears.
 Everything else works like an ordinary app. People sign in with a passkey,
 email or Google. Prices are shown in ordinary money. Network fees are paid by
 the platform. No one is asked to buy, hold or understand a cryptocurrency.
+
+**The chain adds a guarantee, never a step.** A person can listen, publish,
+buy, pledge and report with an email address and a card. Whatever is written
+on-chain for them is written alongside or afterwards, and if that fails, what
+they were doing still succeeds. A use that cannot meet this test is changed
+until it does, or removed.
 
 ## Nine uses, each with a reason
 
@@ -116,12 +123,15 @@ sell or buy.
 | --- | --- |
 | Marketplace sale with on-chain split and platform fee | Built, test network |
 | Stem ownership tokens and royalties | Built, test network |
-| Per-use stablecoin payments over x402, for listeners and AI assistants | Built, test network |
+| Per-use stablecoin payments over x402, for listeners and AI assistants | Built, test network. A payment reaches one platform address and the artist's share is recorded off-chain; dividing it inside the payment (use 4) is designed |
 | Show pledge contract (refund-first, fuzzed and formally checked) | Built, test network |
 | Content protection deposit with slashing and refunds | Built, test network; switched off in the preview in favour of upload limits |
 | Counter-staked reports, curator reputation and rewards | Built, test network |
 | Jury voting on disputes | Built, test network; jurors registered by the operator |
-| Smart accounts with passkeys, sponsored fees | Built, preview |
+| Smart accounts opened with a passkey, email or Google | Built, preview |
+| Network fees paid by the platform | Built; switched off in the preview, where a new account receives free test money instead |
+| On-chain record that an upload is the account's own | Built, test network; written while the files are sent, so it never holds a release back |
+| Collectibles held as tokens by their buyer (use 3) | Designed; a collectible is a record on Resonate's servers today |
 | Licence receipt recorded after a card payment (phase A) | Designed |
 | Public licence verification page (phase A) | Planned |
 | On-chain remix lineage and source share (phase B) | Designed (ADR-LD-1, licensing roadmap) |
