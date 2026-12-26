@@ -3,21 +3,6 @@ import { ConfigService } from "@nestjs/config";
 import { existsSync, readFileSync } from "fs";
 import path from "path";
 import { encodeFunctionData, formatUnits, parseEther, parseUnits } from "viem";
-import { EventBus } from "../shared/event_bus";
-import { decoratePaymentAmount, type PaymentAmountMetadata } from "./payment-asset-metadata";
-
-interface PaymentRecord {
-  id: string;
-  sessionId: string;
-  trackId?: string;
-  amountUsd: number;
-  chainId: number;
-  assetId?: string;
-  asset?: PaymentAmountMetadata;
-  status: "initiated" | "settled" | "failed";
-  split?: { artistPct: number; mixerPct: number; platformPct: number };
-  txHash?: string;
-}
 
 type PaymentAssetKind = "native" | "wrapped_native" | "stablecoin";
 type PaymentPricingStrategy = "usd_pegged" | "chainlink_feed" | "fixed_test_price";
@@ -173,135 +158,7 @@ const WRAPPED_NATIVE_ABI = [
 
 @Injectable()
 export class PaymentsService {
-  private payments = new Map<string, PaymentRecord>();
-  private splitConfigByTrack = new Map<
-    string,
-    { artistPct: number; mixerPct: number }
-  >();
-
-  constructor(
-    private readonly eventBus: EventBus,
-    private readonly config: ConfigService,
-  ) {}
-
-  initiatePayment(input: {
-    sessionId: string;
-    amountUsd: number;
-    trackId?: string;
-    chainId?: number;
-    assetId?: string;
-  }) {
-    const assets = this.loadPaymentAssets();
-    const chainId = input.chainId ?? this.getConfiguredChainId(assets);
-    const asset = this.resolveInitiatedPaymentAsset(assets, chainId, input.assetId);
-    const quote = this.buildAssetQuote(
-      asset,
-      this.parsePositiveDecimal(input.amountUsd, "amountUsd"),
-      new Date(Date.now() + DEFAULT_QUOTE_TTL_SECONDS * 1000).toISOString(),
-    );
-    const assetMetadata = decoratePaymentAmount({
-      chainId,
-      paymentToken: asset.tokenAddress,
-      amountUnits: quote.amountUnits,
-      assets,
-      canonicalAmountUsd: input.amountUsd,
-    });
-    const payment: PaymentRecord = {
-      id: this.generateId("pay"),
-      sessionId: input.sessionId,
-      trackId: input.trackId,
-      amountUsd: input.amountUsd,
-      chainId,
-      assetId: asset.assetId,
-      asset: assetMetadata,
-      status: "initiated",
-    };
-    if (input.trackId) {
-      const config = this.splitConfigByTrack.get(input.trackId);
-      if (config) {
-        const platformPct = Math.max(0, 100 - config.artistPct - config.mixerPct);
-        payment.split = { ...config, platformPct };
-      }
-    }
-    this.payments.set(payment.id, payment);
-    this.eventBus.publish({
-      eventName: "payment.initiated",
-      eventVersion: 1,
-      occurredAt: new Date().toISOString(),
-      paymentId: payment.id,
-      amountUsd: payment.amountUsd,
-      sessionId: payment.sessionId,
-      trackId: payment.trackId,
-      chainId: payment.chainId,
-      paymentToken: assetMetadata.paymentToken,
-      paymentAssetId: assetMetadata.paymentAssetId,
-      paymentAssetSymbol: assetMetadata.paymentAssetSymbol,
-      paymentAssetDecimals: assetMetadata.paymentAssetDecimals,
-      settlementAmount: assetMetadata.settlementAmount,
-      settlementAmountUnits: assetMetadata.settlementAmountUnits,
-    });
-    return payment;
-  }
-
-  setSplitConfig(input: { trackId: string; artistPct: number; mixerPct: number }) {
-    if (input.artistPct + input.mixerPct > 100) {
-      return { trackId: input.trackId, status: "invalid_split" };
-    }
-    this.splitConfigByTrack.set(input.trackId, {
-      artistPct: input.artistPct,
-      mixerPct: input.mixerPct,
-    });
-    return { trackId: input.trackId, status: "ok" };
-  }
-
-  splitPayment(input: { paymentId: string; artistPct: number; mixerPct: number }) {
-    const payment = this.payments.get(input.paymentId);
-    if (!payment) {
-      return { paymentId: input.paymentId, status: "not_found" };
-    }
-    if (input.artistPct + input.mixerPct > 100) {
-      return { paymentId: input.paymentId, status: "invalid_split" };
-    }
-    const platformPct = Math.max(0, 100 - input.artistPct - input.mixerPct);
-    payment.split = {
-      artistPct: input.artistPct,
-      mixerPct: input.mixerPct,
-      platformPct,
-    };
-    payment.status = "settled";
-    payment.txHash = this.generateId("tx");
-    this.eventBus.publish({
-      eventName: "payment.settled",
-      eventVersion: 1,
-      occurredAt: new Date().toISOString(),
-      paymentId: payment.id,
-      txHash: payment.txHash,
-      status: payment.status,
-      amountUsd: payment.amountUsd,
-      sessionId: payment.sessionId,
-      trackId: payment.trackId,
-      chainId: payment.chainId,
-      paymentToken: payment.asset?.paymentToken,
-      paymentAssetId: payment.asset?.paymentAssetId,
-      paymentAssetSymbol: payment.asset?.paymentAssetSymbol,
-      paymentAssetDecimals: payment.asset?.paymentAssetDecimals,
-      settlementAmount: payment.asset?.settlementAmount,
-      settlementAmountUnits: payment.asset?.settlementAmountUnits,
-    });
-    return payment;
-  }
-
-  confirmOnChain(paymentId: string) {
-    const payment = this.payments.get(paymentId);
-    if (!payment) {
-      return { paymentId, status: "not_found" };
-    }
-    return {
-      paymentId,
-      status: payment.status,
-      txHash: payment.txHash ?? null,
-    };
-  }
+  constructor(private readonly config: ConfigService) {}
 
   getPaymentAssets(chainId?: number) {
     const assets = this.loadPaymentAssets();
@@ -525,10 +382,6 @@ export class PaymentsService {
     };
   }
 
-  private generateId(prefix: string) {
-    return `${prefix}_${Date.now()}_${Math.random().toString(16).slice(2, 10)}`;
-  }
-
   private loadPaymentAssets(): PaymentAsset[] {
     const configured = this.parseJsonArray<PaymentAsset>(
       this.config.get<string>("PAYMENT_ASSETS_JSON"),
@@ -714,31 +567,6 @@ export class PaymentsService {
       amountUnits: amountUnits.toString(),
       expiresAt,
     };
-  }
-
-  private resolveInitiatedPaymentAsset(assets: PaymentAsset[], chainId: number, assetId?: string) {
-    const chainAssets = assets.filter((asset) => asset.chainId === chainId);
-    const selected = assetId
-      ? chainAssets.find((asset) => asset.assetId === assetId)
-      : chainAssets.find((asset) => asset.assetId === this.resolveDefaultAssetId(chainAssets)) ?? chainAssets[0];
-    if (!selected) {
-      return {
-        assetId: `${chainId === LOCAL_CHAIN_ID ? "local" : `chain-${chainId}`}:eth`,
-        chainId,
-        symbol: "ETH",
-        name: "Native Ether",
-        kind: "native" as const,
-        tokenAddress: ZERO_ADDRESS,
-        decimals: 18,
-        enabled: true,
-        settlement: PAYMENT_SURFACES,
-        pricingStrategy: "fixed_test_price" as const,
-      };
-    }
-    if (!selected.enabled) {
-      throw new BadRequestException(`Payment asset ${selected.assetId} is disabled`);
-    }
-    return selected;
   }
 
   private quoteAssetUnits(

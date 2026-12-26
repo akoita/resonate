@@ -58,10 +58,7 @@ function createMiddleware(
 }
 
 function createPaymentsService(paymentAssetsJson: string) {
-  return new PaymentsService(
-    { publish: jest.fn() } as any,
-    new ConfigService({ PAYMENT_ASSETS_JSON: paymentAssetsJson }),
-  );
+  return new PaymentsService(new ConfigService({ PAYMENT_ASSETS_JSON: paymentAssetsJson }));
 }
 
 function createMockReq(path: string, headers: Record<string, string> = {}): Partial<Request> {

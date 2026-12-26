@@ -1,12 +1,9 @@
 import { MODULE_METADATA } from "@nestjs/common/constants";
 import { DiscoveryRankingService } from "../modules/recommendations/discovery-ranking.service";
-import { ConfigService } from "@nestjs/config";
 import { EventBus } from "../modules/shared/event_bus";
 import { SharedModule } from "../modules/shared/shared.module";
 import { SessionsModule } from "../modules/sessions/sessions.module";
 import { SessionsService } from "../modules/sessions/sessions.service";
-import { PaymentsModule } from "../modules/payments/payments.module";
-import { PaymentsService } from "../modules/payments/payments.service";
 import { RecommendationsModule } from "../modules/recommendations/recommendations.module";
 import { RecommendationsService } from "../modules/recommendations/recommendations.service";
 import { RemixModule } from "../modules/remix/remix.module";
@@ -41,7 +38,6 @@ describe("shared EventBus wiring", () => {
   it("uses SharedModule instead of module-local EventBus providers", () => {
     for (const moduleType of [
       SessionsModule,
-      PaymentsModule,
       RecommendationsModule,
       RemixModule,
       CurationModule,
@@ -62,7 +58,6 @@ describe("shared EventBus wiring", () => {
     const observed: ResonateEvent[] = [];
     const watchedEvents = [
       "session.started",
-      "payment.initiated",
       "recommendation.preferences_updated",
       "remix.created",
       "curator.staked",
@@ -92,13 +87,6 @@ describe("shared EventBus wiring", () => {
         userId: "user_shared_bus",
         budgetCapUsd: 10,
         preferences: { mood: "bright" },
-      });
-
-      const payments = new PaymentsService(eventBus, new ConfigService());
-      payments.initiatePayment({
-        sessionId: "session_shared_bus",
-        trackId: "track_shared_bus",
-        amountUsd: 1,
       });
 
       const recommendations = new RecommendationsService(eventBus, new DiscoveryRankingService());

@@ -3,13 +3,8 @@ import { PaymentsService } from '../modules/payments/payments.service';
 import { X402Config } from '../modules/x402/x402.config';
 import { X402PublicController } from '../modules/x402/x402.public.controller';
 
-const mockEventBus = { publish: jest.fn() };
-
 function createPaymentsService(paymentAssetsJson?: string) {
-  return new PaymentsService(
-    mockEventBus as any,
-    new ConfigService({ PAYMENT_ASSETS_JSON: paymentAssetsJson }),
-  );
+  return new PaymentsService(new ConfigService({ PAYMENT_ASSETS_JSON: paymentAssetsJson }));
 }
 
 function createController(
