@@ -9,6 +9,7 @@ import {
   newestDraft,
   parsePriceDollarsToCents,
   publishedDrops,
+  rightsLabelText,
   selectPunchlineView,
   totalEditions,
   validateMomentInput,
@@ -254,7 +255,8 @@ describe("PunchlineCollectibleCard", () => {
     expect(html).toContain("The punchline");
     expect(html).toContain("Limited edition of 100");
     expect(html).toContain("$1.50");
-    expect(html).toContain("NON_COMMERCIAL_COLLECTIBLE");
+    expect(html).toContain("Non-commercial collectible");
+    expect(html).not.toContain("NON_COMMERCIAL_COLLECTIBLE");
     expect(html).toContain("5.0s");
   });
 
@@ -347,7 +349,8 @@ describe("PunchlinePublishReviewContent", () => {
     expect(html).toContain("First hook");
     expect(html).toContain("Second hook");
     expect(html).toContain("125");
-    expect(html).toContain(d.rightsLabel);
+    expect(html).toContain("Non-commercial collectible");
+    expect(html).not.toContain(d.rightsLabel);
     expect(html).toContain(d.rightsSummary);
     expect(html).toContain("Published drops can’t be edited.");
     expect(html).toContain("No set bonus configured");
@@ -417,5 +420,18 @@ describe("lyric vs caption copy (#2522)", () => {
     if (!missing.ok) expect(missing.errors.lyricText).toBe("Add a short caption for this moment.");
     const vocal = validateMomentInput(fields({ lyricText: " " }), BOUNDS);
     if (!vocal.ok) expect(vocal.errors.lyricText).toBe("Add the lyric for this moment.");
+  });
+});
+
+describe("rightsLabelText (#3131)", () => {
+  const t = () => "Non-commercial collectible";
+
+  it("shows the catalog label for the collectible rights class", () => {
+    expect(rightsLabelText("NON_COMMERCIAL_COLLECTIBLE", t)).toBe("Non-commercial collectible");
+  });
+
+  it("never shows a raw code name for an unknown class", () => {
+    expect(rightsLabelText("SOME_NEW_CLASS", t)).toBe("Some new class");
+    expect(rightsLabelText("", t)).toBe("");
   });
 });

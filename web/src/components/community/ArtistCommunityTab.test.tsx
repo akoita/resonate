@@ -94,7 +94,7 @@ describe("ArtistCommunityTab helpers", () => {
       label: "Holder access required",
       disabled: true,
     });
-    expect(roomAccessCopy(holderRoom, true, tCommunity).reason).toContain("holdings stay private");
+    expect(roomAccessCopy(holderRoom, true, tCommunity).reason).toContain("What you own stays private");
   });
 
   it("lets authenticated eligible listeners join holder rooms", () => {

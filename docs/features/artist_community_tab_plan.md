@@ -30,7 +30,10 @@ Deliverables:
 - Add message list/create with `message` and `announcement` message types.
 - Add message report and delete.
 - Add member remove/ban and room `active`, `paused`, and `archived` state.
-- Use `CommunityEligibilityService` for holder-room access.
+- Use `CommunityEligibilityService` for holder-room access. The holder room
+  accepts stem holders, holder roles and, since
+  [#3131](https://github.com/akoita/resonate/issues/3131), fans who own a Drops
+  moment from the artist.
 - Keep all messages, memberships, and moderation state off-chain and removable.
 
 ## Slice 2: Listener And Artist UI

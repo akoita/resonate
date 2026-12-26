@@ -7,7 +7,7 @@ import {
   normalizeMomentKind,
 } from "./punchlineMomentKind";
 import "../../styles/punchline.css";
-import { formatClipDuration, formatEditionLabel, formatPriceCents, maskSensitiveLyric } from "./punchlineDropHelpers";
+import { formatClipDuration, formatEditionLabel, formatPriceCents, maskSensitiveLyric, rightsLabelText } from "./punchlineDropHelpers";
 
 /**
  * Deterministic hue (0-359) from a seed string, so every moment gets its own
@@ -164,8 +164,8 @@ export function PunchlineCollectibleCard({
           </div>
         )}
 
-        <span className="punchline-card-rights" title={rightsLabel}>
-          {rightsLabel}
+        <span className="punchline-card-rights">
+          {rightsLabelText(rightsLabel, t)}
         </span>
       </div>
     </div>

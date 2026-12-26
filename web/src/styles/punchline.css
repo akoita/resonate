@@ -1260,6 +1260,19 @@
   font-size: 0.85rem;
 }
 
+/* #3131: tells a collector what their moment opens. */
+.punchline-collect-room-hint {
+  margin: 0;
+  color: var(--r-text-muted, rgba(255, 255, 255, 0.65));
+  font-size: 0.85rem;
+}
+
+.punchline-collect-room-hint a {
+  color: var(--r-accent, inherit);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .punchline-collect-progress {
   flex: 0 0 auto;
   font-size: 0.8rem;

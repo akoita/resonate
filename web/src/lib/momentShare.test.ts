@@ -86,7 +86,7 @@ describe("momentShare — OG ingredients", () => {
     expect(ing.editionsLabel).toBe("97 of 100 left");
     expect(ing.priceLabel).toBe("$1.50");
     expect(ing.artistLine).toBe("Real Artist · Track One");
-    expect(ing.rightsLabel).toBe("NON_COMMERCIAL_COLLECTIBLE");
+    expect(ing.rightsLabel).toBe("Non-commercial collectible");
   });
 
   it("marks a sold-out moment and truncates a long lyric to the 180-char budget", () => {

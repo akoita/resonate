@@ -31,6 +31,20 @@ const ARTWORK_URL_PATTERN = /^(https?:\/\/|ipfs:\/\/)/i;
 export const DROP_KIND_LABEL = "Punchline";
 
 /**
+ * #3131: the rights class reaches the client as a code name
+ * (`NON_COMMERCIAL_COLLECTIBLE`). Show a plain label instead; an unknown
+ * class falls back to a readable form of its code, never the raw code.
+ */
+export function rightsLabelText(
+  rightsLabel: string,
+  t: (key: "rights.nonCommercial") => string,
+): string {
+  if (rightsLabel === "NON_COMMERCIAL_COLLECTIBLE") return t("rights.nonCommercial");
+  const words = rightsLabel.replace(/_/g, " ").trim().toLowerCase();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "";
+}
+
+/**
  * Clip length label ("9.9s"). Lives in this PURE module (not the "use client"
  * clip selector) because the collectible card renders inside React Server
  * Components (public profile showcase, /moments permalink) — importing a

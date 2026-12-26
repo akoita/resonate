@@ -27,7 +27,7 @@ describe("room access vocabulary", () => {
   it("exposes one label and one privacy-forward reason per model", () => {
     expect(roomAccessModelLabel("holder", tCommunity)).toBe("Holder");
     expect(roomAccessModelLabel("support", tCommunity)).toBe("Support");
-    expect(roomAccessLockedReason("holder", tCommunity)).toContain("holdings stay private");
+    expect(roomAccessLockedReason("holder", tCommunity)).toContain("What you own stays private");
     expect(roomAccessLockedReason("support", tCommunity)).toContain("pledge and wallet stay private");
     expect(roomAccessLockedReason("consent", tCommunity)).toContain("Settings");
   });

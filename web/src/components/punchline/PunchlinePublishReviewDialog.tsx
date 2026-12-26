@@ -9,6 +9,7 @@ import { formatClipDuration } from "./PunchlineClipSelector";
 import {
   formatEditionLabel,
   formatPriceCents,
+  rightsLabelText,
   totalEditions,
 } from "./punchlineDropHelpers";
 import { activeLocale } from "../../i18n/format";
@@ -59,7 +60,7 @@ export function PunchlinePublishReviewContent({
 
       <div className="punchline-review-rights" role="note">
         <span className="punchline-review-rights-label">
-          {drop.rightsLabel}
+          {rightsLabelText(drop.rightsLabel, t)}
         </span>
         <p className="punchline-review-rights-summary">{drop.rightsSummary}</p>
       </div>
