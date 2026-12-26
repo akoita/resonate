@@ -48,9 +48,6 @@ const NOT_AUDITED: Record<string, string> = {
   "ShowsController.listUnclaimedRefunds": "Refund amounts by campaign, no person's data.",
   "WalletController.getPaymasterStatus": "Paymaster configuration status.",
   "WalletController.validateSessionKey": "Checks a token the caller already holds; changes nothing.",
-  "CurationController.stake": "Curator-role action (curators and admins), recorded by the curation audit service, not an operator action.",
-  "CurationController.getStake": "Curator-role read of a curator's own stake.",
-  "CurationController.report": "Curator-role action recorded by the curation audit service, not an operator action.",
 };
 
 type Found = { key: string; roles: string[] };

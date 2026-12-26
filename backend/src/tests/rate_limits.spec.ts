@@ -6,7 +6,6 @@ import {
 import { GLOBAL_RATE_LIMIT, hours, minutes, seconds } from "../modules/shared/rate_limits";
 import { AuthController } from "../modules/auth/auth.controller";
 import { ArtistController } from "../modules/artist/artist.controller";
-import { CurationController } from "../modules/curation/curation.controller";
 import { GenerationController } from "../modules/generation/generation.controller";
 import { IngestionController } from "../modules/ingestion/ingestion.controller";
 import { PrivacyController } from "../modules/privacy/privacy.controller";
@@ -17,7 +16,6 @@ import { AgentConfigController } from "../modules/agents/agent_config.controller
 const THROTTLED_CONTROLLERS = [
   AuthController,
   ArtistController,
-  CurationController,
   GenerationController,
   IngestionController,
   PrivacyController,

@@ -321,8 +321,8 @@ when they follow the privacy and versioning rules above.
 | `generation.completed` | `generation-service` | `generation_job` | `userId` | `jobId`, `userId`, `trackId`, `releaseId` | `artistId`, `provider`, `model` |
 | `generation.failed` | `generation-service` | `generation_job` | `userId` | `jobId`, `userId`, `error` | `artistId` |
 | `generation.created` | `generation-service` | `generation` | `userId` | `generationId`, `userId` | `trackId`, `artistId`, `model`, `promptPolicy` |
-| `curator.staked` | `curation-service` | `curator` | `curatorId` | `curatorId`, `amountUsd` | none |
-| `curator.reported` | `curation-service` | `report` | `curatorId` | `reportId`, `curatorId`, `trackId`, `reason` | none |
+| `curator.staked` | none (in-memory prototype, removed in December 2026; the name stays accepted for stored events) | `curator` | `curatorId` | `curatorId`, `amountUsd` | none |
+| `curator.reported` | none (in-memory prototype, removed in December 2026; the name stays accepted for stored events) | `report` | `curatorId` | `reportId`, `curatorId`, `trackId`, `reason` | none |
 | `remix.created` | `remix-service` | `remix` | `creatorId` | `remixId`, `creatorId`, `sourceTrackId`, `stemIds` | `txHash` |
 | `notification.created` | `notification-service` | `notification` | wallet address | `notificationId`, `walletAddress`, `type` | `disputeId`, `releaseId` |
 | `settings.updated` | `web-app` | none | auth user | `setting`, `source` | `surface`, `clientEventId` |

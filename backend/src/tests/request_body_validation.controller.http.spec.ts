@@ -18,7 +18,6 @@ import { AuthController } from "../modules/auth/auth.controller";
 import { CatalogController } from "../modules/catalog/catalog.controller";
 import { MetadataController } from "../modules/contracts/metadata.controller";
 import { MintAuthorizationController } from "../modules/contracts/mint-authorization.controller";
-import { CurationController } from "../modules/curation/curation.controller";
 import { EncryptionController } from "../modules/encryption/encryption.controller";
 import { AdultConfirmationService } from "../modules/generation/adult-confirmation";
 import { GenerationController } from "../modules/generation/generation.controller";
@@ -86,13 +85,6 @@ const SUITES: Array<{ controller: Type<unknown>; cases: Case[]; guards?: Array<{
       { name: "rename a folder", verb: "put", url: "/playlists/folders/f1", bad: { name: 1 }, ok: { name: "f" } },
       { name: "create a playlist", verb: "post", url: "/playlists", bad: { name: 1 }, ok: { name: "p", trackIds: ["t"] } },
       { name: "update a playlist", verb: "put", url: "/playlists/p1", bad: { trackIds: "x" }, ok: { name: "p", folderId: null } },
-    ],
-  },
-  {
-    controller: CurationController,
-    cases: [
-      { name: "stake", verb: "post", url: "/curation/stake", bad: { curatorId: "c", amountUsd: "5" }, ok: { curatorId: "c", amountUsd: 5 } },
-      { name: "report", verb: "post", url: "/curation/report", bad: { curatorId: "c", trackId: 1, reason: "r" }, ok: { curatorId: "c", trackId: "t", reason: "r" } },
     ],
   },
   {

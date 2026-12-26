@@ -201,7 +201,6 @@ and counts, never free text.
 | Other Shows operator actions (`authority` approve, reject, revoke, expire; `resync-chain`; `discover-onchain`; `dispute`; reconciliation acknowledge and remove) | `show_authority.*`, `show_campaign.*`, `show_dispute.opened`, `show_reconciliation.*` | no |
 | `POST /admin/x402-refunds/:id/mark-refunded`; `GET /admin/x402-refunds` | `x402_refund.marked_refunded`; `x402_refunds.viewed` | yes (#2380); no |
 | Rights reassessments, trusted-source links, release rights requests (create, sample, review, revoke and their queues) | `rights_reassessment*`, `trusted_source_link*`, `release_rights_request*` | no |
-| `GET /curation/reports` | `curation.reports_viewed` | no |
 | `POST /agents/run`, `/orchestrate`, `/evaluate`, `/evaluate/golden`, `/runtime` | `agents.run_invoked`, `agents.orchestrated`, `agents.evaluated`, `agents.golden_eval_run`, `agents.runtime_run` | no |
 
 Scheduled work cannot use the gated routes (a scheduler has no passkey): the

@@ -16,7 +16,6 @@ import { AuthModule } from "./auth/auth.module";
 import { RolesGuard } from "./auth/roles.guard";
 import { CatalogModule } from "./catalog/catalog.module";
 import { CommunityModule } from "./community/community.module";
-import { CurationModule } from "./curation/curation.module";
 import { HealthModule } from "./health/health.module";
 import { ProductSurfacesModule } from "./product_surfaces/product_surfaces.module";
 import { InvitationsModule } from "./invitations/invitations.module";
@@ -103,7 +102,6 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     ArtistModule,
     ArtistFollowModule,
     PlaysModule,
-    CurationModule,
     IngestionModule,
     CatalogModule,
     CommunityModule,

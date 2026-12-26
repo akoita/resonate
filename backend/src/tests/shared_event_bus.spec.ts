@@ -8,8 +8,6 @@ import { RecommendationsModule } from "../modules/recommendations/recommendation
 import { RecommendationsService } from "../modules/recommendations/recommendations.service";
 import { RemixModule } from "../modules/remix/remix.module";
 import { RemixService } from "../modules/remix/remix.service";
-import { CurationModule } from "../modules/curation/curation.module";
-import { CurationService } from "../modules/curation/curation.service";
 import { AgentsModule } from "../modules/agents/agents.module";
 import { AGENT_RUNTIME_CORE_PROVIDERS } from "../modules/agents/agent_runtime.providers";
 import { AgentPolicyService } from "../modules/agents/agent_policy.service";
@@ -40,7 +38,6 @@ describe("shared EventBus wiring", () => {
       SessionsModule,
       RecommendationsModule,
       RemixModule,
-      CurationModule,
       AgentsModule,
     ]) {
       const imports = Reflect.getMetadata(MODULE_METADATA.IMPORTS, moduleType) ?? [];
@@ -60,7 +57,6 @@ describe("shared EventBus wiring", () => {
       "session.started",
       "recommendation.preferences_updated",
       "remix.created",
-      "curator.staked",
       "agent.evaluated",
     ];
     const subscriptions = watchedEvents.map((eventName) =>
@@ -99,9 +95,6 @@ describe("shared EventBus wiring", () => {
         stemIds: ["stem_1"],
         title: "Shared Bus Remix",
       });
-
-      const curation = new CurationService(eventBus, { log: jest.fn() } as any);
-      curation.stake({ curatorId: "curator_shared_bus", amountUsd: 5 });
 
       const runner = new AgentRunnerService(new AgentPolicyService(), eventBus);
       runner.run({

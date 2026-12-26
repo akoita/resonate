@@ -26,8 +26,6 @@ import { AgentRunnerService } from "../modules/agents/agent_runner.service";
 import { AgentWalletService } from "../modules/agents/agent_wallet.service";
 import { AgentPurchaseService } from "../modules/agents/agent_purchase.service";
 import { CommunityRoomsService } from "../modules/community/community_rooms.service";
-import { CurationController } from "../modules/curation/curation.controller";
-import { CurationService } from "../modules/curation/curation.service";
 import { SessionKeyService } from "../modules/identity/session_key.service";
 import { WalletController } from "../modules/identity/wallet.controller";
 import { WalletService } from "../modules/identity/wallet.service";
@@ -49,9 +47,6 @@ const mockWalletService = {
 const mockShowsService = {
   approveAuthority: jest.fn().mockResolvedValue({ id: "campaign-1" }),
 };
-const mockCurationService = {
-  listReports: jest.fn().mockReturnValue([]),
-};
 
 const orchestrateBody = {
   sessionId: "s1",
@@ -70,7 +65,7 @@ describe("global RolesGuard ordering (http)", () => {
 
   beforeAll(async () => {
     app = await createControllerTestApp(
-      [AgentsController, WalletController, ShowsController, CurationController],
+      [AgentsController, WalletController, ShowsController],
       [
         { provide: AgentRunnerService, useValue: {} },
         { provide: AgentOrchestratorService, useValue: mockOrchestrator },
@@ -85,7 +80,6 @@ describe("global RolesGuard ordering (http)", () => {
         { provide: ShowRefundReminderService, useValue: {} },
         { provide: ShowInterestService, useValue: {} },
         { provide: CommunityRoomsService, useValue: {} },
-        { provide: CurationService, useValue: mockCurationService },
       ],
     );
   });
@@ -171,24 +165,6 @@ describe("global RolesGuard ordering (http)", () => {
         .send({})
         .expect(200);
       expect(mockShowsService.approveAuthority).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe("GET /curation/reports (@Roles admin)", () => {
-    it("403 for a listener", async () => {
-      await request(app.getHttpServer())
-        .get("/curation/reports")
-        .set("Authorization", `Bearer ${listener}`)
-        .expect(403);
-      expect(mockCurationService.listReports).not.toHaveBeenCalled();
-    });
-
-    it("200 for an admin", async () => {
-      await request(app.getHttpServer())
-        .get("/curation/reports")
-        .set("Authorization", `Bearer ${admin}`)
-        .expect(200);
-      expect(mockCurationService.listReports).toHaveBeenCalledTimes(1);
     });
   });
 });
