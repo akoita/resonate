@@ -13,6 +13,9 @@ import { useZeroDev } from "../auth/ZeroDevProviderClient";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 
+/** Changing how you sign in is one of the actions Resonate pays the network fee for. */
+const SIGN_IN_FEE = { sponsoredAction: "sign_in_method" } as const;
+
 export type ManageEmailStep = "idle" | "removing" | "removed";
 export type ManageEmailIntent = "replace" | "remove";
 
@@ -92,7 +95,7 @@ export default function ManageEmailSignIn({ token, canReplace, onChanged }: Prop
     setProblem(null);
     try {
       if (await installedEmailSigner(client, MAIN_KEY_VALIDATOR, account)) {
-        await sendContractTransaction(client, chainId, account, emailSignerRemoveData(), BigInt(0), account, kernelAccount ?? undefined);
+        await sendContractTransaction(client, chainId, account, emailSignerRemoveData(), BigInt(0), account, kernelAccount ?? undefined, SIGN_IN_FEE);
         const gone = await waitForEmailSigner(client, MAIN_KEY_VALIDATOR, account, null);
         if (!gone) throw Object.assign(new Error("still_installed"), { code: "still_installed" });
       }

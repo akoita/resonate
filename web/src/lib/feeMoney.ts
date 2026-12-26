@@ -3,6 +3,7 @@ import { claimWelcomeFunds } from "./api";
 import { TOKEN_KEY } from "./authSession";
 import { isLocalDevEnvironment, isPaymasterEnabled } from "./bundlerConfig";
 import { FeeMoneyMissingError, type FeeMoneyGap } from "./feeMoneyError";
+import { sponsorsFee, type SponsoredAction } from "./feeSponsorship";
 import { isTestMoneyChain } from "./walletPlainWords";
 
 /**
@@ -20,9 +21,18 @@ const EARLIER_ARRIVAL_MS = 10_000;
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** The deployment pays the fees, or a local chain funds accounts by itself. */
-export function feesAreCovered(chainId: number): boolean {
-  return isPaymasterEnabled(chainId) || isLocalDevEnvironment(chainId);
+/**
+ * Whether the Wallet page offers fee money to an account that has none.
+ *
+ * A local chain funds accounts by itself. Where Resonate pays the fee of
+ * everyday actions (buying, pledging, refunds), minting and listing still pay
+ * their own, so a test network keeps offering its free fee money; a real
+ * network does not push fee money on people who may never need it, and the
+ * action that needs it says so in place.
+ */
+export function offersFeeMoneyHelp(chainId: number): boolean {
+  if (isLocalDevEnvironment(chainId)) return false;
+  return !isPaymasterEnabled(chainId) || isTestMoneyChain(chainId);
 }
 
 async function arrived(client: BalanceReader, address: Address, withinMs: number, wait: typeof pause): Promise<boolean> {
@@ -66,13 +76,22 @@ export async function getFeeMoney(
 /**
  * Makes sure an account can pay the network fee, getting its free test money
  * when it has none. Throws {@link FeeMoneyMissingError} when it still has none.
+ * Nothing is needed for an action whose fee Resonate pays: name it in
+ * `sponsoredAction`.
  */
 export async function ensureFeeMoney(
-  input: { client: BalanceReader; chainId: number; address: Address; token?: string | null; onGetting?: () => void },
+  input: {
+    client: BalanceReader;
+    chainId: number;
+    address: Address;
+    token?: string | null;
+    onGetting?: () => void;
+    sponsoredAction?: SponsoredAction;
+  },
   deps?: Parameters<typeof getFeeMoney>[1],
 ): Promise<void> {
   const { client, chainId, address } = input;
-  if (feesAreCovered(chainId)) return;
+  if (isLocalDevEnvironment(chainId) || sponsorsFee(chainId, input.sponsoredAction)) return;
   let balance: bigint;
   try {
     balance = await client.getBalance({ address });

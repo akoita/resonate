@@ -21,9 +21,11 @@ vi.mock("./x402KernelAccount", () => ({
   getX402KernelAccount: vi.fn(async () => account),
 }));
 
+const sponsoring = vi.hoisted(() => ({ enabled: false }));
+
 vi.mock("./bundlerConfig", () => ({
   getBundlerUrl: () => "http://bundler.test",
-  isPaymasterEnabled: () => false,
+  isPaymasterEnabled: () => sponsoring.enabled,
 }));
 
 vi.mock("@zerodev/sdk", () => ({
@@ -194,5 +196,73 @@ describe("payWithX402SmartAccount buyer binding", () => {
 
     expect(account.signTypedData).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("payWithX402SmartAccount fee sponsoring", () => {
+  const receipt = { success: true, receipt: { transactionHash: TX_HASH, status: "success" } };
+
+  beforeEach(() => {
+    account.address = BUYER as `0x${string}`;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("audio", { status: 200 })));
+  });
+
+  afterEach(() => {
+    sponsoring.enabled = false;
+    vi.unstubAllGlobals();
+  });
+
+  /** An account client that asks its paymaster, as the real one does before anything is signed. */
+  async function clientsThatAskThePaymaster() {
+    const sdk = await import("@zerodev/sdk");
+    const createClient = vi.mocked(sdk.createKernelAccountClient);
+    createClient.mockReset();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    createClient.mockImplementation(((options: any) => ({
+      sendUserOperation: vi.fn(async () => {
+        if (options.paymaster) await options.paymaster.getPaymasterStubData({});
+        return "0xuserop";
+      }),
+      waitForUserOperationReceipt: vi.fn(async () => receipt),
+    })) as never);
+    return { createClient, createPaymaster: vi.mocked(sdk.createZeroDevPaymasterClient) };
+  }
+
+  it("pays without a paymaster when the deployment sponsors nothing", async () => {
+    const { createClient, createPaymaster } = await clientsThatAskThePaymaster();
+    createPaymaster.mockReset();
+    await payWithX402SmartAccount(baseInput);
+    expect(createPaymaster).not.toHaveBeenCalled();
+    expect(createClient).toHaveBeenCalledTimes(1);
+    expect(createClient.mock.calls[0][0]).not.toHaveProperty("paymaster");
+  });
+
+  it("asks for the purchase's fee to be sponsored", async () => {
+    sponsoring.enabled = true;
+    const { createClient, createPaymaster } = await clientsThatAskThePaymaster();
+    const getPaymasterStubData = vi.fn(async () => ({ paymaster: "0xpaymaster" }));
+    createPaymaster.mockReturnValue({ getPaymasterStubData, getPaymasterData: vi.fn() } as never);
+
+    await payWithX402SmartAccount(baseInput);
+
+    expect(getPaymasterStubData).toHaveBeenCalledOnce();
+    expect(createClient).toHaveBeenCalledTimes(1);
+  });
+
+  it("pays with the account's own fee money when sponsoring is not given", async () => {
+    sponsoring.enabled = true;
+    const { createClient, createPaymaster } = await clientsThatAskThePaymaster();
+    createPaymaster.mockReturnValue({
+      getPaymasterStubData: vi.fn(async () => {
+        throw new Error("not sponsored by policy");
+      }),
+      getPaymasterData: vi.fn(),
+    } as never);
+
+    await expect(payWithX402SmartAccount(baseInput)).resolves.toBeDefined();
+
+    expect(createClient).toHaveBeenCalledTimes(2);
+    expect(createClient.mock.calls[0][0]).toHaveProperty("paymaster");
+    expect(createClient.mock.calls[1][0]).not.toHaveProperty("paymaster");
   });
 });

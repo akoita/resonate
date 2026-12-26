@@ -32,8 +32,14 @@ export function requestObservabilityMiddleware() {
   };
 }
 
-/** Path segments that are credentials (#2177: the SNS bounce route's token) are never logged. */
-const SECRET_PATH_SEGMENTS: ReadonlyArray<[RegExp, string]> = [[/^(\/email\/webhook\/sns\/)[^/]+/i, "$1:token"]];
+/**
+ * Path segments that are credentials are never logged: the SNS bounce route's
+ * token (#2177) and the paymaster provider's fee sponsoring webhook secret.
+ */
+const SECRET_PATH_SEGMENTS: ReadonlyArray<[RegExp, string]> = [
+  [/^(\/email\/webhook\/sns\/)[^/]+/i, "$1:token"],
+  [/^(\/fee-sponsorship\/policy\/)[^/]+/i, "$1:token"],
+];
 
 export function requestPath(req: Pick<Request, "path" | "url">): string {
   let path = req.path || req.url.split("?")[0] || "/";

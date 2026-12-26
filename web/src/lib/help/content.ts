@@ -1259,7 +1259,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Network fees",
-            text: "Some actions, such as publishing a release, cost a small network fee. On the preview, your free test money covers it. If your account runs out, the page tells you and shows how to get more.",
+            text: "Some actions, such as publishing a release, cost a small network fee. On the preview, your free test money covers it. If your account runs out, the page tells you and shows how to get more. Where the Wallet page says we pay the network fee, buying, pledging and refunds need no fee money.",
           },
         ],
       },

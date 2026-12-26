@@ -5,13 +5,14 @@ import {
   type Address,
   type Hex,
 } from "viem";
-import { createZeroDevPaymasterClient, createKernelAccountClient } from "@zerodev/sdk";
+import { createKernelAccountClient } from "@zerodev/sdk";
 import {
   API_BASE,
   type PunchlineCollectResult,
   type PunchlineMomentQuote,
 } from "./api";
-import { getBundlerUrl, isPaymasterEnabled } from "./bundlerConfig";
+import { getBundlerUrl } from "./bundlerConfig";
+import { sponsoringPaymaster, withFeeSponsorship } from "./feeSponsorship";
 import { normalizeContractWriteError } from "./contractErrors";
 import { getX402Chain } from "./x402BrowserWallet";
 import { getX402KernelAccount } from "./x402KernelAccount";
@@ -317,25 +318,24 @@ async function sendSmartAccountCall(input: {
 }) {
   const bundlerUrl = getBundlerUrl(input.chainId);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const clientOpts: any = {
-    account: input.account,
-    chain: input.chain,
-    bundlerTransport: createMappedTransport(bundlerUrl),
-  };
-
-  if (isPaymasterEnabled(input.chainId)) {
-    clientOpts.paymaster = createZeroDevPaymasterClient({
-      chain: input.chain,
-      transport: http(bundlerUrl),
-    });
-  }
-
-  const kernelClient = await createKernelAccountClient(clientOpts);
-  try {
+  let kernelClient: any;
+  // Paying for a purchase is one of the actions Resonate pays the network fee for.
+  const send = async (sponsored: boolean): Promise<string> => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const userOpHash = await (kernelClient as any).sendUserOperation({
+    const clientOpts: any = {
+      account: input.account,
+      chain: input.chain,
+      bundlerTransport: createMappedTransport(bundlerUrl),
+    };
+    if (sponsored) clientOpts.paymaster = await sponsoringPaymaster(input.chain, bundlerUrl);
+    kernelClient = await createKernelAccountClient(clientOpts);
+    return kernelClient.sendUserOperation({
       calls: [{ to: input.to, data: input.data, value: 0n }],
     });
+  };
+
+  try {
+    const userOpHash = await withFeeSponsorship({ chainId: input.chainId, action: "buy", send });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const receipt = await (kernelClient as any).waitForUserOperationReceipt({
       hash: userOpHash,

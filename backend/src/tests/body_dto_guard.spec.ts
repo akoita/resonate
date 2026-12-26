@@ -33,6 +33,8 @@ function sv(keys: string[], reason: string) {
 const INLINE_AUTH: Record<string, string> = {
   "AuthController.login":
     "Dev-only route: the handler answers 403 when AUTH_DEV_LOGIN_ENABLED is off; it checks the body inline afterwards.",
+  "FeeSponsorshipController.policy":
+    "Paymaster provider webhook: the secret in the address is checked in the handler first; the service then reads each field of the body and answers no to anything unreadable.",
   "FingerprintController.receiveFingerprint":
     "Internal worker route: the x-internal-service-key check runs in the handler before the body is read.",
   "IngestionController.handleProgress":

@@ -339,6 +339,7 @@ export function CrateQuotePanel({
             plan.calls,
             buyer as Address,
             kernelAccount,
+            { sponsoredAction: "buy" },
           ),
         settle: (body) => settleCrateQuote(token, crateId, quote.id, body),
         sleep,

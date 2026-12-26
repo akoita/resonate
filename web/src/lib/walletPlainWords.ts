@@ -52,11 +52,12 @@ export function welcomeMoneyMessage(input: { amountUsdc?: string | null; amountE
 }
 
 /**
- * What the line under the balance says about fees. A wallet needs a little ETH
- * for network fees unless the deployment pays them (sponsored).
+ * What the line under the balance says about fees. When the deployment
+ * sponsors fees, it pays them for a person's everyday actions; anything else
+ * needs a little ETH in the wallet.
  */
 export function feesLine(input: { sponsored: boolean; ethBalance: number | null }) {
-  if (input.sponsored) return "Fees are on us.";
+  if (input.sponsored) return "We pay the network fee when you buy, pledge or take a refund. Other actions use your fee money.";
   if (input.ethBalance == null) return null;
   if (input.ethBalance <= 0) return "No money for network fees yet.";
   return "Fee money is ready for your next actions.";

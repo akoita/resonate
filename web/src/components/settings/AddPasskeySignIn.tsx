@@ -17,7 +17,7 @@ import {
   passkeyRemoveData,
   waitForPasskey,
 } from "../../lib/addedPasskey";
-import { isPaymasterEnabled } from "../../lib/bundlerConfig";
+import { sponsorsFee } from "../../lib/feeSponsorship";
 import { getPasskeyRpId, getPasskeyServerUrl } from "../../lib/passkeyConfig";
 import { newPasskeyName } from "../../lib/passkeyDevice";
 import { sendContractTransaction } from "../../hooks/useContracts";
@@ -25,6 +25,9 @@ import { useAuth } from "../auth/AuthProvider";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
+
+/** Changing how you sign in is one of the actions Resonate pays the network fee for. */
+const SIGN_IN_FEE = { sponsoredAction: "sign_in_method" } as const;
 
 export type AddPasskeyStep = "idle" | "working" | "done" | "removing" | "removed";
 
@@ -125,10 +128,13 @@ export default function AddPasskeySignIn({ token, hasPasskey, onChanged }: Props
 
   const add = () =>
     run("working", "done", async (client, account) => {
-      // Every refusal comes before the device saves a passkey, so a refusal
-      // never leaves an unused passkey behind.
+      // Every refusal that can be known now comes before the device saves a
+      // passkey, so it leaves no unused passkey behind. Where Resonate pays
+      // this fee the balance is not asked for; if sponsoring is then not given
+      // to an account with no fee money, the install fails like any other
+      // failed send and the person is told to try again.
       await checkPasskeySignInMethod(token);
-      if (!isPaymasterEnabled(chainId) && (await client.getBalance({ address: account })) === BigInt(0)) {
+      if (!sponsorsFee(chainId, "sign_in_method") && (await client.getBalance({ address: account })) === BigInt(0)) {
         throw Object.assign(new Error("no_funds"), { code: "no_funds" });
       }
 
@@ -151,7 +157,7 @@ export default function AddPasskeySignIn({ token, hasPasskey, onChanged }: Props
 
       // Signed by the email key this session holds: no passkey prompt.
       const data = await emailSignerInstallData(validator, account);
-      await sendContractTransaction(client, chainId, account, data, BigInt(0), account, kernelAccount ?? undefined);
+      await sendContractTransaction(client, chainId, account, data, BigInt(0), account, kernelAccount ?? undefined, SIGN_IN_FEE);
       const installed = await waitForPasskey(client, validator.address, account, { pubX: webAuthnKey.pubX, pubY: webAuthnKey.pubY });
       if (!installed) throw Object.assign(new Error("not_installed"), { code: "not_installed" });
 
@@ -180,7 +186,7 @@ export default function AddPasskeySignIn({ token, hasPasskey, onChanged }: Props
     setConfirming(false);
     void run("removing", "removed", async (client, account) => {
       if (await installedPasskey(client, ADDED_PASSKEY_VALIDATOR, account)) {
-        await sendContractTransaction(client, chainId, account, passkeyRemoveData(), BigInt(0), account, kernelAccount ?? undefined);
+        await sendContractTransaction(client, chainId, account, passkeyRemoveData(), BigInt(0), account, kernelAccount ?? undefined, SIGN_IN_FEE);
         const gone = await waitForPasskey(client, ADDED_PASSKEY_VALIDATOR, account, null);
         if (!gone) throw Object.assign(new Error("still_installed"), { code: "still_installed" });
       }
