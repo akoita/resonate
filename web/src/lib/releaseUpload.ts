@@ -123,7 +123,7 @@ export function buildReleaseMetadata(
     label: draft.label || undefined,
     releaseDate: draft.releaseDate || undefined,
     remixPrice: draft.remixPrice || undefined,
-    commercialPrice: draft.commercialPrice || undefined,
+    // Business use is by request (#3133): no fixed price is sent any more.
     tracks: tracks.map(({ metadata }) => ({
       title: metadata.title,
       artist: metadata.artist || draft.primaryArtist || undefined,

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useKnownText } from "../../i18n/CatalogProvider";
 import { PricingTemplates, PricingTemplate } from "./PricingTemplates";
@@ -320,7 +321,6 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
                       <span>{tStemPricing("stem")}</span>
                       <span>{tStemPricing("perPlay")}</span>
                       <span>{tStemPricing("remix")}</span>
-                      <span>{tStemPricing("commercial")}</span>
                     </div>
 
                     {track.stems.map((stem) => {
@@ -402,26 +402,6 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
                             </span>
                           </div>
 
-                          <div className="pricing-control">
-                            <label htmlFor={fieldId("commercial")}>{tStemPricing("commercial")}</label>
-                            <span className="price-field">
-                              <span className="price-field-unit" aria-hidden="true">$</span>
-                              <input
-                                id={fieldId("commercial")}
-                                type="number"
-                                inputMode="decimal"
-                                min={0}
-                                max={5000}
-                                step={5}
-                                value={p.commercialLicenseUsd}
-                                onChange={(e) =>
-                                  updateStem(stem.id, {
-                                    commercialLicenseUsd: parseFloat(e.target.value) || 0,
-                                  })
-                                }
-                              />
-                            </span>
-                          </div>
                         </div>
                       );
                     })}
@@ -432,6 +412,13 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
           );
         })}
       </div>
+
+      {/* Business use has no fixed price (#3133): people ask the artist. */}
+      <p className="stem-pricing-by-request">
+        <strong>{tStemPricing("businessTitle")}</strong>{" "}
+        {tStemPricing("businessBody")}{" "}
+        <Link href="/license-requests">{tStemPricing("businessLink")}</Link>
+      </p>
 
       {/* Listing Duration */}
       <div className="duration-control-wrapper">
@@ -460,7 +447,6 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
         prices={{
           personal: previewPricing.basePlayPriceUsd,
           remix: previewPricing.remixLicenseUsd,
-          commercial: previewPricing.commercialLicenseUsd,
         }}
       />
 

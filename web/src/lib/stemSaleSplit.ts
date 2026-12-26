@@ -8,7 +8,8 @@
  */
 import { API_BASE } from "./api";
 
-export const STEM_SALE_TIERS = ["personal", "remix", "commercial"] as const;
+/** Tiers sold at a fixed price. Business use is by request (#3133) and has no split here. */
+export const STEM_SALE_TIERS = ["personal", "remix"] as const;
 export type StemSaleTier = (typeof STEM_SALE_TIERS)[number];
 
 export interface StemSaleTierSplit {

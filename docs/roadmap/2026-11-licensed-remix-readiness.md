@@ -111,7 +111,7 @@ adds two protective items that need no other phase.
 
 | Issue | Decision | When |
 | --- | --- | --- |
-| Business use becomes a request; the Commercial tier leaves checkout ([#3133](https://github.com/akoita/resonate/issues/3133)) | ADR-LD-12 §5 | First |
+| Business use becomes a request; the Commercial tier leaves checkout ([#3133](https://github.com/akoita/resonate/issues/3133)) | ADR-LD-12 §5 | First (built: [Licence requests](../features/license_requests.md)) |
 | Machine-separated stems are not sold as downloads ([#3134](https://github.com/akoita/resonate/issues/3134)) | ADR-LD-11 §2 | First |
 | One pricing screen per song ([#3135](https://github.com/akoita/resonate/issues/3135)) | ADR-LD-9 | With P2 and P3 |
 | Remix licence in four levels, one checkout ([#3136](https://github.com/akoita/resonate/issues/3136)); replaces the P3 "track-level remix licence" row | ADR-LD-10 | With P3 |

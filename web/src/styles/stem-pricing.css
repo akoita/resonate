@@ -205,7 +205,7 @@
 /* ---- The table: headings once, one line per stem ---- */
 
 .stem-pricing-grid {
-  --stem-pricing-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  --stem-pricing-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 1fr);
 }
 
 .stem-pricing-columns,
@@ -547,6 +547,35 @@
 .stem-pricing-section button:focus-visible {
   outline: 2px solid var(--r-focus);
   outline-offset: 2px;
+}
+
+/* ---- Business use: by request, no price field ---- */
+
+.stem-pricing-by-request {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px dashed var(--r-outline);
+  border-radius: 12px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--r-on-surface-muted);
+}
+
+.stem-pricing-by-request strong {
+  color: var(--r-on-surface);
+  font-weight: 600;
+}
+
+.stem-pricing-by-request a {
+  color: var(--r-primary-soft);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.stem-pricing-by-request a:focus-visible {
+  outline: 2px solid var(--r-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* ---- Narrow panel: each stem becomes a small block with its own labels.

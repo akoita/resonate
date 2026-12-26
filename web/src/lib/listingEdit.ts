@@ -27,7 +27,7 @@ export function isListingEditable(
 ): boolean {
   // Editing lists the stem again, which only its creator does: a buyer's older
   // resale listing can be cancelled, not edited.
-  return listing.sellerIsCreator !== false && isListingCancellable(listing);
+  return listing.sellerIsCreator !== false && !listing.openOnChain && isListingCancellable(listing);
 }
 
 export type ListingEditPlan = {

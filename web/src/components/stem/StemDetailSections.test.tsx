@@ -87,13 +87,13 @@ describe("StemHero", () => {
 describe("buildTierRows + LicenseTiersPanel", () => {
   it("marks listed tiers and carries catalog prices", () => {
     const rows = buildTierRows({
-      listedTiers: { personal: true, remix: true },
+      listedTiers: { personal: true },
       pricing: { basePlayPriceUsd: 0.05, remixLicenseUsd: 5, commercialLicenseUsd: 25 },
     });
+    // Business use is by request (#3133): it is not a tier with a price.
     expect(rows.map((r) => [r.tier, r.listed])).toEqual([
       ["personal", true],
-      ["remix", true],
-      ["commercial", false],
+      ["remix", false],
     ]);
 
     const html = renderToStaticMarkup(
@@ -103,7 +103,11 @@ describe("buildTierRows + LicenseTiersPanel", () => {
     expect(html).toContain("unlocks Remix Studio");
     expect(html).toContain("$5.00");
     expect(html).toContain("Not listed");
-    expect((html.match(/>Listed</g) ?? []).length).toBe(2);
+    expect((html.match(/>Listed</g) ?? []).length).toBe(1);
+    expect(html).toContain("Business use: by request");
+    expect(html).not.toContain("$25.00");
+    // No song is known here, so there is nobody to ask yet.
+    expect(html).not.toContain("Ask the artist");
   });
 
   it("shows only the reason, with no prices or Buy, when the stem is never for sale", () => {

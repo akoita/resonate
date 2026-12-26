@@ -54,7 +54,7 @@ function decodeCall(call: { to: Address; data: Hex | ((sender: Address) => Hex) 
 
 describe("planRelistChunks", () => {
   it("sends one approval and one list() per stem in a single chunk", () => {
-    const chunks = plan([item(1, "personal"), item(2, "remix"), item(3, "commercial")], true);
+    const chunks = plan([item(1, "personal"), item(2, "remix"), item(3, "remix")], true);
     expect(chunks).toHaveLength(1);
     const [chunk] = chunks;
     expect(chunk.includeApproval).toBe(true);
@@ -92,7 +92,7 @@ describe("planRelistChunks", () => {
   it("keeps two tiers of one token in the same chunk with ordinals in tier order", () => {
     const items = [
       ...Array.from({ length: 9 }, (_, index) => item(index + 1, "personal")),
-      item(50, "commercial"),
+      item(50, "remix"),
       item(50, "personal"),
     ];
     const chunks = plan(items, false);
@@ -101,9 +101,18 @@ describe("planRelistChunks", () => {
     expect(group.tokenId).toBe(50n);
     expect(group.listings.map((listing) => [listing.licenseType, listing.ordinal])).toEqual([
       ["personal", 0],
-      ["commercial", 1],
+      ["remix", 1],
     ]);
     expect(chunks[1].calls.map((call) => decodeCall(call).args?.[0])).toEqual([50n, 50n]);
+  });
+
+  it("never lists a by-request tier again (#3133)", () => {
+    const chunks = plan([item(1, "commercial"), item(2, "personal")], false);
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0].listings.map((listing) => [listing.tokenId, listing.licenseType])).toEqual([
+      [2n, "personal"],
+    ]);
+    expect(plan([item(1, "commercial")], false)).toEqual([]);
   });
 
   it("puts a repeat relist of the same token and tier in a later chunk", () => {
@@ -117,7 +126,7 @@ describe("planRelistChunks", () => {
 
 describe("buildRelistNotifyPayloads", () => {
   it("sends one tiers[] notify for several tiers of one token and single-tier notifies for other tokens", () => {
-    const [chunk] = plan([item(4, "remix"), item(5, "commercial"), item(4, "personal")], true);
+    const [chunk] = plan([item(4, "remix"), item(5, "remix"), item(4, "personal")], true);
     const payloads = buildRelistNotifyPayloads(chunk, {
       terms: TERMS,
       chainId: 84532,
@@ -147,7 +156,7 @@ describe("buildRelistNotifyPayloads", () => {
       price: "1000000",
       amount: "2",
       paymentToken: PAYMENT,
-      licenseType: "commercial",
+      licenseType: "remix",
       durationSeconds: "604800",
       transactionHash: TX,
       stemId: "stem-5",
@@ -155,7 +164,7 @@ describe("buildRelistNotifyPayloads", () => {
   });
 
   it("preserves each listing's license tier and omits listing ids it could not read", () => {
-    const [chunk] = plan([item(1, "commercial"), item(2, "remix"), item(3, "personal")], false);
+    const [chunk] = plan([item(1, "remix"), item(2, "remix"), item(3, "personal")], false);
     const payloads = buildRelistNotifyPayloads(chunk, {
       terms: TERMS,
       chainId: 31337,
@@ -163,7 +172,7 @@ describe("buildRelistNotifyPayloads", () => {
       transactionHash: TX,
     });
     expect(payloads.map((payload) => [payload.tokenId, payload.licenseType])).toEqual([
-      ["1", "commercial"],
+      ["1", "remix"],
       ["2", "remix"],
       ["3", "personal"],
     ]);

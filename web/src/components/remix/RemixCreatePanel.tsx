@@ -85,7 +85,7 @@ export const EXPERIMENTAL_AI_NOTE =
 
 /** Under "Also render stems" (#2550). */
 export const RENDER_STEMS_NOTE =
-  "Each layer as its own 24-bit FLAC file, before the master, for a DAW or a DJ set. Download them with Export stems; that needs a commercial license on the source stems.";
+  "Each layer as its own 24-bit FLAC file, before the master, for a DAW or a DJ set. Download them with Export stems; that takes the artist's agreement to release outside Resonate.";
 
 export type RemixCreatePrimaryAction = {
   label: string;

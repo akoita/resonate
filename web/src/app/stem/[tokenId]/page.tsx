@@ -620,6 +620,8 @@ export default function StemDetailPage() {
                             stemType={stemType}
                             onBuyTier={isOwnListing || !stemPurchasesEnabled || notForSale ? undefined : openTierPurchase}
                             notForSaleReason={notForSale ? FULLY_AI_NOT_FOR_SALE_REASON : null}
+                            trackId={catalogTrackId}
+                            ownListing={isOwnListing}
                         />
 
                         {/* On-Chain Metadata */}

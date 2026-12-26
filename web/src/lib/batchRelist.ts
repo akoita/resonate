@@ -3,6 +3,7 @@ import { StemMarketplaceABI, StemNFTABI } from "../contracts_abi/index";
 import type { LicenseType } from "../components/marketplace/LicenseTypeSelector";
 import {
   TIER_ORDER,
+  isListableTier,
   buildTierNotifyPayload,
   type BatchCall,
   type NotifyTierEntry,
@@ -21,7 +22,7 @@ import type { Translator } from "../i18n/translator";
  * Calls in a chunk: at most one marketplace approval (first chunk only, and
  * only when the marketplace is not approved yet), then one list() per
  * listing. Listings are grouped by token, and within a token ordered
- * personal → remix → commercial, so each listing's `ordinal` (its position
+ * personal → remix, so each listing's `ordinal` (its position
  * among that token's list() calls in the transaction) is deterministic. The
  * backend matches each license tier to its on-chain listing by that ordinal.
  *
@@ -73,12 +74,15 @@ export type RelistChunk = {
 
 /** Map a stored listing license to a tier; unknown values fall back to personal, like the backend. */
 export function normalizeRelistLicense(value: string | null | undefined): LicenseType {
-  return TIER_ORDER.includes(value as LicenseType) ? (value as LicenseType) : "personal";
+  // A by-request tier keeps its name: the plan below never lists it again.
+  if (value === "commercial") return value;
+  return isListableTier(value) ? value : "personal";
 }
 
 /**
  * Split the selection into per-token groups with at most one listing per
- * tier. Round 0 of every token comes first (in selection order), then any
+ * tier. A tier that is by request only (business use, #3133) is left out: it
+ * is never listed again. Round 0 of every token comes first (in selection order), then any
  * repeat tiers of the same token in later rounds.
  */
 function buildTokenGroups(items: RelistItem[]): RelistTokenGroup[] {
@@ -154,7 +158,8 @@ export function planRelistChunks(
   const packed: RelistTokenGroup[][] = [];
   let current: RelistTokenGroup[] = [];
   let currentSize = 0;
-  for (const group of buildTokenGroups(items)) {
+  // By-request tiers are never listed again (#3133).
+  for (const group of buildTokenGroups(items.filter((item) => isListableTier(item.licenseType)))) {
     const tokenAlreadyInChunk = current.some((existing) => existing.tokenId === group.tokenId);
     if (current.length > 0 && (currentSize + group.listings.length > chunkSize || tokenAlreadyInChunk)) {
       packed.push(current);

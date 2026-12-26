@@ -151,7 +151,8 @@ describe("candidateFactsFromRow", () => {
       new Set(),
       NOW,
     );
-    expect(facts.indicativePriceUsd).toEqual({ personal: 0.05, remix: 8, commercial: 20 });
+    // Business use has no indicative price: it is a request to the artist (#3133).
+    expect(facts.indicativePriceUsd).toEqual({ personal: 0.05, remix: 8 });
   });
 
   it("omits every tier when no stem has pricing", () => {

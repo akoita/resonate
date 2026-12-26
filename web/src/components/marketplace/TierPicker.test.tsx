@@ -4,7 +4,7 @@ import { TierPicker } from "./TierPicker";
 import { initialTierDrafts, validateTierDrafts } from "../../lib/multiTierListing";
 
 describe("TierPicker", () => {
-  it("shows all three tiers with price and edition inputs only for selected tiers", () => {
+  it("shows both tiers with price and edition inputs only for selected tiers", () => {
     const drafts = initialTierDrafts({ personalPrice: "1", asset: null });
     drafts.remix = { ...drafts.remix, selected: true };
     const html = renderToStaticMarkup(
@@ -13,7 +13,8 @@ describe("TierPicker", () => {
     expect(html).toContain("License tiers");
     expect(html).toContain("Personal (NFT)");
     expect(html).toContain("Remix License");
-    expect(html).toContain("Commercial License");
+    // Business use is by request to the artist (#3133): not a tier to list.
+    expect(html).not.toContain("Commercial License");
     expect(html).toContain('id="t-personal-price"');
     expect(html).toContain('id="t-remix-amount"');
     expect(html).not.toContain('id="t-commercial-price"');

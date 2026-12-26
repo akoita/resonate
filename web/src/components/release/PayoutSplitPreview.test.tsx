@@ -8,10 +8,9 @@ const serverSplit = {
   tiers: {
     personal: { platformFeeBps: 1500, artistBps: 8500 },
     remix: { platformFeeBps: 1000, artistBps: 9000 },
-    commercial: { platformFeeBps: 1000, artistBps: 9000 },
   },
 };
-const prices = { personal: 0.05, remix: 5, commercial: 25 };
+const prices = { personal: 0.05, remix: 5 };
 
 describe("PayoutSplitView (#2599)", () => {
   it("shows what the artist keeps per licence tier from the server split", () => {
@@ -21,7 +20,8 @@ describe("PayoutSplitView (#2599)", () => {
     expect(html).toContain("You keep 85%");
     expect(html).toContain("You keep 90%");
     expect(html).toContain("$4.50 of $5.00 · platform fee 10%");
-    expect(html).toContain("$22.50 of $25.00 · platform fee 10%");
+    // Business use has no fixed price (#3133), so no split line.
+    expect(html).not.toContain("Commercial");
     expect(html).toContain("$0.0425 of $0.05 · platform fee 15%");
     expect(html).toContain("at least 85%");
   });

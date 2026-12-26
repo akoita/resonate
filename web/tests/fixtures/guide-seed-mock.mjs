@@ -368,7 +368,7 @@ const CAMPAIGNS = [
 const STEMS = [
   {
     id: "guide-stem-golden-road-vocals", title: "Vocals Stem", type: "vocals", track: "Golden Road", artist: "Nadia Okoro",
-    genre: "World Music", hue: 262, source: "official", tiers: { personal: 3, remix: 12, commercial: 40 }, left: 25,
+    genre: "World Music", hue: 262, source: "official", tiers: { personal: 3, remix: 12 }, left: 25,
   },
   {
     id: "guide-stem-lantern-season-drums", title: "Drums Stem", type: "drums", track: "Lantern Season", artist: "Hana Mori",
@@ -380,7 +380,7 @@ const STEMS = [
   },
   {
     id: "guide-stem-kora-sunrise-melody", title: "Melody Stem", type: "melody", track: "Kora Sunrise", artist: "Amara Sol",
-    genre: "Afrobeats", hue: 28, source: "official", tiers: { personal: 2.5, commercial: 30 }, left: 15,
+    genre: "Afrobeats", hue: 28, source: "official", tiers: { personal: 2.5 }, left: 15,
   },
   {
     id: "guide-stem-dune-radio-guitar", title: "Guitar Stem", type: "guitar", track: "Dune Radio", artist: "Nadia Okoro",
@@ -392,7 +392,8 @@ const STEMS = [
   },
 ];
 
-const TIER_ORDER = ["personal", "remix", "commercial"];
+// Business use is by request to the artist (#3133): it is never listed.
+const TIER_ORDER = ["personal", "remix"];
 
 /** @param {number} now */
 function listingsDto(now) {
@@ -441,7 +442,6 @@ function pricingDto() {
   return Object.fromEntries(STEMS.map((stem) => [stem.id, {
     basePlayPriceUsd: stem.tiers.personal ?? 0,
     remixLicenseUsd: stem.tiers.remix ?? 0,
-    commercialLicenseUsd: stem.tiers.commercial ?? 0,
   }]));
 }
 

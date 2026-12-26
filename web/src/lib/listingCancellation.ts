@@ -19,6 +19,12 @@ export type CancellableListing = {
   lifecycleStatus: string;
   amount: string;
   relistable?: boolean;
+  /**
+   * #3133: a tier that is now by request (business use) is hidden on Resonate
+   * but its listing may still be open on the chain. The owner can cancel it;
+   * it is never relisted or edited.
+   */
+  openOnChain?: boolean;
 };
 
 const LIVE_LIFECYCLE_STATES = new Set(["active", "expiring_soon"]);
@@ -29,6 +35,7 @@ const LIVE_LIFECYCLE_STATES = new Set(["active", "expiring_soon"]);
  * cancel action (an expired listing already cannot be bought).
  */
 export function isListingCancellable(listing: CancellableListing): boolean {
+  if (listing.openOnChain) return true;
   return listing.status === "active" && LIVE_LIFECYCLE_STATES.has(listing.lifecycleStatus);
 }
 
@@ -46,8 +53,10 @@ export function asCancelledListing<T extends CancellableListing>(listing: T): T 
     ...listing,
     status: "cancelled",
     lifecycleStatus: "cancelled",
-    // Mirrors the owner API: a cancelled listing with editions left is relistable.
-    relistable: hasRemainingEditions(listing.amount),
+    // Mirrors the owner API: a cancelled listing with editions left is
+    // relistable, except a by-request tier, which is never listed again.
+    relistable: hasRemainingEditions(listing.amount) && !listing.openOnChain,
+    ...(listing.openOnChain ? { openOnChain: false } : {}),
   };
 }
 

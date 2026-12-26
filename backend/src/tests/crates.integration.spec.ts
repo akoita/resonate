@@ -543,12 +543,12 @@ describe("CratesService (integration)", () => {
 
       const byId = new Map(response.crate.items.map((item) => [item.trackId, item]));
       expect(byId.get(id("t1"))).toMatchObject({
-        indicativePriceUsd: { personal: 0.05, remix: 8, commercial: 20 },
+        indicativePriceUsd: { personal: 0.05, remix: 8 },
         linePriceUsd: 8,
         listedLicenseTypes: [],
       });
       expect(byId.get(id("t2"))).toMatchObject({
-        indicativePriceUsd: { personal: 0.1, remix: 12, commercial: 30 },
+        indicativePriceUsd: { personal: 0.1, remix: 12 },
         linePriceUsd: 12,
         // The expired listing does not count.
         listedLicenseTypes: [],
@@ -558,6 +558,10 @@ describe("CratesService (integration)", () => {
         listedLicenseTypes: ["remix"],
       });
       expect(byId.get(id("t3"))?.indicativePriceUsd).toEqual({});
+      // Business use is a request to the artist: a stored Commercial price is
+      // never reported as a price (#3133).
+      expect(byId.get(id("t1"))?.indicativePriceUsd).not.toHaveProperty("commercial");
+      expect(byId.get(id("t2"))?.indicativePriceUsd).not.toHaveProperty("commercial");
     });
 
     it("a per-item budget drops lines that cannot be shown to fit", async () => {
@@ -766,23 +770,16 @@ describe("CratesService (integration)", () => {
             standardTerms: true,
             grants: [...CRATE_LICENSE_RIGHTS.remix],
           },
-          {
-            licenseType: "commercial",
-            listed: false,
-            indicativePriceUsd: 20,
-            standardTerms: true,
-            grants: [...CRATE_LICENSE_RIGHTS.commercial],
-          },
         ]);
 
-        // Unrated stem: null score. Expired commercial listing: not an option.
+        // Unrated stem: null score. Business use is by request, so the stored
+        // Commercial price and the expired listing make no option (#3133).
         const t2 = byId.get(id("t2"));
         expect(t2?.originalStemId).toBe(id("t2_original"));
         expect(t2?.stems).toEqual([{ type: "vocals", source: "separated", qualityScore: null }]);
         expect(t2?.licenseOptions.map((option) => option.licenseType)).toEqual([
           "personal",
           "remix",
-          "commercial",
         ]);
         expect(t2?.licenseOptions.every((option) => !option.listed)).toBe(true);
 
@@ -1028,7 +1025,6 @@ describe("CratesService (integration)", () => {
         expect(t1?.licenseOptions.map((option) => option.licenseType)).toEqual([
           "personal",
           "remix",
-          "commercial",
         ]);
       });
     });

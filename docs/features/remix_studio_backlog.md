@@ -377,6 +377,8 @@ by use, per song, and the parts come with the right. This amends G5: the
 track-level licence is the only remix licence and has four levels.
 
 - Business use becomes a request; the Commercial tier leaves checkout (#3133).
+  Built: see [Licence requests](license_requests.md). Export is paused for new
+  buyers until Release anywhere (#3136).
 - Machine-separated stems are not sold as downloads (#3134).
 - One pricing screen per song replaces the per-stem panel (#3135).
 - Remix licence in four levels: Play, For me and my friends, Public on
