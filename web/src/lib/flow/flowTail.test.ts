@@ -100,6 +100,22 @@ describe("FlowTail", () => {
     expect(flow.ready(main)).toBe(false);
   });
 
+  it("unmutes at no level before the handover, and reports a browser that paused it", async () => {
+    const { tail, flow } = await armed(92);
+    expect(flow.unmute()).toBe(true);
+    expect(tail.el.muted).toBe(false);
+    expect(tail.el.volume).toBe(0);
+
+    const second = await armed(92);
+    Object.defineProperty(second.tail.el, "muted", {
+      get: () => false,
+      set: () => {
+        second.tail.el.paused = true;
+      },
+    });
+    expect(second.flow.unmute()).toBe(false);
+  });
+
   it("takes over at the player's level and fades out to the end of the track", async () => {
     const { tail, flow } = await armed(92);
     tail.el.playbackRate = 1.05;

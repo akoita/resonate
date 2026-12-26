@@ -386,6 +386,11 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
         await loadPlaylistData();
     };
 
+    const applyFlowOrder = (trackIds: string[]): Promise<boolean> =>
+        reorderTracks(playlistId, trackIds)
+            .then(() => loadPlaylistData())
+            .then(() => true, () => false);
+
     const handleOrderForFlow = async () => {
         if (!playlist || isReadOnlyPlaylist(playlist) || ordering) return;
         setOrdering(true);
@@ -397,9 +402,9 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
             addToast({ type: "info", title: tFlow("orderFailed"), message: tFlow("tooLong", { max: FLOW_MAX_TRACKS }) });
         } else if (result.status === "failed") {
             addToast({ type: "error", title: tFlow("orderFailed"), message: tFlow("orderFailedBody") });
+        } else if (!(await applyFlowOrder(result.trackIds))) {
+            addToast({ type: "error", title: tFlow("orderFailed"), message: tFlow("orderFailedBody") });
         } else {
-            await reorderTracks(playlistId, result.trackIds);
-            await loadPlaylistData();
             addToast({
                 type: "success",
                 title: tFlow("ordered"),
@@ -407,9 +412,9 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                 duration: 12000,
                 actionLabel: tFlow("undo"),
                 onClick: () => {
-                    void reorderTracks(playlistId, before).then(async () => {
-                        await loadPlaylistData();
-                        addToast({ type: "info", title: tFlow("undone") });
+                    void applyFlowOrder(before).then((done) => {
+                        if (done) addToast({ type: "info", title: tFlow("undone") });
+                        else addToast({ type: "error", title: tFlow("orderFailed"), message: tFlow("orderFailedBody") });
                     });
                 },
             });

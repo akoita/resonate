@@ -251,6 +251,11 @@ export function usePlayerFlow(input: PlayerFlowInput) {
 
     const fromTrackId = currentTrackIdRef.current;
     if (fromTrackId && tail.ready(audio)) {
+      if (!tail.unmute()) {
+        dropTail();
+        skippedInstanceRef.current = instance;
+        return;
+      }
       fadeInRef.current = {
         fromTrackId,
         seconds: Math.max(1, Math.min(plan.seconds, remaining)),

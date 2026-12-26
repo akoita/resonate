@@ -2031,10 +2031,12 @@ export class CatalogService implements OnModuleInit {
       where: {
         id: { in: [...trackIds] },
         contentStatus: "clean",
-        release: { status: { in: [...WITHDRAWABLE_RELEASE_STATUSES] }, withdrawnAt: null },
+        release: { status: "published", withdrawnAt: null },
       },
       select: {
         id: true,
+        rightsRoute: true,
+        release: { select: { rightsRoute: true } },
         stems: {
           where: { isCurrent: true, type: "original" },
           select: { audioFeatures: true },
@@ -2044,6 +2046,8 @@ export class CatalogService implements OnModuleInit {
     });
     const factsById = new Map<string, TrackFlowFacts>();
     for (const row of rows) {
+      // The same rule as public playback: nothing about a track the public cannot hear.
+      if (!this.isPubliclyVisible(this.getMostRestrictiveRoute(row.rightsRoute, row.release.rightsRoute))) continue;
       factsById.set(row.id, trackFlowFacts(row.id, row.stems[0]?.audioFeatures));
     }
     return {

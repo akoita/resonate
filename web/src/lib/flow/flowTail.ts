@@ -112,6 +112,18 @@ export class FlowTail {
     return this.phase === "armed" && this.playing && Math.abs(this.drift(main)) <= FLOW_TAIL_ALIGNED_SECONDS;
   }
 
+  /**
+   * Just before the handover: stop being muted, still at no level. Some
+   * browsers pause audio that turns audible without a tap; returns false then,
+   * and the caller lets the track end by itself.
+   */
+  unmute(): boolean {
+    if (this.phase !== "armed") return false;
+    this.el.volume = 0;
+    this.el.muted = false;
+    return this.playing;
+  }
+
   /** The handover: audible at `level`, fading out over what is left of the track. */
   takeOver(level: number): void {
     if (this.phase !== "armed") return;

@@ -1167,6 +1167,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             if (finiteRepeatRef.current?.target !== "queue") return rMode === "all";
             if (!autoAdvance) return false;
             const result = consumeRepeat(finiteRepeatRef.current);
+            // A blend asks early: when nothing follows, the count is left for
+            // the track's real end.
+            if (flowBlend && !result.replay) return false;
             updateFiniteRepeat(result.plan);
             return result.replay;
         };
@@ -1223,7 +1226,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             }
             shuffleCycleRef.current = result.state;
             if (!result.trackId) {
-                if (autoAdvance) setIsPlaying(false);
+                if (autoAdvance && !flowBlend) setIsPlaying(false);
                 return;
             }
             const nextIdx = q.findIndex((track) => track.id === result.trackId);
@@ -1236,7 +1239,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         } else if (allowQueueWrap()) {
             void playQueue(q, 0, navigation); // Loop back to start
         } else {
-            if (autoAdvance) setIsPlaying(false);
+            if (autoAdvance && !flowBlend) setIsPlaying(false);
             return;
         }
     }, [playQueue, recordPlaybackLifecycleEvent, clearFiniteRepeat, updateFiniteRepeat]);
