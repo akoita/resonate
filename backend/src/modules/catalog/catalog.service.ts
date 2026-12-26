@@ -23,6 +23,7 @@ import {
 import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import { withPublicAudioFeatures } from "./track-audio-features";
 import { shapeTrackAbout, type TrackAbout } from "./track_about";
+import { orderForFlow, trackFlowFacts, type TrackFlowFacts, type TrackFlowResponse } from "./track_flow";
 import { TrackNoteAssistant } from "./track_note_assistant";
 import type { TrackNoteDraft } from "./track_note_assist";
 import { checkTrackArtistNote, ownerTrackArtistNoteView, type OwnerTrackArtistNote } from "./track_artist_note";
@@ -2018,6 +2019,37 @@ export class CatalogService implements OnModuleInit {
     const { artistIntro, ...rest } = track;
     const introDurationMs = artistIntro?.status === "active" ? artistIntro.durationMs : null;
     return { ...withNormalizedAiDisclosure(withPublicAudioFeatures(rest)), introDurationMs };
+  }
+
+  /**
+   * Flow facts for a list of tracks: measured tempo, key and energy, plus the
+   * same ids ordered so the list flows. Only public, playable tracks have
+   * facts; any other id is still kept in `order`, as unknown.
+   */
+  async getTrackFlow(trackIds: readonly string[]): Promise<TrackFlowResponse> {
+    const rows = await prisma.track.findMany({
+      where: {
+        id: { in: [...trackIds] },
+        contentStatus: "clean",
+        release: { status: { in: [...WITHDRAWABLE_RELEASE_STATUSES] }, withdrawnAt: null },
+      },
+      select: {
+        id: true,
+        stems: {
+          where: { isCurrent: true, type: "original" },
+          select: { audioFeatures: true },
+          take: 1,
+        },
+      },
+    });
+    const factsById = new Map<string, TrackFlowFacts>();
+    for (const row of rows) {
+      factsById.set(row.id, trackFlowFacts(row.id, row.stems[0]?.audioFeatures));
+    }
+    return {
+      tracks: trackIds.flatMap((trackId) => factsById.get(trackId) ?? []),
+      order: orderForFlow(trackIds, factsById),
+    };
   }
 
   /**

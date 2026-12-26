@@ -33,6 +33,7 @@ const mockCatalogService = {
   getTrack: jest.fn(),
   getPlayerTrackActions: jest.fn(),
   getTrackAbout: jest.fn(),
+  getTrackFlow: jest.fn(),
   updateRelease: jest.fn().mockResolvedValue({ id: 'rel-1' }),
   updateTrackDescriptor: jest.fn().mockResolvedValue({ families: ['world'], familyLabels: ['World'], subGenres: [], tempoBand: null, energyBand: null, vocal: null, source: 'artist' }),
   updateTrackMetadata: jest.fn().mockResolvedValue({ id: 'trk-1', title: 'Edited Track', explicit: true }),
@@ -114,6 +115,28 @@ describe('CatalogController (e2e)', () => {
       recommendationReasons: [],
       userId: 'user-1',
     });
+  });
+
+  it('POST /catalog/tracks/flow → 200 without auth, ids trimmed and de-duplicated', async () => {
+    mockCatalogService.getTrackFlow.mockResolvedValue({ tracks: [], order: ['trk-1', 'trk-2'] });
+    const res = await request(app.getHttpServer())
+      .post('/catalog/tracks/flow')
+      .send({ trackIds: ['trk-1', ' trk-2 ', 'trk-1'] })
+      .expect(200);
+    expect(res.body.order).toEqual(['trk-1', 'trk-2']);
+    expect(mockCatalogService.getTrackFlow).toHaveBeenCalledWith(['trk-1', 'trk-2']);
+  });
+
+  it('POST /catalog/tracks/flow → 400 for a missing, empty, oversized or malformed list', async () => {
+    const server = app.getHttpServer();
+    await request(server).post('/catalog/tracks/flow').send({}).expect(400);
+    await request(server).post('/catalog/tracks/flow').send({ trackIds: [] }).expect(400);
+    await request(server).post('/catalog/tracks/flow').send({ trackIds: [1, 2] }).expect(400);
+    await request(server).post('/catalog/tracks/flow').send({ trackIds: ['  '] }).expect(400);
+    await request(server)
+      .post('/catalog/tracks/flow')
+      .send({ trackIds: Array.from({ length: 201 }, (_, i) => `trk-${i}`) })
+      .expect(400);
   });
 
   it('GET /catalog/tracks/:id/about → 200 without auth, no pick identity', async () => {

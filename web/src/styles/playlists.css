@@ -313,3 +313,37 @@
   .pl-hero { flex-direction: column; align-items: flex-start; }
   .pl-hero-art { width: 140px; height: 140px; }
 }
+
+/* Measured tempo, key and energy beside a playlist row's length. */
+:is(.pl-tracks, .pl-public-tracks) .library-list > .library-item.pl-track.has-flow {
+  grid-template-columns: 32px 48px minmax(0, 1fr) auto 56px 36px;
+}
+.pl-track-flow {
+  display: grid;
+  grid-template-columns: 34px 34px 62px;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--r-on-surface-muted);
+  white-space: nowrap;
+}
+.pl-flow-cell { text-align: right; }
+.pl-flow-key {
+  justify-self: end;
+  min-width: 30px;
+  padding: 1px 5px;
+  border: 1px solid var(--r-chrome-border);
+  border-radius: 6px;
+  text-align: center;
+  color: var(--r-on-surface);
+}
+.pl-flow-cell.is-empty { border-color: transparent; color: var(--r-on-surface-muted); }
+.pl-flow-energy { text-align: left; }
+.pl-flow-energy.is-high { color: var(--r-on-surface); }
+@container (max-width: 620px) {
+  .pl-track-flow { display: none; }
+}
+@media (max-width: 768px) {
+  .pl-track-flow { display: none; }
+}

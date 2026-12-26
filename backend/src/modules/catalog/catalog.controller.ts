@@ -28,6 +28,8 @@ import type { Response } from "express";
 import { CatalogService, type StreamableStemRecord } from "./catalog.service";
 import { STREAM_CACHE_CONTROL, StreamRenditionService } from "./stream_rendition.service";
 import { withPublicStemUris } from "./public_stem_uri";
+import { FLOW_MAX_TRACKS, sanitizeFlowTrackIds } from "./track_flow";
+import { TrackFlowDto } from "./track-flow.dto";
 import { UpdateTrackDescriptorDto } from "./track-descriptor.dto";
 import { SetTrackArtistNoteDto } from "./track-artist-note.dto";
 import { CreateReleaseDto, UpdateReleaseDto } from "./release.dto";
@@ -445,6 +447,20 @@ export class CatalogController {
       recommendationReasons,
       userId: req.user?.userId,
     });
+  }
+
+  /**
+   * Flow facts: measured tempo, key and energy for up to 200 tracks, and the
+   * same ids ordered so the list flows. Public facts of public tracks only.
+   */
+  @Post("tracks/flow")
+  @HttpCode(200)
+  getTrackFlow(@Body() body: TrackFlowDto) {
+    const trackIds = sanitizeFlowTrackIds(body?.trackIds);
+    if (!trackIds) {
+      throw new BadRequestException(`trackIds must be a list of 1 to ${FLOW_MAX_TRACKS} track ids`);
+    }
+    return this.catalogService.getTrackFlow(trackIds);
   }
 
   /**

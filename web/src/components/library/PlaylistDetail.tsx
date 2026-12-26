@@ -49,6 +49,9 @@ import { TrackSelectionBar } from "../player/TrackSelectionBar";
 import { FeatureTip } from "../ui/FeatureTip";
 import { useListSelection } from "../../lib/useListSelection";
 import { PlaylistHero, PlaylistMetaDot, PlaylistTrackRow, RowMenuButton, menuPositionFor } from "./PlaylistLayout";
+import { PlaylistFlowFacts } from "./PlaylistFlowFacts";
+import { orderEntriesForFlow, usePlaylistFlow } from "./usePlaylistFlow";
+import { FLOW_MAX_TRACKS } from "../../lib/flow/flowFacts";
 import { useUIStore } from "../../lib/uiStore";
 import { CollectionPlayButton } from "../player/CollectionPlayButton";
 import { useKnownText } from "../../i18n/CatalogProvider";
@@ -118,6 +121,10 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
     const listRef = useRef<HTMLDivElement>(null);
     const { addToast } = useToast();
     const [trackProgress, setTrackProgress] = useState<Map<string, number>>(new Map());
+
+    const flow = usePlaylistFlow(entries);
+    const tFlow = useTranslations("Flow.playlist");
+    const [ordering, setOrdering] = useState(false);
 
     const loadPlaylistData = useCallback(async () => {
         setLoading(true);
@@ -379,6 +386,37 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
         await loadPlaylistData();
     };
 
+    const handleOrderForFlow = async () => {
+        if (!playlist || isReadOnlyPlaylist(playlist) || ordering) return;
+        setOrdering(true);
+        const before = [...playlist.trackIds];
+        const result = await orderEntriesForFlow(entries).catch(() => ({ status: "failed" as const }));
+        if (result.status === "unchanged") {
+            addToast({ type: "info", title: tFlow("alreadyOrdered"), message: tFlow("alreadyOrderedBody") });
+        } else if (result.status === "too_long") {
+            addToast({ type: "info", title: tFlow("orderFailed"), message: tFlow("tooLong", { max: FLOW_MAX_TRACKS }) });
+        } else if (result.status === "failed") {
+            addToast({ type: "error", title: tFlow("orderFailed"), message: tFlow("orderFailedBody") });
+        } else {
+            await reorderTracks(playlistId, result.trackIds);
+            await loadPlaylistData();
+            addToast({
+                type: "success",
+                title: tFlow("ordered"),
+                message: tFlow("orderedBody"),
+                duration: 12000,
+                actionLabel: tFlow("undo"),
+                onClick: () => {
+                    void reorderTracks(playlistId, before).then(async () => {
+                        await loadPlaylistData();
+                        addToast({ type: "info", title: tFlow("undone") });
+                    });
+                },
+            });
+        }
+        setOrdering(false);
+    };
+
     if (loading) {
         return <div className="detail-loading">{tPlaylistDetail("loading")}</div>;
     }
@@ -459,6 +497,16 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                             nextLabel={tPlaylistDetail("playNext")}
                             disabled={playableTracks.length === 0}
                         />
+                        {!readOnly && entries.length > 2 && (
+                            <Button
+                                variant="ghost"
+                                onClick={() => void handleOrderForFlow()}
+                                disabled={ordering}
+                                title={tFlow("orderHint")}
+                            >
+                                {ordering ? tFlow("ordering") : tFlow("order")}
+                            </Button>
+                        )}
                         {/* Seeded AI DJ session (#2244): server playlists only, the server cannot read a local one. */}
                         {!isLocalOnly && (
                             <StartDjFromSeedButton seed={{ kind: "playlist", id: playlist.id, label: playlist.name }} />
@@ -510,6 +558,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                                         title={tPlaylistDetail("unavailableTrack")}
                                         meta={<TrackUnavailableNote availability={availability} />}
                                         duration={undefined}
+                                        flow={flow.hasFacts ? <PlaylistFlowFacts facts={null} /> : undefined}
                                         playable={false}
                                         stateClassName={rowStateClasses(index)}
                                         tooltip={availability.reason ? say(availability.reason) : undefined}
@@ -530,6 +579,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                                     index={index}
                                     title={track.title}
                                     duration={track.duration}
+                                    flow={flow.hasFacts ? <PlaylistFlowFacts facts={flow.factsFor(entry)} /> : undefined}
                                     artUrl={artworkUrls.get(track.id)}
                                     artBadge={isStem ? (
                                         <div className="absolute top-0 right-0 bg-accent text-white text-[9px] px-1 py-0.5 rounded-bl font-bold shadow-md">
