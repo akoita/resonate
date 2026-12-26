@@ -37,6 +37,7 @@ describe("McpStemService (integration)", () => {
   const stemId = `${TEST_PREFIX}stem`;
   const noFileStemId = `${TEST_PREFIX}stem_no_file`;
   const officialStemId = `${TEST_PREFIX}stem_official`;
+  const separatedStemId = `${TEST_PREFIX}stem_separated`;
 
   const createService = (config = mockConfig(), eventBus?: EventBus) =>
     new McpStemService(
@@ -120,6 +121,20 @@ describe("McpStemService (integration)", () => {
         title: "Paid Vocals",
         uri: "https://audio.example.com/paid-vocals.mp3",
         mimeType: "audio/mpeg",
+        // Only an official stem is sold as a file (#3134).
+        source: "official",
+      },
+    });
+    await prisma.stem.create({
+      data: {
+        id: separatedStemId,
+        trackId: `${TEST_PREFIX}track`,
+        type: "other",
+        title: "Separated Other",
+        uri: "https://audio.example.com/separated-other.mp3",
+        mimeType: "audio/mpeg",
+        source: "separated",
+        separationModel: "demucs-htdemucs-6s",
       },
     });
     await prisma.stem.create({
@@ -130,6 +145,7 @@ describe("McpStemService (integration)", () => {
         title: "Unavailable Drums",
         uri: "",
         mimeType: "audio/mpeg",
+        source: "official",
       },
     });
     await prisma.stem.create({
@@ -160,7 +176,7 @@ describe("McpStemService (integration)", () => {
     });
     await prisma.stemPricing.deleteMany({ where: { stemId } });
     await prisma.stem.deleteMany({
-      where: { id: { in: [stemId, noFileStemId, officialStemId] } },
+      where: { id: { in: [stemId, noFileStemId, officialStemId, separatedStemId] } },
     });
     await prisma.track.deleteMany({
       where: { release: { artistId: `${TEST_PREFIX}artist` } },
@@ -195,16 +211,31 @@ describe("McpStemService (integration)", () => {
     );
     expect(official.rights.terms).toMatch(/remix, mashup or new composition/);
 
-    const separated = await service.quote(stemId, "personal");
-    expect(separated.stem.source).toEqual(
-      expect.objectContaining({
-        source: "separated",
-        label: "Separated (AI)",
-        lossless: false,
-        separationModel: "demucs-htdemucs-6s",
-      }),
+    const personal = await service.quote(stemId, "personal");
+    expect(personal.stem.source).toEqual(
+      expect.objectContaining({ source: "official", label: "Official" }),
     );
-    expect(separated.rights.terms).toMatch(/own listening/);
+    expect(personal.rights.terms).toMatch(/own listening/);
+  });
+
+  it("neither quotes nor delivers a separated part: it is not sold as a file (#3134)", async () => {
+    const refusal = {
+      code: "RESOURCE_UNAVAILABLE",
+      message: expect.stringContaining("not sold as a file"),
+      context: { stemId: separatedStemId, reason: "separated_stem_not_sold" },
+    };
+    for (const licenseType of ["personal", "remix"] as const) {
+      await expect(service.quote(separatedStemId, licenseType)).rejects.toMatchObject(refusal);
+    }
+    await expect(
+      service.download(separatedStemId, "personal", "payment-proof"),
+    ).rejects.toMatchObject(refusal);
+
+    // No challenge was built, no proof checked and no file read.
+    expect(paymentService.buildPaymentChallenge).not.toHaveBeenCalled();
+    expect(paymentService.verifyAndSettle).not.toHaveBeenCalled();
+    expect(encryptionService.loadSourceBuffer).not.toHaveBeenCalled();
+    expect(encryptionService.decrypt).not.toHaveBeenCalled();
   });
 
   it("passes persisted unencrypted URIs directly to the bounded source loader", async () => {

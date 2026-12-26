@@ -20,6 +20,11 @@ import { getX402ChainId, resolveX402AssetInfo } from "../x402/x402.public";
 import { PaymentsService } from "../payments/payments.service";
 import { loadX402DirectPurchaseCommerceSettled, publishCommerceSettled } from "../analytics/analytics_commerce_settled";
 import { EventBus } from "../shared/event_bus";
+import {
+  isSeparatedStem,
+  SEPARATED_STEM_NOT_SOLD_CODE,
+  SEPARATED_STEM_NOT_SOLD_REFUSAL,
+} from "../shared/stem-source";
 
 export interface PaymentRouterInput {
   sessionId: string;
@@ -126,6 +131,19 @@ export class PaymentRouterService {
         rail: "x402",
         status: "rejected",
         reason: "stem_not_found",
+        stemId: input.stemId,
+      };
+    }
+    // ADR-LD-11 §2 (#3134): a separated part is not sold as a file. No
+    // challenge is built and nothing is charged.
+    if (isSeparatedStem(stem)) {
+      return {
+        success: false,
+        rail: "x402",
+        status: "rejected",
+        reason: SEPARATED_STEM_NOT_SOLD_CODE,
+        message: SEPARATED_STEM_NOT_SOLD_REFUSAL.message,
+        licenseType: input.licenseType,
         stemId: input.stemId,
       };
     }

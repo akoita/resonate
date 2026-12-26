@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { X402Config } from './x402.config';
 import { prisma } from '../../db/prisma';
 import { X402PaymentService } from './x402.payment.service';
+import { isSeparatedStem, SEPARATED_STEM_NOT_SOLD_REFUSAL } from '../shared/stem-source';
 import { writeStructuredLog } from '../shared/structured_logging';
 import { SMART_ACCOUNT_PROOF_REFUSAL, isSmartAccountPaymentProof } from './x402.payer-binding';
 import { STEM_SOURCE_HOLD_REFUSAL } from '../catalog/remix-source-hold';
@@ -127,6 +128,12 @@ export class X402Middleware implements NestMiddleware {
       return res.status(409).json(FULLY_AI_NOT_PAID_REFUSAL);
     }
 
+    // ADR-LD-11 §2 (#3134): a separated part is not sold as a file. Settled
+    // purchases above stay honoured; no new challenge or settlement.
+    if (isSeparatedStem(stem)) {
+      return res.status(409).json(SEPARATED_STEM_NOT_SOLD_REFUSAL);
+    }
+
     // #3009: a sale licenses reuse of the song, which everyone who owns it
     // must have agreed to. Settled purchases above stay honoured.
     const clearance = await checkCompositionClearanceForStem(stemId);
@@ -233,6 +240,8 @@ export class X402Middleware implements NestMiddleware {
         uri: true,
         mimeType: true,
         isCurrent: true,
+        type: true,
+        source: true,
         track: {
           select: {
             aiDisclosureLevel: true,

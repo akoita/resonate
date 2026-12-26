@@ -17,7 +17,13 @@ import { formatUsdcAmount, type QuoteLicenseKey } from "../x402/x402.quote";
 import { getX402ChainId } from "../x402/x402.public";
 import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
 import { knownStemFileExtension } from "../shared/stem-media";
-import { stemSourceFacts, type StemSourceFacts } from "../shared/stem-source";
+import {
+  isSeparatedStem,
+  SEPARATED_STEM_NOT_SOLD_CODE,
+  SEPARATED_STEM_NOT_SOLD_REFUSAL,
+  stemSourceFacts,
+  type StemSourceFacts,
+} from "../shared/stem-source";
 import {
   isSelfServeLicenseTier,
   LICENSE_BY_REQUEST_CODE,
@@ -504,6 +510,13 @@ export class McpStemService {
         `Stem ${stemId} has no downloadable file`,
         { stemId },
       );
+    }
+    // ADR-LD-11 §2 (#3134): a separated part is not sold as a file.
+    if (isSeparatedStem(stem)) {
+      throw new McpToolError("RESOURCE_UNAVAILABLE", SEPARATED_STEM_NOT_SOLD_REFUSAL.message, {
+        stemId,
+        reason: SEPARATED_STEM_NOT_SOLD_CODE,
+      });
     }
     return stem;
   }

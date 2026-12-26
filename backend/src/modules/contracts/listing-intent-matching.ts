@@ -2,6 +2,7 @@ import type { Logger } from "@nestjs/common";
 import type { LicenseType } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { ZERO_PAYMENT_TOKEN } from "../payments/payment-asset-metadata";
+import { listingRefusalCode, REFUSED_LISTING_STATUS } from "./listing-lifecycle";
 
 /**
  * Per-tier listing intents (#2041).
@@ -174,6 +175,48 @@ export function sellerListingOrdinal(
  * client's notify-listing call arrives. Only the license tier, the stem link
  * and a native fallback row's payment asset are taken from the intent.
  */
+/**
+ * Why Resonate does not offer a listing of this token under this tier, judged
+ * on every stem that can stand for it: the stem the token was minted for and
+ * the stems named for the listing. Any one refusal refuses the listing. `null`
+ * when it may be offered.
+ */
+export async function listingRefusalForStems(params: {
+  licenseType: unknown;
+  tokenId: bigint;
+  chainId: number;
+  stemIds: ReadonlyArray<string | null | undefined>;
+}): Promise<string | null> {
+  const minted = await prisma.stemNftMint.findFirst({
+    where: { tokenId: params.tokenId, chainId: params.chainId },
+    select: { stemId: true },
+  });
+  const stemIds = [
+    ...new Set(
+      [minted?.stemId, ...params.stemIds].filter(
+        (id): id is string => typeof id === "string" && id.length > 0,
+      ),
+    ),
+  ];
+  const stems = stemIds.length
+    ? await prisma.stem.findMany({
+        where: { id: { in: stemIds } },
+        select: { type: true, source: true, track: { select: { aiDisclosureLevel: true } } },
+      })
+    : [];
+  // With no stem known, only the tier can refuse.
+  if (stems.length === 0) return listingRefusalCode({ licenseType: params.licenseType });
+  for (const stem of stems) {
+    const refusal = listingRefusalCode({
+      licenseType: params.licenseType,
+      stem,
+      trackAiDisclosureLevel: stem.track?.aiDisclosureLevel,
+    });
+    if (refusal) return refusal;
+  }
+  return null;
+}
+
 export async function reconcileIndexedListingsWithIntents(params: {
   transactionHash: string;
   tokenId: bigint;
@@ -187,7 +230,14 @@ export async function reconcileIndexedListingsWithIntents(params: {
         tokenId: params.tokenId,
         chainId: params.chainId,
       },
-      select: { id: true, listingId: true, sellerAddress: true, paymentToken: true },
+      select: {
+        id: true,
+        listingId: true,
+        sellerAddress: true,
+        paymentToken: true,
+        status: true,
+        stemId: true,
+      },
     }),
     prisma.stemListingIntent.findMany({
       where: { transactionHash: params.transactionHash, tokenId: params.tokenId },
@@ -219,12 +269,37 @@ export async function reconcileIndexedListingsWithIntents(params: {
       continue;
     }
     const isNativeFallback = listing.paymentToken.toLowerCase() === ZERO_PAYMENT_TOKEN;
+    // The tier and the stem decide whether Resonate offers the listing. A
+    // row indexed before this intent was judged on the default tier, so it is
+    // judged again on the real one: a refused row whose reason is gone goes
+    // back on sale, and a row that should never have been offered is refused.
+    // The stem the token was minted for decides, together with the stem the
+    // listing is shown under: an intent names its stem itself, so that name
+    // alone can never lift a refusal.
+    const refusal = await listingRefusalForStems({
+      licenseType: intent.licenseType,
+      tokenId: params.tokenId,
+      chainId: params.chainId,
+      stemIds: [intent.stemId, listing.stemId],
+    });
+    const statusChange =
+      listing.status === REFUSED_LISTING_STATUS && !refusal
+        ? { status: "active", cancelledAt: null }
+        : listing.status === "active" && refusal
+          ? { status: REFUSED_LISTING_STATUS, cancelledAt: new Date() }
+          : {};
+    if (refusal && listing.status === "active") {
+      params.logger?.warn(
+        `Refused listingId=${listing.listingId} tokenId=${params.tokenId}: ${refusal}`,
+      );
+    }
     await prisma.stemListing.update({
       where: { id: listing.id },
       data: {
         licenseType: intent.licenseType,
         stemId: intent.stemId ?? undefined,
         paymentToken: isNativeFallback && intent.paymentToken ? intent.paymentToken : undefined,
+        ...statusChange,
       },
     });
     updated += 1;

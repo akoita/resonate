@@ -18,7 +18,7 @@ import { EventBus } from '../modules/shared/event_bus';
 import { ContractsService } from '../modules/contracts/contracts.service';
 import { MetadataController } from '../modules/contracts/metadata.controller';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import type { ContractStemListedEvent } from '../events/event_types';
+import type { ContractStemListedEvent, ContractStemSoldEvent } from '../events/event_types';
 
 const P = `mtl_${Date.now()}_`;
 const CHAIN_ID = 31337;
@@ -73,7 +73,8 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     });
     await prisma.track.create({ data: { id: trackId, title: 'Tier Track', releaseId, position: 1 } });
     const stem = await prisma.stem.create({
-      data: { trackId, type: 'vocals', uri: '/catalog/stems/tier_vocals.mp3' },
+      // An official stem: the only kind sold for personal use (#3134).
+      data: { trackId, type: 'vocals', uri: '/catalog/stems/tier_vocals.mp3', source: 'official' },
     });
     stemId = stem.id;
 
@@ -91,6 +92,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     else process.env.AA_CHAIN_ID = previousAaChainId;
 
     const ours = { transactionHash: { startsWith: `0x${P}` } };
+    await prisma.stemPurchase.deleteMany({ where: ours }).catch(() => {});
     await prisma.stemListing.deleteMany({ where: ours }).catch(() => {});
     await prisma.stemListingIntent.deleteMany({ where: ours }).catch(() => {});
     await prisma.contractEvent.deleteMany({ where: ours }).catch(() => {});
@@ -558,6 +560,270 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
       undefined, undefined, undefined, '100',
     );
     expect(publicListings.listings.some((item: any) => item.listingId === '800')).toBe(false);
+  });
+
+  describe('a separated part (#3134)', () => {
+    let separatedStemId: string;
+    const SEPARATED_TOKEN = TOKEN_BASE + 85;
+
+    beforeAll(async () => {
+      const separated = await prisma.stem.create({
+        data: {
+          trackId,
+          type: 'drums',
+          uri: '/catalog/stems/tier_drums.mp3',
+          source: 'separated',
+          ipnftId: String(SEPARATED_TOKEN),
+        },
+      });
+      separatedStemId = separated.id;
+      // The mint record is what ties the token to its stem.
+      await prisma.stemNftMint.create({
+        data: {
+          stemId: separatedStemId,
+          tokenId: BigInt(SEPARATED_TOKEN),
+          chainId: CHAIN_ID,
+          contractAddress: MARKETPLACE,
+          creatorAddress: SELLER,
+          royaltyBps: 500,
+          remixable: true,
+          metadataUri: `https://metadata.example/${separatedStemId}`,
+          transactionHash: tx('separated_mint'),
+          blockNumber: 9n,
+          mintedAt: new Date(),
+        },
+      });
+    });
+
+    afterAll(async () => {
+      await prisma.stemNftMint.deleteMany({ where: { stemId: separatedStemId } }).catch(() => {});
+    });
+
+    function notifySeparated(
+      transactionHash: string,
+      tiers: Array<{ licenseType: 'personal' | 'remix'; ordinal: number; listingId?: string }>,
+      // A client can name another stem; the stem the token was minted for decides.
+      claimedStemId = separatedStemId,
+    ) {
+      return controller.notifyListingCreated(asUser(SELLER), {
+        tokenId: String(SEPARATED_TOKEN),
+        chainId: CHAIN_ID,
+        sellerAddress: SELLER,
+        paymentToken: STABLECOIN,
+        durationSeconds: '86400',
+        transactionHash,
+        stemId: claimedStemId,
+        tiers: tiers.map((tier) => ({ ...tier, pricePerUnit: '5000', amount: '1' })),
+      });
+    }
+
+    it('refuses the Personal tier at the intent, alone or beside Remix, whatever stem the client names', async () => {
+      const hash = tx('separated_personal');
+      const cases: Array<Parameters<typeof notifySeparated>[1]> = [
+        [{ licenseType: 'personal', ordinal: 0 }],
+        [{ licenseType: 'personal', ordinal: 0 }, { licenseType: 'remix', ordinal: 1 }],
+      ];
+      for (const tiers of cases) {
+        for (const claimed of [separatedStemId, stemId]) {
+          await expect(notifySeparated(hash, tiers, claimed)).rejects.toMatchObject({
+            response: {
+              code: 'separated_stem_not_sold',
+              message: expect.stringContaining('Remix licence'),
+            },
+          });
+        }
+      }
+      // The legacy single-tier body defaults to the Personal tier.
+      await expect(
+        controller.notifyListingCreated(asUser(SELLER), {
+          tokenId: String(SEPARATED_TOKEN),
+          chainId: CHAIN_ID,
+          sellerAddress: SELLER,
+          price: '1000',
+          amount: '1',
+          paymentToken: STABLECOIN,
+          durationSeconds: '86400',
+          transactionHash: hash,
+          stemId: separatedStemId,
+        }),
+      ).rejects.toMatchObject({ response: { code: 'separated_stem_not_sold' } });
+      expect(await prisma.stemListingIntent.count({ where: { transactionHash: hash } })).toBe(0);
+    });
+
+    it('lists the Remix tier, and the indexer offers it', async () => {
+      const hash = tx('separated_remix');
+      const result = await notifySeparated(hash, [{ licenseType: 'remix', ordinal: 0, listingId: '851' }]);
+      expect(result.success).toBe(true);
+
+      const listing = await publishListed(hash, 851n, SEPARATED_TOKEN);
+      expect(listing).toMatchObject({ licenseType: 'remix', status: 'active', stemId: separatedStemId });
+      expect(listing.cancelledAt).toBeNull();
+
+      const publicListings = await controller.getListings(
+        'active', undefined, undefined, undefined, undefined, undefined, undefined,
+        undefined, undefined, undefined, undefined, undefined, undefined, separatedStemId,
+      );
+      expect(publicListings.listings.map((item: any) => item.listingId)).toEqual(['851']);
+    });
+
+    it('refuses a Personal listing made on the chain, and never offers or relists it', async () => {
+      // No intent: the chain cannot know the tier, so the default applies.
+      const direct = await publishListed(tx('separated_direct'), 852n, SEPARATED_TOKEN, {
+        seller: OTHER_SELLER,
+      });
+      expect(direct).toMatchObject({ licenseType: 'personal', status: 'refused', stemId: separatedStemId });
+      expect(direct.cancelledAt).not.toBeNull();
+
+      // An intent stored before the rule names the Personal tier: same refusal.
+      const hash = tx('separated_old_intent');
+      await prisma.stemListingIntent.create({
+        data: {
+          transactionHash: hash,
+          tokenId: BigInt(SEPARATED_TOKEN),
+          stemId: separatedStemId,
+          chainId: CHAIN_ID,
+          sellerAddress: OTHER_SELLER,
+          pricePerUnit: '1000',
+          amount: 1n,
+          paymentToken: STABLECOIN,
+          licenseType: 'personal',
+          logOrdinal: 0,
+          listingId: 853n,
+        },
+      });
+      const stored = await publishListed(hash, 853n, SEPARATED_TOKEN, { seller: OTHER_SELLER });
+      expect(stored).toMatchObject({ licenseType: 'personal', status: 'refused' });
+
+      const publicListings = await controller.getListings(
+        undefined, OTHER_SELLER, String(CHAIN_ID), undefined, undefined, undefined, undefined,
+        undefined, undefined, undefined, undefined, '100',
+      );
+      const offered = publicListings.listings.map((item: any) => item.listingId);
+      expect(offered).not.toContain('852');
+      expect(offered).not.toContain('853');
+
+      // The seller still sees both, open on the chain so they can cancel.
+      const owned = await controller.getOwnerListings(
+        asUser(OTHER_SELLER), OTHER_SELLER, String(CHAIN_ID), 'all', undefined, undefined, '100',
+      );
+      for (const listingId of ['852', '853']) {
+        const row = owned.listings.find((item: any) => item.listingId === listingId) as any;
+        expect(row).toMatchObject({ openOnChain: true, relistable: false });
+      }
+    });
+
+    it('restores a Remix listing indexed before its intent, and only that one', async () => {
+      const hash = tx('separated_index_first');
+      await seedRawListed(hash, 0, 854n, SEPARATED_TOKEN);
+      // Indexed first: no tier known yet, so the default (Personal) is refused.
+      const early = await publishListed(hash, 854n, SEPARATED_TOKEN, { logIndex: 0 });
+      expect(early).toMatchObject({ licenseType: 'personal', status: 'refused' });
+
+      await notifySeparated(hash, [{ licenseType: 'remix', ordinal: 0 }]);
+
+      const restored = await prisma.stemListing.findFirstOrThrow({
+        where: { transactionHash: hash, listingId: 854n },
+      });
+      expect(restored).toMatchObject({ licenseType: 'remix', status: 'active', cancelledAt: null });
+
+      // The rows refused for the Personal tier stay refused.
+      const refused = await prisma.stemListing.findMany({
+        where: { listingId: { in: [852n, 853n] }, chainId: CHAIN_ID, contractAddress: MARKETPLACE },
+      });
+      expect(refused.map((row) => row.status)).toEqual(['refused', 'refused']);
+    });
+
+    it('records a sale without the file: the licence is for Remix Studio, and an earlier purchase keeps its download', async () => {
+      const BUYER = ('0x' + 'b4'.repeat(20)).toLowerCase();
+      const sold = (listingId: bigint, name: string): ContractStemSoldEvent => ({
+        eventName: 'contract.stem_sold',
+        eventVersion: 1,
+        occurredAt: new Date().toISOString(),
+        listingId: listingId.toString(),
+        buyerAddress: BUYER,
+        amount: '1',
+        totalPaid: '5000',
+        chainId: CHAIN_ID,
+        contractAddress: MARKETPLACE,
+        transactionHash: tx(name),
+        logIndex: 0,
+        blockNumber: '11',
+      });
+      const waitForPurchase = async (transactionHash: string) => {
+        const deadline = Date.now() + 5000;
+        while (Date.now() < deadline) {
+          const purchase = await prisma.stemPurchase.findFirst({ where: { transactionHash } });
+          if (purchase) return purchase;
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        throw new Error(`purchase ${transactionHash} was not recorded`);
+      };
+
+      // The Remix listing sold in the app, and a refused Personal listing
+      // bought on the chain around it: neither delivers the file.
+      eventBus.publish(sold(851n, 'separated_sold_remix'));
+      const remixPurchase = await waitForPurchase(tx('separated_sold_remix'));
+      expect(remixPurchase).toMatchObject({ licenseType: 'remix', deliversFile: false });
+      eventBus.publish(sold(852n, 'separated_sold_refused'));
+      const refusedPurchase = await waitForPurchase(tx('separated_sold_refused'));
+      expect(refusedPurchase).toMatchObject({ licenseType: 'personal', deliversFile: false });
+
+      const held = (await contractsService.getStemsByOwner(BUYER)).find(
+        (row: any) => row.id === separatedStemId,
+      );
+      expect(held).toMatchObject({ holding: 'purchased', licenseType: 'remix', deliversFile: false });
+
+      // A purchase recorded before the rule carries the file (column default).
+      await prisma.stemPurchase.create({
+        data: {
+          listingId: remixPurchase.listingId,
+          buyerAddress: BUYER,
+          amount: 1n,
+          totalPaid: '1000',
+          royaltyPaid: '0',
+          protocolFeePaid: '0',
+          sellerReceived: '0',
+          licenseType: 'personal',
+          transactionHash: tx('separated_bought_before'),
+          logIndex: 0,
+          blockNumber: 8n,
+          purchasedAt: new Date(Date.now() - 86_400_000),
+        },
+      });
+      const heldWithFile = (await contractsService.getStemsByOwner(BUYER)).find(
+        (row: any) => row.id === separatedStemId,
+      );
+      expect(heldWithFile).toMatchObject({ deliversFile: true });
+
+      // An official stem sold the same way delivers its file.
+      const officialHash = tx('official_sold_listing');
+      await notifyTiers(officialHash, TOKEN_BASE + 86, [
+        { licenseType: 'personal', pricePerUnit: '1000', ordinal: 0, listingId: '860' },
+      ]);
+      await publishListed(officialHash, 860n, TOKEN_BASE + 86);
+      eventBus.publish(sold(860n, 'official_sold'));
+      expect(await waitForPurchase(tx('official_sold'))).toMatchObject({
+        licenseType: 'personal',
+        deliversFile: true,
+      });
+    });
+
+    it('does not bring back a listing the seller cancelled or sold when a late intent arrives', async () => {
+      const hash = tx('separated_cancelled');
+      await seedRawListed(hash, 0, 855n, SEPARATED_TOKEN);
+      await publishListed(hash, 855n, SEPARATED_TOKEN, { logIndex: 0 });
+      await prisma.stemListing.updateMany({
+        where: { transactionHash: hash, listingId: 855n },
+        data: { status: 'cancelled' },
+      });
+
+      await notifySeparated(hash, [{ licenseType: 'remix', ordinal: 0 }]);
+
+      const row = await prisma.stemListing.findFirstOrThrow({
+        where: { transactionHash: hash, listingId: 855n },
+      });
+      expect(row.status).toBe('cancelled');
+    });
   });
 
   it('refuses a new listing of a fully AI-generated track at indexing (ADR-BM-5 amendment)', async () => {

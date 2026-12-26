@@ -13,7 +13,7 @@ import "reflect-metadata";
 import { execSync } from "child_process";
 import * as path from "path";
 import request from "supertest";
-import { type INestApplication } from "@nestjs/common";
+import { Controller, Get, UseGuards, type INestApplication } from "@nestjs/common";
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { AuthGuard } from "@nestjs/passport";
 import { ROLES_KEY } from "../modules/auth/roles.decorator";
@@ -210,6 +210,66 @@ describe("@Roles routes authenticate with AuthGuard('jwt') (reflection)", () => 
     const offenders = rolesRoutes
       .filter((r) => !r.guards.includes(JwtAuthGuard))
       .map((r) => r.route);
+    expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * A guard decorator applies to the member written right after it. A helper
+ * method inserted between `@UseGuards(...)` and its route silently moves the
+ * guard onto the helper and leaves the route open. No guard may sit on a
+ * controller method that is not a route.
+ */
+describe("guards sit on routes, never on helper methods (reflection)", () => {
+  const srcDir = path.join(__dirname, "..");
+  const controllerFiles = execSync("find modules -name '*.controller.ts'", { cwd: srcDir })
+    .toString()
+    .split("\n")
+    .map((f) => f.trim())
+    .filter(Boolean)
+    .sort();
+
+  function guardedHelpers(controller: { name: string; prototype: object }): string[] {
+    const offenders: string[] = [];
+    for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+      if (name === "constructor") continue;
+      const handler = Object.getOwnPropertyDescriptor(controller.prototype, name)?.value;
+      if (typeof handler !== "function") continue;
+      const guards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+      if (guards.length > 0 && Reflect.getMetadata(METHOD_METADATA, handler) === undefined) {
+        offenders.push(`${controller.name}.${name}`);
+      }
+    }
+    return offenders;
+  }
+
+  it("flags a guard that landed on a helper", () => {
+    @Controller("sample")
+    class SampleController {
+      @UseGuards(AuthGuard("jwt"))
+      helper() {
+        return null;
+      }
+
+      @Get("open")
+      open() {
+        return null;
+      }
+    }
+    expect(guardedHelpers(SampleController)).toEqual(["SampleController.helper"]);
+  });
+
+  it("finds none in the controllers", () => {
+    const offenders: string[] = [];
+    for (const file of controllerFiles) {
+      const mod = require(path.join(srcDir, file));
+      for (const exported of Object.values(mod)) {
+        if (typeof exported !== "function") continue;
+        const controller = exported as { name: string; prototype: object };
+        if (Reflect.getMetadata(PATH_METADATA, controller) === undefined) continue;
+        offenders.push(...guardedHelpers(controller).map((name) => `${file}#${name}`));
+      }
+    }
     expect(offenders).toEqual([]);
   });
 });
