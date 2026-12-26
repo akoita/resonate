@@ -27,6 +27,9 @@ import { useAuth } from "../auth/AuthProvider";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
 import { Button } from "../ui/Button";
 
+/** Changing how you sign in is one of the actions Resonate pays the network fee for. */
+const SIGN_IN_FEE = { sponsoredAction: "sign_in_method" } as const;
+
 export type AddEmailStep = "idle" | "email" | "code" | "approving" | "done";
 
 export type AddEmailSignInViewProps = {
@@ -200,13 +203,13 @@ export default function AddEmailSignIn({ token, onAdded, replacing = false }: Pr
             // none is listed): an earlier try or a removal that stopped half
             // way. The passkey removes it first, so it cannot stay a hidden
             // way in.
-            await sendContractTransaction(client, chainId, account, emailSignerRemoveData(validator.address), BigInt(0), account, kernelAccount ?? undefined);
+            await sendContractTransaction(client, chainId, account, emailSignerRemoveData(validator.address), BigInt(0), account, kernelAccount ?? undefined, SIGN_IN_FEE);
             const gone = await waitForEmailSigner(client, validator.address, account, null);
             if (!gone) throw Object.assign(new Error("still_installed"), { code: "still_installed" });
           }
           if (current?.toLowerCase() !== signer.address.toLowerCase()) {
             const data = await emailSignerInstallData(validator, account);
-            await sendContractTransaction(client, chainId, account, data, BigInt(0), account, kernelAccount ?? undefined);
+            await sendContractTransaction(client, chainId, account, data, BigInt(0), account, kernelAccount ?? undefined, SIGN_IN_FEE);
             const installed = await waitForEmailSigner(client, validator.address, account, signer.address);
             if (!installed) throw Object.assign(new Error("not_installed"), { code: "not_installed" });
           }

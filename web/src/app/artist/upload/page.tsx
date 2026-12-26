@@ -535,6 +535,7 @@ function UploadStudio() {
           chainId,
           address: (smartAccountAddress ?? address) as Address,
           token,
+          sponsoredAction: "anchor_release",
           onGetting: quiet ? undefined : () => setStage({ step: "confirm", gettingFeeMoney: true }),
         });
         if (!quiet) setStage({ step: "confirm" });

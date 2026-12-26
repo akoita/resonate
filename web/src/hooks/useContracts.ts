@@ -33,8 +33,9 @@ import {
 import { CurationRewardsABI, DisputeResolutionABI } from "../contracts_abi/index";
 import { normalizeContractWriteError } from "../lib/contractErrors";
 import { ensureFeeMoney } from "../lib/feeMoney";
+import { sponsoringPaymaster, withFeeSponsorship, type SponsoredAction } from "../lib/feeSponsorship";
 import { persistStemMarketplaceStatus } from "../lib/stemMarketplaceStatus";
-import { getBundlerUrl, isLocalDevEnvironment, isPaymasterEnabled } from "../lib/bundlerConfig";
+import { getBundlerUrl, isLocalDevEnvironment } from "../lib/bundlerConfig";
 import { getPasskeyRpId, getPasskeyServerUrl, getZeroDevProjectId } from "../lib/passkeyConfig";
 import { buildPasskeyKernelAccount, rememberedAddedPasskeyTarget } from "../lib/addedPasskey";
 import { passkeyHintHeaders, rememberedPasskeyKey } from "../lib/passkeyDevice";
@@ -330,9 +331,16 @@ async function ensureLocalFunding(
  * Send a transaction via the authenticated Kernel smart account.
  * Uses the same code path for both local dev and production:
  * - Local: passkey-signed UserOp → local Alto bundler (no paymaster)
- * - Testnet/production: passkey-signed UserOp → configured bundler,
- *   optionally with paymaster sponsorship when enabled by environment config.
+ * - Testnet/production: passkey-signed UserOp → configured bundler. The
+ *   network fee is sponsored for the named actions (`feeSponsorship.ts`) when
+ *   the deployment sponsors fees; every other action, and a sponsored one that
+ *   was not given sponsoring, pays it from the account's own fee money.
  */
+export type ContractSendOptions = {
+  /** Names the action when it is one Resonate pays the network fee for. */
+  sponsoredAction?: SponsoredAction;
+};
+
 /**
  * #2876: a person who signed in with email has no passkey to prompt for. After
  * a reload their account comes back from the email session, or they are asked
@@ -353,7 +361,8 @@ export async function sendContractTransaction(
   value: bigint = BigInt(0),
   userAddress?: Address,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  kernelAccount?: any
+  kernelAccount?: any,
+  options: ContractSendOptions = {},
 ): Promise<string> {
   const sdk = await import("@zerodev/sdk");
   const { createKernelAccountClient } = sdk;
@@ -386,38 +395,35 @@ export async function sendContractTransaction(
 
   // Auto-fund on local dev (Anvil has pre-funded accounts)
   await ensureLocalFunding(publicClient, account.address as Address, value);
-  await ensureFeeMoney({ client: publicClient, chainId, address: account.address as Address });
 
   const bundlerUrl = getBundlerUrl(chainId);
-  const mappedTransport = createMappedTransport(bundlerUrl);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const clientOpts: any = {
-    account,
-    chain: publicClient.chain,
-    bundlerTransport: mappedTransport,
-  };
-
-  if (isPaymasterEnabled(chainId)) {
-    const { createZeroDevPaymasterClient } = await import("@zerodev/sdk");
-    clientOpts.paymaster = createZeroDevPaymasterClient({
-      chain: publicClient.chain,
-      transport: http(bundlerUrl),
-    });
-  }
-
-  const kernelClient = await createKernelAccountClient(clientOpts);
   const finalData = typeof data === 'function' ? data(account.address as Address) : data;
 
-  let hash: string;
-  try {
+  const send = async (sponsored: boolean): Promise<string> => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    hash = await (kernelClient as any).sendTransaction({
+    const clientOpts: any = {
+      account,
+      chain: publicClient.chain,
+      bundlerTransport: createMappedTransport(bundlerUrl),
+    };
+    if (sponsored) {
+      clientOpts.paymaster = await sponsoringPaymaster(publicClient.chain, bundlerUrl);
+    } else {
+      await ensureFeeMoney({ client: publicClient, chainId, address: account.address as Address });
+    }
+    const kernelClient = await createKernelAccountClient(clientOpts);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (kernelClient as any).sendTransaction({
       to,
       data: finalData,
       value,
       chain: publicClient.chain,
     });
+  };
+
+  let hash: string;
+  try {
+    hash = await withFeeSponsorship({ chainId, action: options.sponsoredAction, send });
   } catch (error) {
     throw normalizeContractWriteError(error);
   }
@@ -1192,7 +1198,8 @@ export function useAttestAndStake() {
           chainId,
           calls,
           address as Address,
-          signingAccount
+          signingAccount,
+          { sponsoredAction: "anchor_release" },
         );
 
         setTxHash(hash);
@@ -2179,7 +2186,8 @@ export async function sendBatchContractTransactions(
   calls: { to: Address; data: Hex | ((addr: Address) => Hex); value?: bigint }[],
   userAddress?: Address,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  kernelAccount?: any
+  kernelAccount?: any,
+  options: ContractSendOptions = {},
 ): Promise<string> {
   const sdk = await import("@zerodev/sdk");
   const { createKernelAccountClient } = sdk;
@@ -2212,39 +2220,36 @@ export async function sendBatchContractTransactions(
   // Auto-fund on local dev
   const totalValue = calls.reduce((sum, c) => sum + (c.value || BigInt(0)), BigInt(0));
   await ensureLocalFunding(publicClient, account.address as Address, totalValue);
-  await ensureFeeMoney({ client: publicClient, chainId, address: account.address as Address });
 
   const bundlerUrl = getBundlerUrl(chainId);
-  const mappedTransport = createMappedTransport(bundlerUrl);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const clientOpts: any = {
-    account,
-    chain: publicClient.chain,
-    bundlerTransport: mappedTransport,
-  };
-
-  if (isPaymasterEnabled(chainId)) {
-    const { createZeroDevPaymasterClient } = await import("@zerodev/sdk");
-    clientOpts.paymaster = createZeroDevPaymasterClient({
-      chain: publicClient.chain,
-      transport: http(bundlerUrl),
-    });
-  }
-
-  const kernelClient = await createKernelAccountClient(clientOpts);
+  const finalCalls = calls.map(c => ({
+    to: c.to,
+    data: typeof c.data === 'function' ? c.data(account.address as Address) : c.data,
+    value: c.value || BigInt(0),
+  }));
 
   // Send batch as a single UserOperation
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let kernelClient: any;
+  const send = async (sponsored: boolean): Promise<string> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const clientOpts: any = {
+      account,
+      chain: publicClient.chain,
+      bundlerTransport: createMappedTransport(bundlerUrl),
+    };
+    if (sponsored) {
+      clientOpts.paymaster = await sponsoringPaymaster(publicClient.chain, bundlerUrl);
+    } else {
+      await ensureFeeMoney({ client: publicClient, chainId, address: account.address as Address });
+    }
+    kernelClient = await createKernelAccountClient(clientOpts);
+    return kernelClient.sendUserOperation({ calls: finalCalls });
+  };
+
   let userOpHash: string;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    userOpHash = await (kernelClient as any).sendUserOperation({
-      calls: calls.map(c => ({
-        to: c.to,
-        data: typeof c.data === 'function' ? c.data(account.address as Address) : c.data,
-        value: c.value || BigInt(0),
-      })),
-    });
+    userOpHash = await withFeeSponsorship({ chainId, action: options.sponsoredAction, send });
   } catch (error) {
     throw normalizeContractWriteError(error);
   }
@@ -2596,7 +2601,8 @@ export function useBuyStem() {
                 ...plan.calls,
               ],
               address as Address,
-              kernelAccount
+              kernelAccount,
+              { sponsoredAction: "buy" },
             );
 
         setTxHash(hash);

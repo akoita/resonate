@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ensureFeeMoney, getFeeMoney } from "./feeMoney";
+import { ensureFeeMoney, getFeeMoney, offersFeeMoneyHelp } from "./feeMoney";
 import { FeeMoneyMissingError, saysFeeMoneyMissing } from "./feeMoneyError";
 
 const address = "0x00000000000000000000000000000000000000aa" as const;
@@ -39,11 +39,32 @@ describe("ensureFeeMoney", () => {
     expect(claim).not.toHaveBeenCalled();
   });
 
-  it("does nothing when the deployment pays the fees", async () => {
+  it("does nothing for an action whose fee the deployment pays", async () => {
     vi.stubEnv("NEXT_PUBLIC_AA_PAYMASTER_ENABLED", "true");
     const client = chain(0n);
-    await ensureFeeMoney({ client, chainId: 84532, address, token: "t" }, { claim: sent(), wait });
+    await ensureFeeMoney(
+      { client, chainId: 84532, address, token: "t", sponsoredAction: "buy" },
+      { claim: sent(), wait },
+    );
     expect(client.getBalance).not.toHaveBeenCalled();
+  });
+
+  it("still gets fee money for an action the deployment does not pay for", async () => {
+    vi.stubEnv("NEXT_PUBLIC_AA_PAYMASTER_ENABLED", "true");
+    const client = chain(0n, 1n);
+    const claim = sent();
+    await ensureFeeMoney({ client, chainId: 84532, address, token: "t" }, { claim, wait });
+    expect(claim).toHaveBeenCalledExactlyOnceWith("t");
+  });
+
+  it("checks the balance for a named action when the deployment sponsors nothing", async () => {
+    vi.stubEnv("NEXT_PUBLIC_AA_PAYMASTER_ENABLED", "false");
+    const client = chain(1n);
+    await ensureFeeMoney(
+      { client, chainId: 84532, address, token: "t", sponsoredAction: "buy" },
+      { claim: sent(), wait },
+    );
+    expect(client.getBalance).toHaveBeenCalledOnce();
   });
 
   it("lets the action decide when the balance cannot be read", async () => {
@@ -95,5 +116,27 @@ describe("saysFeeMoneyMissing", () => {
 
   it("leaves other refusals alone", () => {
     expect(saysFeeMoneyMissing("ERC20: transfer amount exceeds balance")).toBe(false);
+  });
+});
+
+describe("offersFeeMoneyHelp", () => {
+  it("offers fee money wherever the deployment sponsors nothing", () => {
+    vi.stubEnv("NEXT_PUBLIC_AA_PAYMASTER_ENABLED", "false");
+    expect(offersFeeMoneyHelp(84532)).toBe(true);
+    expect(offersFeeMoneyHelp(8453)).toBe(true);
+  });
+
+  it("keeps offering free test money where everyday fees are sponsored, for minting and listing", () => {
+    vi.stubEnv("NEXT_PUBLIC_AA_PAYMASTER_ENABLED", "true");
+    expect(offersFeeMoneyHelp(84532)).toBe(true);
+  });
+
+  it("does not push fee money on a real network that sponsors everyday fees", () => {
+    vi.stubEnv("NEXT_PUBLIC_AA_PAYMASTER_ENABLED", "true");
+    expect(offersFeeMoneyHelp(8453)).toBe(false);
+  });
+
+  it("never offers it on a local chain", () => {
+    expect(offersFeeMoneyHelp(31337)).toBe(false);
   });
 });

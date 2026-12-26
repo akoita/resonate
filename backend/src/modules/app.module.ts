@@ -25,6 +25,7 @@ import { IdentityModule } from "./identity/identity.module";
 import { IngestionModule } from "./ingestion/ingestion.module";
 import { MaintenanceModule } from "./maintenance/maintenance.module";
 import { PaymentsModule } from "./payments/payments.module";
+import { FeeSponsorshipModule } from "./fee_sponsorship/fee_sponsorship.module";
 import { RecommendationsModule } from "./recommendations/recommendations.module";
 import { CratesModule } from "./crates/crates.module";
 import { RemixModule } from "./remix/remix.module";
@@ -107,6 +108,7 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     CommunityModule,
     SessionsModule,
     PaymentsModule,
+    FeeSponsorshipModule,
     RecommendationsModule,
     RemixModule,
     AnalyticsModule,

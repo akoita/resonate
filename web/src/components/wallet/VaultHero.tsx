@@ -16,7 +16,7 @@ import {
     isTestMoneyChain,
     welcomeMoneyMessage,
 } from "../../lib/walletPlainWords";
-import { feesAreCovered } from "../../lib/feeMoney";
+import { offersFeeMoneyHelp } from "../../lib/feeMoney";
 import { useOnChainBalance } from "../../hooks/useOnChainBalance";
 import { usePaymentAssetBalances, usePaymentAssets } from "../../hooks/usePaymentAssets";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
@@ -103,7 +103,7 @@ export default function VaultHero({ address, onRefresh, refreshKey = 0 }: VaultH
                         )}
                     </div>
                     {fees ? <div className="vault-balance-usd">{fees}</div> : null}
-                    {balance === 0n && !feesAreCovered(chainId) ? <FeeMoneyHelp onWallet onReady={onRefresh} /> : null}
+                    {balance === 0n && offersFeeMoneyHelp(chainId) ? <FeeMoneyHelp onWallet onReady={onRefresh} /> : null}
                     {testMoney ? (
                         <p className="vault-hero-note">
                             {t("hero.testNote")}
