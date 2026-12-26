@@ -3809,8 +3809,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "callout",
             tone: "note",
-            title: "Manage listings is for selling",
-            text: "Manage listings shows stems you put up for sale, not the ones you bought. Your purchases are always in Library › Stems.",
+            title: "A license stays with you",
+            text: "A license you buy is yours to use and stays with your account. Resonate doesn't offer it for resale. Manage listings is for artists selling their own stems; your purchases are always in Library › Stems.",
           },
         ],
       },
@@ -3971,8 +3971,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "callout",
             tone: "note",
-            title: "Only the stem's creator can mint more editions",
-            text: "If you are reselling a stem you bought, you can only offer as many editions as you hold and haven't already listed. Lower the edition counts if the app says you don't have enough.",
+            title: "Only the stem's creator lists it",
+            text: "Prices are in a stablecoin (a digital dollar such as USDC). A license someone buys stays with their account: Resonate doesn't offer it for resale.",
           },
           {
             kind: "paragraph",
@@ -4103,7 +4103,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Cancel an active or expiring listing with Cancel listing to stop selling it right away. You confirm once; the row shows Cancelling while it goes through, then Cancelled. Editions already sold are not affected, and if you close the confirmation nothing changes.",
-              "Edit listing on its row changes a live listing's price, quantity, payment asset or duration. Confirm once: the old listing closes and the new one goes live together, same license tier.",
+              "Edit listing on its row changes a live listing's price, quantity, stablecoin or duration. Confirm once: the old listing closes and the new one goes live together, same license tier.",
+              "An older listing priced in the network's own coin can't be bought. Relist it and type its price in the stablecoin.",
               "If you close the confirmation or anything fails, nothing changes and the listing stays on sale.",
               "Relist an eligible expired or cancelled listing in one step.",
               "Use batch relist to bring several listings back at once: select them, set the terms once, and confirm once (one confirmation for each group of up to 10 stems). Each listing keeps its license tier.",
@@ -6411,7 +6412,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             columns: ["Sale", "Your net"],
             rows: [
               ["You sell your own stem", "The price minus the platform fee; the royalty comes back to you."],
-              ["A collector resells your stem", "The royalty only; the collector keeps the rest."],
+              ["A collector resold your stem (older listings only)", "The royalty only; the collector kept the rest."],
             ],
           },
           {

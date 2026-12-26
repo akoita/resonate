@@ -2819,7 +2819,6 @@
       "remove": "Remove from library",
       "playAlbum": "Play Album",
       "downloadStem": "Download Stem",
-      "resellStem": "Resell Stem",
       "whyNot": "Why can't I remove this?",
       "viewStem": "View stem page"
     },
@@ -4817,7 +4816,6 @@
     "more": "+{count} more",
     "price": "Price",
     "asset": "Payment asset",
-    "nativeEth": "Native ETH",
     "quantity": "Quantity",
     "duration": "Duration",
     "days1": "1 day",
@@ -8218,9 +8216,8 @@
       "none": "None",
       "totalValue": "Total Value",
       "asset": "Settlement Asset",
-      "nativeEth": "Native ETH",
       "expires": "Expires",
-      "note": "Listings default to the configured marketplace stablecoin when available. Native ETH remains a fallback for local or legacy deployments. Royalties and protocol fees are automatically deducted from sales in the listing asset.",
+      "note": "Prices are in a stablecoin. Royalties and protocol fees are automatically deducted from sales in the listing asset.",
       "success": "Listed successfully!",
       "checking": "Checking editions...",
       "listTiers": "List {count} tiers"
@@ -8254,26 +8251,6 @@
       "failedLabel": "Failed",
       "retry": "Retry Failed ({failedCount})",
       "close": "Close"
-    },
-    "resale": {
-      "invalidPrice": "Invalid Price",
-      "enterValid": "Please enter a valid price",
-      "loadingAssetTitle": "Loading Asset",
-      "loadingAssetBody": "Payment asset configuration is still loading.",
-      "listed": "Listed for Resale!",
-      "listedBody": "{stemTitle} is now listed for {priceLabel}",
-      "failed": "Listing Failed",
-      "failedBody": "Failed to list stem",
-      "title": "List for Resale",
-      "lead": "Set your price and duration for",
-      "price": "Price ({listingSymbol})",
-      "days1": "1 Day",
-      "days3": "3 Days",
-      "days7": "7 Days",
-      "days14": "14 Days",
-      "days30": "30 Days",
-      "loadingAsset": "Loading Asset...",
-      "confirm": "Confirm Listing"
     },
     "plan": {
       "mint": "Mints {editions, plural, one {# edition} other {# editions}} and lists {tiers, plural, one {# license tier} other {# license tiers}} in one confirmation.",
