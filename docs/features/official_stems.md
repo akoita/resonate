@@ -29,10 +29,10 @@ machine, so separated audio alone gives a professional little reason to pay.
 Artists can now upload their own lossless parts, and every stem says where it
 comes from wherever it is sold.
 
-| Source | Label | Audio | Delivered as |
-| --- | --- | --- | --- |
-| `official` | **Official** | The artist's own parts, aligned with the published mix | The uploaded WAV or FLAC, unchanged |
-| `separated` | **Separated (AI)** | Split from the mix by the ingestion worker; the model is recorded (`demucs-htdemucs-6s`, or `scnet-large` when the worker runs with `SEPARATION_MODEL=scnet_large`) | MP3 320 kbps, or FLAC when the worker runs with `STEM_OUTPUT_FORMAT=flac` |
+| Source | Label | Audio | Stored as | Sold as |
+| --- | --- | --- | --- | --- |
+| `official` | **Official** | The artist's own parts, aligned with the published mix | The uploaded WAV or FLAC, unchanged | Personal and Remix licences; the buyer receives the file |
+| `separated` | **Separated (AI)** | Split from the mix by the ingestion worker; the model is recorded (`demucs-htdemucs-6s`, or `scnet-large` when the worker runs with `SEPARATION_MODEL=scnet_large`) | MP3 320 kbps, or FLAC when the worker runs with `STEM_OUTPUT_FORMAT=flac` | Remix licence only, without the file (#3134) |
 
 The full-mix rows (`original`, remix `master`) are not stems a buyer licenses and
 have no source.
@@ -44,7 +44,8 @@ agents (quote and receipt shapes), backend and frontend developers.
 
 ## Data model
 
-`Stem.source` (`StemSource`: `separated` | `official`, nullable) and
+`StemPurchase.deliversFile` (default `true`) records whether a sale delivers
+the file (#3134, below). `Stem.source` (`StemSource`: `separated` | `official`, nullable) and
 `Stem.separationModel` (text). Migration
 `20261025150000_stem_source_official` backfills every existing stem whose type is
 not `original` or `master` to `separated` with `demucs-htdemucs-6s`; those two
@@ -186,6 +187,56 @@ confirmation first.
   transcodes run at once per instance; beyond that the route answers 503
   `stem_preview_busy` instead of queueing work.
 
+## Separated parts are not sold as files (#3134)
+
+ADR-LD-11 §2: a part separated from the mix by a model is a feature of the
+mixer and of Remix Studio, not a file for sale. Only official stems are sold as
+downloads. A separated stem keeps its **Remix** licence, which is what opens it
+in Remix Studio; that licence carries no file. This is the interim shape until
+the per-song remix licence (#3136) replaces per-stem licences.
+
+The rule is one function, `isSeparatedStem` in
+`backend/src/modules/shared/stem-source.ts` (an explicit `separated` source, or
+a legacy non-mix row with no source), applied at every seam:
+
+| Seam | Behaviour for a separated stem |
+| --- | --- |
+| x402 (`GET /api/stems/:stemId/x402`, `/x402/info`) | 409 `separated_stem_not_sold` before any charge. A download already settled is still served. |
+| Producer MCP `stem.quote` and `stem.download` | `RESOURCE_UNAVAILABLE` with `reason: "separated_stem_not_sold"`. |
+| Agent payment router | The purchase is rejected, under any licence. |
+| Storefront (`/api/storefront/stems`) | Lists and returns official stems only. |
+| Listing intent (`POST /metadata/notify-listing`) | A Personal tier is refused with 400 `separated_stem_not_sold`; Remix is accepted. |
+| Indexer and reconciliation | A Personal listing made on the chain is stored as `refused`: hidden from buyers, never relistable, shown to its seller with **Cancel listing**. |
+| Sale indexing | `StemPurchase.deliversFile` is `false` for a separated stem sold from now on. |
+| `POST /encryption/download` | 403 `license_without_file` when none of the caller's purchases of the stem carries a file. |
+| Crate export | A licence without its file exports nothing. |
+| Crate candidates | A separated stem gives a track no indicative Personal price. |
+
+The listing is judged with the stem the token was minted for, so naming another
+stem in the listing intent never lifts a refusal.
+
+**What stays honoured.** Purchases made before the rule keep their file:
+`deliversFile` defaults to `true` and only new sales of separated stems write
+`false`. The migration `20261226200000_separated_stems_not_sold_as_files` adds
+the column and sets active Personal listings of separated stems to `refused`,
+so they stop selling; their sellers can cancel them on the chain from Manage
+listings. Remix listings and every licence already sold are untouched.
+
+**Web.** The tier pickers (list, mint and list, batch) offer Remix only for a
+separated stem, the pricing panel has no per-play field for it, the buy window
+and the stem page say the licence comes without a file, Quick checkout is off,
+and Library shows such a holding with a **No file** badge and no download.
+
+**Known limits of this step.**
+
+- A Personal listing made before the rule stays open on the chain until its
+  seller cancels it or it expires. A sale made on the chain around the hidden
+  listing is recorded without a file.
+- The buyer-bound smart-account x402 route redeems a payment already made on
+  the chain, so it has no pre-payment refusal.
+- Agents can license official stems only; the Remix licence of a separated
+  stem is sold in the app.
+
 ## Where the source shows
 
 Every surface shows "Official" or "Separated (AI)" next to the license tier, with
@@ -247,6 +298,7 @@ backend image already installs.
   a product decision, not made here.
 - Sync, sample and broadcast tiers stay reserved; there are no standard terms for
   them.
+- Separated parts are not sold as files; see the limits of that step above.
 
 ## Testing
 
@@ -256,6 +308,14 @@ backend image already installs.
   `crate_export.spec.ts`, `crate_selection.spec.ts`, `x402.quote.spec.ts`,
   `x402.receipt.spec.ts`, `official-stems.controller.http.spec.ts` (upload and
   withdraw routes).
+- Separated parts (#3134): `separated_stem_not_sold.spec.ts` (the rule),
+  `multi_tier_listing.integration.spec.ts` (intent, indexer, reconciliation,
+  sale without the file), `purchase_consent.integration.spec.ts` (download
+  refused for a licence without a file), `x402.middleware.integration.spec.ts`,
+  `mcp.stem.integration.spec.ts`, `payment_router_x402.integration.spec.ts`,
+  `storefront.service.integration.spec.ts`, `crate_export.integration.spec.ts`;
+  web `multiTierListing.test.ts`, `TierPicker.test.tsx`,
+  `StemDetailSections.test.tsx`, `ownedStems.test.ts`.
 - Integration (Postgres, ffmpeg, AES encryption, local storage):
   `official_stems.integration.spec.ts` (partial packages, retire-only-supplied,
   minted part, complete package, real FLAC part, withdrawing a part), `crate_quote.integration.spec.ts`

@@ -111,6 +111,13 @@ buyer and machine-commerce surfaces strict about availability.
   indexer stores such a listing as `refused`, it is never relistable, and the
   owner view offers **Cancel listing** on one that is still open on the chain
   (`openOnChain`).
+- A part separated from the mix is not sold as a file (#3134,
+  [Official stems](official_stems.md#separated-parts-are-not-sold-as-files-3134)):
+  its Personal tier is refused the same way (`separated_stem_not_sold`), the
+  tier pickers offer it Remix only, and a sale of it is recorded with
+  `StemPurchase.deliversFile = false`. A Remix listing indexed before its
+  intent is first stored as `refused` (the default tier is Personal) and is
+  restored to `active` when the intent arrives.
 - Sellers choose the listing's license tier (personal / remix)
   when listing (#1141): the stem page "List for Sale" modal has a tier picker
   with per-tier price prefill from the stem's catalog pricing
@@ -369,4 +376,5 @@ Each listing's stem has a source, `official` (the artist's lossless parts) or
 `separated` (AI), returned on `GET /api/metadata/listings` and filterable with
 `?source=`. The source is catalog metadata: nothing changes on the marketplace
 contracts, and the two sources are separate stems with their own listings and
-prices. See [Official stems](official_stems.md).
+prices. Since #3134 a `separated` stem is listed for Remix only and its licence
+carries no file. See [Official stems](official_stems.md).
