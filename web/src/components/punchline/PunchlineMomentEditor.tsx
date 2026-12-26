@@ -243,21 +243,6 @@ export function PunchlineMomentEditor({
             </div>
 
             <div className="punchline-field">
-              <label htmlFor="punchline-moment-claim-rule">{t("editor.claimRule")}</label>
-              <select
-                id="punchline-moment-claim-rule"
-                value={claimRule}
-                onChange={(e) => setClaimRule(readClaimRule(e.target.value))}
-              >
-                {CLAIM_RULES.map((rule) => (
-                  <option key={rule} value={rule}>
-                    {t(`claimRule.${rule}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="punchline-field">
               <label htmlFor="punchline-moment-price">{t("editor.price")}</label>
               <input
                 id="punchline-moment-price"
@@ -277,6 +262,21 @@ export function PunchlineMomentEditor({
                   {say(errors.price)}
                 </span>
               )}
+            </div>
+
+            <div className="punchline-field">
+              <label htmlFor="punchline-moment-claim-rule">{t("editor.claimRule")}</label>
+              <select
+                id="punchline-moment-claim-rule"
+                value={claimRule}
+                onChange={(e) => setClaimRule(readClaimRule(e.target.value))}
+              >
+                {CLAIM_RULES.map((rule) => (
+                  <option key={rule} value={rule}>
+                    {t(`claimRule.${rule}`)}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>

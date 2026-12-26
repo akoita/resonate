@@ -748,6 +748,9 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                               editionNumber={null}
                               priceCents={moment.priceCents}
                               paidUnavailable={!paidCollectsEnabled}
+                              notEarned={
+                                claimRule !== "open" && earnedByMoment.get(moment.id) === false
+                              }
                               busy={collectingId === moment.id}
                               phase={
                                 collectingId === moment.id ? paidPhase : null
@@ -938,6 +941,7 @@ export function CollectButton({
   phase,
   onCollect,
   paidUnavailable = false,
+  notEarned = false,
 }: {
   state: MomentCollectState;
   editionNumber: number | null;
@@ -947,6 +951,8 @@ export function CollectButton({
   onCollect: () => void;
   /** Paid collects are switched off on this deployment (#2658). */
   paidUnavailable?: boolean;
+  /** A reserved moment the signed-in fan has not earned yet (#3144). */
+  notEarned?: boolean;
 }) {
   const t = useTranslations("Drops");
   const say = useKnownText();
@@ -1008,6 +1014,18 @@ export function CollectButton({
       );
     case "collectable":
     default:
+      if (notEarned) {
+        return (
+          <button
+            type="button"
+            className="punchline-btn-secondary"
+            disabled
+            aria-disabled="true"
+          >
+            {t("collect.notEarned")}
+          </button>
+        );
+      }
       return (
         <button
           type="button"

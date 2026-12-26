@@ -9,6 +9,7 @@ import { formatClipDuration } from "./PunchlineClipSelector";
 import {
   formatEditionLabel,
   formatPriceCents,
+  readClaimRule,
   rightsLabelText,
   totalEditions,
 } from "./punchlineDropHelpers";
@@ -53,6 +54,9 @@ export function PunchlinePublishReviewContent({
               {formatClipDuration(moment.endMs - moment.startMs)} ·{" "}
               {say(formatEditionLabel(moment.editionSize))} ·{" "}
               {say(formatPriceCents(moment.priceCents))}
+              {readClaimRule(moment.claimRule) !== "open" && (
+                <> · {t(`claimRule.${readClaimRule(moment.claimRule)}`)}</>
+              )}
             </span>
           </li>
         ))}
