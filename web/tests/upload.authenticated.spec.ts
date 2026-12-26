@@ -45,6 +45,16 @@ async function answerFeeBalance(page: Page, balance: string) {
   });
 }
 
+/** Sent files wait a few seconds, at most, for a record that is nearly written. */
+const DONE_MS = 20_000;
+
+/** Answers the upload itself: the test backend refuses the mock session. */
+async function acceptUpload(page: Page) {
+  await page.route((url) => url.pathname === "/ingestion/upload", (route) =>
+    route.fulfill({ json: { releaseId: "rel_paper_moons", status: "processing" } }),
+  );
+}
+
 test.describe("Authenticated upload", () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
     await page.goto("/artist/upload");
@@ -124,10 +134,11 @@ test.describe("Authenticated upload", () => {
     await expect(page.locator('label[for="release-cover"] img')).toHaveCount(0);
   });
 
-  // The page used to open the sign-in window to "confirm", which gives nothing
-  // back to someone who is signed in, so nobody could publish.
-  test("publishing uses the signed-in email account and never asks for a passkey", async ({ authenticatedPage: page }) => {
+  // Publishing used to wait for the on-chain record: an email account whose
+  // provider session had ended was asked to prove its address before any file went.
+  test("publishing sends the files at once and never asks an email account to confirm", async ({ authenticatedPage: page }) => {
     await answerFeeBalance(page, "0x11c37937e08000");
+    await acceptUpload(page);
     await page.evaluate(() => {
       localStorage.setItem("resonate.preview.emailSignIn", "1");
       localStorage.setItem("resonate.signInMethod", "email");
@@ -137,17 +148,27 @@ test.describe("Authenticated upload", () => {
     await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
     await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
     await page.getByRole("radio", { name: /Human-made/ }).check();
-    await expect(page.getByText("We record that the upload is yours, then send your files.")).toBeVisible();
+    await expect(page.getByText("Your files are sent as soon as you choose Publish.")).toBeVisible();
+    await expect(page.getByText(/passkey/i)).toHaveCount(0);
     await page.getByRole("button", { name: "Publish", exact: true }).click();
 
-    // The test browser holds no provider session, so the person proves the email
-    // again, over the page. Closing that keeps what they filled in.
-    const confirm = page.getByRole("dialog", { name: "Confirm it’s you" });
-    await expect(confirm.getByLabel("Email address")).toHaveValue("aya@example.org");
-    await expect(page.getByText(/passkey/i)).toHaveCount(0);
-    await confirm.getByRole("button", { name: "Close" }).click();
-    await expect(page.getByText("You closed the confirmation. Choose Publish to try again.")).toBeVisible();
+    // The test browser holds no provider session. The record is left for later
+    // and nothing is put in front of the person.
+    await expect(page.getByTestId("upload-done")).toBeVisible({ timeout: DONE_MS });
+    await expect(page.getByRole("heading", { name: "We have Paper Moons" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Confirm it’s you" })).toHaveCount(0);
+  });
+
+  // The test browser has no passkey to answer with: the release is published all the same.
+  test("a passkey account publishes whatever happens to its device prompt", async ({ authenticatedPage: page }) => {
+    await answerFeeBalance(page, "0x11c37937e08000");
+    await acceptUpload(page);
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
     await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByRole("radio", { name: /Human-made/ }).check();
+    await expect(page.getByText("We send your files at once. If your device asks you to confirm, that records that the upload is yours.")).toBeVisible();
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.getByTestId("upload-done")).toBeVisible({ timeout: DONE_MS });
   });
 
   // Leaving the page used to lose everything that was filled in.
@@ -234,8 +255,10 @@ test.describe("Authenticated upload", () => {
   });
 
   // The welcome-money API is answered here: a faucet sends real transfers.
-  test("an account that cannot pay the network fee gets help in place and keeps the form", async ({ authenticatedPage: page }) => {
+  // An empty account used to be stopped here, with its files unsent.
+  test("an account that cannot pay the network fee still publishes", async ({ authenticatedPage: page }) => {
     await answerFeeBalance(page, "0x0");
+    await acceptUpload(page);
     const welcome = { available: true, chainId: 84532, amountEth: "0.005", amountUsdc: null, eth: null, usdc: null, canClaim: true };
     await page.route((url) => url.port === "3000" && url.pathname === "/welcome-funds", (route) =>
       route.fulfill({
@@ -249,10 +272,7 @@ test.describe("Authenticated upload", () => {
     await page.getByRole("radio", { name: /Human-made/ }).check();
     await page.getByRole("button", { name: "Publish", exact: true }).click();
 
-    const help = page.getByTestId("fee-money-help");
-    await expect(help.getByText(/Today’s free test money has all been handed out/)).toBeVisible();
-    await expect(help.getByRole("button", { name: "Get my test money" })).toBeVisible();
-    await expect(help.getByRole("button", { name: "Copy address" })).toBeVisible();
-    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await expect(page.getByTestId("upload-done")).toBeVisible({ timeout: DONE_MS });
+    await expect(page.getByTestId("fee-money-help")).toHaveCount(0);
   });
 });
