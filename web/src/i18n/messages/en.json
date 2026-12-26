@@ -319,7 +319,8 @@
       "artistHolders": "Artist holders",
       "campaignSupporters": "Campaign supporters",
       "collectorBadge": "Collector badge",
-      "holderRole": "Holder role"
+      "holderRole": "Holder role",
+      "momentCollectors": "Moment collectors"
     },
     "access": {
       "pausedLabel": "Room paused",
@@ -553,7 +554,7 @@
     "accessHint": {
       "open": "Open to everyone — jump in.",
       "consent": "Turn on community matching in Settings to receive and join these rooms.",
-      "holder": "Reserved for eligible holders. Your holdings stay private.",
+      "holder": "For fans who collected a moment or own a stem from this artist. What you own stays private.",
       "support": "Confirm a campaign pledge to unlock. Your pledge and wallet stay private."
     }
   },
@@ -7650,7 +7651,9 @@
       "collecting": "Collecting…",
       "collectPrice": "Collect · {priceCents}",
       "signIn": "Sign in to collect",
-      "free": "Collect free"
+      "free": "Collect free",
+      "opensRoom": "Your moment opens this artist's holder room.",
+      "openRoom": "Open community"
     },
     "setCompleteShort": "Set complete 🎉",
     "youOwn": "You own {owned} of {total}",
@@ -7696,23 +7699,23 @@
       "removeAsk": "Remove this moment?",
       "removeBody": "“{title}” will be removed from this drop. You can add it again later."
     },
-    "punchlineDrop": "Punchline Drop",
+    "punchlineDrop": "Untitled drop",
     "back": "Back",
     "saving": "Saving…",
     "addMoment": "Add moment",
     "remove": "Remove",
     "publishDrop": "Publish drop",
     "panel": {
-      "checkFailed": "Could not check this track's Punchline eligibility. Please try again.",
+      "checkFailed": "Could not check whether this track can have a drop. Please try again.",
       "startFailed": "Couldn’t start a drop",
       "tryAgainBody": "Please try again.",
       "lead": "Turn your track's golden moments (a punchline, a hook, a solo, a crescendo) into collectibles, from a stem or the full mix.",
       "track": "Track",
       "choose": "Choose a track…",
-      "select": "Select a track to build a Punchline Drop.",
+      "select": "Select a track to build a drop.",
       "checking": "Checking eligibility…",
       "tryAgain": "Try again",
-      "cant": "This track can't create a Punchline Drop yet:",
+      "cant": "This track can't have a drop yet:",
       "published": "Published drops",
       "momentCount": "{count} moment{count, plural, one {} other {s}}",
       "view": "View",
@@ -7720,7 +7723,7 @@
       "resume": "Resume draft",
       "starting": "Starting…",
       "another": "Start another drop",
-      "create": "Create Punchline Drop",
+      "create": "Create a drop",
       "cantEdit": "This drop can't be edited right now because the track's source audio details aren't available. Reopen the release once processing finishes."
     },
     "inventory": {
@@ -7780,11 +7783,14 @@
       "explain": "Publishing extracts each clip from the vocals stem and makes the drop public. Published drops can’t be edited.",
       "bonus": "🎁 Fans who collect every moment unlock your set bonus.",
       "noBonus": "No set bonus configured — you can add one before publishing.",
-      "aria": "Review and publish Punchline Drop",
+      "aria": "Review and publish drop",
       "title": "Review & publish",
       "lead": "Confirm the collectible moments before they go live.",
       "keep": "Keep editing",
       "extracting": "Extracting clips…"
+    },
+    "rights": {
+      "nonCommercial": "Non-commercial collectible"
     }
   },
   "AssistantConsent": {

@@ -43,6 +43,9 @@ Deliverables:
   - role grants
   - stem ownership from indexed purchases
   - Shows campaign support from confirmed/submitted pledge state
+  - Drops moment ownership ([#3131](https://github.com/akoita/resonate/issues/3131)):
+    `{ type: "moment", artistId, dropId?, requirement: "any" | "complete_set" }`,
+    read from `owned` collectibles of published drops; needs no wallet
   - compound `any_of` and `all_of` policies
 - Add idempotent redemption records for single-use benefits.
 - Return eligibility responses that expose whether the listener is eligible and
@@ -67,8 +70,9 @@ Implemented in [#1126](https://github.com/akoita/resonate/issues/1126):
 - `POST /community/artists/:artistId/benefit-rules/:ruleId/expire`
 
 Artists/operators can manage rules from the artist Community tab. The first
-supported management templates are artist stem holders, Shows campaign
-supporters, artist-scoped collector badges, and artist-scoped holder roles.
+supported management templates are artist stem holders, moment collectors
+(#3131), Shows campaign supporters, artist-scoped collector badges, and
+artist-scoped holder roles.
 Responses expose rule status, benefit type, dates, redemption settlement mode,
 and a safe eligibility summary; raw proof details, wallet addresses, and
 listener eligibility internals remain server-side.

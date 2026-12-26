@@ -89,6 +89,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
   const t = useTranslations("Drops");
   const say = useKnownText();
   const paidCollectsEnabled = useSurfaceEnabled("paidCollects");
+  const communityEnabled = useSurfaceEnabled("community");
   const {
     token,
     login,
@@ -546,6 +547,19 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                     )}
                   </div>
                 </div>
+
+                {communityEnabled &&
+                  drop.moments.some((m) => {
+                    const mine = ownedEditions.get(m.id);
+                    return ownedMomentIds.has(m.id) && !mine?.held;
+                  }) && (
+                    <p className="punchline-collect-room-hint">
+                      {t("collect.opensRoom")}{" "}
+                      <Link href={`/artist/${encodeURIComponent(drop.artistId)}?tab=community`}>
+                        {t("collect.openRoom")}
+                      </Link>
+                    </p>
+                  )}
 
                 {rewardsByDrop.has(drop.id) && (
                   <PunchlineBonusReveal

@@ -30,6 +30,7 @@ import {
 import {
   formatEditionLabel,
   formatPriceCents,
+  rightsLabelText,
 } from "./punchlineDropHelpers";
 import {
   DEFAULT_SOURCE_LAYER,
@@ -301,7 +302,7 @@ export function PunchlineDropBuilder({
         </div>
 
         <p className="punchline-rights-summary">
-          <span className="punchline-rights-label">{drop.rightsLabel}</span>{" "}
+          <span className="punchline-rights-label">{rightsLabelText(drop.rightsLabel, t)}</span>{" "}
           {drop.rightsSummary}
         </p>
 
@@ -394,7 +395,7 @@ export function PunchlineDropBuilder({
       </div>
 
       <p className="punchline-rights-summary">
-        <span className="punchline-rights-label">{drop.rightsLabel}</span>{" "}
+        <span className="punchline-rights-label">{rightsLabelText(drop.rightsLabel, t)}</span>{" "}
         {drop.rightsSummary}
       </p>
 

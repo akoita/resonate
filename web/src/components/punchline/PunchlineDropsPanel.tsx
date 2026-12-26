@@ -14,7 +14,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { PunchlineDropBuilder } from "./PunchlineDropBuilder";
 import {
-  DROP_KIND_LABEL,
+  rightsLabelText,
   newestDraft,
   publishedDrops,
   selectPunchlineView,
@@ -183,8 +183,7 @@ export function PunchlineDropsPanel({
     >
       <div className="punchline-panel-header">
         <h3>
-          {tDrops("collect.eyebrow")}{" "}
-          <span className="punchline-kind-chip">{DROP_KIND_LABEL}</span>
+          {tDrops("collect.eyebrow")}
         </h3>
         <p>
           {tDrops("panel.lead")}
@@ -258,7 +257,7 @@ export function PunchlineDropsPanel({
         <div className="punchline-overview">
           <p className="punchline-rights-summary">
             <span className="punchline-rights-label">
-              {eligibility.rightsLabel}
+              {rightsLabelText(eligibility.rightsLabel, tDrops)}
             </span>{" "}
             {eligibility.rightsSummary}
           </p>
