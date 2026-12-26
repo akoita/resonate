@@ -115,6 +115,8 @@ export function usePlayerFlow(input: PlayerFlowInput) {
   const tailRef = useRef<FlowHandover | null>(null);
   /** The outgoing track's separated parts, lined up beside the tail for a handover by parts. */
   const partsRef = useRef<FlowPartsTail | null>(null);
+  /** The parts' audio asked for ahead of time, so the server has them ready when they line up. */
+  const partsWarmRef = useRef<{ instance: string | null; els: HTMLAudioElement[] } | null>(null);
   const fadeInRef = useRef<FadeIn | null>(null);
   const skippedInstanceRef = useRef<string | null>(null);
   const frameRef = useRef<number | null>(null);
@@ -156,6 +158,14 @@ export function usePlayerFlow(input: PlayerFlowInput) {
   const stopFrames = useCallback(() => {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
     frameRef.current = null;
+  }, []);
+
+  const releaseWarmParts = useCallback(() => {
+    for (const el of partsWarmRef.current?.els ?? []) {
+      el.removeAttribute("src");
+      el.load();
+    }
+    partsWarmRef.current = null;
   }, []);
 
   /** Ends any blend at once: the tail goes silent and the player is back at full level. */
@@ -239,6 +249,24 @@ export function usePlayerFlow(input: PlayerFlowInput) {
     if (remaining <= PRELOAD_LEAD_SECONDS) preloadNext(seam.next);
 
     const plan = seam.plan;
+    // A part may have to be prepared by the server on first use, which takes
+    // longer than the few seconds the tail lines up in: ask for them early.
+    const warm = partsWarmRef.current;
+    if (warm && warm.instance !== playbackInstanceIdRef.current) releaseWarmParts();
+    if (
+      !partsWarmRef.current && plan.kind === "blend" && plan.byParts
+      && remaining <= PRELOAD_LEAD_SECONDS && remaining > plan.seconds
+    ) {
+      partsWarmRef.current = {
+        instance: playbackInstanceIdRef.current,
+        els: (flowParts(seam.from?.stems) ?? []).map((part) => {
+          const el = createFlowAudio();
+          el.preload = "auto";
+          el.src = part.src;
+          return el;
+        }),
+      };
+    }
     const dropTail = () => {
       tailRef.current?.stop();
       tailRef.current = null;
@@ -315,7 +343,7 @@ export function usePlayerFlow(input: PlayerFlowInput) {
     }
   }, [
     audioRef, currentTrackIdRef, flowGain, introFinishRef, isSeekingRef, nextTrackRef, playbackInstanceIdRef,
-    playbackRequestRef, preloadNext, stopFrames,
+    playbackRequestRef, preloadNext, releaseWarmParts, stopFrames,
   ]);
 
   useEffect(() => {
@@ -345,6 +373,8 @@ export function usePlayerFlow(input: PlayerFlowInput) {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
     preloadRef.current?.el.removeAttribute("src");
     preloadRef.current = null;
+    for (const el of partsWarmRef.current?.els ?? []) el.removeAttribute("src");
+    partsWarmRef.current = null;
   }, []);
 
   // What happens at the seam after the current track, and why.

@@ -116,7 +116,9 @@ adds a second one for the last seconds of the outgoing track:
    next track and fades in.
 
 For a handover by parts, one more element per part lines up in the same way
-(`FlowPartsTail`), beside the full-mix tail, which stays the fallback.
+(`FlowPartsTail`), beside the full-mix tail, which stays the fallback. The parts'
+audio is asked for about 25 seconds before the end, because the server may
+have to prepare a part on first use.
 
 If the tail cannot load, start or line up in time, there is no blend for that
 play and the track ends as it always did. Pausing, seeking, skipping, picking

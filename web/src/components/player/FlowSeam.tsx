@@ -4,6 +4,7 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { usePlayer } from "../../lib/playerContext";
 import { FLOW_MODES } from "../../lib/flow/flowMode";
+import { flowParts } from "../../lib/flow/flowTail";
 
 /**
  * The seam under the playing track in a queue: one quiet line saying how it
@@ -29,7 +30,8 @@ export function FlowSeam() {
       headline = plan.beats !== null
         ? t("blendBeats", { beats: plan.beats })
         : t("blendSeconds", { seconds: Math.round(plan.seconds) });
-      if (flowMode === "parts") facts.push(t("partsMissing"));
+      // Said only when true: a track with parts can still get a plain blend when the blend is short.
+      if (flowMode === "parts" && flowParts(flowSeam.from?.stems) === null) facts.push(t("partsMissing"));
     }
     if (plan.tempo === "same") facts.push(t("tempo.same"));
     else if (plan.tempo === "close" && plan.bpmDelta !== null) {
