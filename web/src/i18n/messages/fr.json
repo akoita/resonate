@@ -7886,6 +7886,17 @@
       "track_listeners": "Les fans qui ont écouté ce titre",
       "release_listeners": "Les fans qui ont écouté toute la sortie",
       "show_supporters": "Les fans qui ont soutenu l’un de vos Shows"
+    },
+    "holders": {
+      "title": "Qui détient vos moments",
+      "empty": "Personne ne détient encore de moment de ce drop.",
+      "summary": "{collectors, plural, one {# fan détient} other {# fans détiennent}} un moment · {sets, plural, one {# série complète} other {# séries complètes}}",
+      "count": "{holders} sur {editionSize} détenus",
+      "how": "{free} obtenus gratuitement · {paid} achetés",
+      "pending": "{count} en attente de livraison",
+      "edition": "édition {number}",
+      "private": "{count, plural, one {# fan garde} other {# fans gardent}} sa collection privée",
+      "note": "Un nom apparaît seulement si le fan montre sa collection sur un profil public."
     }
   },
   "AssistantConsent": {

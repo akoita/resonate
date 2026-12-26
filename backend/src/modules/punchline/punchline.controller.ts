@@ -246,6 +246,16 @@ export class PunchlineController {
     return this.metricsService.getDropMetrics(req.user.userId, dropId);
   }
 
+  /**
+   * Owner-only: who holds a drop's moments (#3146). Counts for everyone; a
+   * name only for a fan who already shows their collection in public.
+   */
+  @UseGuards(AuthGuard("jwt"))
+  @Get("me/drops/:dropId/holders")
+  getDropHolders(@Req() req: any, @Param("dropId") dropId: string) {
+    return this.metricsService.getDropHolders(req.user.userId, dropId);
+  }
+
   /** The caller's granted set rewards, revealed — collector reward state. */
   @UseGuards(AuthGuard("jwt"))
   @Get("me/unlocks")

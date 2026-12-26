@@ -2067,6 +2067,30 @@ export type PunchlineDropMetrics = {
   }>;
 };
 
+/** Who holds a drop's moments, for its artist (#3146). */
+export type PunchlineDropHolders = {
+  dropId: string;
+  collectors: number;
+  completeSets: number;
+  moments: Array<{
+    momentId: string;
+    title: string;
+    editionSize: number;
+    holders: number;
+    pending: number;
+    freeClaims: number;
+    paidCollects: number;
+    /** Only fans who already show their collection on a public profile. */
+    publicHolders: Array<{
+      userId: string;
+      displayName: string;
+      avatarUrl: string | null;
+      editionNumber: number;
+    }>;
+    privateHolders: number;
+  }>;
+};
+
 export type PlayerTrackActionKey =
   | "save"
   | "add_to_playlist"

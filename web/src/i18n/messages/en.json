@@ -7886,6 +7886,17 @@
       "track_listeners": "Fans who listened to this track",
       "release_listeners": "Fans who listened to the whole release",
       "show_supporters": "Fans who backed one of your Shows"
+    },
+    "holders": {
+      "title": "Who holds your moments",
+      "empty": "Nobody holds a moment from this drop yet.",
+      "summary": "{collectors, plural, one {# fan holds} other {# fans hold}} a moment · {sets, plural, one {# complete set} other {# complete sets}}",
+      "count": "{holders} of {editionSize} held",
+      "how": "{free} claimed free · {paid} bought",
+      "pending": "{count} waiting for delivery",
+      "edition": "edition {number}",
+      "private": "{count, plural, one {# fan keeps} other {# fans keep}} their collection private",
+      "note": "You see a name only when the fan shows their collection on a public profile."
     }
   },
   "AssistantConsent": {

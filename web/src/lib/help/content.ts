@@ -6805,7 +6805,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Choose the source of the moment: Vocals, another stem, or Full mix. A full-mix moment can be at most 10 seconds long, a stem moment at most 15 seconds, because the full mix carries more of the recording.",
               "Pick the kind of moment: Punchline, Crescendo, Hook or Solo. It starts from your release genre (rap is Punchline, orchestral is Crescendo, rock and jazz are Solo, anything else is Hook) and only changes how the card names the moment.",
               "Select the moment on the timeline by dragging the start and end handles, and hit Preview to hear exactly what fans will get.",
-              "Add the title, the lyric line, optional artwork, the edition size, and the price — the live card shows exactly how the collectible will look.",
+              "Add the title, the lyric line, optional artwork and the edition size. The live card shows exactly how the collectible will look.",
+              "Choose who can claim it and its price. A moment is free unless you price it, from $3.00 to $9.99. A free moment can be kept for fans who listened to the track, listened to the whole release, or backed one of your Shows.",
               "Add more moments if you like (they can become a set), and optionally add a Set bonus — an extra vocal clip and a note that only fans who collect the whole set will unlock.",
               "Hit Publish when everything looks right.",
             ],
@@ -6813,6 +6814,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "paragraph",
             text: "Publishing shows you a review of everything in the drop, then cuts the audio clips and makes the drop public. Published drops can't be edited, so give the preview a real listen first.",
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Who holds your moments",
+            text: "A published drop shows how many fans hold each moment and whether they claimed it free or bought it. You see a fan's name only when they show their collection on a public profile. Everyone else is counted, not named.",
           },
         ],
       },
