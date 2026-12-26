@@ -34,6 +34,7 @@ import {
   formatEditionLabel,
   formatPriceCents,
   rightsLabelText,
+  readClaimRule,
 } from "./punchlineDropHelpers";
 import {
   DEFAULT_SOURCE_LAYER,
@@ -388,6 +389,11 @@ export function PunchlineDropBuilder({
                 )}
                 <span>{say(formatEditionLabel(moment.editionSize))}</span>
                 <span>{say(formatPriceCents(moment.priceCents))}</span>
+                {readClaimRule(moment.claimRule) !== "open" && (
+                  <span className="punchline-moment-row-claim">
+                    {t(`claimRule.${readClaimRule(moment.claimRule)}`)}
+                  </span>
+                )}
                 <span className="punchline-moment-row-collected">
                   {t("collectedCount", { collectedCount: moment.collectedCount })}
                 </span>
@@ -522,6 +528,11 @@ export function PunchlineDropBuilder({
                 )}
                 <span>{say(formatEditionLabel(moment.editionSize))}</span>
                 <span>{say(formatPriceCents(moment.priceCents))}</span>
+                {readClaimRule(moment.claimRule) !== "open" && (
+                  <span className="punchline-moment-row-claim">
+                    {t(`claimRule.${readClaimRule(moment.claimRule)}`)}
+                  </span>
+                )}
               </div>
               {!editor && (
                 <div className="punchline-moment-row-actions">

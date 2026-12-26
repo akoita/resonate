@@ -7739,7 +7739,8 @@
         "track_listeners": "Pour les fans qui ont écouté ce titre. Écoutez-le pour l’obtenir.",
         "release_listeners": "Pour les fans qui ont écouté tous les titres de cette sortie.",
         "show_supporters": "Pour les fans qui ont soutenu l’un des Shows de cet artiste."
-      }
+      },
+      "notEarned": "Pas encore mérité"
     },
     "setCompleteShort": "Série complète 🎉",
     "youOwn": "Vous en possédez {owned} sur {total}",

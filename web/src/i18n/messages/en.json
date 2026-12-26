@@ -7739,7 +7739,8 @@
         "track_listeners": "For fans who listened to this track. Play it to earn it.",
         "release_listeners": "For fans who listened to every track on this release.",
         "show_supporters": "For fans who backed one of this artist's Shows."
-      }
+      },
+      "notEarned": "Not earned yet"
     },
     "setCompleteShort": "Set complete 🎉",
     "youOwn": "You own {owned} of {total}",
