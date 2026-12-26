@@ -1,5 +1,4 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
-import { formatUnits } from "viem";
 import { PaymentsService } from "../payments/payments.service";
 import { X402Config } from "./x402.config";
 import { formatUsdcAmount, type QuoteLicenseKey } from "./x402.quote";
@@ -16,7 +15,6 @@ const {
 export type X402ProtectedResource = {
   stemId: string;
   licenseType?: QuoteLicenseKey;
-  contractSettlement?: boolean;
   resourceUrl: string;
   description: string;
   mimeType?: string | null;
@@ -48,7 +46,6 @@ export class X402PaymentService {
       stemId: resource.stemId,
       pricing,
       licenseType,
-      contractSettlement: resource.contractSettlement === true,
       assetAddress: assetInfo.address,
       assetDecimals: assetInfo.decimals,
     });
@@ -162,47 +159,9 @@ export class X402PaymentService {
       | null
       | undefined;
     licenseType: QuoteLicenseKey;
-    contractSettlement: boolean;
     assetAddress: string;
     assetDecimals: number;
   }) {
-    if (input.contractSettlement && this.x402Config.contractSettlementEnabled) {
-      const listing = await prisma.stemListing.findFirst({
-        where: {
-          stemId: input.stemId,
-          status: "active",
-          amount: { gt: 0 },
-          expiresAt: { gt: new Date() },
-        },
-        select: {
-          pricePerUnit: true,
-          paymentToken: true,
-          chainId: true,
-        },
-        orderBy: { listedAt: "desc" },
-      });
-      if (listing) {
-        if (listing.paymentToken.toLowerCase() !== input.assetAddress.toLowerCase()) {
-          throw new Error(
-            "The active marketplace listing is not priced in the configured x402 stablecoin asset.",
-          );
-        }
-        if (listing.chainId !== this.x402Config.chainId) {
-          throw new Error(
-            "The active marketplace listing is on a different chain than the configured x402 network.",
-          );
-        }
-        const amountUnits = BigInt(listing.pricePerUnit);
-        if (amountUnits <= 0n) {
-          throw new Error("The active marketplace listing has an invalid payment amount.");
-        }
-        return {
-          amountUnits: amountUnits.toString(),
-          displayAmount: formatUnits(amountUnits, input.assetDecimals),
-        };
-      }
-    }
-
     const amountUsd = this.resolveLicenseAmountUsd(input.pricing, input.licenseType);
     const amountUnits = this.toTokenAmount(amountUsd, input.assetDecimals);
     return {

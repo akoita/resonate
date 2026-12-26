@@ -2,8 +2,6 @@ import { StorageUriPolicyError } from './storage_uri_policy';
 
 /** Maximum time allowed for a complete GCS read, including redirects/body. */
 export const GCS_REMOTE_FETCH_TIMEOUT_MS = 30_000;
-/** Maximum time allowed for a complete Lighthouse/IPFS read, including redirects/body. */
-export const IPFS_REMOTE_FETCH_TIMEOUT_MS = 120_000;
 /** Maximum response size for all bounded remote reads, including range reads. */
 export const BOUNDED_REMOTE_RESPONSE_CEILING_BYTES = 200 * 1024 * 1024;
 /** Maximum number of redirects followed by a bounded remote read. */
@@ -12,7 +10,6 @@ export const BOUNDED_REMOTE_MAX_REDIRECTS = 5;
 // Short aliases make the fixed policy constants convenient to consume while
 // retaining the explicit names above for documentation and call-site review.
 export const GCS_FETCH_TIMEOUT_MS = GCS_REMOTE_FETCH_TIMEOUT_MS;
-export const IPFS_FETCH_TIMEOUT_MS = IPFS_REMOTE_FETCH_TIMEOUT_MS;
 export const MAX_REMOTE_RESPONSE_BYTES = BOUNDED_REMOTE_RESPONSE_CEILING_BYTES;
 
 export interface BoundedRemoteFetchOptions {

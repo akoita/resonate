@@ -1,18 +1,13 @@
 import { MODULE_METADATA } from "@nestjs/common/constants";
 import { DiscoveryRankingService } from "../modules/recommendations/discovery-ranking.service";
-import { ConfigService } from "@nestjs/config";
 import { EventBus } from "../modules/shared/event_bus";
 import { SharedModule } from "../modules/shared/shared.module";
 import { SessionsModule } from "../modules/sessions/sessions.module";
 import { SessionsService } from "../modules/sessions/sessions.service";
-import { PaymentsModule } from "../modules/payments/payments.module";
-import { PaymentsService } from "../modules/payments/payments.service";
 import { RecommendationsModule } from "../modules/recommendations/recommendations.module";
 import { RecommendationsService } from "../modules/recommendations/recommendations.service";
 import { RemixModule } from "../modules/remix/remix.module";
 import { RemixService } from "../modules/remix/remix.service";
-import { CurationModule } from "../modules/curation/curation.module";
-import { CurationService } from "../modules/curation/curation.service";
 import { AgentsModule } from "../modules/agents/agents.module";
 import { AGENT_RUNTIME_CORE_PROVIDERS } from "../modules/agents/agent_runtime.providers";
 import { AgentPolicyService } from "../modules/agents/agent_policy.service";
@@ -41,10 +36,8 @@ describe("shared EventBus wiring", () => {
   it("uses SharedModule instead of module-local EventBus providers", () => {
     for (const moduleType of [
       SessionsModule,
-      PaymentsModule,
       RecommendationsModule,
       RemixModule,
-      CurationModule,
       AgentsModule,
     ]) {
       const imports = Reflect.getMetadata(MODULE_METADATA.IMPORTS, moduleType) ?? [];
@@ -62,10 +55,8 @@ describe("shared EventBus wiring", () => {
     const observed: ResonateEvent[] = [];
     const watchedEvents = [
       "session.started",
-      "payment.initiated",
       "recommendation.preferences_updated",
       "remix.created",
-      "curator.staked",
       "agent.evaluated",
     ];
     const subscriptions = watchedEvents.map((eventName) =>
@@ -94,13 +85,6 @@ describe("shared EventBus wiring", () => {
         preferences: { mood: "bright" },
       });
 
-      const payments = new PaymentsService(eventBus, new ConfigService());
-      payments.initiatePayment({
-        sessionId: "session_shared_bus",
-        trackId: "track_shared_bus",
-        amountUsd: 1,
-      });
-
       const recommendations = new RecommendationsService(eventBus, new DiscoveryRankingService());
       await recommendations.setPreferences("user_shared_bus", { genres: ["ambient"] });
 
@@ -111,9 +95,6 @@ describe("shared EventBus wiring", () => {
         stemIds: ["stem_1"],
         title: "Shared Bus Remix",
       });
-
-      const curation = new CurationService(eventBus, { log: jest.fn() } as any);
-      curation.stake({ curatorId: "curator_shared_bus", amountUsd: 5 });
 
       const runner = new AgentRunnerService(new AgentPolicyService(), eventBus);
       runner.run({

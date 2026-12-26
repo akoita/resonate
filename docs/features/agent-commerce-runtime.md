@@ -393,17 +393,17 @@ settlement. Nothing is granted unless the facilitator confirms the settlement
 (`success: true` from `/settle`); a non-2xx answer, an unconfirmed settlement or
 an unreachable facilitator fails the purchase with a `settle_failed` reason, on
 the HTTP, agent-router and MCP rails alike. Receipts include `settlement.status` so clients can distinguish
-`download_only`, `contract_required_missing`, `contract_backed`, and
-`contract_failed` outcomes. Issue #841 still tracks the remaining license-NFT
-work and non-matching payment-asset cases; active marketplace ownership
-purchases can now be contract-backed when `X402_CONTRACT_SETTLEMENT_ENABLED`
-is enabled and the listing is priced in the configured x402 stablecoin.
+`download_only` and `contract_required_missing` outcomes (`contract_backed`
+and `contract_failed` appear only on receipts from before December 2026, when
+the server could still settle a listing itself). Issue #841 still tracks the
+remaining license-NFT work. A stem with an active marketplace listing is bought
+on the marketplace, not over x402: the server holds no key that could settle
+the listing for the payer.
 The browser marketplace modal disables x402 for remix and commercial tier
 selection today so those tiers cannot accidentally settle as personal licenses.
-For finite marketplace listings, x402 is also disabled unless the backend
-reports contract-backed settlement is configured for the selected listing; this
-prevents download-only x402 purchases from leaving the marketplace listing
-active.
+For a marketplace listing the x402 option is not offered: the backend no
+longer settles listings itself, and a download-only x402 purchase would leave
+the listing active.
 
 ## Developer Service Flow
 

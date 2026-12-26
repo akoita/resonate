@@ -105,11 +105,13 @@ same ownership state as a direct `StemMarketplaceV2.buy`.
 server-mediated rails such as x402. The original `buy(listingId, amount)` keeps
 transferring ownership to `msg.sender`; `buyFor` collects payment from
 `msg.sender` but transfers the purchased ERC-1155 stem units to `recipient` and
-emits `Sold(listingId, recipient, amount, totalPaid)`. When
-`X402_CONTRACT_SETTLEMENT_ENABLED=true`, the backend verifies the x402 payment,
-requires `X-Resonate-Buyer` or `?buyer=`, approves the listing payment token
-from the payout wallet, calls `buyFor`, waits for `Sold`, and only then serves
-the paid stem with `settlement.status = "contract_backed"`.
+emits `Sold(listingId, recipient, amount, totalPaid)`. The backend does not
+call `buyFor`: the option that made it settle a listed stem for an x402 payer
+needed a private key on the server that controlled the payout wallet, and was
+removed in December 2026. A stem with an active listing is bought on the
+marketplace by its buyer; the x402 endpoint answers `409` for it before any
+payment is asked for. Receipts written while the option existed keep
+`settlement.status = "contract_backed"`.
 
 ```typescript
 import { useMintStem, useListStem, useBuyQuote } from "@/hooks/useContracts";

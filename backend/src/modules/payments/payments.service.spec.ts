@@ -1,15 +1,8 @@
 import { ConfigService } from "@nestjs/config";
 import { PaymentsService } from "./payments.service";
 
-const mockEventBus = {
-  publish: jest.fn(),
-};
-
 function createService(config: Record<string, string | undefined>) {
-  return new PaymentsService(
-    mockEventBus as any,
-    new ConfigService(config),
-  );
+  return new PaymentsService(new ConfigService(config));
 }
 
 beforeEach(() => {

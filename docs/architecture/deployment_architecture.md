@@ -200,8 +200,7 @@ followed by license-gated export/download (#1324).
 
 ### Data
 
-Cloud SQL Postgres, Memorystore Redis, GCS stems bucket, and optional IPFS
-storage mode. Cloud SQL and Redis are reached through private networking: a
+Cloud SQL Postgres, Memorystore Redis and a GCS stems bucket. Cloud SQL and Redis are reached through private networking: a
 custom VPC with Private Google Access, a Serverless VPC Access connector with
 private-ranges-only egress for every service and job, and private service
 access peering for Cloud SQL. Redis carries BullMQ queues, Socket.IO

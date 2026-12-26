@@ -4454,7 +4454,7 @@ export class CatalogService implements OnModuleInit {
     data: Uint8Array | Buffer | null;
     mimeType: string | null;
   }): Promise<{ data: Buffer; mimeType: string }> {
-    // Handle encrypted content from IPFS/Lighthouse
+    // Handle encrypted content
     // We prioritize this over stem.data because stem.data might contain the encrypted blob
     if (stem.encryptionMetadata) {
       // Use internal service credential (SBPR-004) for backend-initiated decryption.
