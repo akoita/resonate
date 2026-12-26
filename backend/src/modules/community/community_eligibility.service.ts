@@ -34,6 +34,11 @@ export const ACTIVE_CAMPAIGN_SUPPORT_CAMPAIGN_STATUSES: ShowCampaignStatus[] = [
 ];
 const OWNERSHIP_POLICY_ASSET_TYPES = ["stem_nft"] as const;
 const OWNERSHIP_ARTIST_CREDIT_ROLES = ["main", "primary"] as const;
+/**
+ * #3131: a collector keeps what a moment opens when its drop is archived;
+ * only a draft, which nobody can collect from, never counts.
+ */
+const MOMENT_POLICY_DROP_STATUSES = ["published", "archived"] as const;
 /** #3131: what a `moment` policy asks for. `complete_set` needs a drop. */
 const MOMENT_POLICY_REQUIREMENTS = ["any", "complete_set"] as const;
 const REDEMPTION_SETTLEMENT_TYPES = ["none", "manual", "external"] as const;
@@ -505,7 +510,7 @@ export class CommunityEligibilityService {
 
   /**
    * #3131: a collected Drops moment is a key. Only `owned` collectibles of a
-   * published drop count: a `pending` paid edition is still inside its
+   * published or archived drop count: a `pending` paid edition is still inside its
    * withdrawal period and a `revoked` one was taken back.
    */
   private async evaluateMomentPolicy(userId: string, policy: PolicyObject): Promise<EvaluationResult> {
@@ -519,7 +524,7 @@ export class CommunityEligibilityService {
     if (requirement === "complete_set") {
       if (!dropId) return { eligible: false, reasons: ["moment_scope_missing"] };
       const drop = await prisma.punchlineDrop.findFirst({
-        where: { id: dropId, status: "published", ...(artistId ? { artistId } : {}) },
+        where: { id: dropId, status: { in: [...MOMENT_POLICY_DROP_STATUSES] }, ...(artistId ? { artistId } : {}) },
         select: { moments: { select: { id: true } } },
       });
       const momentIds = drop?.moments.map((moment) => moment.id) ?? [];
@@ -540,7 +545,7 @@ export class CommunityEligibilityService {
         status: "owned",
         moment: {
           drop: {
-            status: "published",
+            status: { in: [...MOMENT_POLICY_DROP_STATUSES] },
             ...(dropId ? { id: dropId } : {}),
             ...(artistId ? { artistId } : {}),
           },

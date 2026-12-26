@@ -144,6 +144,14 @@ describe("Drops moments as community keys (integration)", () => {
     });
   });
 
+  it("keeps access when the artist archives the drop", async () => {
+    await prisma.punchlineDrop.update({ where: { id: dropId }, data: { status: "archived" } });
+    const room = await holderRoomFor(collectorUserId);
+    await prisma.punchlineDrop.update({ where: { id: dropId }, data: { status: "published" } });
+
+    expect(room.access).toMatchObject({ joinable: true, reason: "eligible" });
+  });
+
   it("tells a complete set from a single moment", async () => {
     const policy = { type: "moment", artistId, dropId, requirement: "complete_set" };
 
