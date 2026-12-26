@@ -11,7 +11,6 @@ import { ShowsEscrowIndexerService } from "../modules/shows/shows-escrow-indexer
 import { StemWatchdogService } from "../modules/ingestion/stem-watchdog.service";
 import { StemResultSubscriber } from "../modules/ingestion/stem-result.subscriber";
 import { X402RefundWatchdogService } from "../modules/punchline/x402-refund-watchdog.service";
-import { AgentReputationSchedulerService } from "../modules/agents/agent_reputation_scheduler.service";
 import { DiscoveryPopularityService } from "../modules/catalog/discovery-popularity.service";
 import { StemLoudnessService } from "../modules/catalog/stem_loudness.service";
 import { PersonalUploadService } from "../modules/library/personal_upload.service";
@@ -35,8 +34,6 @@ const ENV_KEYS = [
   "ENABLE_CONTRACT_INDEXER",
   "ENABLE_SHOWS_ESCROW_INDEXER",
   "STEM_PROCESSING_MODE",
-  "ERC8004_ENABLED",
-  "ERC8004_REPUTATION_SCHEDULER_ENABLED",
   "DISCOVERY_POPULARITY_SOURCE",
   "DISCOVERY_POPULARITY_REFRESH_MINUTES",
 ] as const;
@@ -49,8 +46,6 @@ function applyEnv(mode: string | undefined) {
   process.env.ENABLE_CONTRACT_INDEXER = "true";
   process.env.ENABLE_SHOWS_ESCROW_INDEXER = "true";
   process.env.STEM_PROCESSING_MODE = "pubsub";
-  process.env.ERC8004_ENABLED = "true";
-  process.env.ERC8004_REPUTATION_SCHEDULER_ENABLED = "true";
   process.env.DISCOVERY_POPULARITY_SOURCE = "local";
   process.env.DISCOVERY_POPULARITY_REFRESH_MINUTES = "15";
   if (mode === undefined) delete process.env.BACKEND_RUNTIME_MODE;
@@ -182,20 +177,6 @@ describe("background loops follow BACKEND_RUNTIME_MODE (#1608)", () => {
       boot: async () => {
         const service = new X402RefundWatchdogService(new EventBus());
         const sweep = jest.spyOn(service, "runSweepOnce").mockResolvedValue(undefined);
-        service.onModuleInit();
-        return { started: () => sweep.mock.calls.length, stop: () => service.onModuleDestroy() };
-      },
-    },
-    {
-      name: "agent reputation scheduler",
-      loopId: "agentReputationScheduler",
-      boot: async () => {
-        const values: Record<string, string | undefined> = { ...process.env };
-        const service = new AgentReputationSchedulerService(
-          {} as any,
-          { get: (key: string) => values[key] } as any,
-        );
-        const sweep = jest.spyOn(service, "runSchedulerSweep").mockResolvedValue({} as any);
         service.onModuleInit();
         return { started: () => sweep.mock.calls.length, stop: () => service.onModuleDestroy() };
       },

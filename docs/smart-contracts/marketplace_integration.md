@@ -68,15 +68,12 @@ RPC_URL=http://localhost:8545
 
 ## Agent Purchase Integration
 
-The AI agent prioritizes tracks with active marketplace listings for real on-chain purchases:
+The AI agent reads marketplace listings and never buys from them:
 
-1. `catalog.search` annotates results with `hasListing` flag; listed tracks are sorted first
-2. Selector and Vertex AI system prompt prefer `hasListing=true` tracks
-3. Negotiator queries `StemListing` for active on-chain listings
-4. `recordPurchase` does a fallback listing lookup if the runtime adapter didn't provide one
-5. If listing exists → `AgentPurchaseService.purchase()` submits a real UserOp
-6. If no listing → falls back to mock transaction record
-7. Agent purchases always use session-key-scoped UserOps through the bundler
+1. `catalog.search` annotates results with a `hasListing` flag
+2. The negotiator queries `StemListing` for active on-chain listings, as data for quotes and filters
+3. A purchase is always made by a person: in the app with their own account, or by
+   approving a priced quote (ADR-TE-1). The server holds no key that can buy for a listener.
 
 ## Frontend Hooks
 

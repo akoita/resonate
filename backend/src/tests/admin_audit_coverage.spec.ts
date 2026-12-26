@@ -47,7 +47,6 @@ const NOT_AUDITED: Record<string, string> = {
   "ShowsController.listReconciliationMismatches": "Escrow drift facts by campaign, no person's data.",
   "ShowsController.listUnclaimedRefunds": "Refund amounts by campaign, no person's data.",
   "WalletController.getPaymasterStatus": "Paymaster configuration status.",
-  "WalletController.validateSessionKey": "Checks a token the caller already holds; changes nothing.",
 };
 
 type Found = { key: string; roles: string[] };

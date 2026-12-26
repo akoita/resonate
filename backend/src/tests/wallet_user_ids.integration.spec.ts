@@ -19,14 +19,11 @@ import { prisma } from '../db/prisma';
 import { AuthService } from '../modules/auth/auth.service';
 import { WalletController } from '../modules/identity/wallet.controller';
 import { WalletService } from '../modules/identity/wallet.service';
-import { SessionKeyService } from '../modules/identity/session_key.service';
 import { WalletProviderRegistry } from '../modules/identity/wallet_provider_registry';
 import { Erc4337WalletProvider } from '../modules/identity/wallet_providers/erc4337_wallet_provider';
 import { LocalWalletProvider } from '../modules/identity/wallet_providers/local_wallet_provider';
 import { PaymasterService } from '../modules/identity/paymaster.service';
 import { normalizeUserId } from '../modules/identity/user_id';
-import { AgentWalletService } from '../modules/agents/agent_wallet.service';
-import { AgentPurchaseService } from '../modules/agents/agent_purchase.service';
 import { EventBus } from '../modules/shared/event_bus';
 import { authToken, createControllerTestApp } from './e2e-helpers';
 
@@ -68,9 +65,6 @@ describe('Wallet user ids (integration, #2180)', () => {
     );
     app = await createControllerTestApp(WalletController, [
       { provide: WalletService, useValue: walletService },
-      { provide: SessionKeyService, useValue: {} },
-      { provide: AgentWalletService, useValue: {} },
-      { provide: AgentPurchaseService, useValue: {} },
     ]);
   });
 

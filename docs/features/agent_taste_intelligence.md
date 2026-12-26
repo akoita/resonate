@@ -23,7 +23,7 @@ issues: [977, 978, 979, 980, 981, 982, 983, 989, 1954, 1955, 1956, 1456, 1957, 1
 > happen through listener-approved quotes, see [Crate Digger](crate_digger.md).
 > See [Agent Commerce Runtime](agent-commerce-runtime.md).
 
-> **Frozen (ADR-TE-6, 2026-09-30).** ERC-8004 identity and reputation publishing and on-chain curator agents proved the technology but serve no current customer. The code stays behind `ERC8004_ENABLED` and `ERC8004_REPUTATION_SCHEDULER_ENABLED` (both default off); no new work without a new ADR naming a user and a revenue line. The listener taste score and tier described here are learned taste and stay; the flags gate only on-chain identity and reputation, and the agent dashboard hides identity mint and attest controls while `ERC8004_ENABLED` is off. Stem quality ratings from #322 stay as data, for the future Crate Digger quality filter; only their on-chain publishing is frozen. See [ADR-TE-6](../strategy/taste-engine-decisions.md).
+> **Frozen (ADR-TE-6, 2026-09-30).** ERC-8004 identity and reputation publishing and on-chain curator agents proved the technology but serve no current customer. The identity and reputation publishing code was removed on 2026-12-26, with the agent wallet it signed with; no new work without a new ADR naming a user and a revenue line. The listener taste score and tier described here are learned taste and stay; the flags gate only on-chain identity and reputation, and the agent dashboard hides identity mint and attest controls while `ERC8004_ENABLED` is off. Stem quality ratings from #322 stay as data, for the future Crate Digger quality filter; only their on-chain publishing is frozen. See [ADR-TE-6](../strategy/taste-engine-decisions.md).
 
 > **A first session in one tap (#3028).** Vision-neutral quality: no money, payout
 > or fee changes. A listener with no DJ sees six moments (Discover something new,
@@ -47,8 +47,9 @@ issues: [977, 978, 979, 980, 981, 982, 983, 989, 1954, 1955, 1956, 1456, 1957, 1
 > activity, the Now & Up next card (#2243) and session history; signed out they see the presets
 > and a sign-in button. The Home tuner and feed "start a session" actions start
 > a session in place. DJ preferences (DJ name, vibes, first-time setup) live in
-> Settings → **AI DJ** (`/settings?section=dj`). The ERC-8004 identity and
-> reputation actions are no longer shown to listeners. The AI DJ never buys.
+> Settings → **AI DJ** (`/settings?section=dj`). The AI DJ never buys, and it has
+> no wallet or key of its own (the agent wallet, its session keys and the
+> ERC-8004 identity code were removed on 2026-12-26).
 
 > **Listening sessions are price-free and keep your vibes (#2036).** Vision-neutral
 > infrastructure/quality: no money, payout or fee changes. A listening session

@@ -350,8 +350,9 @@ right are listed but not exported.
   until Artist Pro billing exists.
 - **Bounded watching (opt-in):** a saved crate can watch for new releases that
   match its filters and notify; optional auto-buy under a per-item and monthly
-  cap uses the existing session keys, with a receipt and notification per
-  purchase (ADR-TE-1.3).
+  cap, with a receipt and notification per purchase (ADR-TE-1.3). The session
+  keys this would have used were removed on 2026-12-26, so auto-buy needs a new
+  decision on its mechanism before it is built; watching and notifying do not.
 
 ### 5.7 External agents
 
@@ -424,10 +425,10 @@ crate quote flow ships.
   mixer's Lyria transitions and fills (`agent_mixer.service.ts`), ADR-TE-4.
 - Freeze ERC-8004 identity and reputation publishing, on-chain curator agents,
   and unrequested agent-to-agent negotiation, ADR-TE-6. They proved the
-  technology but serve no current customer. Flags (`ERC8004_ENABLED`,
-  `ERC8004_REPUTATION_SCHEDULER_ENABLED`, both default off) stay; code stays
-  unless it blocks a change. #322 stem quality ratings stay as data for the
-  Crate Digger quality filter; only their on-chain publishing is frozen.
+  technology but serve no current customer. The ERC-8004 code and its flags
+  were removed on 2026-12-26, with the agent wallet it signed with. #322 stem
+  quality ratings stay as data for the Crate Digger quality filter; their
+  on-chain publishing is gone.
 
 ## 9. Data model sketch
 

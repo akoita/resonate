@@ -3,20 +3,19 @@
  *
  * #2023: sign-in (/auth/verify → AuthService.upsertWalletIdentity) writes the
  * real smart-account address and marks it verified. A later provider refresh
- * (POST /wallet/aa/enable, /wallet/aa/refresh, /wallet/agent/enable, admin
+ * (POST /wallet/aa/enable, /wallet/aa/refresh, admin
  * /wallet/refresh and /wallet/provider) must keep that address instead of
  * overwriting it with the erc4337 provider's derived pseudo-address, because
  * purchase flows trust Wallet.address as the buyer.
  *
  * Real Postgres, real wallet providers; only non-Prisma collaborators
- * (bundler client, paymaster, kernel account, ZeroDev session keys) are stubbed.
+ * (bundler client, paymaster, kernel account) are stubbed.
  *
  * Run: npm run test:integration -- wallet_address_preservation
  */
 
 import { ConflictException } from '@nestjs/common';
 import { prisma } from '../db/prisma';
-import { AgentWalletService } from '../modules/agents/agent_wallet.service';
 import { AuthService } from '../modules/auth/auth.service';
 import { WalletService } from '../modules/identity/wallet.service';
 import { WalletProviderRegistry } from '../modules/identity/wallet_provider_registry';
@@ -47,7 +46,6 @@ const mockAudit = { log: jest.fn() };
 describe('Wallet address preservation (integration, #2023)', () => {
   let auth: AuthService;
   let walletService: WalletService;
-  let agentWallet: AgentWalletService;
   const erc4337Provider = new Erc4337WalletProvider();
   const localProvider = new LocalWalletProvider();
 
@@ -63,14 +61,6 @@ describe('Wallet address preservation (integration, #2023)', () => {
       } as any,
       { configure: () => {}, getStatus: () => ({}), resetUser: () => {} } as any,
       {} as any,
-    );
-    agentWallet = new AgentWalletService(
-      walletService,
-      {
-        createPendingSession: async () => ({ agentAddress: addressFromOffset(99n) }),
-        validateSessionKey: async () => null,
-      } as any,
-      eventBus,
     );
   });
 
@@ -136,22 +126,6 @@ describe('Wallet address preservation (integration, #2023)', () => {
       await walletService.refreshWallet({ userId: VERIFIED_USER, provider: 'erc4337' });
       expect((await loadWallet(VERIFIED_USER)).address).toBe(SECOND_SIGN_IN_ADDRESS);
     });
-  });
-
-  it('keeps the verified address when the agent wallet is enabled (/wallet/agent/enable)', async () => {
-    await auth.upsertWalletIdentity({ userId: AGENT_USER, walletAddress: AGENT_USER, chainId: 11155111 });
-    const before = await loadWallet(AGENT_USER);
-
-    const result = await agentWallet.enable(AGENT_USER, {
-      target: addressFromOffset(50n),
-      function: 'buy(uint256,uint256)',
-      totalCapWei: '1',
-      perTxCapWei: '1',
-      rateLimit: 1,
-    });
-
-    expect(result.status.walletAddress).toBe(AGENT_USER);
-    expect(await loadWallet(AGENT_USER)).toEqual(before);
   });
 
   describe('a wallet no sign-in has verified', () => {

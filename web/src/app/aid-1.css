@@ -196,7 +196,6 @@
 .aid-identity-text   { display: flex; flex-direction: column; gap: 4px; }
 .aid-agent-name      { font-size: 1rem; font-weight: 700; color: #F5F5F5; }
 .aid-identity-meta   { display: flex; align-items: center; gap: 6px; }
-.aid-identity-actions{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 
 .aid-status-pill {
   display: inline-flex;

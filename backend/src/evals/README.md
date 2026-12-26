@@ -50,7 +50,7 @@ Add new cases to `agent_golden_set.ts`. Each case should include:
 - rubric dimensions and judge-signal metadata for future LLM-judge scoring
 
 Keep cases deterministic and credential-free. External LLM judging, hosted
-dashboards, and ERC-8004 reputation publishing are follow-up work.
+dashboards are follow-up work.
 
 This slice targets 30+ cases. The roadmap target is a broader 100-200 case
 benchmark once the runtime and learning-loop surfaces are more stable.

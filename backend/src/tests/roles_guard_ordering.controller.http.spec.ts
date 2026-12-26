@@ -23,10 +23,7 @@ import { AgentGoldenEvalService } from "../modules/agents/agent_golden_eval.serv
 import { AgentOrchestratorService } from "../modules/agents/agent_orchestrator.service";
 import { AgentRuntimeService } from "../modules/agents/agent_runtime.service";
 import { AgentRunnerService } from "../modules/agents/agent_runner.service";
-import { AgentWalletService } from "../modules/agents/agent_wallet.service";
-import { AgentPurchaseService } from "../modules/agents/agent_purchase.service";
 import { CommunityRoomsService } from "../modules/community/community_rooms.service";
-import { SessionKeyService } from "../modules/identity/session_key.service";
 import { WalletController } from "../modules/identity/wallet.controller";
 import { WalletService } from "../modules/identity/wallet.service";
 import { ShowsController } from "../modules/shows/shows.controller";
@@ -73,9 +70,6 @@ describe("global RolesGuard ordering (http)", () => {
         { provide: AgentGoldenEvalService, useValue: {} },
         { provide: AgentRuntimeService, useValue: mockRuntime },
         { provide: WalletService, useValue: mockWalletService },
-        { provide: SessionKeyService, useValue: {} },
-        { provide: AgentWalletService, useValue: {} },
-        { provide: AgentPurchaseService, useValue: {} },
         { provide: ShowsService, useValue: mockShowsService },
         { provide: ShowRefundReminderService, useValue: {} },
         { provide: ShowInterestService, useValue: {} },

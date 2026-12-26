@@ -128,14 +128,12 @@ describe('SessionsService (integration)', () => {
       {} as any, // PaymasterService — not called
       {} as any, // KernelAccountService — not called
     );
-    const agentPurchaseService = { purchase: async () => {} } as any;
     return {
       eventBus,
       service: new SessionsService(
         walletService,
         eventBus,
         runtimeService,
-        agentPurchaseService,
         agentLearningService,
         unmetDemand,
       ),

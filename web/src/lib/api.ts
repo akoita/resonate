@@ -62,8 +62,6 @@ import type {
   AgentSteerResponse,
   AskDjResponse,
   AgentSounds,
-  AgentTransaction,
-  AgentWalletStatus,
   AiDisclosure,
   AiDisclosureValidationIssue,
   AnalyticsConsentResponse,
@@ -125,7 +123,6 @@ import type {
   DiscoveryJournal,
   DropsBrowseOptions,
   DropsBrowseResponse,
-  EnableAgentWalletResponse,
   EntitlementGrant,
   EntitlementGrantSource,
   FeaturedDrop,
@@ -208,7 +205,6 @@ import type {
   RightsRouteReassessmentTrigger,
   SentBroadcastNotice,
   ServiceStatus,
-  SessionKeyPermissions,
   SongRecommendationsResponse,
   StemAnalysisResult,
   StemMintAuthorization,
@@ -3062,22 +3058,6 @@ export async function updateAgentConfig(
   );
 }
 
-export async function mintAgentIdentity(token: string): Promise<AgentConfig> {
-  return apiRequest<AgentConfig>(
-    "/agents/config/identity/mint",
-    { method: "POST" },
-    token
-  );
-}
-
-export async function attestAgentReputation(token: string): Promise<AgentConfig> {
-  return apiRequest<AgentConfig>(
-    "/agents/config/identity/attest",
-    { method: "POST" },
-    token
-  );
-}
-
 export async function recordAgentSignal(
   token: string,
   input: {
@@ -3340,103 +3320,6 @@ export async function getAgentNextPick(
     });
   }
   return pick;
-}
-
-export async function enableAgentWallet(
-  token: string,
-  input?: {
-    permissions?: SessionKeyPermissions;
-    validityHours?: number;
-  },
-): Promise<EnableAgentWalletResponse> {
-  return apiRequest<EnableAgentWalletResponse>(
-    "/wallet/agent/enable",
-    {
-      method: "POST",
-      ...(input
-        ? {
-            body: JSON.stringify(input),
-            headers: { "Content-Type": "application/json" },
-          }
-        : {}),
-    },
-    token
-  );
-}
-
-export async function activateAgentSessionKey(
-  token: string,
-  input: {
-    approvalData: string;
-    txHash?: string;
-  },
-): Promise<{ id: string; userId: string; agentAddress: string }> {
-  return apiRequest<{ id: string; userId: string; agentAddress: string }>(
-    "/wallet/agent/session-key/activate",
-    {
-      method: "POST",
-      body: JSON.stringify(input),
-      headers: { "Content-Type": "application/json" },
-    },
-    token
-  );
-}
-
-export async function rotateAgentKey(
-  token: string,
-  input?: {
-    permissions?: Record<string, unknown>;
-    validityHours?: number;
-  },
-): Promise<{ agentAddress: string; oldAgentAddress: string | null }> {
-  return apiRequest<{ agentAddress: string; oldAgentAddress: string | null }>(
-    "/wallet/agent/rotate",
-    {
-      method: "POST",
-      ...(input
-        ? {
-            body: JSON.stringify(input),
-            headers: { "Content-Type": "application/json" },
-          }
-        : {}),
-    },
-    token
-  );
-}
-
-export async function disableAgentWallet(
-  token: string,
-  revokeTxHash?: string,
-): Promise<{ status: string }> {
-  return apiRequest<{ status: string }>(
-    "/wallet/agent/session-key",
-    {
-      method: "DELETE",
-      ...(revokeTxHash
-        ? {
-            body: JSON.stringify({ revokeTxHash }),
-            headers: { "Content-Type": "application/json" },
-          }
-        : {}),
-    },
-    token
-  );
-}
-
-export async function getAgentWalletStatus(token: string): Promise<AgentWalletStatus> {
-  return apiRequest<AgentWalletStatus>(
-    "/wallet/agent/status",
-    {},
-    token
-  );
-}
-
-export async function getAgentTransactions(token: string): Promise<AgentTransaction[]> {
-  return apiRequest<AgentTransaction[]>(
-    "/wallet/agent/transactions",
-    {},
-    token
-  );
 }
 
 

@@ -248,7 +248,7 @@ describe("persisted AI DJ pick notes (integration)", () => {
       tracks: [],
       shortfall: 0,
     });
-    const sessions = new SessionsService({} as any, new EventBus(), { runCommerce } as any, {} as any);
+    const sessions = new SessionsService({} as any, new EventBus(), { runCommerce } as any);
     const session = await prisma.session.create({ data: { userId: USER, budgetCapUsd: 10, spentUsd: 0 } });
 
     await sessions.agentNext({ sessionId: session.id, userId: USER });

@@ -29,11 +29,7 @@ import {
   FEEDBACK_MAX_SCORE_BOOST,
   summarizeFeedback,
 } from "../modules/agents/agent_reputation_feedback.service";
-import {
-  buildAgentReputationAttestationPayload,
-  computeAgentReputationSnapshot,
-  AGENT_REPUTATION_ATTESTATION_SCHEMA_VERSION,
-} from "../modules/agents/agent_identity.service";
+import { computeAgentReputationSnapshot } from "../modules/agents/agent_identity.service";
 
 function makeFeedbackRow(overrides: Partial<{
   submitterRole: string;
@@ -329,91 +325,5 @@ describe("snapshot folding", () => {
     expect(blended.platformComputedScore).toBe(baseSnapshot.score);
     expect(blended.score).toBeGreaterThanOrEqual(blended.platformComputedScore);
     expect(blended.independentValidation).toBe(summary);
-  });
-});
-
-describe("attestation payload v2", () => {
-  it("includes a trust block separating platform-computed from independent validation", () => {
-    const summary = summarizeFeedback([
-      makeFeedbackRow({
-        submitterRole: "PlatformReviewer",
-        score: 90,
-        weight: computeFeedbackWeight("PlatformReviewer", 90),
-      }),
-    ]);
-    const reputation = computeAgentReputationSnapshot({
-      sessions: 6,
-      tracksCurated: 6,
-      totalSpendUsd: 5,
-      monthlyCapUsd: 10,
-      genresExplored: ["Soul"],
-      independentValidation: summary,
-    }, new Date("2026-04-26T12:00:00.000Z"));
-
-    const payload = buildAgentReputationAttestationPayload({
-      config: {
-        id: "agent_1",
-        userId: "0xowner",
-        name: "DJ",
-        vibes: ["Soul"],
-        stemTypes: [],
-        monthlyCapUsd: 10,
-        identityStatus: "minted",
-        identityChainId: 84532,
-        identityRegistry: "0x1234567890123456789012345678901234567890",
-        identityTokenId: "42",
-        identityTxHash: "0xmint",
-        createdAt: new Date("2026-04-01T00:00:00.000Z"),
-        updatedAt: new Date("2026-04-02T00:00:00.000Z"),
-      },
-      reputationSnapshot: reputation,
-      identityCredential: { id: "urn:credential:agent_1" },
-      chainId: 84532,
-      registry: "0x1234567890123456789012345678901234567890",
-      tokenId: "42",
-    });
-
-    expect(payload.schemaVersion).toBe(AGENT_REPUTATION_ATTESTATION_SCHEMA_VERSION);
-    expect(payload.trust.platformComputedScore).toBe(reputation.platformComputedScore);
-    expect(payload.trust.blendedScore).toBe(reputation.score);
-    expect(payload.trust.independentValidation.count).toBe(1);
-    expect(payload.trust.independentValidation.byRole.PlatformReviewer.count).toBe(1);
-  });
-
-  it("emits empty independentValidation when no feedback was submitted", () => {
-    const reputation = computeAgentReputationSnapshot({
-      sessions: 1,
-      tracksCurated: 1,
-      totalSpendUsd: 1,
-      monthlyCapUsd: 10,
-      genresExplored: ["Focus"],
-    }, new Date("2026-04-26T12:00:00.000Z"));
-
-    const payload = buildAgentReputationAttestationPayload({
-      config: {
-        id: "agent_local",
-        userId: "0xowner",
-        name: "Local DJ",
-        vibes: ["Focus"],
-        stemTypes: [],
-        monthlyCapUsd: 10,
-        identityStatus: "local",
-        identityChainId: null,
-        identityRegistry: null,
-        identityTokenId: null,
-        identityTxHash: null,
-        createdAt: new Date("2026-04-01T00:00:00.000Z"),
-        updatedAt: new Date("2026-04-02T00:00:00.000Z"),
-      },
-      reputationSnapshot: reputation,
-      identityCredential: { id: "urn:credential:local" },
-      chainId: null,
-      registry: null,
-      tokenId: null,
-    });
-
-    expect(payload.trust.independentValidation.count).toBe(0);
-    expect(payload.trust.platformComputedScore).toBe(reputation.score);
-    expect(payload.trust.blendedScore).toBe(reputation.score);
   });
 });

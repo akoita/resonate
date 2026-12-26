@@ -600,7 +600,7 @@ describe("AgentSessionPanel", () => {
     // The only start action is the prompt's button (#2237).
     expect(html).not.toContain("Start Session");
     expect(captured.prompt?.isLive).toBe(false);
-    // No ERC-8004 identity actions, no Crate Digger banner.
+    // No identity actions, no Crate Digger banner.
     expect(html).not.toContain("Portable Identity");
     expect(html).not.toContain("Crate Digger");
 

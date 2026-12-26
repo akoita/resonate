@@ -320,7 +320,6 @@ describe("Scene Scout unmet demand (integration)", () => {
       {} as any,
       new EventBus(),
       runtime as any,
-      {} as any,
       undefined,
       unmetDemand,
     );

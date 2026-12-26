@@ -193,7 +193,7 @@ and counts, never free text.
 | `POST /admin/stems/backfill-audio-features`, `/embeddings/backfill` | `maintenance.stem_features_backfill_run`, `maintenance.track_embeddings_backfill_run` | no |
 | `POST /admin/analytics/warehouse/load`, `/backfill`; `/community/cohorts/generate` | `maintenance.analytics_warehouse_loaded`, `maintenance.analytics_warehouse_backfilled`, `maintenance.community_cohorts_generated` | no |
 | `POST /metadata/indexer/reset`, `/indexer/reindex-tx` | `indexer.reset`, `indexer.tx_reindexed` | yes |
-| `POST /wallet/provider`, `/refresh`, `/paymaster`, `/paymaster/reset`, `/session-key` | `wallet.provider_set`, `wallet.refreshed`, `wallet.paymaster_configured`, `wallet.paymaster_reset`, `wallet.session_key_issued` | no |
+| `POST /wallet/provider`, `/refresh`, `/paymaster`, `/paymaster/reset` | `wallet.provider_set`, `wallet.refreshed`, `wallet.paymaster_configured`, `wallet.paymaster_reset` (`wallet.session_key_issued` stays a known action for older rows; its route was removed on 2026-12-26) | no |
 | `POST /api/trust/:artistId/verify` | `trust.artist_verified` | no |
 | `PATCH /catalog/credits/:creditId/identity` | `catalog_credit.identity_reviewed` | no |
 | `GET /artists/claims/pending`; `PATCH /artists/claims/:claimId` | `artist_claims.viewed`; `artist_claim.reviewed` | no |
@@ -215,7 +215,7 @@ and not gated.
   the audit log's own reads, the users directory list and overview (opening a
   record is what is audited), aggregate status reads (pipeline health, backfill
   status, cohort quality, reconciliation mismatches, unclaimed refunds, paymaster
-  status), session-key validation, and curator-role routes.
+  status), and curator-role routes.
 - Admin and operator branches inside user-facing routes are audited since #2380
   (table above). Deliberately left, with the reason in
   `admin_branch_audit_coverage.spec.ts`: the operator console's management read of

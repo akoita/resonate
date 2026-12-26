@@ -89,8 +89,7 @@ type Props = {
 /**
  * Start/stop and follow an AI DJ session: command bar, intent presets, live
  * status/activity/next pick, and session history. DJ preferences (name,
- * vibes) live in Settings → AI DJ; ERC-8004 identity is frozen (ADR-TE-6)
- * and intentionally not surfaced here.
+ * vibes) live in Settings → AI DJ.
  */
 /** What the starter auto-start effect does this render (#2748). */
 export function starterAutoStartStep(input: {
