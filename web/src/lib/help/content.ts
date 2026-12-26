@@ -1858,6 +1858,63 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "flow",
+        heading: "Blend one track into the next",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Resonate can let the end of a track overlap the start of the next one for a few seconds, so there is no silence between them. Both recordings play as they are; nothing is changed or generated.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Play something with at least one track after it.",
+              "In the Session dock or the full player, look under the playing track in the queue. One line says what happens next, such as \"Blends into the next track over 8 beats\", and why.",
+              "Select that line and choose Off, Gentle or Long.",
+            ],
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Off", description: "The next track starts when this one ends." },
+              { term: "Gentle", description: "A short blend of about 4 to 7 seconds. This is the default." },
+              { term: "Long", description: "About 8 to 13 seconds when the two tempos and keys suit each other, and a short blend when they don't." },
+            ],
+          },
+          {
+            kind: "subheading",
+            text: "When there is no blend",
+          },
+          {
+            kind: "list",
+            items: [
+              "Two tracks of the same album play as the artist sequenced them.",
+              "A track that repeats, a looping passage, or the stem mixer being on.",
+              "An artist intro before the next track in an AI DJ session.",
+              "A track shorter than 45 seconds.",
+              "iPhones and iPads, which don't let a web page fade audio.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            text: "A blend only starts in the last seconds of a track, and the track is still heard to its end. It counts for the artist exactly as before. Your choice is kept on this device.",
+          },
+          {
+            kind: "subheading",
+            text: "Order a playlist so it flows",
+          },
+          {
+            kind: "list",
+            items: [
+              "Your playlists show each track's measured tempo (BPM), key and energy when Resonate has measured them. A dash means not measured, which is always the case for files from your device.",
+              "Keys are shown as codes such as 8A. Two tracks mix well with the same number, or with the next number and the same letter.",
+              "Choose Order for flow to reorder the playlist: keys that fit, tempos in small steps, energy building gently. Select the confirmation message to put the old order back.",
+            ],
+          },
+        ],
+      },
+      {
         id: "console-dock",
         heading: "Arrange the console and the Session dock",
         blocks: [

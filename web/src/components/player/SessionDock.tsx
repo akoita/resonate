@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
+import { FlowSeam } from "./FlowSeam";
 import { usePlayer } from "../../lib/playerContext";
 import { formatDuration } from "../../lib/metadataExtractor";
 import { canQueueDrag, draggedQueueRowIndex, startQueueRowDrag } from "../../lib/queueDrag";
@@ -137,6 +138,7 @@ export function SessionQueueList({ onPlayed }: { onPlayed?: () => void }) {
               >
                 <RemoveIcon />
               </button>
+              {current ? <FlowSeam /> : null}
             </li>
           );
         })}

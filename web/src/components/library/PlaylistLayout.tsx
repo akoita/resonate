@@ -166,6 +166,8 @@ export type PlaylistTrackRowProps = Omit<HTMLAttributes<HTMLDivElement>, "title"
     stateClassName?: string;
     /** The row's hover text (the `title` attribute). */
     tooltip?: string;
+    /** Measured tempo, key and energy cells; leave undefined for a list without them. */
+    flow?: ReactNode;
 };
 
 export function PlaylistTrackRow({
@@ -182,6 +184,7 @@ export function PlaylistTrackRow({
     menu,
     stateClassName = "",
     tooltip,
+    flow,
     className = "",
     ...rowProps
 }: PlaylistTrackRowProps) {
@@ -192,6 +195,7 @@ export function PlaylistTrackRow({
         playable ? "" : "is-unplayable",
         isCurrent ? "playing" : "",
         reorderable ? "is-reorderable" : "",
+        flow !== undefined ? "has-flow" : "",
         stateClassName,
         className,
     ].filter(Boolean).join(" ");
@@ -216,6 +220,7 @@ export function PlaylistTrackRow({
                 <div className="library-item-meta">{meta}</div>
                 {extra}
             </div>
+            {flow !== undefined && <div className="pl-track-flow">{flow}</div>}
             <div className="library-item-duration">{duration === undefined ? "—" : formatDuration(duration)}</div>
             <div className="pl-track-menu">{menu}</div>
         </div>
