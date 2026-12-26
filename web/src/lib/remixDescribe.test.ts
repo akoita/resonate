@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import en from "../i18n/messages/en.json";
+import fr from "../i18n/messages/fr.json";
 import type { RemixSectionGrid } from "./api";
 import {
   describeRemix,
@@ -6,7 +8,10 @@ import {
   formatSongLength,
   parseRemixDescription,
   planToEdits,
+  removeDescribeChange,
   REMIX_DESCRIBE_AMOUNTS,
+  REMIX_DESCRIBE_CANT_NOTES,
+  withStemVolumesOf,
   REMIX_DESCRIBE_SHAPE_LABELS,
   sameDescribeEdits,
   type RemixDescribeContext,
@@ -276,18 +281,12 @@ describe("parseRemixDescription (#1900)", () => {
     );
     expect(plan.unrecognizedWords).toEqual(["purple", "bananas", "lasers"]);
     // A part with no action is not understood either.
-    expect(parseRemixDescription("louder vocals").unrecognizedWords).toEqual([
-      "louder",
-      "vocals",
-    ]);
+    expect(parseRemixDescription("the vocals").unrecognizedWords).toEqual(["vocals"]);
     // Duplicates are listed once.
     expect(parseRemixDescription("banana banana").unrecognizedWords).toEqual(["banana"]);
   });
 
   it("explains understood-but-unsupported asks instead of guessing", () => {
-    const quieter = parseRemixDescription("less drums");
-    expect(quieter.directives).toEqual([]);
-    expect(quieter.notes[0]).toContain('"no drums"');
     const unvibe = parseRemixDescription("not lo-fi");
     expect(unvibe.directives).toEqual([]);
     expect(unvibe.notes[0]).toContain('"no effects"');
@@ -641,6 +640,8 @@ describe("describeShapeLabel / sameDescribeEdits (#1900)", () => {
     expect(sameDescribeEdits(base, { ...base, stems: { ...base.stems } })).toBe(true);
     const gain = { ...base, stems: { ...base.stems, vox: { ...base.stems.vox, gainDb: 4 } } };
     expect(sameDescribeEdits(base, gain)).toBe(true);
+    // Volumes count once the description itself changed one (#3148).
+    expect(sameDescribeEdits(base, gain, { volume: true })).toBe(false);
     const muted = { ...base, stems: { ...base.stems, vox: { ...base.stems.vox, muted: true } } };
     expect(sameDescribeEdits(base, muted)).toBe(false);
     expect(sameDescribeEdits(base, { ...base, effects: fx({ speed: 0.9 }) })).toBe(false);
@@ -673,5 +674,183 @@ describe("Describe it keeps the tempo/key choices (#1898)", () => {
     const nothing = describeRemix("no effects", pitchOnly);
     expect(lines(nothing.changes)).toEqual([]);
     expect(nothing.edits).toBe(pitchOnly.edits);
+  });
+});
+
+
+describe("wider vocabulary (#3148)", () => {
+  it("reads everyday mood words as moves of the existing controls", () => {
+    // The word from the report: "heavy" used to be refused.
+    expect(kinds("heavy")).toEqual([
+      { kind: "tone", direction: "darker", intensity: "bit" },
+      { kind: "warmth", direction: "more", intensity: "normal" },
+    ]);
+    expect(kinds("calm")).toEqual([
+      { kind: "speed", direction: "slower", intensity: "bit" },
+      { kind: "tone", direction: "darker", intensity: "bit" },
+    ]);
+    expect(kinds("energetic")).toEqual([
+      { kind: "speed", direction: "faster", intensity: "bit" },
+      { kind: "tone", direction: "brighter", intensity: "bit" },
+    ]);
+    expect(kinds("epic")).toEqual([{ kind: "space", direction: "more", intensity: "very" }]);
+    expect(kinds("ambient")).toEqual([{ kind: "vibe", id: "dreamy" }]);
+    expect(kinds("half speed")).toEqual([
+      { kind: "speed", direction: "slower", intensity: "very" },
+    ]);
+    expect(kinds("lower the tempo")).toEqual([
+      { kind: "speed", direction: "slower", intensity: "normal" },
+    ]);
+    for (const text of ["sad", "happy", "underwater", "gritty", "haunting", "intimate", "light"]) {
+      const plan = parseRemixDescription(text);
+      expect(plan.directives.length, text).toBeGreaterThan(0);
+      expect(plan.unrecognizedWords, text).toEqual([]);
+    }
+  });
+
+  it("lets the listener's own amount and negation win over a mood word's", () => {
+    expect(kinds("very heavy")).toEqual([
+      { kind: "tone", direction: "darker", intensity: "very" },
+      { kind: "warmth", direction: "more", intensity: "very" },
+    ]);
+    expect(kinds("not so heavy")).toEqual([
+      { kind: "tone", direction: "less_dark", intensity: "bit" },
+      { kind: "warmth", direction: "less", intensity: "normal" },
+    ]);
+    expect(first("make it a bit heavier")?.phrase).toBe("a bit heavier");
+  });
+
+  it("reads part volume in the ways people say it", () => {
+    const vol = (
+      stemType: string,
+      direction: "louder" | "quieter",
+      intensity = "normal",
+    ) => ({ kind: "stemVolume", stemType, direction, intensity });
+    expect(kinds("more bass")).toEqual([vol("bass", "louder")]);
+    expect(first("more bass")?.phrase).toBe("more bass");
+    expect(kinds("louder vocals")).toEqual([vol("vocals", "louder")]);
+    expect(kinds("vocals a bit louder")).toEqual([vol("vocals", "louder", "bit")]);
+    expect(kinds("less drums and vocals")).toEqual([
+      vol("drums", "quieter"),
+      vol("vocals", "quieter"),
+    ]);
+    expect(kinds("too much bass")).toEqual([vol("bass", "quieter")]);
+    expect(kinds("turn the drums down")).toEqual([vol("drums", "quieter")]);
+    expect(kinds("bassy")).toEqual([vol("bass", "louder")]);
+    // A mute and a volume in one clause stay apart.
+    expect(kinds("no drums and more bass")).toEqual([
+      { kind: "stemMute", stemType: "drums" },
+      vol("bass", "louder"),
+    ]);
+    // "more reverb on the vocals" is still about reverb.
+    expect(kinds("more reverb")).toEqual([
+      { kind: "space", direction: "more", intensity: "normal" },
+    ]);
+    // "louder" with no part cannot be done from here, and says so.
+    const bare = parseRemixDescription("louder");
+    expect(bare.directives).toEqual([]);
+    expect(bare.notes).toEqual([REMIX_DESCRIBE_CANT_NOTES.volume]);
+    expect(bare.unrecognizedWords).toEqual([]);
+  });
+
+  it("says plainly what no control can do", () => {
+    const style = parseRemixDescription("jazz version with a trumpet");
+    expect(style.directives).toEqual([]);
+    expect(style.notes).toEqual([REMIX_DESCRIBE_CANT_NOTES.style]);
+    expect(style.unrecognizedWords).toEqual([]);
+    // A part named with a style ask is not reported as "not understood".
+    expect(parseRemixDescription("funky bass").unrecognizedWords).toEqual([]);
+    const key = parseRemixDescription("lower the key");
+    expect(key.directives).toEqual([]);
+    expect(key.notes).toEqual([REMIX_DESCRIBE_CANT_NOTES.pitch]);
+    // What it can do still applies next to what it cannot.
+    expect(kinds("slower jazz")).toEqual([
+      { kind: "speed", direction: "slower", intensity: "normal" },
+    ]);
+  });
+
+  it("reads French, with or without accents", () => {
+    expect(kinds("plus lent et rêveur, sans batterie, plus long")).toEqual(
+      kinds("slower and dreamy, no drums, longer"),
+    );
+    expect(kinds("un peu plus sombre")).toEqual([
+      { kind: "tone", direction: "darker", intensity: "bit" },
+    ]);
+    expect(kinds("tres lourd")).toEqual(kinds("very heavy"));
+    expect(kinds("très lourd")).toEqual(kinds("very heavy"));
+    expect(kinds("l'écho sur la voix")).toEqual([
+      { kind: "stemEcho", stemType: "vocals", direction: "more", intensity: "normal" },
+    ]);
+    expect(kinds("moins de basse")).toEqual(kinds("less bass"));
+    expect(kinds("voix plus forte")).toEqual(kinds("louder vocals"));
+    expect(kinds("voix seule")).toEqual([{ kind: "only", stemType: "vocals" }]);
+    expect(kinds("pas trop sombre")).toEqual(kinds("not too dark"));
+    expect(parseRemixDescription("je voudrais un morceau plus calme").unrecognizedWords).toEqual(
+      [],
+    );
+    // English contractions still read as before.
+    expect(kinds("don't want drums")).toEqual([{ kind: "stemMute", stemType: "drums" }]);
+  });
+
+  it("every idea chip reads fully, in every language (#3148)", () => {
+    for (const [locale, catalog] of [
+      ["en", en],
+      ["fr", fr],
+    ] as const) {
+      const create = catalog.Remix.create as Record<string, string>;
+      const ideas = Object.keys(create).filter((key) => key.startsWith("idea"));
+      expect(ideas.length).toBeGreaterThanOrEqual(8);
+      for (const key of ideas) {
+        const plan = parseRemixDescription(create[key]);
+        expect(plan.directives.length, `${locale} ${key}`).toBeGreaterThan(0);
+        expect(plan.unrecognizedWords, `${locale} ${key}`).toEqual([]);
+        expect(plan.notes, `${locale} ${key}`).toEqual([]);
+      }
+      // The placeholder is an example that works, too.
+      const example = parseRemixDescription(create.describePlaceholder.replace(/^(e\.g\.|p\. ex\.)\s*/, ""));
+      expect(example.unrecognizedWords, locale).toEqual([]);
+      expect(example.directives.length, locale).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
+
+describe("part volume in the plan (#3148)", () => {
+  it("moves the part's volume by the table's step, inside its range", () => {
+    const ctx = context();
+    const result = describeRemix("louder vocals, a bit less drums", ctx);
+    expect(lines(result.changes)).toEqual([
+      { label: "Vocals volume", from: "0 dB", to: "+4 dB" },
+      { label: "Drums volume", from: "0 dB", to: "\u22122 dB" },
+    ]);
+    expect(result.edits.stems.vox.gainDb).toBe(4);
+    expect(result.edits.stems.drm.gainDb).toBe(-2);
+    // Twice more hits the ceiling and stays there.
+    const again = describeRemix("much louder vocals", { ...ctx, edits: result.edits });
+    expect(again.edits.stems.vox.gainDb).toBe(6);
+    const top = describeRemix("louder vocals", { ...ctx, edits: again.edits });
+    expect(top.changes).toEqual([]);
+    // A missing part is reported, not guessed.
+    expect(describeRemix("more guitar", ctx).skipped).toEqual(["This track has no guitar stem"]);
+  });
+
+  it("removes a volume chip on its own, and puts volumes back on demand", () => {
+    const ctx = context();
+    const result = describeRemix("slower, louder vocals", ctx);
+    const index = result.changes.findIndex((change) => change.target.kind === "stemGain");
+    const removed = removeDescribeChange(
+      { before: ctx.edits, after: result.edits, changes: result.changes },
+      index,
+    );
+    expect(removed.edits.stems.vox.gainDb).toBeNull();
+    expect(remixFxMaster(removed.edits.effects).speed).toBe(0.85);
+    expect(lines(removed.changes)).toEqual([{ label: "Speed", from: "1.00×", to: "0.85×" }]);
+    // The listener's own slider move survives an Undo of a description
+    // that did not touch volumes.
+    const moved = {
+      ...result.edits,
+      stems: { ...result.edits.stems, drm: { ...result.edits.stems.drm, gainDb: -9 } },
+    };
+    expect(withStemVolumesOf(ctx.edits, moved).stems.drm.gainDb).toBe(-9);
+    expect(withStemVolumesOf(ctx.edits, moved).effects).toBe(ctx.edits.effects);
   });
 });

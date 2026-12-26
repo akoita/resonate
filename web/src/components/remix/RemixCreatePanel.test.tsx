@@ -29,7 +29,7 @@ import {
   type BeatMakerViewProps,
   formatBeatGroove,
   DESCRIBE_APPLIED_NOTE,
-  DESCRIBE_NOT_UNDERSTOOD,
+  DESCRIBE_IDEA_KEYS,
   DESCRIBE_PRIVACY_NOTE,
   DescribeRemixView,
   describeProposal,
@@ -564,8 +564,14 @@ describe("RemixCreatePanel — Describe it (#1900)", () => {
 
   it("renders the box at the top of Mix stems, above the Vibe", () => {
     const html = render({ describeContext, onApplyEdits: noop });
-    expect(html).toContain("Describe the remix you want");
-    expect(html).toContain('placeholder="e.g. slower and dreamy, no drums, longer"');
+    expect(html).toContain("Say how it should sound");
+    expect(html).toContain('placeholder="e.g. slower and dreamy, no drums, more bass"');
+    // What the box can change, said before the first try (#3148).
+    expect(html).toContain("Changes speed, space, tone, warmth, parts and length.");
+    // A tappable idea per key, so the box shows what it can do.
+    expect(html.match(/remix-describe-idea"/g)).toHaveLength(DESCRIBE_IDEA_KEYS.length);
+    expect(html).toMatch(/<ul aria-label="Ideas to try"/);
+    expect(html).toContain(">More bass</button>");
     expect(html).toMatch(/<input[^>]*maxLength="200"[^>]*remix-describe-input/);
     expect(html).toContain('aria-live="polite" class="remix-describe-proposal"');
     // Honest about where the words go, and tied to the input.
@@ -619,7 +625,12 @@ describe("RemixCreatePanel — Describe it (#1900)", () => {
     const proposal = proposalFor("purple bananas");
     expect(proposal.understood).toBe(false);
     const html = view({ text: "purple bananas", result: proposal });
-    expect(html).toContain(DESCRIBE_NOT_UNDERSTOOD.replaceAll("'", "&#x27;"));
+    // The unknown words are named, with what to try instead (#3148).
+    expect(html).toContain("I don&#x27;t know &quot;purple&quot;, &quot;bananas&quot; yet.");
+    expect(html).toContain("Try words about speed, space, tone, warmth, parts or length.");
+    expect(view({ text: "purple", result: proposalFor("purple"), onIdea: noop })).toContain(
+      "Tap an idea above",
+    );
     expect(html).not.toContain("remix-describe-changes");
     expect(html).not.toContain("Not understood:");
     expect(html).toContain("remix-describe-dismiss");
@@ -630,12 +641,38 @@ describe("RemixCreatePanel — Describe it (#1900)", () => {
     expect(html).toContain("Nothing to change — it already sounds like that.");
     expect(html).not.toContain("remix-describe-undo");
     const missing = view({ text: "no guitar", result: proposalFor("no guitar") });
-    expect(missing).toContain("Nothing to change.");
-    expect(missing).toContain("This track has no guitar stem");
-    // Unsupported asks explain themselves.
-    const quieter = view({ text: "less drums", result: proposalFor("less drums") });
-    expect(quieter).toContain("volume slider");
-    expect(quieter).not.toContain(DESCRIBE_NOT_UNDERSTOOD.slice(0, 10));
+    // The reason stands in the box, in place of a bare "Nothing to change."
+    expect(missing).not.toContain("Nothing to change.");
+    expect(missing).toMatch(/remix-describe-nothing">.*This track has no guitar stem/);
+    expect(missing.match(/This track has no guitar stem/g)).toHaveLength(1);
+    // Asks no control can do explain themselves (#3148).
+    const style = view({ text: "make it jazz", result: proposalFor("make it jazz") });
+    expect(style).toContain("I can&#x27;t change the style or add an instrument from here.");
+    expect(style).not.toContain("remix-describe-not-understood");
+  });
+
+  it("turns a part up or down as a removable chip (#3148)", () => {
+    const proposal = proposalFor("less drums, louder vocals");
+    const html = view({ result: proposal, liveChanges: proposal.changes });
+    expect(html).toMatch(/Vocals volume<\/span>.*0 dB.*→.*\+4 dB/);
+    expect(html).toMatch(/Drums volume<\/span>.*0 dB.*→.*−4 dB/);
+    expect(html).toContain('aria-label="Remove Drums volume change"');
+  });
+
+  it("says where the words go: the device, or a model when that reader is on (#3148)", () => {
+    const device = view();
+    expect(device).toContain(DESCRIBE_PRIVACY_NOTE);
+    expect(device).not.toContain("AI model");
+    const assisted = view({ assisted: true });
+    expect(assisted).not.toContain(DESCRIBE_PRIVACY_NOTE);
+    expect(assisted).toContain(
+      "Words your device doesn&#x27;t know are sent to an AI model to be read. Nothing is kept.",
+    );
+    // While a reading is in flight the box waits.
+    const reading = view({ text: "groovy", assisted: true, reading: true, onIdea: noop });
+    expect(buttonTag(reading, "remix-describe-submit")).toContain('disabled=""');
+    expect(reading).toContain("Reading…");
+    expect(buttonTag(reading, "remix-describe-idea")).toContain('disabled=""');
   });
 
   it("says when the changes were overtaken by other edits", () => {

@@ -4967,16 +4967,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "Type what you want in Describe the remix you want, like \"slower and dreamy, no drums, longer\".",
+              "Type what you want in Say how it should sound, like \"slower and dreamy, no drums, more bass\". Or tap an idea under the box.",
               "Press Try it. The changes play right away and show as chips, like Speed 1.00× → 0.85×.",
               "Press × on a chip to remove just that change, or Undo all to go back to before.",
             ],
           },
           {
+            kind: "definitions",
+            items: [
+              { term: "Speed, space, tone, warmth", description: "\"slower\", \"dreamy\", \"darker\", \"warmer\", or a mood such as \"heavy\", \"calm\", \"energetic\" or \"sad\"." },
+              { term: "Parts", description: "\"no drums\", \"only vocals\", \"more bass\", \"quieter drums\", \"echo on the vocals\"." },
+              { term: "Length", description: "\"longer\" or \"shorter\"." },
+              { term: "How much", description: "\"a bit\", \"very\", \"not so\", \"too\"." },
+            ],
+          },
+          {
             kind: "list",
             items: [
-              "It understands everyday words about speed, space, tone, warmth, parts of the song and length.",
-              "It runs on your device: nothing is sent.",
+              "It changes the sound of the song you have. It does not change the style or add an instrument: for that, use Add AI.",
+              "English and French words both work.",
+              "The line under the box says where your words go. By default they are read on your device and nothing is sent.",
               "It is in both views: under the vibe cards in Play, and at the top of the Create panel in Studio.",
             ],
           },

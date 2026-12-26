@@ -721,8 +721,35 @@ from the JWT, never the request body.
     effects, structure and arrangement helpers, so the length cap applies,
     missing stems are reported, and full-mix reference stems are never
     touched.
-  - **Follow-up.** An opt-in model-backed parser for free-form phrasing is
-    #1907.
+  - **Wider vocabulary, part volume and honest limits (#3148).** The box is
+    labelled "Say how it should sound" and states what it changes. The parser
+    also reads mood words that map onto the controls ("heavy", "calm",
+    "energetic", "sad", "epic", "underwater"), the same vocabulary in French
+    (accent-insensitive), and part volume ("more bass", "quieter drums",
+    "too much bass": ±2/4/6 dB inside the −24…+6 dB range, as a removable
+    "Bass volume" chip). An ask no control can do (a style, an instrument, a
+    key change) gets a plain sentence instead of "not understood", unknown
+    words are named, and a row of idea chips under the box applies an
+    example at once. `remixDescribe.test.ts` checks that every chip label
+    and the placeholder parse fully in every catalog.
+  - **Optional model reading (#3148, #1907).** Off by default
+    (`REMIX_DESCRIBE_STRATEGY`, see
+    [environment](../deployment/environment.md)). When on, a sentence the
+    device left partly unread is sent to `POST /remix/describe`
+    (`remix-describe-reader.ts`), where a model reads it into the parser's
+    own directives. The answer is untrusted: the server keeps allowed values
+    whose quoted phrase is really in the sentence, the studio
+    (`remixDescribeAssist.ts`) checks again and keeps only directives for
+    words its own parser did not read, and the result goes through the same
+    `planToEdits`. The model cannot generate audio or exceed a control's
+    range, and a missing key, timeout, budget limit or bad answer leaves the
+    on-device result as it is. `GET /remix/describe` tells the studio which
+    reader is active, and the line under the box says so ("Understood on
+    your device: nothing is sent" or "Words your device doesn't know are
+    sent to an AI model to be read. Nothing is kept."). The sentence is
+    never stored or logged. Whether this stays included or becomes metered
+    is the open ADR-BM-6 decision in #1907; as built it is free and capped
+    per listener per day.
 - Beat maker (#1902, slice S5 of epic #1896). Anyone can add a drum beat
   that locks to the song's tempo, with no samples to license.
   - **Recipe.** `remix-beat/v1` is stored as `RemixProject.beat` (null = no

@@ -346,6 +346,98 @@ test.describe("Remix Studio session view (#1879)", () => {
       .toBe(true);
   });
 
+  test("describe it: everyday words, part volume, ideas and honest limits (#3148)", async ({
+    authenticatedPage: page,
+  }) => {
+    const { patches } = await mockRemixApi(page);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/remix/studio/${PROJECT_ID}`);
+    const box = page.getByLabel("Say how it should sound");
+
+    // The reader is off here: the box says nothing is sent.
+    await expect(page.getByText("Understood on your device — nothing is sent.")).toBeVisible();
+
+    // "heavy" used to be refused; "more bass" moves the part's volume.
+    await box.fill("heavy, more bass");
+    await page.getByRole("button", { name: "Try it" }).click();
+    await expect(page.getByRole("button", { name: "Remove Tone change" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove Warmth change" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove Bass volume change" })).toBeVisible();
+    await expect
+      .poll(
+        () =>
+          patches.some((patch) => {
+            const stems = patch.stems as Array<{ stemId: string; gainDb?: number }> | undefined;
+            return !!stems?.some((stem) => stem.stemId === "stem-bass" && typeof stem.gainDb === "number");
+          }),
+        { timeout: 10_000 },
+      )
+      .toBe(true);
+    await page.getByRole("button", { name: "Undo all" }).click();
+
+    // An ask no control can do says so, in the box.
+    await box.fill("make it jazz with a trumpet");
+    await page.getByRole("button", { name: "Try it" }).click();
+    await expect(page.getByText(/I can't change the style or add an instrument from here/)).toBeVisible();
+
+    // An unknown word is named, and an idea chip applies at once.
+    await box.fill("zorglub");
+    await page.getByRole("button", { name: "Try it" }).click();
+    await expect(page.getByText(/I don't know "zorglub" yet/)).toBeVisible();
+    await page.getByRole("button", { name: "No drums", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Remove Drums change" })).toBeVisible();
+    await expect(box).toHaveValue("No drums");
+  });
+
+  test("describe it: the model reader, when on, reads only what the device left unread (#3148)", async ({
+    authenticatedPage: page,
+  }) => {
+    await mockRemixApi(page);
+    const sent: string[] = [];
+    await page.route("**/remix/describe", async (route) => {
+      if (route.request().method() === "GET") {
+        await route.fulfill({ json: { reader: "assisted" } });
+        return;
+      }
+      sent.push((route.request().postDataJSON() as { text: string }).text);
+      await route.fulfill({
+        json: {
+          reader: "assisted",
+          directives: [
+            { kind: "vibe", id: "club", phrase: "groovy" },
+            // Ignored: the device already read "slower".
+            { kind: "speed", direction: "faster", intensity: "very", phrase: "slower" },
+            // Ignored: not a control.
+            { kind: "generate", phrase: "groovy" },
+          ],
+        },
+      });
+    });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/remix/studio/${PROJECT_ID}`);
+    const box = page.getByLabel("Say how it should sound");
+    await expect(
+      page.getByText("Words your device doesn't know are sent to an AI model to be read. Nothing is kept."),
+    ).toBeVisible();
+
+    // Fully read on the device: nothing is sent.
+    await box.fill("slower");
+    await page.getByRole("button", { name: "Try it" }).click();
+    await expect(page.getByRole("button", { name: "Remove Speed change" })).toBeVisible();
+    expect(sent).toEqual([]);
+    await page.getByRole("button", { name: "Undo all" }).click();
+
+    // One unread word: the sentence is sent once, and both readings apply.
+    await box.fill("slower and groovy");
+    await page.getByRole("button", { name: "Try it" }).click();
+    await expect(page.getByRole("button", { name: "Remove Warmth change" })).toBeVisible();
+    // Club sets the speed, then the listener's own "slower" refines it.
+    await expect(
+      page.locator(".remix-describe-change").filter({ hasText: "Speed" }),
+    ).toContainText("0.89×");
+    expect(sent).toEqual(["slower and groovy"]);
+  });
+
   test("describe it: plain words apply live, a chip removes one change, undo restores (#1900, #2948)", async ({
     authenticatedPage: page,
   }) => {
@@ -354,7 +446,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     await page.goto(`/remix/studio/${PROJECT_ID}`);
 
     await page
-      .getByLabel("Describe the remix you want")
+      .getByLabel("Say how it should sound")
       .fill("slower and dreamy, no drums");
     await page.getByRole("button", { name: "Try it" }).click();
     // Applied at once, shown as removable chips.
