@@ -16,6 +16,7 @@ import { classifyTrackAvailability, isPlayableAvailability } from "../catalog/tr
 import {
   decoratePaymentAmount,
   loadPaymentAssetsForIndexing,
+  isStablecoinPaymentAsset,
   normalizePaymentToken,
   ZERO_PAYMENT_TOKEN,
 } from "../payments/payment-asset-metadata";
@@ -49,6 +50,7 @@ import {
   CRATE_QUOTE_UNITS_PER_STEM,
   isTransactionHash,
   matchReceipts,
+  compareListingCandidates,
   pickListing,
   settlementStatus,
   sumUsd,
@@ -99,6 +101,8 @@ export const CRATE_QUOTE_ERROR_CODES = {
 
 /** How many chain reads run at once while quoting. */
 const CHAIN_READ_CONCURRENCY = 6;
+/** Other listings of a stem tried when its cheapest is not priced in a stablecoin. */
+const MAX_LISTING_ALTERNATES = 3;
 
 type QuoteRow = CrateQuote & { lines: CrateQuoteLine[] };
 
@@ -273,6 +277,8 @@ export class CrateQuoteService {
       stemId: string;
       stemType: string;
       listing: StemListingCandidate | null;
+      /** The stem's other listings at the tier, next cheapest first. */
+      alternates: StemListingCandidate[];
     };
     const plans: Plan[] = [];
     for (const item of targets) {
@@ -324,7 +330,8 @@ export class CrateQuoteService {
         // A stem type the track does not have has nothing to report.
         const ofType = stems.filter((stem) => stem.type.toLowerCase() === stemType);
         if (ofType.length === 0) continue;
-        const listing = pickListing(atTier.filter((candidate) => candidate.stemType === stemType));
+        const ofTypeAtTier = atTier.filter((candidate) => candidate.stemType === stemType);
+        const listing = pickListing(ofTypeAtTier);
         plans.push({
           position: item.position,
           trackId: item.trackId,
@@ -332,14 +339,30 @@ export class CrateQuoteService {
           stemId: listing?.stemId ?? ofType[0].id,
           stemType,
           listing,
+          alternates: ofTypeAtTier
+            .filter((candidate) => candidate !== listing)
+            .sort(compareListingCandidates),
         });
       }
     }
 
     const nowSeconds = Math.floor(now.getTime() / 1000);
-    const drafts = await mapWithConcurrency(plans, CHAIN_READ_CONCURRENCY, (plan) =>
-      this.verifyOnChain(plan, buyerAddress, nowSeconds),
-    );
+    const drafts = await mapWithConcurrency(plans, CHAIN_READ_CONCURRENCY, async (plan) => {
+      const first = await this.verifyOnChain(plan, buyerAddress, nowSeconds);
+      if (first.status !== "dropped" || first.reason !== "token_not_supported") return first;
+      // The cheapest listing is priced in a token that is not sold in (an older
+      // native-token listing, say). The database cannot tell beforehand, since
+      // its payment token can be stale, so the stem's next listings are tried.
+      for (const alternate of plan.alternates.slice(0, MAX_LISTING_ALTERNATES)) {
+        const next = await this.verifyOnChain(
+          { ...plan, stemId: alternate.stemId, listing: alternate },
+          buyerAddress,
+          nowSeconds,
+        );
+        if (next.status === "quoted") return next;
+      }
+      return first;
+    });
 
     const chainExpiries = drafts
       .map((draft) => draft.chainExpiry)
@@ -454,7 +477,7 @@ export class CrateQuoteService {
     // same token, or the quote would buy something other than what is shown.
     if (onChain.tokenId !== listing.tokenId) return dropped("unverifiable", onChain.paymentToken);
 
-    if (!isKnownPaymentAsset(this.reader.chainId, onChain.paymentToken)) {
+    if (!isQuotablePaymentAsset(this.reader.chainId, onChain.paymentToken)) {
       return dropped("token_not_supported", onChain.paymentToken);
     }
 
@@ -1008,16 +1031,19 @@ function storedListingUsd(
 }
 
 /**
- * Whether the payment asset is native or configured for the chain. An unknown
- * ERC-20 would be shown with guessed decimals, so it is never quoted.
+ * Whether the listing is priced in a stablecoin configured for the chain.
+ * Prices are in stablecoins only, so a listing in the native token or a wrapped
+ * one is never quoted. An unknown ERC-20 would be shown with guessed decimals,
+ * so it is never quoted either.
  */
-function isKnownPaymentAsset(chainId: number, paymentToken: string): boolean {
+function isQuotablePaymentAsset(chainId: number, paymentToken: string): boolean {
   const token = normalizePaymentToken(paymentToken);
-  if (token === ZERO_ADDRESS) return true;
+  if (token === ZERO_ADDRESS) return false;
   return loadPaymentAssetsForIndexing().some(
     (asset) =>
       asset.chainId === chainId
       && asset.enabled !== false
+      && isStablecoinPaymentAsset(asset)
       && normalizePaymentToken(asset.tokenAddress) === token,
   );
 }

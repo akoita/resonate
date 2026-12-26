@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { existsSync, readFileSync } from "fs";
 import path from "path";
 import { encodeFunctionData, formatUnits, parseEther, parseUnits } from "viem";
+import { isStablecoinPaymentAsset } from "./payment-asset-metadata";
 
 type PaymentAssetKind = "native" | "wrapped_native" | "stablecoin";
 type PaymentPricingStrategy = "usd_pegged" | "chainlink_feed" | "fixed_test_price";
@@ -116,6 +117,16 @@ const PAYMENT_SURFACES: PaymentSurface[] = [
   "revenue_escrow",
   "x402",
 ];
+/**
+ * Surfaces where something is priced and sold. Prices there are in stablecoins
+ * only: a native or wrapped-native asset is never accepted, whatever the asset
+ * configuration lists. The stake surfaces keep the asset their contract takes.
+ */
+const STABLECOIN_ONLY_SURFACES: ReadonlySet<PaymentSurface> = new Set([
+  "marketplace",
+  "revenue_escrow",
+  "x402",
+]);
 const SURFACE_SETTLEMENT_ALIASES: Record<PaymentSurface, string[]> = {
   marketplace: ["marketplace"],
   upload_stake: ["upload_stake", "stake"],
@@ -167,9 +178,17 @@ export class PaymentsService {
       assets: typeof chainId === "number"
         ? assets.filter((asset) => asset.chainId === chainId)
         : assets,
-      defaultAsset: this.config.get<string>("PAYMENT_DEFAULT_ASSET") ?? null,
+      defaultAsset: this.resolveConfiguredDefaultAsset(assets),
       source: this.getPaymentConfigSource(),
     };
+  }
+
+  /** The default is what prices are shown in, so it is a stablecoin or nothing. */
+  private resolveConfiguredDefaultAsset(assets: PaymentAsset[]) {
+    const configured = this.config.get<string>("PAYMENT_DEFAULT_ASSET");
+    if (!configured) return null;
+    const asset = assets.find((candidate) => candidate.assetId === configured);
+    return asset && isStablecoinPaymentAsset(asset) ? configured : null;
   }
 
   quotePayment(input: {
@@ -195,6 +214,9 @@ export class PaymentsService {
 
     if (input.assetId && candidates.length === 0) {
       throw new BadRequestException(`Payment asset ${input.assetId} is not enabled on chain ${chainId}`);
+    }
+    if (surface && STABLECOIN_ONLY_SURFACES.has(surface) && candidates.some((asset) => !isStablecoinPaymentAsset(asset))) {
+      throw new BadRequestException(`Prices on ${surface} are in stablecoins only; ${input.assetId} is not accepted`);
     }
     if (candidates.length === 0) {
       throw new BadRequestException(`No enabled payment assets are configured for chain ${chainId}`);
@@ -258,7 +280,9 @@ export class PaymentsService {
         if (input.surface && option.surfaces && !option.surfaces.includes(input.surface)) {
           return false;
         }
-        if (asset && !this.assetSupportsSurface(asset, input.surface)) {
+        // Funding is about holding an asset, fee money included, so it follows
+        // the configured settlement list and not the stablecoin-only price rule.
+        if (asset && !this.assetSettlesOnSurface(asset, input.surface)) {
           return false;
         }
         const optionChainId = option.chainId ?? asset?.chainId;
@@ -693,6 +717,16 @@ export class PaymentsService {
     if (!surface) {
       return true;
     }
+    if (STABLECOIN_ONLY_SURFACES.has(surface) && !isStablecoinPaymentAsset(asset)) {
+      return false;
+    }
+    return this.assetSettlesOnSurface(asset, surface);
+  }
+
+  private assetSettlesOnSurface(asset: PaymentAsset, surface?: PaymentSurface) {
+    if (!surface) {
+      return true;
+    }
     const accepted = new Set(asset.settlement);
     return SURFACE_SETTLEMENT_ALIASES[surface].some((alias) => accepted.has(alias));
   }
@@ -705,9 +739,11 @@ export class PaymentsService {
       return defaultAsset;
     }
     const stablecoin = assets.find((asset) => {
-      return asset.kind === "stablecoin" && this.assetSupportsSurface(asset, surface);
+      return isStablecoinPaymentAsset(asset) && this.assetSupportsSurface(asset, surface);
     });
-    return stablecoin?.assetId ?? assets[0]?.assetId ?? null;
+    if (stablecoin) return stablecoin.assetId;
+    if (surface && STABLECOIN_ONLY_SURFACES.has(surface)) return null;
+    return assets.find((asset) => this.assetSupportsSurface(asset, surface))?.assetId ?? null;
   }
 
   private assertKnownSurface(surface?: PaymentSurface) {

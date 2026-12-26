@@ -64,3 +64,18 @@ export function isPubliclyPurchasableListing(
     listing.expiresAt > now
   );
 }
+
+/**
+ * Whether a listing's seller is the creator of the stem it sells. A license is
+ * a receipt tied to its buyer, so only the creator lists a stem again: a buyer's
+ * older resale listing can be cancelled, not relisted or edited. With no
+ * recorded mint the seller is taken for the creator, so an artist is never
+ * held back by a missing index row.
+ */
+export function isSellerStemCreator(
+  sellerAddress: string,
+  creatorAddress?: string | null,
+): boolean {
+  if (!creatorAddress) return true;
+  return creatorAddress.toLowerCase() === sellerAddress.toLowerCase();
+}

@@ -1811,7 +1811,7 @@ export class ContractsService implements OnModuleInit {
             separationModel: true,
             mimeType: true,
             nftMint: {
-              select: { royaltyBps: true },
+              select: { royaltyBps: true, creatorAddress: true },
             },
             track: {
               include: {

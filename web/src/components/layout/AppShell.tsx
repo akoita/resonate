@@ -8,7 +8,6 @@ import { PlayerProvider } from "../../lib/playerContext";
 import { GlobalPlaylistPanel } from "./GlobalPlaylistPanel";
 import { useUIStore } from "../../lib/uiStore";
 import { AddToPlaylistModal } from "../library/AddToPlaylistModal";
-import { ResaleModal } from "../marketplace/ResaleModal";
 import AgentDjContinuation from "../agent/AgentDjContinuation";
 import AnalyticsConsentPrompt from "../analytics/AnalyticsConsentPrompt";
 import FeedbackPrompt from "../feedback/FeedbackPrompt";
@@ -37,8 +36,6 @@ export default function AppShell({
     isDockAvailable,
     tracksToAddToPlaylist,
     setTracksToAddToPlaylist,
-    resaleModal,
-    setResaleModal,
     trackForRepeats,
     setTrackForRepeats,
   } = useUIStore();
@@ -101,10 +98,6 @@ export default function AppShell({
         <TrackRepeatsDialog
           tracks={trackForRepeats}
           onClose={() => setTrackForRepeats(null)}
-        />
-        <ResaleModal
-          modal={resaleModal}
-          onClose={() => setResaleModal(null)}
         />
       </div>
       <PlaybackIntentBridge />

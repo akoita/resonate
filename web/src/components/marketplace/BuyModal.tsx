@@ -29,9 +29,10 @@ import {
   findPaymentAssetForToken,
   formatPaymentAmount,
   isNativePaymentToken,
+  isStablecoinAsset,
   paymentAssetSymbol,
+  type PaymentAsset,
 } from "../../lib/payments";
-import { hasStablecoinMarketplaceAsset } from "../../lib/listingPricing";
 import { formatBpsPercent } from "../../lib/marketplaceProceeds";
 import { getX402ChainName } from "../../lib/x402BrowserWallet";
 import { payStemWithX402SmartAccount } from "../../lib/x402SmartAccountPay";
@@ -170,22 +171,26 @@ export function isConsumedOnchainListing(
 }
 
 /**
- * The legacy native-ETH re-list warning applies only to LIVE listings whose
- * payment token is the zero address by design (pre-stablecoin listings). A
- * consumed listing also reads paymentToken = 0x0, which is what made the
- * #1172 phantom look like a legacy ETH listing.
+ * Prices are in stablecoins only. A LIVE listing priced in the native token
+ * (the zero address) or in a wrapped one is an older listing: it cannot be
+ * bought and the seller lists it again. A consumed listing also reads
+ * paymentToken = 0x0, which is what made the #1172 phantom look like one.
  */
 export function showLegacyNativeWarning(
   listing:
     | { seller: string; amount: bigint; paymentToken: string }
     | null
     | undefined,
-  stablecoinMarketplaceConfigured: boolean,
+  /** The configured asset of the listing's token, when there is one. */
+  asset?: Partial<Pick<PaymentAsset, "kind" | "pricingStrategy" | "tokenAddress">> | null,
+  /** Whether the chain's assets are loaded: an unknown token is then not sold in. */
+  assetsKnown = false,
 ): boolean {
   if (!listing || isConsumedOnchainListing(listing)) return false;
-  return (
-    isNativePaymentToken(listing.paymentToken) && stablecoinMarketplaceConfigured
-  );
+  if (isNativePaymentToken(listing.paymentToken)) return true;
+  if (asset) return !isStablecoinAsset(asset);
+  // Assets not loaded yet: a token listing is not held back on a guess.
+  return assetsKnown;
 }
 
 export function BuyModal({
@@ -308,14 +313,11 @@ export function BuyModal({
   const onchainSymbol = paymentAssetSymbol(onchainAsset, listing?.paymentToken);
   const onchainIsNative = isNativePaymentToken(listing?.paymentToken);
   const onchainDecimals = onchainAsset?.decimals ?? 18;
-  const stablecoinMarketplaceConfigured = hasStablecoinMarketplaceAsset({
-    assets: paymentAssets,
-    chainId,
-  });
   const isConsumedListing = isConsumedOnchainListing(listing);
   const isLegacyNativeListing = showLegacyNativeWarning(
     listing,
-    stablecoinMarketplaceConfigured,
+    onchainAsset,
+    paymentAssets.some((asset) => asset.chainId === chainId),
   );
   const onchainAssetLabel = onchainAsset
     ? `${onchainAsset.name} (${onchainSymbol})`

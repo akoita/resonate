@@ -1,7 +1,17 @@
 # RFC: Extensible Stablecoin and Native Asset Payments
 
 Date: 2026-04-29
-Status: Draft
+Status: Draft, narrowed on 2026-12-26
+
+> **Narrowed on 2026-12-26: prices are in stablecoins only.** USDC now, a euro
+> stablecoin later. Native ETH and WETH are no longer price or payment assets
+> for the marketplace, x402 or escrow, so the parts of this RFC that describe
+> them as such (ETH and WETH payment strategies, USD-priced dynamic settlement,
+> the ETH/WETH oracle strategy) are superseded. The native token remains only as
+> the network fee. The application already enforces this (payment policy and
+> quotes, listing forms, buy dialog, crate quotes); the contract-side asset
+> registry and the price oracle adapter follow with the next contract
+> deployment. The stake surfaces keep the asset their contract takes until then.
 
 ## Summary
 

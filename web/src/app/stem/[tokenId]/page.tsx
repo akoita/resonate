@@ -30,7 +30,7 @@ import {
 } from "../../../lib/postPurchase";
 import { usePaymentAssets } from "../../../hooks/usePaymentAssets";
 import { findPaymentAssetForToken, ZERO_PAYMENT_TOKEN } from "../../../lib/payments";
-import { formatListingPrice } from "../../../lib/listingPricing";
+import { formatListingPrice, preferStablecoinListings } from "../../../lib/listingPricing";
 import { shortAddress, stemTypeTheme } from "../../../lib/stemPageTheme";
 import { isStemSource } from "../../../lib/stemSource";
 import { getChainExplorerAddressUrl } from "../../../lib/explorer";
@@ -130,7 +130,7 @@ export default function StemDetailPage() {
     const [showListModal, setShowListModal] = useState(false);
     const [meta, setMeta] = useState<CatalogMeta | null>(null);
     const [metaState, setMetaState] = useState<"loading" | "ok" | "failed">("loading");
-    const [listings, setListings] = useState<StemListingRow[]>([]);
+    const [listingRows, setListings] = useState<StemListingRow[]>([]);
     const [pricing, setPricing] = useState<TierPricing | null>(null);
     const [buyListing, setBuyListing] = useState<StemListingRow | null>(null);
     const [previewPlaying, setPreviewPlaying] = useState(false);
@@ -271,6 +271,12 @@ export default function StemDetailPage() {
         [meta],
     );
 
+    const { assets: paymentAssets } = usePaymentAssets(chainId);
+    // Every "first listing" choice below prefers one a buyer can pay for.
+    const listings = useMemo(
+        () => preferStablecoinListings(listingRows, paymentAssets),
+        [listingRows, paymentAssets],
+    );
     const primaryListing = listings[0] ?? null;
     const listedTiers = useMemo(() => {
         const tiers: Partial<Record<LicenseType, boolean>> = {};
@@ -298,7 +304,6 @@ export default function StemDetailPage() {
     const signer = (smartAccountAddress || address)?.toLowerCase();
     const isOwnListing = !!primaryListing && !!signer && primaryListing.seller.toLowerCase() === signer;
 
-    const { assets: paymentAssets } = usePaymentAssets(chainId);
     const listingPriceLabel = useCallback((listing: StemListingRow): string | null => {
         const token = listing.paymentToken?.toLowerCase();
         const asset = !token || token === ZERO_PAYMENT_TOKEN
@@ -458,7 +463,10 @@ export default function StemDetailPage() {
     // Fully AI-generated music is never sold (ADR-BM-5 amendment): no buy,
     // list or price controls, only the reason.
     const notForSale = isFullyAiGenerated(meta?.properties?.ai_disclosure_level);
-    const canList = balance > 0n && !notForSale;
+    // A licence is a receipt tied to its buyer, so only the stem's creator
+    // lists it. A buyer keeps what they bought and is not offered a resale.
+    const isCreator = !!signer && stemData.creator.toLowerCase() === signer;
+    const canList = balance > 0n && !notForSale && isCreator;
     const creatorExplorerUrl = getChainExplorerAddressUrl(chainId, stemData.creator);
 
     return (
@@ -584,7 +592,7 @@ export default function StemDetailPage() {
                         )}
                     </div>
                     <div className="flex items-center gap-3">
-                        {canList && (
+                        {balance > 0n && !notForSale && (
                             <span className="text-xs text-zinc-500">
                                 {t("youOwn", { count: Number(balance) })}
                             </span>

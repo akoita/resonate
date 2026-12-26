@@ -2819,7 +2819,6 @@
       "remove": "Retirer de la bibliothèque",
       "playAlbum": "Écouter l’album",
       "downloadStem": "Télécharger le stem",
-      "resellStem": "Revendre le stem",
       "whyNot": "Pourquoi ne puis-je pas le retirer ?",
       "viewStem": "Voir la page du stem"
     },
@@ -4817,7 +4816,6 @@
     "more": "+{count} autres",
     "price": "Prix",
     "asset": "Monnaie de paiement",
-    "nativeEth": "ETH natif",
     "quantity": "Quantité",
     "duration": "Durée",
     "days1": "1 jour",
@@ -8218,9 +8216,8 @@
       "none": "Aucun",
       "totalValue": "Valeur totale",
       "asset": "Monnaie de règlement",
-      "nativeEth": "ETH natif",
       "expires": "Expire le",
-      "note": "Les annonces utilisent par défaut le stablecoin configuré pour la marketplace quand il est disponible. L’ETH natif reste une solution de repli pour les déploiements locaux ou anciens. Les redevances et les frais de protocole sont déduits automatiquement des ventes, dans la monnaie de l’annonce.",
+      "note": "Les prix sont en stablecoin. Les redevances et les frais de protocole sont déduits automatiquement des ventes, dans la monnaie de l’annonce.",
       "success": "Mise en vente réussie !",
       "checking": "Vérification des exemplaires…",
       "listTiers": "Mettre en vente {count} niveaux"
@@ -8254,26 +8251,6 @@
       "failedLabel": "Échec",
       "retry": "Réessayer les échecs ({failedCount})",
       "close": "Fermer"
-    },
-    "resale": {
-      "invalidPrice": "Prix non valide",
-      "enterValid": "Veuillez saisir un prix valide",
-      "loadingAssetTitle": "Chargement de la monnaie",
-      "loadingAssetBody": "La configuration de la monnaie de paiement est encore en cours de chargement.",
-      "listed": "Mis en revente !",
-      "listedBody": "{stemTitle} est maintenant en vente au prix de {priceLabel}",
-      "failed": "Échec de la mise en vente",
-      "failedBody": "Impossible de mettre le stem en vente",
-      "title": "Mettre en revente",
-      "lead": "Fixez votre prix et la durée pour",
-      "price": "Prix ({listingSymbol})",
-      "days1": "1 jour",
-      "days3": "3 jours",
-      "days7": "7 jours",
-      "days14": "14 jours",
-      "days30": "30 jours",
-      "loadingAsset": "Chargement de la monnaie…",
-      "confirm": "Confirmer l’annonce"
     },
     "plan": {
       "mint": "Crée {editions, plural, one {# exemplaire} other {# exemplaires}} et met en vente {tiers, plural, one {# niveau de licence} other {# niveaux de licence}} en une seule confirmation.",

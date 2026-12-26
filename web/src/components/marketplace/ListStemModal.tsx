@@ -115,7 +115,9 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
     defaultAssetId: defaultAsset,
   });
   const listingToken = listingPaymentToken(listingAsset);
-  const listingSymbol = listingAsset?.symbol ?? "ETH";
+  const listingSymbol = listingAsset?.symbol ?? "";
+  // Prices are in stablecoins only: with none set up, nothing can be listed.
+  const noPriceCurrency = !paymentAssetsLoading && !listingAsset;
   const listingStep = listingAsset?.decimals === 6 ? "0.000001" : "0.000000000000000001";
 
   // Per-tier price defaults from the stem's catalog pricing; they keep
@@ -154,7 +156,7 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
   const planError = plan && !plan.ok ? plan.message : null;
 
   const handleList = async () => {
-    if (!planReady) return;
+    if (!planReady || !listingAsset) return;
     try {
       const durationSeconds = BigInt(parseInt(duration) * 24 * 60 * 60);
       const { hash, listingIds } = await listTiers(planReady, {
@@ -318,7 +320,7 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
             <div className="flex justify-between text-sm">
               <span className="text-zinc-400">{t("list.asset")}</span>
               <span className="text-white">
-                {listingAsset ? `${listingAsset.name} (${listingSymbol})` : t("list.nativeEth")}
+                {listingAsset ? `${listingAsset.name} (${listingSymbol})` : "-"}
               </span>
             </div>
             {proceedsLine && (
@@ -375,12 +377,14 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
             </button>
             <button
               onClick={handleList}
-              disabled={pending || paymentAssetsLoading || committed.status === "loading" || !planReady}
+              disabled={pending || paymentAssetsLoading || noPriceCurrency || committed.status === "loading" || !planReady}
               className="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white py-3 rounded-md transition-colors"
             >
               {paymentAssetsLoading
                 ? t("loadingAsset")
-                : committed.status === "loading"
+                : noPriceCurrency
+                  ? t("priceUnavailable")
+                  : committed.status === "loading"
                   ? t("list.checking")
                   : pending
                     ? t("listing")

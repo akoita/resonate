@@ -173,7 +173,6 @@ const MIGRATED_FILES = [
   "src/components/marketplace/ListStemModal.tsx",
   "src/components/marketplace/MarketplaceBrowse.tsx",
   "src/components/marketplace/MintStemButton.tsx",
-  "src/components/marketplace/ResaleModal.tsx",
   "src/components/marketplace/TierPicker.tsx",
   "src/components/notifications/NotificationBell.tsx",
   "src/components/notifications/NotificationPreferences.tsx",

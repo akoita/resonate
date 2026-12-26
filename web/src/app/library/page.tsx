@@ -104,10 +104,10 @@ import {
     publicReleaseHref,
     sharedLibraryReleaseId,
 } from "../../lib/artistRoutes";
-import { AddToPlaylistIcon, DeleteIcon, DownloadIcon, DeviceOnlyIcon, DevicesIcon, InfoIcon, PlayIcon, SellIcon, StemsIcon } from "../../components/ui/MenuIcons";
+import { AddToPlaylistIcon, DeleteIcon, DownloadIcon, DeviceOnlyIcon, DevicesIcon, InfoIcon, PlayIcon, StemsIcon } from "../../components/ui/MenuIcons";
 import { CollectionPlayButton } from "../../components/player/CollectionPlayButton";
 import { stemFileExtension } from "../../lib/stemSource";
-import { FULLY_AI_GENERATED, isFullyAiGenerated } from "../../lib/fullyAiNotForSale";
+import { FULLY_AI_GENERATED } from "../../lib/fullyAiNotForSale";
 import type { Translator } from "../../i18n/translator";
 import { useKnownText } from "../../i18n/CatalogProvider";
 import { activeLocale } from "../../i18n/format";
@@ -215,7 +215,7 @@ function LibraryPageContent() {
     /** A saved public playlist, opened inside the Library like an own one. */
     const [selectedSavedPlaylistId, setSelectedSavedPlaylistId] = useState<string | null>(null);
     const [playlistCount, setPlaylistCount] = useState(0);
-    const { setTracksToAddToPlaylist, setResaleModal } = useUIStore();
+    const { setTracksToAddToPlaylist } = useUIStore();
     const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
     const [selectedTrackIds, setSelectedTrackIds] = useState<Set<string>>(new Set());
     const [removalRequest, setRemovalRequest] = useState<{ tracks: LocalTrack[]; title: string; message: string } | null>(null);
@@ -755,19 +755,6 @@ function LibraryPageContent() {
                     onClick: () => handleStemDownload(track) 
                 }
             );
-
-            // Fully AI-generated stems are never resold (ADR-BM-5 amendment).
-            if (track.tokenId && !track.listingId && !isFullyAiGenerated(track.aiDisclosure)) {
-                items.push({
-                    label: tLibraryPage("menu.resellStem"),
-                    icon: <SellIcon />,
-                    onClick: () => setResaleModal({
-                        stemId: track.id,
-                        tokenId: track.tokenId!,
-                        stemTitle: track.title,
-                    })
-                });
-            }
         }
 
         items.push(track.isOwned
