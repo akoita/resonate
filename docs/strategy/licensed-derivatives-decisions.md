@@ -31,10 +31,10 @@ before any code ships. Until then, nothing in this file changes a live number.
 On 2026-12-26 the owner adopted a further direction in the project thread:
 **rights are sold by use, per song, and the parts come with the right.** It is
 recorded as ADR-LD-9 to ADR-LD-12 below, with amendments to ADR-LD-1, ADR-LD-2
-and ADR-LD-3. The prices given there are suggested defaults for the artist's
-own settings. They are reconciled in
-[`docs/rfc/business-model.md`](../rfc/business-model.md) §5e, and the owner
-confirms them again before any code ships. No fee changes.
+and ADR-LD-3. The levels, and what each is priced by, are reconciled in
+[`docs/rfc/business-model.md`](../rfc/business-model.md) §5e. The artist sets
+each price, and the owner sets the platform defaults before each product
+ships.
 
 Every decision here complies with ADR-BM-4: creators receive ≥85% of each
 transaction, there is no pool, there are no thresholds, fan-side money is
@@ -280,8 +280,9 @@ are vision-neutral trust and quality infrastructure.
 ## ADR-LD-9 — Rights are sold by use, per song
 
 > **Status: ACCEPTED (direction) — 2026-12-26, confirmed by @akoita** (project
-> thread). Revenue line 3. Not yet built. The suggested prices are in
-> `docs/rfc/business-model.md` §5e and are confirmed again before code.
+> thread). Revenue line 3. Not yet built. The levels and what each is priced
+> by are in `docs/rfc/business-model.md` §5e. The owner sets the default
+> prices before each product ships.
 
 - **Decision (accepted):**
   1. **A listener never buys a file. They buy the right to do something with a
@@ -332,8 +333,8 @@ The rights, side by side:
      - **Play.** Restyle and hear a private preview of up to 60 seconds.
        Nothing is kept. Free (ADR-LD-8, unchanged).
      - **For me and my friends.** Keep versions in the library. Share an
-       unlisted link with a small circle (suggested cap: 25 listeners). The
-       link plays on Resonate only. No download.
+       unlisted link with a small circle, with a cap on listeners. The link
+       plays on Resonate only. No download.
      - **Public on Resonate.** Publish the remix under its original
        (ADR-LD-4). It can earn, with the source share of ADR-LD-1. The artist
        may ask to approve it first (ADR-LD-5).
@@ -396,7 +397,7 @@ The rights, side by side:
      - **Creator:** an individual's own channels, with no sponsor and no paid
        promotion. Priced by audience.
      - **Small organisation:** unpaid web and social, internal use, events.
-       Priced by head count. Non-profits pay half.
+       Priced by head count, with a reduced rate for non-profits.
      - **Advertising, broadcast, distributed film, games and apps, and larger
        organisations:** always a quote that the artist accepts or refuses.
   3. Per song the artist chooses: off (the default), the standard grid with a

@@ -171,7 +171,7 @@ visibly, and plays below the original, never over it.
 - Phased plan: [Licensed remix readiness roadmap](../roadmap/2026-11-licensed-remix-readiness.md).
 - Backlog: Workstream G in the [Remix Studio backlog](../features/remix_studio_backlog.md).
 - Added 2026-12-26: rights are sold by use, per song (ADR-LD-9…12 in the
-  decisions file, canonical levels and suggested prices in
+  decisions file, canonical levels and bands in
   [`business-model.md` §5e](../rfc/business-model.md), epic
   [#3132](https://github.com/akoita/resonate/issues/3132)). The "Personal ⊂
   Remix ⊂ Commercial" tiers named in this review are replaced by the remix

@@ -39,32 +39,31 @@ Resonate has two distinct assets:
 | **Full Track** | The finished song — what listeners consume                             | The movie       |
 | **Stems**      | The isolated components (vocals, drums, bass…) — what creators license | The raw footage |
 
-The question: **Does Resonate try to be Spotify (streaming) AND Splice (stems) at the same time?** If so, how do you avoid being a mediocre version of both?
+The question: **Does Resonate try to be a streaming service AND a stem marketplace at the same time?** If so, how do you avoid being a mediocre version of both?
 
 ### The Trap to Avoid
 
-Spotify's economics are brutal: ~$0.003/stream, requiring billions of plays to produce meaningful artist revenue. Competing head-on with Spotify/Apple Music on full-track streaming is a losing game for a new entrant — they have catalog dominance, recommendation engines, and network effects that are essentially unbeatable.
+Streaming economics are brutal: ~$0.003/stream, requiring billions of plays to produce meaningful artist revenue. Competing head-on with the large streaming services on full-track streaming is a losing game for a new entrant — they have catalog dominance, recommendation engines, and network effects that are essentially unbeatable.
 
-**The insight: Resonate should NOT compete with Spotify on streaming. Full tracks should serve a different strategic purpose.**
+**The insight: Resonate should NOT compete with the large streaming services on streaming. Full tracks should serve a different strategic purpose.**
 
 ---
 
 ## 2. Competitive Landscape
 
-| Platform        | Full Tracks          | Stems                  | AI/Agent          | Web3                | Business Model                  |
-| --------------- | -------------------- | ---------------------- | ----------------- | ------------------- | ------------------------------- |
-| **Spotify**     | ✅ 100M+ catalog     | ❌                     | Basic recs        | ❌                  | Subscription ($10.99/mo)        |
-| **Apple Music** | ✅ 100M+ catalog     | ❌ Spatial only        | ❌                | ❌                  | Subscription ($10.99/mo)        |
-| **Audius**      | ✅ Indie catalog     | ❌                     | ❌                | ✅ ($AUDIO token)   | Free streaming + tipping        |
-| **Splice**      | ❌                   | ✅ Samples/loops       | ❌                | ❌                  | Subscription ($9.99/mo credits) |
-| **BeatStars**   | ❌                   | ✅ Beats/instrumentals | ❌                | ❌                  | Marketplace (per-license)       |
-| **STEMS**       | ❌                   | ✅ Full stems          | ❌                | ✅ (NFTs)           | Per-stem purchase               |
-| **Udio/Suno**   | AI-generated         | ❌                     | ✅ Generative     | ❌                  | Subscription                    |
-| **Resonate**    | ✅ (source material) | ✅ (AI-separated)      | ✅ (taste engine) | ✅ (ERC-1155, 4337) | Pro + licensing + escrow-backed fan campaigns |
+| Platform type                | Full Tracks         | Stems                     | AI/Agent         | Web3               | Business Model                                |
+| ---------------------------- | ------------------- | ------------------------- | ---------------- | ------------------ | --------------------------------------------- |
+| **Large streaming services** | ✅ 100M+ catalog     | ❌ (spatial audio at most) | Basic recs       | ❌                  | Monthly subscription                          |
+| **Web3 streaming services**  | ✅ Indie catalog     | ❌                         | ❌                | ✅ (own token)      | Free streaming + tipping                      |
+| **Sample libraries**         | ❌                   | ✅ Samples/loops           | ❌                | ❌                  | Subscription with credits                     |
+| **Beat marketplaces**        | ❌                   | ✅ Beats/instrumentals     | ❌                | ❌                  | Marketplace (per-license)                     |
+| **Stem NFT stores**          | ❌                   | ✅ Full stems              | ❌                | ✅ (NFTs)           | Per-stem purchase                             |
+| **AI music generators**      | AI-generated        | ❌                         | ✅ Generative     | ❌                  | Subscription                                  |
+| **Resonate**                 | ✅ (source material) | ✅ (AI-separated)          | ✅ (taste engine) | ✅ (ERC-1155, 4337) | Pro + licensing + escrow-backed fan campaigns |
 
 ### Key Gap in the Market
 
-Nobody combines **listening** (the discovery moment) with **licensing** (the commercial transaction) in one flow. On every competing platform, these are entirely separate activities on separate platforms. A DJ discovers a track on Spotify, then goes to BeatStars or contacts the artist's label to license it. This friction is the opportunity.
+Nobody combines **listening** (the discovery moment) with **licensing** (the commercial transaction) in one flow. On every competing platform, these are entirely separate activities on separate platforms. A DJ discovers a track on a streaming service, then goes to a beat marketplace or contacts the artist's label to license it. This friction is the opportunity.
 
 ---
 
@@ -157,15 +156,15 @@ Implications for Resonate:
 | Feature                  | Details                                                     |
 | ------------------------ | ----------------------------------------------------------- |
 | **Full-track streaming** | Free, unlimited, no ads                                     |
-| **Catalog**              | Artist-uploaded catalog (not competing with Spotify's 100M) |
+| **Catalog**              | Artist-uploaded catalog (not competing with 100M-track catalogs) |
 | **Stems**                | Hidden — user sees tracks, not stems                        |
 | **Social**               | Follow artists, share tracks                                |
 | **Playlists**            | Create and share playlists                                  |
 | **Quality**              | Standard quality (128kbps)                                  |
 
-**Why free?** Because the catalog is small (indie/emerging artists) and the goal is to bring people into the ecosystem. This is NOT a Spotify competitor — it's a discovery tool for a curated niche. Think SoundCloud 2012, not Spotify 2026.
+**Why free?** Because the catalog is small (indie/emerging artists) and the goal is to bring people into the ecosystem. This is NOT a competitor to the large streaming services — it's a discovery tool for a curated niche, closer to an early independent-artist community than to a mass-market service.
 
-**Artist incentive to upload here vs. Spotify?** On Resonate, their music is not just streamed — it's a _storefront_ for licenses. Every play can reach a DJ, producer or creator who licenses the track, and fans who fund a Show. Artists earn from licenses, Shows and direct support, not from a pooled stream share.
+**Artist incentive to upload here vs. a large streaming service?** On Resonate, their music is not just streamed — it's a _storefront_ for licenses. Every play can reach a DJ, producer or creator who licenses the track, and fans who fund a Show. Artists earn from licenses, Shows and direct support, not from a pooled stream share.
 
 > [!IMPORTANT]
 > Free streaming is a **marketing cost**, not a revenue center. It exists solely to funnel users toward Layer 2, Layer 3, and Layer 4.
@@ -220,7 +219,7 @@ Since 2026-12-26 (ADR-LD-9 and ADR-LD-11, decided, not built): rights are sold p
 | Platform  | 15%   |
 
 > [!TIP]
-> The $9.99/mo subscription partially pre-funds the agent wallet. For example, $5 of the subscription goes into the agent wallet as "streaming credits" (USDC). This means the artist gets paid per-play from actual funds, not from a Spotify-style pool. **Artists earn from YOUR plays, not from a shared pot.** This is a massive differentiation point.
+> The $9.99/mo subscription partially pre-funds the agent wallet. For example, $5 of the subscription goes into the agent wallet as "streaming credits" (USDC). This means the artist gets paid per-play from actual funds, not from a pro-rata pool. **Artists earn from YOUR plays, not from a shared pot.** This is a massive differentiation point.
 
 **AI generation credits (canonical — ADR-BM-3, accepted 2026-07-05):** AI
 generation (Lyria, Stable Audio 3 remix drafts, stem-plus-AI rendering) is
@@ -323,7 +322,7 @@ business licences as occasional larger sales.*
 
 A listener never buys a file. They buy the right to do something with a song,
 and the parts come with the right. The artist opens and prices each right per
-song. The canonical levels, bands and suggested defaults are in §5e.
+song. The canonical levels and bands are in §5e.
 
 | Product | Buyer | Sold as | Platform Fee |
 | ------- | ----- | ------- | ------------ |
@@ -359,13 +358,13 @@ are operator decisions recorded here first. Decision record:
 `docs/strategy/business-model-phase0-decisions.md` §ADR-BM-2; accepted decision:
 [#1333](https://github.com/akoita/resonate/issues/1333).
 
-**What makes this different from BeatStars or Splice?**
+**What makes this different from existing beat and sample marketplaces?**
 
 1. **On-chain proof of licensing** — License NFTs (ERC-1155) serve as verifiable, immutable proof of rights. No more "I bought a license but lost the email."
 2. **Recursive remix royalties** — When a remix gets remixed, the original artist still earns via the ancestry chain. This is not possible on any competing platform.
    *Status (2026-11-08): designed, not shipped. Today the source artist earns on the stem licence sale only; later sales of the remix pay the remixer. The source share on every derivative sale (ADR-LD-1, accepted 2026-11-08) is canonical in §5d and not yet built.*
 3. **AI-assisted negotiation** — The agent can negotiate license terms within the buyer's budget. No more back-and-forth emails with labels.
-4. **Stem-level granularity** — License just the vocals, just the drums, or any combination. Not possible on BeatStars (whole beat or nothing).
+4. **Stem-level granularity** — License just the vocals, just the drums, or any combination. Not possible on beat marketplaces (whole beat or nothing).
    *Revised 2026-12-26: licences are sold per song (ADR-LD-9). The parts stay usable one by one in the studio. A single-part sample licence may return later, priced as a share by amount used.*
 
 ### Layer 4 — Escrow-Backed Fan Campaigns (the Demand Signal)
@@ -507,23 +506,23 @@ artist $1.80 and the remixer $1.80 at the default share.
 ## 5e. Rights of Use per Song (canonical — ADR-LD-9…12, direction accepted 2026-12-26)
 
 Rights are sold by use, per song. The artist opens each right and sets its
-price. The amounts below are **suggested defaults** for the artist's own
-settings. They are not live numbers, and the owner confirms them again before
-any code ships. The fees are the existing ones (ADR-BM-2): 15% on
-personal-level purchases, 10% on everything else, so creators keep at least
-85% of every sale (§5b).
+price. Platform defaults only pre-fill the artist's settings. The owner sets
+them before each product ships, and this section lists them once they are
+live. The fees are the existing ones (ADR-BM-2): 15% on personal-level
+purchases, 10% on everything else, so creators keep at least 85% of every sale
+(§5b).
 
-| Product | Level or band | What it allows | Suggested default | Fee |
+| Product | Level or band | What it allows | Priced | Fee |
 | --- | --- | --- | --- | --- |
-| Official stem pack | Per song / per release | Download the official parts for personal use: listen, study, practise | $5 / $15 | 15% |
+| Official stem pack | Per song / per release | Download the official parts for personal use: listen, study, practise | One price per song, one per release | 15% |
 | Remix licence | Play | A private preview of up to 60 seconds, nothing kept | Free | none |
-| Remix licence | For me and my friends | Keep versions; unlisted link for a small circle, played on Resonate | $3 | 15% |
-| Remix licence | Public on Resonate | Publish under the original; sales carry the source share (§5d) | $5 | 10% |
-| Remix licence | Release anywhere, flat with a cap | Export and distribute outside Resonate | $30 up to 100,000 plays, $100 up to 1,000,000, then by agreement | 10% |
-| Remix licence | Release anywhere, official remix | Same, with a revenue split agreed with the artist and carried by the remixer's distributor | Artist-set fee, may be $0 | 10% of the fee |
-| Use licence | Creator | One project on an individual's own channels, no sponsor or paid promotion | $29 up to 50,000 average views, $79 up to 500,000, then a quote | 10% |
-| Use licence | Small organisation | One project on unpaid web and social, internal use, events | $199 for 1–20 people, $499 for 21–100; non-profits half | 10% |
-| Use licence | Advertising, broadcast, distributed film, games and apps, larger organisations | As quoted | Quote only; suggested floor $1,000 | 10% |
+| Remix licence | For me and my friends | Keep versions; unlisted link for a small circle, played on Resonate | One price per song | 15% |
+| Remix licence | Public on Resonate | Publish under the original; sales carry the source share (§5d) | One price per song | 10% |
+| Remix licence | Release anywhere, flat with a cap | Export and distribute outside Resonate | Flat fee per step of plays, then by agreement | 10% |
+| Remix licence | Release anywhere, official remix | Same, with a revenue split agreed with the artist and carried by the remixer's distributor | Fee set by the artist, which can be zero | 10% of the fee |
+| Use licence | Creator | One project on an individual's own channels, no sponsor or paid promotion | By audience, then a quote | 10% |
+| Use licence | Small organisation | One project on unpaid web and social, internal use, events | By head count, with a reduced rate for non-profits | 10% |
+| Use licence | Advertising, broadcast, distributed film, games and apps, larger organisations | As quoted | Quote only | 10% |
 
 Rules:
 
@@ -560,13 +559,13 @@ epic [#3132](https://github.com/akoita/resonate/issues/3132) replaces them. Deci
 
 | Current Workflow                                                           | Resonate                                                  |
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Discover on Spotify → License on BeatStars → 2 platforms, days of friction | Discover → Preview stems → License in one click           |
+| Discover on a streaming service → License on a beat marketplace → 2 platforms, days of friction | Discover → Preview stems → License in one click           |
 | "I think I have a license somewhere in my email"                           | On-chain License NFT = permanent proof                    |
 | License the whole beat or nothing                                          | One licence per song covers all its parts in the studio   |
 
 ### For Music Lovers
 
-| Spotify                              | Resonate Free                         | Resonate Pro                        |
+| Large streaming services             | Resonate Free                         | Resonate Pro                        |
 | ------------------------------------ | ------------------------------------- | ----------------------------------- |
 | 100M songs, passive listening        | Curated indie catalog, free streaming | Session DJ that learns your taste   |
 | Algorithmic recommendations          | Manual discovery                      | Sonic Radar journal                 |
@@ -596,9 +595,9 @@ graph LR
     D --> A
 ```
 
-1. **Spotify** has discovery but no stems and no licensing
-2. **Splice/BeatStars** has stems and licensing but no discovery and no AI
-3. **Audius** has Web3 and streaming but no stems and no AI
+1. **Large streaming services** have discovery but no stems and no licensing
+2. **Sample and beat marketplaces** have stems and licensing but no discovery and no AI
+3. **Web3 streaming services** have Web3 and streaming but no stems and no AI
 4. **Resonate** is the only platform where you **hear a song → hear its parts → license the parts → get on-chain proof** — all in one flow, assisted by an AI agent
 
 ---
