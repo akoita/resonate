@@ -48,7 +48,7 @@ type RoomActionState = {
   reason: string;
 };
 
-type BenefitTemplate = "artist_holders" | "campaign_supporters" | "collector_badge" | "holder_role";
+type BenefitTemplate = "artist_holders" | "moment_collectors" | "campaign_supporters" | "collector_badge" | "holder_role";
 
 type CommunityKey = Parameters<Translator<"Community">>[0];
 
@@ -64,6 +64,7 @@ const BENEFIT_TYPE_OPTIONS: Array<{ value: CommunityBenefitType; labelKey: Commu
 
 const BENEFIT_TEMPLATE_OPTIONS: Array<{ value: BenefitTemplate; labelKey: CommunityKey }> = [
   { value: "artist_holders", labelKey: "audience.artistHolders" },
+  { value: "moment_collectors", labelKey: "audience.momentCollectors" },
   { value: "campaign_supporters", labelKey: "audience.campaignSupporters" },
   { value: "collector_badge", labelKey: "audience.collectorBadge" },
   { value: "holder_role", labelKey: "audience.holderRole" },
@@ -470,7 +471,9 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
           ? { type: "badge", badgeType: "collector", sourceType: "artist", sourceId: artistId }
           : benefitTemplate === "holder_role"
             ? { type: "role", roleType: "holder", scopeType: "artist", scopeId: artistId }
-            : { type: "ownership", assetType: "stem_nft", artistId };
+            : benefitTemplate === "moment_collectors"
+              ? { type: "moment", artistId, requirement: "any" }
+              : { type: "ownership", assetType: "stem_nft", artistId };
       const response = await createArtistBenefitRule(token, artistId, {
         title: benefitTitle.trim(),
         description: benefitDescription.trim() || undefined,

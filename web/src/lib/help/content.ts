@@ -6728,7 +6728,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "Open one of your releases — as the owner you'll see a Punchline Drops panel below your tracks.",
+              "Open one of your releases — as the owner you'll see a Drops panel below your tracks.",
               "Pick a track, then create a drop (or resume the draft you started earlier).",
               "Choose the source of the moment: Vocals, another stem, or Full mix. A full-mix moment can be at most 10 seconds long, a stem moment at most 15 seconds, because the full mix carries more of the recording.",
               "Pick the kind of moment: Punchline, Crescendo, Hook or Solo. It starts from your release genre (rap is Punchline, orchestral is Crescendo, rock and jazz are Solo, anything else is Hook) and only changes how the card names the moment.",
@@ -6770,6 +6770,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Free moments are claimed instantly.",
               "Priced moments show their price in dollars; pay from your Resonate wallet with your passkey, and the edition is granted when payment clears.",
               "One edition per moment per fan. When they're gone, they're gone.",
+              "A moment you own opens that artist's holder room, and any benefit the artist reserves for moment collectors. A paid edition still inside its 14-day wait opens them once it is delivered.",
               "Cards mask a small set of socially weighted words with asterisks. The audio and the artist's original text are untouched.",
             ],
           },
@@ -7336,9 +7337,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Join an artist's public room, or a holder room if you own the right stem/NFT or hold a supporter role.",
+              "Join an artist's public room, or a holder room if you collected one of the artist's moments, own one of their stems, or hold a supporter role.",
               "See announcements and chat with other fans.",
-              "Redeem holder benefits that artists set up for their supporters and collectors.",
+              "Redeem holder benefits that artists set up for their supporters and collectors. An artist can reserve a benefit for fans who collected one of their moments.",
               "Some artists bridge announcements to Discord — look for their official invite.",
             ],
           },

@@ -1157,6 +1157,8 @@ function artistHolderPolicy(artistId: string): Prisma.InputJsonObject {
     policies: [
       { type: "ownership", assetType: "stem_nft", artistId },
       { type: "role", roleType: "holder", scopeType: "artist", scopeId: artistId },
+      // #3131: a collected Drops moment from this artist also opens the room.
+      { type: "moment", artistId, requirement: "any" },
     ],
   };
 }

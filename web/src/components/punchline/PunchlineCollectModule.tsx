@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import {
   collectPunchlineMoment,
   fetchPunchlineMomentQuote,
+  listArtistCommunityRooms,
   listMyPunchlineCollectibles,
   listMyPunchlineUnlocks,
   listTrackPunchlineDrops,
@@ -89,6 +90,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
   const t = useTranslations("Drops");
   const say = useKnownText();
   const paidCollectsEnabled = useSurfaceEnabled("paidCollects");
+  const communityEnabled = useSurfaceEnabled("community");
   const {
     token,
     login,
@@ -181,6 +183,45 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
       cancelled = true;
     };
   }, [tracks]);
+
+  // #3131: which of these artists have an open holder room. Asked only once the
+  // viewer owns a moment, so the hint never promises a room that isn't there.
+  const [holderRoomArtistIds, setHolderRoomArtistIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const ownedArtistIdsKey = useMemo(() => {
+    const ids = new Set<string>();
+    for (const drops of dropsByTrack?.values() ?? []) {
+      for (const drop of drops) {
+        if (drop.moments.some((m) => ownedMomentIds.has(m.id))) ids.add(drop.artistId);
+      }
+    }
+    return [...ids].sort().join(",");
+  }, [dropsByTrack, ownedMomentIds]);
+  useEffect(() => {
+    if (!communityEnabled || !ownedArtistIdsKey) return;
+    let cancelled = false;
+    (async () => {
+      const found = await Promise.all(
+        ownedArtistIdsKey.split(",").map(async (artistId) => {
+          try {
+            const { rooms } = await listArtistCommunityRooms(artistId);
+            return rooms.some((room) => room.roomType === "artist_holder" && room.status === "active")
+              ? artistId
+              : null;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      if (!cancelled) {
+        setHolderRoomArtistIds(new Set(found.filter((id): id is string => id !== null)));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [communityEnabled, ownedArtistIdsKey]);
 
   // Owned moments for the signed-in viewer (drives owned states + set progress).
   useEffect(() => {
@@ -546,6 +587,20 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                     )}
                   </div>
                 </div>
+
+                {communityEnabled &&
+                  holderRoomArtistIds.has(drop.artistId) &&
+                  drop.moments.some((m) => {
+                    const mine = ownedEditions.get(m.id);
+                    return ownedMomentIds.has(m.id) && !mine?.held;
+                  }) && (
+                    <p className="punchline-collect-room-hint">
+                      {t("collect.opensRoom")}{" "}
+                      <Link href={`/artist/${encodeURIComponent(drop.artistId)}?tab=community`}>
+                        {t("collect.openRoom")}
+                      </Link>
+                    </p>
+                  )}
 
                 {rewardsByDrop.has(drop.id) && (
                   <PunchlineBonusReveal

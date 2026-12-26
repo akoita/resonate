@@ -319,7 +319,8 @@
       "artistHolders": "Détenteurs de l’artiste",
       "campaignSupporters": "Soutiens de la campagne",
       "collectorBadge": "Badge de collectionneur",
-      "holderRole": "Rôle de détenteur"
+      "holderRole": "Rôle de détenteur",
+      "momentCollectors": "Collectionneurs de moments"
     },
     "access": {
       "pausedLabel": "Salon en pause",
@@ -553,7 +554,7 @@
     "accessHint": {
       "open": "Ouvert à tous : entrez.",
       "consent": "Activez la mise en relation avec la communauté dans Paramètres pour recevoir ces salons et les rejoindre.",
-      "holder": "Réservé aux détenteurs éligibles. Ce que vous possédez reste privé.",
+      "holder": "Pour les fans qui ont collectionné un moment ou possèdent un stem de cet artiste. Ce que vous possédez reste privé.",
       "support": "Confirmez un soutien à une campagne pour y accéder. Votre soutien et votre portefeuille restent privés."
     }
   },
@@ -7651,7 +7652,9 @@
       "collecting": "Ajout à la collection…",
       "collectPrice": "Collectionner · {priceCents}",
       "signIn": "Se connecter pour collectionner",
-      "free": "Collectionner gratuitement"
+      "free": "Collectionner gratuitement",
+      "opensRoom": "Votre moment ouvre le salon des détenteurs de cet artiste.",
+      "openRoom": "Voir la communauté"
     },
     "setCompleteShort": "Série complète 🎉",
     "youOwn": "Vous en possédez {owned} sur {total}",
@@ -7697,23 +7700,23 @@
       "removeAsk": "Retirer ce moment ?",
       "removeBody": "« {title} » sera retiré de ce drop. Vous pourrez l’ajouter à nouveau plus tard."
     },
-    "punchlineDrop": "Punchline Drop",
+    "punchlineDrop": "Drop sans titre",
     "back": "Retour",
     "saving": "Enregistrement…",
     "addMoment": "Ajouter un moment",
     "remove": "Retirer",
     "publishDrop": "Publier le drop",
     "panel": {
-      "checkFailed": "Impossible de vérifier si ce titre peut avoir un Punchline Drop. Veuillez réessayer.",
+      "checkFailed": "Impossible de vérifier si ce titre peut avoir un drop. Veuillez réessayer.",
       "startFailed": "Impossible de démarrer un drop",
       "tryAgainBody": "Veuillez réessayer.",
       "lead": "Transformez les moments forts de votre titre (une punchline, un refrain, un solo, un crescendo) en objets de collection, à partir d’un stem ou du mix complet.",
       "track": "Titre",
       "choose": "Choisir un titre…",
-      "select": "Sélectionnez un titre pour composer un Punchline Drop.",
+      "select": "Sélectionnez un titre pour composer un drop.",
       "checking": "Vérification…",
       "tryAgain": "Réessayer",
-      "cant": "Ce titre ne peut pas encore avoir de Punchline Drop :",
+      "cant": "Ce titre ne peut pas encore avoir de drop :",
       "published": "Drops publiés",
       "momentCount": "{count, plural, one {# moment} other {# moments}}",
       "view": "Voir",
@@ -7721,7 +7724,7 @@
       "resume": "Reprendre le brouillon",
       "starting": "Démarrage…",
       "another": "Démarrer un autre drop",
-      "create": "Créer un Punchline Drop",
+      "create": "Créer un drop",
       "cantEdit": "Ce drop ne peut pas être modifié pour le moment, car les détails de l’audio source du titre ne sont pas disponibles. Rouvrez la sortie une fois le traitement terminé."
     },
     "inventory": {
@@ -7781,11 +7784,14 @@
       "explain": "La publication extrait chaque passage du stem de voix et rend le drop public. Un drop publié ne peut plus être modifié.",
       "bonus": "🎁 Les fans qui collectionnent tous les moments débloquent votre bonus de série.",
       "noBonus": "Aucun bonus de série configuré : vous pouvez en ajouter un avant de publier.",
-      "aria": "Vérifier et publier le Punchline Drop",
+      "aria": "Vérifier et publier le drop",
       "title": "Vérifier et publier",
       "lead": "Confirmez les moments à collectionner avant leur mise en ligne.",
       "keep": "Continuer à modifier",
       "extracting": "Extraction des passages…"
+    },
+    "rights": {
+      "nonCommercial": "Objet de collection non commercial"
     }
   },
   "AssistantConsent": {
