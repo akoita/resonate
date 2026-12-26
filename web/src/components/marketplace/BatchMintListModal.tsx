@@ -117,7 +117,8 @@ export function BatchMintListModal({
     priceUnits: listingPriceUnits,
     asset: listingAsset,
   });
-  const listingPriceUnavailable = !paymentAssetsLoading && listingPriceUnits <= 0n;
+  // Prices are in stablecoins only: with none set up, nothing can be listed.
+  const listingPriceUnavailable = !paymentAssetsLoading && (!listingAsset || listingPriceUnits <= 0n);
 
   // License tiers for every stem in the batch (#2041): each stem mints the
   // summed editions and lists each chosen tier at its own price.
@@ -266,7 +267,7 @@ export function BatchMintListModal({
                 onChange={setTierDrafts}
                 errors={validatedTiers.errors}
                 formError={validatedTiers.formError}
-                assetSymbol={listingAsset?.symbol ?? "ETH"}
+                assetSymbol={listingAsset?.symbol ?? ""}
                 priceStep={listingAsset?.decimals === 6 ? "0.000001" : "0.000000000000000001"}
                 idPrefix="batch-tier"
                 disabled={pending}

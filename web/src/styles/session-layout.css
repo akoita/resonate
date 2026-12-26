@@ -1275,3 +1275,103 @@ html.is-resizing-sidebar .app-sidebar {
     display: none;
   }
 }
+
+/* Flow seam: under the playing row, how it hands over to the next track. */
+.flow-seam {
+  grid-column: 1 / -1;
+  flex: 1 0 100%;
+  min-width: 0;
+  cursor: default;
+}
+
+.queue-item-active:has(.flow-seam) {
+  flex-wrap: wrap;
+}
+
+.flow-seam__summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 8px 6px;
+  color: var(--r-on-surface-muted);
+  font-size: 11px;
+  line-height: 1.35;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--r-radius-sm);
+}
+
+.flow-seam__summary::-webkit-details-marker {
+  display: none;
+}
+
+.flow-seam__summary:hover,
+.flow-seam__details[open] > .flow-seam__summary {
+  color: var(--r-on-surface);
+}
+
+.flow-seam__summary:focus-visible {
+  outline: 2px solid var(--r-primary);
+  outline-offset: -2px;
+}
+
+.flow-seam__icon {
+  flex: none;
+  color: var(--r-primary-soft);
+}
+
+.flow-seam__text {
+  min-width: 0;
+}
+
+.flow-seam__facts::before {
+  content: " · ";
+}
+
+.flow-seam__choices {
+  display: grid;
+  gap: 6px;
+  margin: 0 8px 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--r-chrome-border);
+  border-radius: var(--r-radius-md);
+  min-width: 0;
+}
+
+.flow-seam__choices legend {
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--r-on-surface);
+}
+
+.flow-seam__choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.flow-seam__choice input {
+  margin-top: 2px;
+  accent-color: var(--r-primary);
+}
+
+.flow-seam__choice span > strong,
+.flow-seam__choice span > span {
+  display: block;
+}
+
+.flow-seam__choice span > span,
+.flow-seam__note {
+  color: var(--r-on-surface-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.flow-seam__note {
+  margin: 2px 0 0;
+}

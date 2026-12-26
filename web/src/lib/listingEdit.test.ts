@@ -100,6 +100,9 @@ describe("isListingEditable", () => {
     expect(isListingEditable({ ...row, lifecycleStatus: "expired" })).toBe(false);
     expect(isListingEditable({ ...row, status: "cancelled", lifecycleStatus: "cancelled" })).toBe(false);
     expect(isListingEditable({ ...row, status: "sold", lifecycleStatus: "sold" })).toBe(false);
+    // A buyer's older resale listing is not edited (it would list again).
+    expect(isListingEditable({ ...row, sellerIsCreator: false })).toBe(false);
+    expect(isListingEditable({ ...row, sellerIsCreator: true })).toBe(true);
   });
 });
 

@@ -136,6 +136,8 @@ import { queueSourceKind, validateSegment, createFiniteRepeat, consumeRepeat, sc
 
 import { recordProductAnalyticsFromBrowser, type ProductAnalyticsEventName, type ProductAnalyticsPayload } from "./productAnalytics";
 import { CountedPlayTracker } from "./countedPlay";
+import { usePlayerFlow, type FlowSeam } from "./flow/usePlayerFlow";
+import type { FlowMode } from "./flow/flowMode";
 
 interface PlayerContextType {
     segmentLoop: SegmentLoop | null;
@@ -212,6 +214,11 @@ interface PlayerContextType {
     djIntro: { trackId: string; label: string } | null;
     /** End the intro now and start the track. */
     skipDjIntro: () => void;
+    /** How tracks hand over to each other: off, a gentle blend, or a long one. Kept on this device. */
+    flowMode: FlowMode;
+    setFlowMode: (mode: FlowMode) => void;
+    /** What happens between the current track and the next, with the facts behind it. */
+    flowSeam: FlowSeam;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -572,7 +579,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     // Stable function refs for event listeners
     /** When the last track to finish did, for `continueAfterEnd`. */
     const endedAtRef = useRef(0);
-    const nextTrackRef = useRef<(autoAdvance?: boolean) => void>(() => { });
+    const nextTrackRef = useRef<(autoAdvance?: boolean, flowBlend?: boolean) => void>(() => { });
     const queueRef = useRef<LocalTrack[]>([]);
     const currentIndexRef = useRef(-1);
     const shuffleRef = useRef(false);
@@ -719,15 +726,31 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             });
     }, []);
 
+    const isMixSilenced = useCallback(() => mixerModeRef.current && mixerAudioActiveRef.current, []);
+    const { flowMode, setFlowMode, flowSeam, flowGain, flowStep, cancelFlow, flowOnPause } = usePlayerFlow({
+        audioRef, currentTrackIdRef, playbackInstanceIdRef, playbackRequestRef, isSeekingRef, introFinishRef,
+        nextTrackRef, isMixSilenced, queue, currentIndex, shuffle, repeatMode,
+        repeatingTrack: finiteRepeat?.target === "track",
+        repeatingQueue: finiteRepeat?.target === "queue",
+        looping: segmentLoop !== null,
+        mixerMode, volume, duration,
+    });
+    const flowStepRef = useRef(flowStep);
+    const cancelFlowRef = useRef(cancelFlow);
+    useEffect(() => {
+        flowStepRef.current = flowStep;
+        cancelFlowRef.current = cancelFlow;
+    }, [flowStep, cancelFlow]);
+
     // Mute main track when mixer mode is active and we have stems to play
     useEffect(() => {
         if (audioRef.current) {
             const hasStems = currentTrack?.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
             const shouldMute = mixerMode && hasStems && mixerAudioActive;
             devLog('[Volume Effect] mixerMode:', mixerMode, 'hasStems:', hasStems, 'shouldMute:', shouldMute);
-            audioRef.current.volume = shouldMute ? MIXER_MASTER_SILENT_VOLUME : volume;
+            audioRef.current.volume = shouldMute ? MIXER_MASTER_SILENT_VOLUME : volume * flowGain();
         }
-    }, [volume, mixerMode, mixerAudioActive, currentTrack?.id, currentTrack?.stems]);
+    }, [volume, mixerMode, mixerAudioActive, currentTrack?.id, currentTrack?.stems, flowGain]);
 
     // Note: isPlaying state sync is handled by play/pause event listeners on main audio element
 
@@ -852,7 +875,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             devLog("playTrack: same track and resolved URL, resuming playback", track.id);
             if (audioRef.current) {
                 const hasStems = track.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
-                audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume;
+                audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume * flowGain();
             }
             if (audioRef.current && audioRef.current.currentTime >= audioRef.current.duration) {
                 audioRef.current.currentTime = 0;
@@ -908,7 +931,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         if (currentSrcNormalized === urlNormalized || currentTrackUrlRef.current === url) {
             devLog("playTrack: src already set, skipping", url.substring(0, 50));
             const hasStems = track.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
-            audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume;
+            audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume * flowGain();
             setArtworkUrl(art || null);
             if (currentTrackIdRef.current !== track.id) {
                 playbackCompletedTrackRef.current = null;
@@ -974,14 +997,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         }
         // Mute main audio if mixer mode is active and track has stems
         const hasStems = track.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
-        audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume;
+        audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume * flowGain();
         devLog('[playTrack] Setting volume:', audioRef.current.volume, 'mixerModeRef:', mixerModeRef.current, 'hasStems:', hasStems);
         setArtworkUrl(art || null);
         currentTrackIdRef.current = track.id;
         recordPlaybackLifecycleEvent("started", track);
     // NOTE: mixerMode intentionally excluded - we use mixerModeRef.current to avoid
     // cascading recreation of playQueue → nextTrack → togglePlay on mixer toggle
-    }, [recordPlaybackLifecycleEvent, volume, safePause, safePlay, addToast]);
+    }, [recordPlaybackLifecycleEvent, volume, safePause, safePlay, addToast, flowGain]);
 
     /**
      * Play a track's artist intro, resolving when it ends, is skipped, fails,
@@ -1049,6 +1072,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         playbackRequestRef.current = requestId;
         // Another track asked for: the listener moved on from the intro.
         introFinishRef.current?.("skipped");
+        // Anything but the blend's own handover ends a blend in progress.
+        if (!options?.flowBlend) cancelFlow();
 
         const normalizedList = appendQueueTracks([], list).queue;
         const normalizedIndex = normalizedList.findIndex((track) => track.id === requestedTrack.id);
@@ -1120,9 +1145,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
         devLog("playQueue: playing track", trackToPlay.id, "at index", normalizedIndex);
         await playTrack(trackToPlay, requestId);
-    }, [playTrack, playDjIntro, clearFiniteRepeat, updateScheduledRepeats, updateFiniteRepeat, reportControl]);
+    }, [playTrack, playDjIntro, clearFiniteRepeat, updateScheduledRepeats, updateFiniteRepeat, reportControl, cancelFlow]);
 
-    const nextTrack = useCallback((autoAdvance = false) => {
+    const nextTrack = useCallback((autoAdvance = false, flowBlend = false) => {
+        // A blend hands over a few seconds before the end: the outgoing track
+        // is still heard to its last second, so it is not a skip.
+        const navigation = { navigation: true, flowBlend };
         // Next during an artist intro skips the intro, not the track it introduces.
         if (!autoAdvance && introFinishRef.current) {
             introFinishRef.current("skipped");
@@ -1139,6 +1167,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             if (finiteRepeatRef.current?.target !== "queue") return rMode === "all";
             if (!autoAdvance) return false;
             const result = consumeRepeat(finiteRepeatRef.current);
+            // A blend asks early: when nothing follows, the count is left for
+            // the track's real end.
+            if (flowBlend && !result.replay) return false;
             updateFiniteRepeat(result.plan);
             return result.replay;
         };
@@ -1150,6 +1181,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         const audio = audioRef.current;
         const activeTrack = q[idx] ?? null;
         if (
+            !flowBlend &&
             activeTrack &&
             audio &&
             Number.isFinite(audio.duration) &&
@@ -1180,7 +1212,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                     played: [...new Set([...reconciled.played, pendingTrackId])],
                 };
                 const pendingIndex = q.findIndex((track) => track.id === pendingTrackId);
-                if (pendingIndex >= 0) void playQueue(q, pendingIndex, { navigation: true });
+                if (pendingIndex >= 0) void playQueue(q, pendingIndex, navigation);
                 return;
             }
             let result = shuffleNext(
@@ -1194,20 +1226,20 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             }
             shuffleCycleRef.current = result.state;
             if (!result.trackId) {
-                if (autoAdvance) setIsPlaying(false);
+                if (autoAdvance && !flowBlend) setIsPlaying(false);
                 return;
             }
             const nextIdx = q.findIndex((track) => track.id === result.trackId);
-            if (nextIdx >= 0) void playQueue(q, nextIdx, { navigation: true });
+            if (nextIdx >= 0) void playQueue(q, nextIdx, navigation);
             return;
         }
 
         if (idx < q.length - 1) {
-            void playQueue(q, idx + 1, { navigation: true });
+            void playQueue(q, idx + 1, navigation);
         } else if (allowQueueWrap()) {
-            void playQueue(q, 0, { navigation: true }); // Loop back to start
+            void playQueue(q, 0, navigation); // Loop back to start
         } else {
-            if (autoAdvance) setIsPlaying(false);
+            if (autoAdvance && !flowBlend) setIsPlaying(false);
             return;
         }
     }, [playQueue, recordPlaybackLifecycleEvent, clearFiniteRepeat, updateFiniteRepeat]);
@@ -1271,6 +1303,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         audioRef.current = audio;
 
         const handleTimeUpdate = () => {
+            flowStepRef.current();
             // Don't update progress if we're currently seeking
             if (isSeekingRef.current) return;
             const loop = segmentLoopRef.current;
@@ -1411,6 +1444,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         };
 
         const handleEnded = () => {
+            // A tail that was lining up for a blend is no longer needed.
+            cancelFlowRef.current();
             endedAtRef.current = Date.now();
             const q = queueRef.current;
             const idx = currentIndexRef.current;
@@ -1451,6 +1486,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         const handleError = () => {
             const e = audio.error;
             console.error("[Audio] Media error:", e?.code, e?.message, "src:", audio.src?.substring(0, 80));
+            cancelFlowRef.current();
             void recoverOnlineCopy();
         };
 
@@ -1647,6 +1683,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             devLog('[main audio] pause event fired, mixerMode:', mixerMode);
             // CRITICAL: Sync React state with actual audio state
             setIsPlaying(false);
+            flowOnPause();
             if (mixerMode) Object.values(stemAudiosRef.current).forEach(s => s.pause());
         };
         const main = audioRef.current;
@@ -1656,10 +1693,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             main.removeEventListener('play', onPlay);
             main.removeEventListener('pause', onPause);
         };
-    }, [handleStemPlaybackStarted, mixerMode, currentTrack?.id]);
+    }, [handleStemPlaybackStarted, mixerMode, currentTrack?.id, flowOnPause]);
 
     const seek = useCallback((percent: number) => {
         if (!audioRef.current) return;
+        cancelFlow();
         const requestedTime = (percent / 100) * (audioRef.current.duration || 0);
         const loop = segmentLoopRef.current;
         const targetTime = loop ? Math.max(loop.start, Math.min(requestedTime, loop.end - 0.001)) : requestedTime;
@@ -1674,7 +1712,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 s.currentTime = targetTime;
             });
         }
-    }, [mixerMode]);
+    }, [mixerMode, cancelFlow]);
 
     useEffect(() => {
         if (!mixerMode) {
@@ -2026,6 +2064,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         setMixerVolumes,
         djIntro,
         skipDjIntro,
+        flowMode,
+        setFlowMode,
+        flowSeam,
     }), [
         segmentLoop, setSegmentLoop, clearSegmentLoop, finiteRepeat, setFiniteRepeat, clearFiniteRepeat,
         setTrackRepeats, trackRepeatsFor, scheduledRepeats,
@@ -2034,7 +2075,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         prevTrack, togglePlay, toggleShuffle, toggleRepeatMode, seek, setVolume, toggleMute,
         stop, addToQueue, playNextInQueue, addTracksToQueue, playTracksNext, removeFromQueue,
         moveInQueue, insertTracksAt, continueAfterEnd, removeQueueTracks, restoreQueue, setRepeatModeTo, mixerMode, toggleMixerMode, mixerVolumes,
-        setMixerVolumes, soloStems, soloing, getPlaybackTime, djIntro, skipDjIntro,
+        setMixerVolumes, soloStems, soloing, getPlaybackTime, djIntro, skipDjIntro, flowMode, setFlowMode, flowSeam,
     ]);
 
     return (

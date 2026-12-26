@@ -12,7 +12,7 @@ buyer and machine-commerce surfaces strict about availability.
 
 ## Who It Is For
 
-- Artists and stem owners who list ERC-1155 stem editions for sale.
+- Artists who list ERC-1155 editions of their own stems for sale.
 - Listeners and collectors browsing active marketplace inventory.
 - Backend, frontend, x402, MCP, and agent developers who need a single listing
   availability contract.
@@ -37,6 +37,27 @@ buyer and machine-commerce surfaces strict about availability.
   active" with no purchase path, instead of a phantom `TOKEN #0 / 0 ETH`
   listing. The legacy native-ETH re-list warning fires only for live listings
   whose payment token is genuinely the zero address.
+- Prices are in stablecoins only. The listing forms and the listing editor
+  offer the configured marketplace stablecoins and never the native token; with
+  none configured they do not list. A live listing priced in the native token
+  or a wrapped one cannot be bought in the app: the seller relists it and types
+  its price in the stablecoin. `GET /payments/policy` and `/payments/quote`
+  accept only stablecoins on the `marketplace`, `x402` and `revenue_escrow`
+  surfaces. A crate quote never prices such a listing: it tries the stem's next
+  listings at the tier and drops the stem as `token_not_supported` only when
+  none is in a stablecoin. The stem page puts stablecoin listings first for the
+  same reason. An asset configured without a `kind` counts as a stablecoin only
+  when it is dollar-pegged and not the native token. The marketplace contract
+  still accepts whatever its asset registry lists; that part changes with the
+  next contract deployment.
+- A license is a receipt tied to its buyer. The app offers listing only to the
+  stem's creator: the Library no longer has **Resell Stem** and the stem page
+  shows **List for sale** only to the creator. The token itself stays
+  transferable until the contract change that binds it to the buyer. Older
+  resale listings remain visible to their seller in the listing manager, where
+  they can be cancelled but not edited or relisted: owner listing rows carry
+  `sellerIsCreator`, and `relistable` is false when the seller is not the
+  stem's recorded creator.
 - Sellers can receive idempotent `listing_expiring_soon` and `listing_expired`
   notifications.
 - Notification preferences include marketplace lifecycle controls.

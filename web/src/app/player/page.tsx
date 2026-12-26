@@ -12,6 +12,7 @@ import { LocalTrack, saveTrackMetadataAuthenticated } from "../../lib/localLibra
 import { AddToPlaylistModal } from "../../components/library/AddToPlaylistModal";
 import { ContextMenu, ContextMenuItem } from "../../components/ui/ContextMenu";
 import { useToast } from "../../components/ui/Toast";
+import { FlowSeam } from "../../components/player/FlowSeam";
 import { MixerConsole } from "../../components/player/MixerConsole";
 import { ActionIcon, PlayerActionPanel } from "../../components/player/PlayerActionPanel";
 import { usePlayerActionsCollapsed } from "../../lib/playerActionsCollapsed";
@@ -901,6 +902,7 @@ function PlayerContent() {
                       </svg>
                     </button>
                   </div>
+                  {currentIndex === idx ? <FlowSeam /> : null}
                 </div>
               ))
             ) : (

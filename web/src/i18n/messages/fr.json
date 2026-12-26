@@ -2819,7 +2819,6 @@
       "remove": "Retirer de la bibliothèque",
       "playAlbum": "Écouter l’album",
       "downloadStem": "Télécharger le stem",
-      "resellStem": "Revendre le stem",
       "whyNot": "Pourquoi ne puis-je pas le retirer ?",
       "viewStem": "Voir la page du stem"
     },
@@ -4817,7 +4816,6 @@
     "more": "+{count} autres",
     "price": "Prix",
     "asset": "Monnaie de paiement",
-    "nativeEth": "ETH natif",
     "quantity": "Quantité",
     "duration": "Durée",
     "days1": "1 jour",
@@ -8175,9 +8173,8 @@
       "none": "Aucun",
       "totalValue": "Valeur totale",
       "asset": "Monnaie de règlement",
-      "nativeEth": "ETH natif",
       "expires": "Expire le",
-      "note": "Les annonces utilisent par défaut le stablecoin configuré pour la marketplace quand il est disponible. L’ETH natif reste une solution de repli pour les déploiements locaux ou anciens. Les redevances et les frais de protocole sont déduits automatiquement des ventes, dans la monnaie de l’annonce.",
+      "note": "Les prix sont en stablecoin. Les redevances et les frais de protocole sont déduits automatiquement des ventes, dans la monnaie de l’annonce.",
       "success": "Mise en vente réussie !",
       "checking": "Vérification des exemplaires…",
       "listTiers": "Mettre en vente {count} niveaux"
@@ -8211,26 +8208,6 @@
       "failedLabel": "Échec",
       "retry": "Réessayer les échecs ({failedCount})",
       "close": "Fermer"
-    },
-    "resale": {
-      "invalidPrice": "Prix non valide",
-      "enterValid": "Veuillez saisir un prix valide",
-      "loadingAssetTitle": "Chargement de la monnaie",
-      "loadingAssetBody": "La configuration de la monnaie de paiement est encore en cours de chargement.",
-      "listed": "Mis en revente !",
-      "listedBody": "{stemTitle} est maintenant en vente au prix de {priceLabel}",
-      "failed": "Échec de la mise en vente",
-      "failedBody": "Impossible de mettre le stem en vente",
-      "title": "Mettre en revente",
-      "lead": "Fixez votre prix et la durée pour",
-      "price": "Prix ({listingSymbol})",
-      "days1": "1 jour",
-      "days3": "3 jours",
-      "days7": "7 jours",
-      "days14": "14 jours",
-      "days30": "30 jours",
-      "loadingAsset": "Chargement de la monnaie…",
-      "confirm": "Confirmer l’annonce"
     },
     "plan": {
       "mint": "Crée {editions, plural, one {# exemplaire} other {# exemplaires}} et met en vente {tiers, plural, one {# niveau de licence} other {# niveaux de licence}} en une seule confirmation.",
@@ -8961,5 +8938,71 @@
     "refunds": "Remboursements",
     "imprint": "Mentions légales et contact",
     "report": "Signaler un contenu"
+  },
+  "Flow": {
+    "blendBeats": "Fondu vers le titre suivant sur {beats} temps",
+    "blendSeconds": "Fondu vers le titre suivant sur {seconds} s",
+    "change": "Modifier ce qui se passe entre les titres",
+    "legend": "Entre les titres",
+    "note": "Les deux enregistrements jouent ensemble quelques secondes, sans modification. Chaque titre est écouté jusqu’à la fin, et un album se joue dans l’ordre voulu par l’artiste.",
+    "tempo": {
+      "same": "même tempo",
+      "close": "{bpm} BPM {direction, select, faster {plus rapide} other {plus lent}}",
+      "halfTime": "même pulsation à vitesse moitié ou double",
+      "apart": "tempos éloignés",
+      "apartShort": "tempos éloignés, le fondu reste donc court"
+    },
+    "key": {
+      "same": "même tonalité",
+      "neighbor": "tonalités compatibles",
+      "clash": "tonalités en conflit"
+    },
+    "none": {
+      "off": "Les transitions sont désactivées",
+      "album": "Même album : il se joue dans l’ordre voulu par l’artiste",
+      "short": "Trop court pour un fondu",
+      "intro": "L’artiste présente le titre suivant, donc pas de fondu",
+      "repeat": "Ce titre se répète, donc pas de fondu",
+      "loop": "Un passage tourne en boucle, donc pas de fondu",
+      "stems": "La console de pistes est active, donc pas de fondu",
+      "unsupported": "Cet appareil ne permet pas de fondu entre les titres",
+      "last": "Dernier titre de la file"
+    },
+    "mode": {
+      "off": {
+        "label": "Désactivé",
+        "hint": "Le titre suivant démarre quand celui-ci se termine."
+      },
+      "gentle": {
+        "label": "Doux",
+        "hint": "Un court fondu de quelques secondes."
+      },
+      "long": {
+        "label": "Long",
+        "hint": "Un fondu plus long quand tempo et tonalité s’y prêtent, court sinon."
+      }
+    },
+    "playlist": {
+      "tempo": "BPM",
+      "key": "Tonalité",
+      "energy": "Énergie",
+      "tempoTitle": "Tempo mesuré, en battements par minute",
+      "keyTitle": "Tonalité mesurée, en code Camelot : le même numéro, ou le suivant avec la même lettre, se mixe bien",
+      "energyTitle": "Énergie mesurée, de calme à intense",
+      "energyValue": "{level, select, low {Calme} medium {Moyenne} other {Intense}}",
+      "unknown": "Non mesuré",
+      "order": "Ordonner pour l’enchaînement",
+      "orderHint": "Réordonne la playlist pour que les tonalités s’accordent, que les tempos évoluent par petits pas et que l’énergie monte en douceur.",
+      "ordering": "Mise en ordre…",
+      "ordered": "Playlist réordonnée pour l’enchaînement",
+      "orderedBody": "Sélectionnez ce message pour rétablir l’ancien ordre.",
+      "undo": "Annuler",
+      "alreadyOrdered": "Cette playlist s’enchaîne déjà bien",
+      "alreadyOrderedBody": "L’ordre ne changerait pas.",
+      "orderFailed": "Impossible d’ordonner la playlist",
+      "orderFailedBody": "Réessayez dans un instant.",
+      "tooLong": "La mise en ordre fonctionne pour les playlists de {max} titres au plus.",
+      "undone": "Ordre rétabli"
+    }
   }
 }

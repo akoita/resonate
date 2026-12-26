@@ -1858,6 +1858,63 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "flow",
+        heading: "Blend one track into the next",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Resonate can let the end of a track overlap the start of the next one for a few seconds, so there is no silence between them. Both recordings play as they are; nothing is changed or generated.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Play something with at least one track after it.",
+              "In the Session dock or the full player, look under the playing track in the queue. One line says what happens next, such as \"Blends into the next track over 8 beats\", and why.",
+              "Select that line and choose Off, Gentle or Long.",
+            ],
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Off", description: "The next track starts when this one ends." },
+              { term: "Gentle", description: "A short blend of about 4 to 7 seconds. This is the default." },
+              { term: "Long", description: "About 8 to 13 seconds when the two tempos and keys suit each other, and a short blend when they don't." },
+            ],
+          },
+          {
+            kind: "subheading",
+            text: "When there is no blend",
+          },
+          {
+            kind: "list",
+            items: [
+              "Two tracks of the same album play as the artist sequenced them.",
+              "A track that repeats, a looping passage, or the stem mixer being on.",
+              "An artist intro before the next track in an AI DJ session.",
+              "A track shorter than 45 seconds.",
+              "iPhones and iPads, which don't let a web page fade audio.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            text: "A blend only starts in the last seconds of a track, and the track is still heard to its end. It counts for the artist exactly as before. Your choice is kept on this device.",
+          },
+          {
+            kind: "subheading",
+            text: "Order a playlist so it flows",
+          },
+          {
+            kind: "list",
+            items: [
+              "Your playlists show each track's measured tempo (BPM), key and energy when Resonate has measured them. A dash means not measured, which is always the case for files from your device.",
+              "Keys are shown as codes such as 8A. Two tracks mix well with the same number, or with the next number and the same letter.",
+              "Choose Order for flow to reorder the playlist: keys that fit, tempos in small steps, energy building gently. Select the confirmation message to put the old order back.",
+            ],
+          },
+        ],
+      },
+      {
         id: "console-dock",
         heading: "Arrange the console and the Session dock",
         blocks: [
@@ -3752,8 +3809,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "callout",
             tone: "note",
-            title: "Manage listings is for selling",
-            text: "Manage listings shows stems you put up for sale, not the ones you bought. Your purchases are always in Library › Stems.",
+            title: "A license stays with you",
+            text: "A license you buy is yours to use and stays with your account. Resonate doesn't offer it for resale. Manage listings is for artists selling their own stems; your purchases are always in Library › Stems.",
           },
         ],
       },
@@ -3914,8 +3971,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "callout",
             tone: "note",
-            title: "Only the stem's creator can mint more editions",
-            text: "If you are reselling a stem you bought, you can only offer as many editions as you hold and haven't already listed. Lower the edition counts if the app says you don't have enough.",
+            title: "Only the stem's creator lists it",
+            text: "Prices are in a stablecoin (a digital dollar such as USDC). A license someone buys stays with their account: Resonate doesn't offer it for resale.",
           },
           {
             kind: "paragraph",
@@ -4046,7 +4103,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Cancel an active or expiring listing with Cancel listing to stop selling it right away. You confirm once; the row shows Cancelling while it goes through, then Cancelled. Editions already sold are not affected, and if you close the confirmation nothing changes.",
-              "Edit listing on its row changes a live listing's price, quantity, payment asset or duration. Confirm once: the old listing closes and the new one goes live together, same license tier.",
+              "Edit listing on its row changes a live listing's price, quantity, stablecoin or duration. Confirm once: the old listing closes and the new one goes live together, same license tier.",
+              "An older listing priced in the network's own coin can't be bought. Relist it and type its price in the stablecoin.",
               "If you close the confirmation or anything fails, nothing changes and the listing stays on sale.",
               "Relist an eligible expired or cancelled listing in one step.",
               "Use batch relist to bring several listings back at once: select them, set the terms once, and confirm once (one confirmation for each group of up to 10 stems). Each listing keeps its license tier.",
@@ -6354,7 +6412,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             columns: ["Sale", "Your net"],
             rows: [
               ["You sell your own stem", "The price minus the platform fee; the royalty comes back to you."],
-              ["A collector resells your stem", "The royalty only; the collector keeps the rest."],
+              ["A collector resold your stem (older listings only)", "The royalty only; the collector kept the rest."],
             ],
           },
           {

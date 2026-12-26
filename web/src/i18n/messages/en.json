@@ -2819,7 +2819,6 @@
       "remove": "Remove from library",
       "playAlbum": "Play Album",
       "downloadStem": "Download Stem",
-      "resellStem": "Resell Stem",
       "whyNot": "Why can't I remove this?",
       "viewStem": "View stem page"
     },
@@ -4817,7 +4816,6 @@
     "more": "+{count} more",
     "price": "Price",
     "asset": "Payment asset",
-    "nativeEth": "Native ETH",
     "quantity": "Quantity",
     "duration": "Duration",
     "days1": "1 day",
@@ -8175,9 +8173,8 @@
       "none": "None",
       "totalValue": "Total Value",
       "asset": "Settlement Asset",
-      "nativeEth": "Native ETH",
       "expires": "Expires",
-      "note": "Listings default to the configured marketplace stablecoin when available. Native ETH remains a fallback for local or legacy deployments. Royalties and protocol fees are automatically deducted from sales in the listing asset.",
+      "note": "Prices are in a stablecoin. Royalties and protocol fees are automatically deducted from sales in the listing asset.",
       "success": "Listed successfully!",
       "checking": "Checking editions...",
       "listTiers": "List {count} tiers"
@@ -8211,26 +8208,6 @@
       "failedLabel": "Failed",
       "retry": "Retry Failed ({failedCount})",
       "close": "Close"
-    },
-    "resale": {
-      "invalidPrice": "Invalid Price",
-      "enterValid": "Please enter a valid price",
-      "loadingAssetTitle": "Loading Asset",
-      "loadingAssetBody": "Payment asset configuration is still loading.",
-      "listed": "Listed for Resale!",
-      "listedBody": "{stemTitle} is now listed for {priceLabel}",
-      "failed": "Listing Failed",
-      "failedBody": "Failed to list stem",
-      "title": "List for Resale",
-      "lead": "Set your price and duration for",
-      "price": "Price ({listingSymbol})",
-      "days1": "1 Day",
-      "days3": "3 Days",
-      "days7": "7 Days",
-      "days14": "14 Days",
-      "days30": "30 Days",
-      "loadingAsset": "Loading Asset...",
-      "confirm": "Confirm Listing"
     },
     "plan": {
       "mint": "Mints {editions, plural, one {# edition} other {# editions}} and lists {tiers, plural, one {# license tier} other {# license tiers}} in one confirmation.",
@@ -8961,5 +8938,71 @@
     "refunds": "Refunds",
     "imprint": "Imprint & contact",
     "report": "Report content"
+  },
+  "Flow": {
+    "blendBeats": "Blends into the next track over {beats} beats",
+    "blendSeconds": "Blends into the next track over {seconds} s",
+    "change": "Change what happens between tracks",
+    "legend": "Between tracks",
+    "note": "The two recordings play together for a few seconds, unchanged. Each track is still heard to its end, and an album plays as its artist sequenced it.",
+    "tempo": {
+      "same": "same tempo",
+      "close": "{bpm} BPM {direction, select, faster {faster} other {slower}}",
+      "halfTime": "same pulse at half or double speed",
+      "apart": "tempos far apart",
+      "apartShort": "tempos far apart, so it is kept short"
+    },
+    "key": {
+      "same": "same key",
+      "neighbor": "keys that fit",
+      "clash": "keys clash"
+    },
+    "none": {
+      "off": "Transitions are off",
+      "album": "Same album: plays as the artist sequenced it",
+      "short": "Too short to blend",
+      "intro": "The artist introduces the next track, so no blend",
+      "repeat": "This track repeats, so no blend",
+      "loop": "A passage is looping, so no blend",
+      "stems": "The stem mixer is on, so no blend",
+      "unsupported": "This device can't fade between tracks",
+      "last": "Last track in the queue"
+    },
+    "mode": {
+      "off": {
+        "label": "Off",
+        "hint": "The next track starts when this one ends."
+      },
+      "gentle": {
+        "label": "Gentle",
+        "hint": "A short blend of a few seconds."
+      },
+      "long": {
+        "label": "Long",
+        "hint": "A longer blend when tempo and key suit, a short one when they don't."
+      }
+    },
+    "playlist": {
+      "tempo": "BPM",
+      "key": "Key",
+      "energy": "Energy",
+      "tempoTitle": "Measured tempo, in beats per minute",
+      "keyTitle": "Measured key, as a Camelot code: the same number, or the next one with the same letter, mixes well",
+      "energyTitle": "Measured energy, from calm to intense",
+      "energyValue": "{level, select, low {Calm} medium {Medium} other {Intense}}",
+      "unknown": "Not measured",
+      "order": "Order for flow",
+      "orderHint": "Reorders the playlist so keys fit, tempos change in small steps and the energy builds gently.",
+      "ordering": "Ordering…",
+      "ordered": "Playlist reordered for flow",
+      "orderedBody": "Select this message to put the old order back.",
+      "undo": "Undo",
+      "alreadyOrdered": "This playlist already flows",
+      "alreadyOrderedBody": "The order would not change.",
+      "orderFailed": "Couldn't order the playlist",
+      "orderFailedBody": "Try again in a moment.",
+      "tooLong": "Ordering works on playlists of up to {max} tracks.",
+      "undone": "Order restored"
+    }
   }
 }

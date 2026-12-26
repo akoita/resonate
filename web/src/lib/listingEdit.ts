@@ -22,8 +22,12 @@ import type { Translator } from "../i18n/translator";
  */
 
 /** Live listings (active or expiring soon) can be edited; the rest are relisted instead. */
-export function isListingEditable(listing: CancellableListing): boolean {
-  return isListingCancellable(listing);
+export function isListingEditable(
+  listing: CancellableListing & { sellerIsCreator?: boolean },
+): boolean {
+  // Editing lists the stem again, which only its creator does: a buyer's older
+  // resale listing can be cancelled, not edited.
+  return listing.sellerIsCreator !== false && isListingCancellable(listing);
 }
 
 export type ListingEditPlan = {

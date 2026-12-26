@@ -147,7 +147,8 @@ export function MintStemButton({
         priceUnits: listingPriceUnits,
         asset: listingAsset,
     });
-    const listingPriceUnavailable = !paymentAssetsLoading && listingPriceUnits <= 0n;
+    // Prices are in stablecoins only: with none set up, nothing can be listed.
+    const listingPriceUnavailable = !paymentAssetsLoading && (!listingAsset || listingPriceUnits <= 0n);
     // Per-edition price limit for this release (stake or trust-tier cap);
     // every tier price must stay within it.
     const maxPriceUnits = resolveListingPriceCapUnits({

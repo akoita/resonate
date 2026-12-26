@@ -83,9 +83,14 @@ describe("PaymentsService local payment metadata", () => {
     expect(service.getPaymentAssets()).toEqual({
       chainId: 31337,
       assets: enabledAssets,
-      defaultAsset: "local:eth",
+      // A native default is ignored: prices default to a stablecoin or nothing.
+      defaultAsset: null,
       source: "env",
     });
+    expect(createService({
+      PAYMENT_ASSETS_JSON: JSON.stringify(assets),
+      PAYMENT_DEFAULT_ASSET: "local:usdc",
+    }).getPaymentAssets().defaultAsset).toBe("local:usdc");
   });
 
   it("filters funding options by requested chain", () => {
@@ -281,14 +286,61 @@ describe("PaymentsService local payment metadata", () => {
       surface: "marketplace",
     });
 
-    expect(quote.quotes.map((asset) => asset.assetId)).toEqual([
-      "local:eth",
-      "local:usdc",
-    ]);
-    expect(policy.policies[0].acceptedAssetIds).toEqual([
-      "local:eth",
-      "local:usdc",
-    ]);
+    expect(quote.quotes.map((asset) => asset.assetId)).toEqual(["local:usdc"]);
+    expect(policy.policies[0].acceptedAssetIds).toEqual(["local:usdc"]);
+  });
+
+  it("prices the marketplace, x402 and escrow surfaces in stablecoins only", () => {
+    const service = createService({
+      PAYMENT_ASSETS_JSON: JSON.stringify(assets),
+      PAYMENT_DEFAULT_ASSET: "local:eth",
+    });
+
+    for (const surface of ["marketplace", "x402", "revenue_escrow"] as const) {
+      const policy = service.getPaymentPolicy({ chainId: 31337, surface }).policies[0];
+      expect(policy.acceptedAssetIds).not.toContain("local:eth");
+      expect(policy.defaultAsset === null || policy.defaultAsset === "local:usdc").toBe(true);
+    }
+    expect(() => service.quotePayment({
+      amountUsd: "1",
+      chainId: 31337,
+      assetId: "local:eth",
+      surface: "marketplace",
+    })).toThrow("stablecoins only");
+    // A chain with no stablecoin on the surface quotes nothing instead of ETH.
+    expect(() => service.quotePayment({
+      amountUsd: "1",
+      chainId: 84532,
+      surface: "marketplace",
+    })).toThrow("No enabled payment assets");
+    expect(service.getPaymentPolicy({ chainId: 84532, surface: "marketplace" }).policies[0]).toMatchObject({
+      acceptedAssetIds: [],
+      defaultAsset: null,
+    });
+  });
+
+  it("accepts a dollar-pegged asset configured without a kind, never the native one", () => {
+    const withoutKind = assets
+      .filter((asset) => asset.chainId === 31337 && asset.enabled)
+      .map(({ kind: _kind, ...asset }) => asset);
+    const service = createService({ PAYMENT_ASSETS_JSON: JSON.stringify(withoutKind) });
+
+    expect(service.getPaymentPolicy({ chainId: 31337, surface: "marketplace" }).policies[0].acceptedAssetIds)
+      .toEqual(["local:usdc"]);
+  });
+
+  it("leaves the stake surfaces and fee funding on their configured assets", () => {
+    const service = createService({
+      PAYMENT_ASSETS_JSON: JSON.stringify(assets),
+      PAYMENT_FUNDING_OPTIONS_JSON: JSON.stringify([
+        { id: "eth", assetId: "local:eth", kind: "local_faucet", label: "ETH", surfaces: ["marketplace"] },
+      ]),
+    });
+
+    expect(service.getPaymentPolicy({ chainId: 31337, surface: "upload_stake" }).policies[0].acceptedAssetIds)
+      .toEqual(["local:eth", "local:usdc"]);
+    expect(service.getFundingOptions({ chainId: 31337, surface: "marketplace" }).options.map((o) => o.id))
+      .toEqual(["eth"]);
   });
 
   it("rejects stale oracle price entries", () => {

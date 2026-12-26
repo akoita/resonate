@@ -27,7 +27,7 @@ import { foundry, sepolia, baseSepolia } from "viem/chains";
 import { NATIVE_STAKE_TOKEN, type StakeAssetTotal, sumStakesByAsset } from "./stake-totals";
 import { CuratorReputationService } from "./curator-reputation.service";
 import { HumanVerificationService } from "./human-verification.service";
-import { isPubliclyPurchasableListing, REFUSED_LISTING_STATUS } from "./listing-lifecycle";
+import { isPubliclyPurchasableListing, isSellerStemCreator, REFUSED_LISTING_STATUS } from "./listing-lifecycle";
 import { reconcileIndexedListingsWithIntents } from "./listing-intent-matching";
 import type {
   RightsEvidenceBundleInput,
@@ -982,6 +982,7 @@ export class MetadataController {
         } | null;
         nftMint?: {
           royaltyBps: number;
+          creatorAddress?: string;
         } | null;
       } | null;
     },
@@ -1002,8 +1003,13 @@ export class MetadataController {
       ? Math.max(1, Math.round((listing.expiresAt.getTime() - listing.listedAt.getTime()) / 86_400_000))
       : undefined;
     const lifecycleStatus = listing.lifecycleStatus ?? listing.status;
+    // A license is a receipt tied to its buyer: only the stem's creator lists
+    // it again. A buyer's older resale listing can be cancelled, not relisted
+    // or edited. With no recorded mint the seller is taken for the creator.
+    const sellerIsCreator = isSellerStemCreator(listing.sellerAddress, stem?.nftMint?.creatorAddress);
     const relistable =
       includeOwnerFields &&
+      sellerIsCreator &&
       ["expired", "cancelled"].includes(lifecycleStatus) &&
       // A refused listing (fully AI-generated track) cannot be relisted.
       listing.status !== REFUSED_LISTING_STATUS &&
@@ -1029,6 +1035,7 @@ export class MetadataController {
       cancelledAt: listing.cancelledAt?.toISOString(),
       durationDays,
       relistable,
+      ...(includeOwnerFields ? { sellerIsCreator } : {}),
       stem: stem
         ? {
           id: stem.id,

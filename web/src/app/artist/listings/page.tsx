@@ -83,6 +83,8 @@ type OwnerListing = {
   listedAt?: string;
   durationDays?: number;
   relistable?: boolean;
+  /** False for a buyer's older resale listing: it can be cancelled only. */
+  sellerIsCreator?: boolean;
   stem: {
     id: string;
     title: string;
@@ -239,9 +241,15 @@ function MarketplaceListingManagerPageContent() {
     [chainId, paymentAssets],
   );
 
-  const selectedAsset = useMemo(
-    () => resolveListingAsset(paymentAssets, chainId, paymentToken),
-    [chainId, paymentAssets, paymentToken],
+  // Prices are in stablecoins only: a listing is created or edited in one of
+  // the marketplace stablecoins, never in the native token.
+  // When the chosen token is not one of them (an older native listing, or the
+  // assets arrived after the dialog opened), the first stablecoin stands in.
+  const selectedAsset = useMemo<MarketplaceListingAsset>(
+    () => marketplaceAssets.find(
+      (asset) => asset.tokenAddress.toLowerCase() === paymentToken.toLowerCase(),
+    ) ?? marketplaceAssets[0] ?? null,
+    [marketplaceAssets, paymentToken],
   );
 
   const visibleListings = useMemo(() => {
@@ -400,12 +408,15 @@ function MarketplaceListingManagerPageContent() {
     const [firstListing] = nextListings;
     if (!firstListing) return;
     const asset = resolveListingAsset(paymentAssets, chainId, firstListing.paymentToken);
+    // An older listing priced in the native token is relisted in a stablecoin.
+    // Its old number is not a price in that currency, so the seller types one.
+    const keepsItsCurrency = asset !== null && marketplaceAssets.some((candidate) => candidate.assetId === asset.assetId);
     setDialogMode("relist");
     setRelistingListings(nextListings);
-    setPrice(priceInputFromListing(firstListing, asset));
+    setPrice(keepsItsCurrency ? priceInputFromListing(firstListing, asset) : "");
     setAmount(firstListing.amount || "1");
     setDuration(String(firstListing.durationDays || 7));
-    setPaymentToken(firstListing.paymentToken || ZERO_PAYMENT_TOKEN);
+    setPaymentToken(keepsItsCurrency ? asset.tokenAddress : marketplaceAssets[0]?.tokenAddress ?? ZERO_PAYMENT_TOKEN);
     setSuccess(null);
     setBatchProgress(null);
     setRelistFailure(null);
@@ -465,6 +476,7 @@ function MarketplaceListingManagerPageContent() {
   // #2480: cancel(old) + list(new terms) in one batched confirmation. A batch
   // reverts as a whole, so any failure leaves the old listing active.
   const submitEdit = async (listing: OwnerListing) => {
+    if (!selectedAsset) return;
     setRelistFailure(null);
     setCancelFailure(null);
     setSuccess(null);
@@ -514,7 +526,7 @@ function MarketplaceListingManagerPageContent() {
   // One confirmation per chunk of up to RELIST_CHUNK_SIZE stems; each
   // relisted listing keeps its own license tier (#2030).
   const submitRelist = async () => {
-    if (relistingListings.length === 0) return;
+    if (relistingListings.length === 0 || !selectedAsset) return;
     setRelistFailure(null);
     const terms = buildRelistTerms();
     const items: RelistItem[] = relistingListings.map(toRelistItem);
@@ -957,11 +969,10 @@ function MarketplaceListingManagerPageContent() {
             <label>
               {t("asset")}
               <select
-                value={paymentToken}
+                value={selectedAsset?.tokenAddress ?? ""}
                 onChange={(event) => setPaymentToken(event.target.value)}
                 disabled={dialogBusy}
               >
-                <option value={ZERO_PAYMENT_TOKEN}>{t("nativeEth")}</option>
                 {marketplaceAssets.map((asset) => (
                   <option key={asset.assetId} value={asset.tokenAddress}>
                     {asset.name} ({asset.symbol})
@@ -1058,7 +1069,7 @@ function MarketplaceListingManagerPageContent() {
                 type="button"
                 className="marketplace-action-btn"
                 onClick={() => void (isEditDialog ? submitEdit(relistingListings[0]) : submitRelist())}
-                disabled={pending || editPending || dialogBusy || paymentAssetsLoading || !price || !amount}
+                disabled={pending || editPending || dialogBusy || paymentAssetsLoading || !selectedAsset || !price || !amount}
               >
                 {pending || editPending || dialogBusy
                   ? t("submitting")
