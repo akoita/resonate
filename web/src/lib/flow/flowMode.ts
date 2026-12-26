@@ -4,8 +4,10 @@
  * - `off`: the next track starts when the current one ends.
  * - `gentle`: a short equal-power blend, a few seconds long.
  * - `long`: a longer blend when tempo and key suit it, a short one when not.
+ * - `parts`: like `long`, and when the outgoing track has separated parts its
+ *   beat and bass leave first while its voice and melody carry over.
  */
-export const FLOW_MODES = ["off", "gentle", "long"] as const;
+export const FLOW_MODES = ["off", "gentle", "long", "parts"] as const;
 export type FlowMode = (typeof FLOW_MODES)[number];
 
 export const FLOW_MODE_STORAGE_KEY = "resonate.player.flow.v1";

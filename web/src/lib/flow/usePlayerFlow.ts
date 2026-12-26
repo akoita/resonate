@@ -8,7 +8,9 @@ import { catalogTrackIdOf } from "../trackIdentity";
 import { knownFlowFacts, loadFlowFacts } from "./flowFacts";
 import { DEFAULT_FLOW_MODE, readFlowMode, writeFlowMode, type FlowMode } from "./flowMode";
 import { flowGains, planFlow, UNKNOWN_FLOW_FACTS, type FlowFacts, type FlowPlan } from "./flowPlan";
-import { canFadeAudio, createFlowAudio, FlowTail } from "./flowTail";
+import {
+  canFadeAudio, createFlowAudio, flowParts, FlowPartsTail, FlowTail, FLOW_RHYTHM_OUT_SHARE, type FlowHandover,
+} from "./flowTail";
 
 /**
  * Blends the end of one track into the start of the next, for the player.
@@ -30,12 +32,20 @@ const ARM_LEAD_SECONDS = 5;
 const ARM_SLACK_SECONDS = 4;
 /** The next track's audio starts loading this long before the current one ends. */
 const PRELOAD_LEAD_SECONDS = 25;
+/**
+ * In a handover by parts the incoming track is at full level this far into
+ * the blend, just after the outgoing beat and bass have gone; the outgoing
+ * voice and melody carry on over it.
+ */
+const PARTS_FADE_IN_SHARE = FLOW_RHYTHM_OUT_SHARE + 0.2;
 /** A fade-in that never started is forgotten after this long past its length. */
 const FADE_IN_GRACE_SECONDS = 20;
 
 /** The seam between the current track and the next: what will happen there and why. */
 export type FlowSeam = {
   plan: FlowPlan;
+  /** The playing track. */
+  from: LocalTrack | null;
   /** The track that plays next when it is known (not with shuffle, not at the end). */
   next: LocalTrack | null;
   shuffled: boolean;
@@ -45,6 +55,7 @@ export type FlowSeam = {
 
 const NO_SEAM: FlowSeam = {
   plan: { kind: "none", reason: "last" },
+  from: null,
   next: null,
   shuffled: false,
   fromFacts: UNKNOWN_FLOW_FACTS,
@@ -101,7 +112,11 @@ export function usePlayerFlow(input: PlayerFlowInput) {
   /** Bumped when facts arrive, so the seam is worked out again with them. */
   const [factsVersion, setFactsVersion] = useState(0);
   const seamRef = useRef<FlowSeam>(NO_SEAM);
-  const tailRef = useRef<FlowTail | null>(null);
+  const tailRef = useRef<FlowHandover | null>(null);
+  /** The outgoing track's separated parts, lined up beside the tail for a handover by parts. */
+  const partsRef = useRef<FlowPartsTail | null>(null);
+  /** The parts' audio asked for ahead of time, so the server has them ready when they line up. */
+  const partsWarmRef = useRef<{ instance: string | null; els: HTMLAudioElement[] } | null>(null);
   const fadeInRef = useRef<FadeIn | null>(null);
   const skippedInstanceRef = useRef<string | null>(null);
   const frameRef = useRef<number | null>(null);
@@ -145,11 +160,21 @@ export function usePlayerFlow(input: PlayerFlowInput) {
     frameRef.current = null;
   }, []);
 
+  const releaseWarmParts = useCallback(() => {
+    for (const el of partsWarmRef.current?.els ?? []) {
+      el.removeAttribute("src");
+      el.load();
+    }
+    partsWarmRef.current = null;
+  }, []);
+
   /** Ends any blend at once: the tail goes silent and the player is back at full level. */
   const cancelFlow = useCallback(() => {
     const active = tailRef.current !== null || fadeInRef.current !== null;
     tailRef.current?.stop();
     tailRef.current = null;
+    partsRef.current?.stop();
+    partsRef.current = null;
     fadeInRef.current = null;
     stopFrames();
     const audio = audioRef.current;
@@ -224,9 +249,29 @@ export function usePlayerFlow(input: PlayerFlowInput) {
     if (remaining <= PRELOAD_LEAD_SECONDS) preloadNext(seam.next);
 
     const plan = seam.plan;
+    // A part may have to be prepared by the server on first use, which takes
+    // longer than the few seconds the tail lines up in: ask for them early.
+    const warm = partsWarmRef.current;
+    if (warm && warm.instance !== playbackInstanceIdRef.current) releaseWarmParts();
+    if (
+      !partsWarmRef.current && plan.kind === "blend" && plan.byParts
+      && remaining <= PRELOAD_LEAD_SECONDS && remaining > plan.seconds
+    ) {
+      partsWarmRef.current = {
+        instance: playbackInstanceIdRef.current,
+        els: (flowParts(seam.from?.stems) ?? []).map((part) => {
+          const el = createFlowAudio();
+          el.preload = "auto";
+          el.src = part.src;
+          return el;
+        }),
+      };
+    }
     const dropTail = () => {
       tailRef.current?.stop();
       tailRef.current = null;
+      partsRef.current?.stop();
+      partsRef.current = null;
     };
     if (plan.kind !== "blend" || isSeekingRef.current || introFinishRef.current) {
       dropTail();
@@ -243,22 +288,32 @@ export function usePlayerFlow(input: PlayerFlowInput) {
     if (!tail) {
       if (remaining <= plan.seconds + ARM_LEAD_SECONDS && remaining > plan.seconds / 2) {
         tailRef.current = new FlowTail(createFlowAudio(), audio, () => stepRef.current());
+        // The full-mix tail above stays the fallback: one late or refused
+        // part and the handover is the plain blend.
+        const parts = plan.byParts ? flowParts(seam.from?.stems) : null;
+        if (parts) partsRef.current = new FlowPartsTail(parts, audio, createFlowAudio, () => stepRef.current());
       }
       return;
     }
     tail.follow(audio);
+    partsRef.current?.follow(audio);
     if (remaining > plan.seconds) return;
 
     const fromTrackId = currentTrackIdRef.current;
     if (fromTrackId && tail.ready(audio)) {
-      if (!tail.unmute()) {
+      let handover: FlowHandover = tail;
+      const parts = partsRef.current;
+      if (parts?.ready(audio) && parts.unmute()) handover = parts;
+      else if (!tail.unmute()) {
         dropTail();
         skippedInstanceRef.current = instance;
         return;
       }
+      const byParts = handover === parts;
+      const blendSeconds = Math.max(1, Math.min(plan.seconds, remaining));
       fadeInRef.current = {
         fromTrackId,
-        seconds: Math.max(1, Math.min(plan.seconds, remaining)),
+        seconds: byParts ? Math.max(1, blendSeconds * PARTS_FADE_IN_SHARE) : blendSeconds,
         startedAt: null,
         createdAt: performance.now(),
       };
@@ -271,7 +326,12 @@ export function usePlayerFlow(input: PlayerFlowInput) {
         skippedInstanceRef.current = instance;
         return;
       }
-      tail.takeOver(volumeRef.current);
+      // Only one of the two carries the track from here.
+      if (byParts) tail.stop();
+      else parts?.stop();
+      partsRef.current = null;
+      tailRef.current = handover;
+      handover.takeOver(volumeRef.current);
       // The player's element is about to load the next track; until then the
       // tail alone is heard.
       if (!isMixSilencedRef.current()) audio.volume = 0;
@@ -283,7 +343,7 @@ export function usePlayerFlow(input: PlayerFlowInput) {
     }
   }, [
     audioRef, currentTrackIdRef, flowGain, introFinishRef, isSeekingRef, nextTrackRef, playbackInstanceIdRef,
-    playbackRequestRef, preloadNext, stopFrames,
+    playbackRequestRef, preloadNext, releaseWarmParts, stopFrames,
   ]);
 
   useEffect(() => {
@@ -307,10 +367,14 @@ export function usePlayerFlow(input: PlayerFlowInput) {
   useEffect(() => () => {
     tailRef.current?.stop();
     tailRef.current = null;
+    partsRef.current?.stop();
+    partsRef.current = null;
     fadeInRef.current = null;
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
     preloadRef.current?.el.removeAttribute("src");
     preloadRef.current = null;
+    for (const el of partsWarmRef.current?.els ?? []) el.removeAttribute("src");
+    partsWarmRef.current = null;
   }, []);
 
   // What happens at the seam after the current track, and why.
@@ -336,6 +400,7 @@ export function usePlayerFlow(input: PlayerFlowInput) {
         durationSeconds: from.duration ?? (duration > 0 ? duration : null),
         releaseId: albumKey(from),
         facts: fromFacts,
+        hasParts: flowParts(from.stems) !== null,
       },
       to: shuffled
         ? "shuffled"
@@ -353,7 +418,7 @@ export function usePlayerFlow(input: PlayerFlowInput) {
       stemsPlaying: mixerMode,
       queueHasArtistIntro: introsOn && queue.some((track) => !!track.djIntro),
     });
-    return { plan, next, shuffled, fromFacts, toFacts };
+    return { plan, from, next, shuffled, fromFacts, toFacts };
     // `factsVersion` stands for the facts cache, which is read above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [

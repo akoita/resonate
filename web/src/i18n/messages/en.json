@@ -8943,6 +8943,10 @@
   "Flow": {
     "blendBeats": "Blends into the next track over {beats} beats",
     "blendSeconds": "Blends into the next track over {seconds} s",
+    "partsBeats": "Hands over part by part over {beats} beats",
+    "partsSeconds": "Hands over part by part over {seconds} s",
+    "partsFact": "beat and bass leave first, voice carries over",
+    "partsMissing": "no separated parts for this track",
     "change": "Change what happens between tracks",
     "legend": "Between tracks",
     "note": "The two recordings play together for a few seconds, unchanged. Each track is still heard to its end, and an album plays as its artist sequenced it.",
@@ -8981,6 +8985,10 @@
       "long": {
         "label": "Long",
         "hint": "A longer blend when tempo and key suit, a short one when they don't."
+      },
+      "parts": {
+        "label": "By parts",
+        "hint": "Like Long. When the track has separated parts, its beat and bass leave first and its voice carries over the next track."
       }
     },
     "playlist": {

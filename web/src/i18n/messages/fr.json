@@ -8943,6 +8943,10 @@
   "Flow": {
     "blendBeats": "Fondu vers le titre suivant sur {beats} temps",
     "blendSeconds": "Fondu vers le titre suivant sur {seconds} s",
+    "partsBeats": "Passage piste par piste sur {beats} temps",
+    "partsSeconds": "Passage piste par piste sur {seconds} s",
+    "partsFact": "rythme et basse sortent d’abord, la voix continue",
+    "partsMissing": "pas de pistes séparées pour ce titre",
     "change": "Modifier ce qui se passe entre les titres",
     "legend": "Entre les titres",
     "note": "Les deux enregistrements jouent ensemble quelques secondes, sans modification. Chaque titre est écouté jusqu’à la fin, et un album se joue dans l’ordre voulu par l’artiste.",
@@ -8981,6 +8985,10 @@
       "long": {
         "label": "Long",
         "hint": "Un fondu plus long quand tempo et tonalité s’y prêtent, court sinon."
+      },
+      "parts": {
+        "label": "Par pistes",
+        "hint": "Comme Long. Quand le titre a des pistes séparées, son rythme et sa basse sortent d’abord et sa voix continue sur le titre suivant."
       }
     },
     "playlist": {
