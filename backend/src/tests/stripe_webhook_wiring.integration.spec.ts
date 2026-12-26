@@ -36,7 +36,6 @@ const ENV = {
   STRIPE_PRICE_CREDITS_10: "price_c10",
   STRIPE_PRICE_CREDITS_25: "price_c25",
   FRONTEND_URL: "https://app.example.test",
-  // Read by `CryptoService` (SharedModule), pulled in through NotificationModule.
   JWT_SECRET: "stripe-webhook-wiring-integration-test-only",
 } as const;
 

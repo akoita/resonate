@@ -55,11 +55,11 @@ model in the schema: **75 exported, 19 not exported**, each exclusion carrying a
 one-sentence reason a reviewer can check against the schema.
 
 There is no "serialize every table" path, and that is not stylistic. A naive
-dump of this schema would put `SessionKey.agentPrivateKey` — a raw ECDSA private
-key whose own schema comment says it never leaves the backend — into a file the
-account holder downloads over HTTP. Nine other fields are withheld on the same
-grounds: passkey key material, wallet derivation salts, an integration webhook
-URL. The records themselves are exported so a person can see what is registered
+dump of this schema would put credentials and bearer documents into a file the
+account holder downloads over HTTP. Those fields are withheld: passkey key
+material, wallet derivation salts, the agent identity credential, an
+integration webhook URL. (Until December 2026 the schema also held agent
+private keys in `SessionKey`; that table was dropped with the agent wallet.) The records themselves are exported so a person can see what is registered
 against their account and revoke it; the material inside them is not, and
 redacted columns are left out of the Prisma `select` so they are never read out
 of the database at all.

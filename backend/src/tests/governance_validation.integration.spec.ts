@@ -346,7 +346,6 @@ describe("governance validation harness — erasure", () => {
       prisma.creatorTrust.count({ where: { artistId: { startsWith: INVOCATION.prefix } } }),
       prisma.release.count({ where: { id: { startsWith: INVOCATION.prefix } } }),
       prisma.stemPurchase.count({ where: { id: { startsWith: INVOCATION.prefix } } }),
-      prisma.sessionKey.count({ where: { id: { startsWith: INVOCATION.prefix } } }),
       prisma.analyticsEvent.count({ where: { id: { startsWith: INVOCATION.prefix } } }),
     ]) {
       expect(await remaining).toBe(0);

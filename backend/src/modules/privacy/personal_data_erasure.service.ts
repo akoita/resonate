@@ -237,7 +237,7 @@ type TransactionClient = Omit<
   "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends"
 >;
 
-/** Prisma exposes `SessionKey` as `prisma.sessionKey`. */
+/** Prisma exposes `LibraryTrack` as `prisma.libraryTrack`. */
 function delegateName(model: string): string {
   return model.charAt(0).toLowerCase() + model.slice(1);
 }

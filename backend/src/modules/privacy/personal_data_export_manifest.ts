@@ -3,9 +3,9 @@
  *
  * This file is the reviewable artifact for #1771 slice 2. The export service
  * reads it and nothing else: there is no "serialize every table" path, because
- * a naive dump of this schema would hand a raw ECDSA private key
- * (`SessionKey.agentPrivateKey`) to anyone who could call the endpoint, turning
- * a download button into a key-exfiltration API.
+ * a naive dump of this schema would hand credentials and bearer documents
+ * (for example `AgentConfig.identityCredential`) to anyone who could call the
+ * endpoint, turning a download button into an exfiltration API.
  *
  * Source of truth for coverage: `docs/engineering/personal-data-inventory.md`,
  * verified against `backend/prisma/schema.prisma`. The companion unit test
@@ -520,15 +520,6 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     // Not `userId`: the submitter column is `submitterUserId`.
     keys: [{ kind: "userId", column: "submitterUserId" }],
     note: "Feedback this person submitted. Feedback about their agent is another person's statement.",
-  },
-  {
-    model: "SessionKey",
-    primaryKey: "id",
-    keys: [{ kind: "userId", column: "userId" }],
-    note:
-      "Existence, validity window and revocation status of each agent session "
-      + "key, so a person can see what was authorized on their behalf. The key "
-      + "material itself never leaves the backend.",
   },
   {
     model: "LibraryTrack",
@@ -1164,12 +1155,6 @@ export const REDACTED_FIELDS: Readonly<Record<string, Readonly<Record<string, st
   EntitlementGrant: {
     createdByUserId: "Internal operator identity (#2406); the person can export the grant, its dates and note without the admin's account id.",
     revokedByUserId: "Internal operator identity (#2406); the person can export when a grant was revoked without the admin's account id.",
-  },
-  SessionKey: {
-    agentPrivateKey:
-      "A raw ECDSA private key. The schema comment says it never leaves the backend; an export that included it would let anyone who obtained the file spend from the person's agent.",
-    approvalData:
-      "Serialized permission approval signed by the person's passkey — replayable authorization material, not a description of what was authorized (`permissions` covers that).",
   },
   AgentConfig: {
     identityCredential:

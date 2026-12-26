@@ -267,7 +267,6 @@ When adding a new environment variable:
 | `TRUST_STAKE_USD_ESTABLISHED` | Backend | Optional canonical USD stake requirement for established creators; quoted into the selected stake asset |
 | `TRUST_STAKE_USD_TRUSTED` | Backend | Optional canonical USD stake requirement for trusted creators; quoted into the selected stake asset |
 | `TRUST_STAKE_USD_MIN` | Backend | Optional protocol minimum canonical USD stake requirement per release track. Defaults to `5`, keeping USDC upload staking at 5 USDC per release track |
-| `AGENT_KEY_ENCRYPTION_KEY` | Backend | Generate with `./backend/scripts/generate-agent-encryption-key.sh` for local KMS mode. The key wrapping service has no caller since the agent wallet was removed (2026-12-26); it stays until the `SessionKey` table is dropped |
 | `STREAM_RENDITION_SWEEP_INTERVAL_MS` | Backend | Interval of the streaming rendition sweep (#2661), which makes the listener copy of new uploads and backfills the catalog. Default `30000`. Runs in `combined` and `worker` modes only |
 | `STREAM_RENDITION_SWEEP_BATCH` | Backend | Stems transcoded per sweep pass (#2661). Default `4` |
 | `REMIX_GENERATION_ENABLED` | Backend | Optional opt-in flag (`true`) for AI remix draft generation through the `RemixGenerationProvider` boundary. Default off: `POST /remix/projects/:id/generate` returns a normalized `provider_disabled` error until a real provider rollout enables it |
@@ -499,10 +498,9 @@ It exits `1` and lists the problems, or exits `0`.
 | `HUMAN_VERIFICATION_PROVIDER` | `passport` or `worldcoin`. Unset means `mock`, which passes everyone. |
 | `ENCRYPTION_SECRET` | Set, and different from `JWT_SECRET`, while content encryption is on with the AES provider (the default). Unset, the content key is derived from `JWT_SECRET`. |
 | `MINT_AUTHORIZER_PRIVATE_KEY` | Set, and different from the deployer key `PRIVATE_KEY`. Unset, mint and attestation vouchers fall back to the deployer key. |
-| `KMS_PROVIDER`, `GCP_KMS_KEY_NAME` | `gcp-kms` with a key name. `local` (the default) wraps keys with a key held in the environment. No code stores a key since the agent wallet was removed (2026-12-26); the check stays until the key wrapping service is removed. |
 | `STORAGE_PROVIDER` | `gcs`. `local` (the default) keeps audio on the instance disk; the removed `ipfs` and `filecoin` values are refused. |
 | `X402_SETTLEMENT_PRIVATE_KEY` | Unset. Nothing reads it since December 2026; a value left behind is a payout-wallet key held for no reason. |
-| `AUTH_DEV_LOGIN_ENABLED`, `ENABLE_DEV_WIPE`, `SIGNUP_FAUCET_ENABLED`, `SIGNUP_SEPOLIA_FAUCET_ENABLED`, `NEXT_PUBLIC_MOCK_AUTH`, `ALLOW_PLAINTEXT_AGENT_KEYS` | Unset or `false`. |
+| `AUTH_DEV_LOGIN_ENABLED`, `ENABLE_DEV_WIPE`, `SIGNUP_FAUCET_ENABLED`, `SIGNUP_SEPOLIA_FAUCET_ENABLED`, `NEXT_PUBLIC_MOCK_AUTH` | Unset or `false`. |
 
 The web build refuses `NEXT_PUBLIC_MOCK_AUTH=true` when `NEXT_PUBLIC_ENV` is
 `production` or `prod`, so a production web build must set `NEXT_PUBLIC_ENV`.

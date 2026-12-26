@@ -454,7 +454,6 @@ describe("personal data erasure manifest", () => {
         "Wallet",
         "PasskeyIdentity",
         "WebAuthnCredential",
-        "SessionKey",
         "SignupFaucetAttempt",
       ]) {
         expect(ERASURE_RULES_BY_MODEL[model].disposition).toBe("delete");
