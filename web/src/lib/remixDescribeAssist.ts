@@ -114,8 +114,9 @@ export function sanitizeAssistedDirectives(answer: unknown): RemixIntentDirectiv
 
 /**
  * The device's plan plus the model's reading of the words it left unread.
- * A model directive is kept only when its phrase contains an unread word, so
- * it can add to the plan but never change what the device understood. Words
+ * A model directive is kept only when its phrase contains an unread word and
+ * no word the device turned into a directive, so it can add to the plan but
+ * never change what the device understood. Words
  * it covered leave "not understood".
  */
 export function mergeAssistedDirectives(
@@ -124,10 +125,15 @@ export function mergeAssistedDirectives(
 ): RemixIntentPlan {
   const unread = new Set(plan.unrecognizedWords);
   if (unread.size === 0 || assisted.length === 0) return plan;
+  // Words the device turned into a directive: a model phrase that reaches
+  // into them could contradict the device ("slower" read as "faster").
+  const read = new Set(plan.directives.flatMap((directive) => describeWords(directive.phrase)));
   const covered = new Set<string>();
   const added: RemixIntentDirective[] = [];
   for (const directive of assisted) {
-    const words = describeWords(directive.phrase).filter((word) => unread.has(word));
+    const phrase = describeWords(directive.phrase);
+    if (phrase.some((word) => read.has(word))) continue;
+    const words = phrase.filter((word) => unread.has(word));
     if (words.length === 0) continue;
     for (const word of words) covered.add(word);
     added.push(directive);

@@ -74,6 +74,8 @@ describe("mergeAssistedDirectives (#3148)", () => {
     const merged = mergeAssistedDirectives(plan, [
       // About a word the device already read: ignored.
       { kind: "speed", direction: "faster", intensity: "very", phrase: "slower" },
+      // Reaches into a word the device read, next to an unread one: ignored.
+      { kind: "speed", direction: "faster", intensity: "very", phrase: "slower and groovy" },
       { kind: "vibe", id: "club", phrase: "groovy" },
     ]);
     expect(merged.directives).toEqual([

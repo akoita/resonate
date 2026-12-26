@@ -26,7 +26,8 @@ import { ModelCallGuard } from "../agents/agent_session_parser_guard";
  * Privacy: the bounded sentence (max 200 characters) is sent to the model
  * provider and to nothing else. Neither it nor the raw answer is logged or
  * stored; failures log a fixed reason code. The answer cache is in memory,
- * keyed by a hash, and holds directives only.
+ * keyed by a hash, lives an hour at most, and holds the checked directives
+ * (each with the few words it was read from), never the whole sentence.
  *
  * Cost: one small call per sentence the device could not fully read, capped
  * per listener per day and by a global daily breaker (ModelCallGuard). It

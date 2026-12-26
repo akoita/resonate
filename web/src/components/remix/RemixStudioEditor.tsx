@@ -2115,6 +2115,8 @@ export function RemixStudioEditor({
       .catch(() => undefined);
     return () => {
       cancelled = true;
+      // A new sign-in asks again: never keep saying "sent" on an old answer.
+      setDescribeAssist(null);
     };
   }, [token]);
   // Hold to hear the original (#2947).

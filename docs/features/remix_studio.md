@@ -745,8 +745,8 @@ from the JWT, never the request body.
     range, and a missing key, timeout, budget limit or bad answer leaves the
     on-device result as it is. `GET /remix/describe` tells the studio which
     reader is active, and the line under the box says so ("Understood on
-    your device: nothing is sent" or "Words your device doesn't know are
-    sent to an AI model to be read. Nothing is kept."). The sentence is
+    your device: nothing is sent" or "A sentence your device can't fully
+    read is sent to an AI model to be read. Nothing is kept."). The sentence is
     never stored or logged. Whether this stays included or becomes metered
     is the open ADR-BM-6 decision in #1907; as built it is free and capped
     per listener per day.

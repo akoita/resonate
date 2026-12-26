@@ -8982,7 +8982,7 @@
       "describeReading": "Lecture…",
       "describeIdeas": "Idées à essayer",
       "describeScope": "Change la vitesse, l’espace, le timbre, la chaleur, les parties et la durée.",
-      "describePrivacyAssisted": "Les mots que votre appareil ne connaît pas sont envoyés à un modèle d’IA pour être lus. Rien n’est conservé.",
+      "describePrivacyAssisted": "Une phrase que votre appareil ne lit pas en entier est envoyée à un modèle d’IA pour être lue. Rien n’est conservé.",
       "describeUnknownWords": "Je ne connais pas encore {words}.",
       "describeUnknown": "Je n’ai pas compris.",
       "describeTryIdea": "Touchez une idée ci-dessus, ou utilisez des mots sur la vitesse, l’espace, le timbre, la chaleur, les parties ou la durée.",

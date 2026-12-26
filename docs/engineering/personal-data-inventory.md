@@ -419,8 +419,8 @@ by default, every environment) and only for a sentence the browser could not
 fully read, the bounded sentence (200 characters at most) is sent to the backend
 and on to the configured model provider (Google AI) to be read into control
 moves, with no listener identifier in the payload. The backend does not store or
-log it; its in-memory answer cache is keyed by a hash and holds control moves
-only. The studio tells the listener which of the two applies before they type.
+log it; its in-memory answer cache is keyed by a hash and holds, for up to an hour,
+the control moves and the few words each one was read from. The studio tells the listener which of the two applies before they type.
 Nothing about it needs export or erasure handling.
 
 Analytics bridge of AI DJ events (#2337): `agent.decision_made` records only the

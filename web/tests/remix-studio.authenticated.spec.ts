@@ -417,7 +417,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     await page.goto(`/remix/studio/${PROJECT_ID}`);
     const box = page.getByLabel("Say how it should sound");
     await expect(
-      page.getByText("Words your device doesn't know are sent to an AI model to be read. Nothing is kept."),
+      page.getByText("A sentence your device can't fully read is sent to an AI model to be read. Nothing is kept."),
     ).toBeVisible();
 
     // Fully read on the device: nothing is sent.

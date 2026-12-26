@@ -666,7 +666,7 @@ describe("RemixCreatePanel — Describe it (#1900)", () => {
     const assisted = view({ assisted: true });
     expect(assisted).not.toContain(DESCRIBE_PRIVACY_NOTE);
     expect(assisted).toContain(
-      "Words your device doesn&#x27;t know are sent to an AI model to be read. Nothing is kept.",
+      "A sentence your device can&#x27;t fully read is sent to an AI model to be read. Nothing is kept.",
     );
     // While a reading is in flight the box waits.
     const reading = view({ text: "groovy", assisted: true, reading: true, onIdea: noop });

@@ -8982,7 +8982,7 @@
       "describeReading": "Reading…",
       "describeIdeas": "Ideas to try",
       "describeScope": "Changes speed, space, tone, warmth, parts and length.",
-      "describePrivacyAssisted": "Words your device doesn't know are sent to an AI model to be read. Nothing is kept.",
+      "describePrivacyAssisted": "A sentence your device can't fully read is sent to an AI model to be read. Nothing is kept.",
       "describeUnknownWords": "I don't know {words} yet.",
       "describeUnknown": "I didn't catch that.",
       "describeTryIdea": "Tap an idea above, or use words about speed, space, tone, warmth, parts or length.",
