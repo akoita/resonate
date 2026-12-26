@@ -1,342 +1,251 @@
 /* ==========================================
-   Stem Pricing Dashboard — Premium Design
+   Stem pricing panel (release page, owner only)
+   A quiet pricing table: column headings once, one line per stem, violet
+   only on what can be pressed or is selected. Designed in Stitch, Dec 2026.
    ========================================== */
 
 .stem-pricing-section {
-  margin-top: var(--space-5, 2rem);
-  padding: var(--space-5, 2rem);
-  border-radius: 20px;
-  background: linear-gradient(145deg, rgba(26, 26, 26, 0.9), rgba(31, 31, 31, 0.85));
-  border: 1px solid var(--r-chrome-border);
-  backdrop-filter: blur(20px);
-  box-shadow:
-    0 4px 30px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
-}
-
-/* ---- Header ---- */
-
-.stem-pricing-header {
+  container: stem-pricing / inline-size;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: var(--space-5, 2rem);
-  padding-bottom: var(--space-4, 1.5rem);
-  border-bottom: 1px solid rgba(255 255 255 / 0.06);
-  position: relative;
-}
-
-.stem-pricing-header::after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 120px;
-  height: 2px;
-  background: var(--r-on-surface-variant);
-  border-radius: 2px;
-}
-
-.stem-pricing-header h3 {
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--text-primary, #fff);
-  letter-spacing: -0.02em;
-}
-
-.stem-pricing-header p {
-  font-size: 0.9rem;
-  color: var(--text-secondary, #94a3b8);
-  margin-top: 4px;
-  line-height: 1.5;
-}
-
-/* ==========================================
-   Template Cards — Glassmorphism + Gradient
-   ========================================== */
-
-.pricing-templates-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-3, 1rem);
-  margin-bottom: var(--space-6, 2.5rem);
-}
-
-.pricing-template-card {
-  padding: var(--space-4, 1.5rem);
+  flex-direction: column;
+  gap: 24px;
+  margin-top: var(--space-5, 2rem);
+  padding: 24px;
   border-radius: 16px;
-  background: var(--r-chrome-glass);
-  border: 1px solid var(--r-chrome-border);
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  text-align: left;
-  position: relative;
-  overflow: hidden;
-}
-
-.pricing-template-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, transparent);
-  transition: background 0.3s ease;
-}
-
-.pricing-template-card:hover {
-  background: var(--r-chrome-hover);
-  border-color: rgba(255, 255, 255, 0.12);
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
-}
-
-.pricing-template-card:hover::before {
-  background: var(--r-on-surface-variant);
-}
-
-.pricing-template-card.active {
-  border-color: var(--r-selected-border);
-  background: var(--r-selected);
-  box-shadow:
-    0 0 0 1px rgba(255, 107, 74, 0.25);
-}
-
-.pricing-template-card.active::before {
-  background: var(--r-primary);
-}
-
-.pricing-template-card .template-name {
-  font-weight: 700;
-  font-size: 1.05rem;
-  color: var(--text-primary, #fff);
-  margin-bottom: 6px;
-  letter-spacing: -0.01em;
-}
-
-.pricing-template-card .template-desc {
-  font-size: 0.8rem;
-  color: var(--text-secondary, #94a3b8);
-  line-height: 1.5;
-  margin-bottom: 14px;
-}
-
-.pricing-template-card .template-price {
-  font-size: 1.3rem;
-  font-weight: 800;
-  font-family: var(--font-mono);
+  background: var(--r-surface-low);
+  border: 1px solid var(--r-outline-variant);
   color: var(--r-on-surface);
 }
 
-/* ==========================================
-   Track Accordion — Per-Track Sections
-   ========================================== */
+.stem-pricing-header h3 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--r-on-surface);
+}
+
+.stem-pricing-header p {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--r-on-surface-muted);
+}
+
+/* ---- Quick templates ---- */
+
+.pricing-templates-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pricing-template-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--r-surface-mid);
+  border: 1px solid var(--r-outline-variant);
+  color: var(--r-on-surface);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.pricing-template-card:hover {
+  background: var(--r-surface-high);
+  border-color: var(--r-outline);
+}
+
+.pricing-template-card.active {
+  background: var(--r-selected);
+  border-color: var(--r-primary);
+}
+
+.pricing-template-card .template-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pricing-template-card .template-name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.pricing-template-card .template-price {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--r-on-surface-variant);
+}
+
+.pricing-template-card.active .template-price {
+  color: var(--r-primary-soft);
+}
+
+.pricing-template-card .template-desc {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--r-on-surface-muted);
+}
+
+/* ---- One group per track ---- */
 
 .stem-pricing-tracks {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3, 1rem);
+  gap: 12px;
 }
 
 .stem-pricing-track-group {
-  border-radius: 16px;
-  background: rgba(255 255 255 / 0.02);
-  border: 1px solid rgba(255 255 255 / 0.06);
+  border-radius: 10px;
+  border: 1px solid var(--r-outline-variant);
   overflow: hidden;
-  transition: border-color 0.25s ease;
-}
-
-.stem-pricing-track-group.expanded {
-  border-color: rgba(255, 107, 74, 0.25);
 }
 
 .stem-pricing-track-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   width: 100%;
-  padding: var(--space-4, 1.5rem);
-  background: transparent;
+  padding: 14px 16px;
+  background: var(--r-surface-mid);
   border: none;
-  color: var(--text-primary, #fff);
-  cursor: pointer;
-  transition: background 0.2s ease;
+  color: var(--r-on-surface);
   font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .stem-pricing-track-header:hover {
-  background: rgba(255 255 255 / 0.03);
+  background: var(--r-surface-high);
 }
 
 .stem-pricing-track-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .stem-pricing-chevron {
-  font-size: 0.7rem;
-  color: var(--text-secondary, #94a3b8);
-  transition: transform 0.2s ease;
-  width: 16px;
-  text-align: center;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border-right: 1.5px solid var(--r-on-surface-variant);
+  border-bottom: 1.5px solid var(--r-on-surface-variant);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.stem-pricing-track-group.expanded .stem-pricing-chevron {
+  transform: translateY(-2px) rotate(45deg);
 }
 
 .stem-pricing-track-title {
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: -0.01em;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .stem-pricing-track-count {
-  font-size: 0.8rem;
-  color: var(--text-secondary, #94a3b8);
+  flex: none;
+  font-size: 0.8125rem;
   font-weight: 600;
-  padding: 4px 12px;
-  background: rgba(255 255 255 / 0.05);
-  border-radius: 20px;
+  color: var(--r-on-surface-muted);
 }
 
 .stem-pricing-track-body {
-  padding: 0 var(--space-4, 1.5rem) var(--space-4, 1.5rem);
-  border-top: 1px solid rgba(255 255 255 / 0.04);
+  border-top: 1px solid var(--r-outline-variant);
 }
 
-/* Per-track template quick-apply */
 .stem-pricing-track-templates {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: var(--space-3, 1rem) 0;
   flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--r-outline-variant);
 }
 
 .track-template-label {
-  font-size: 0.75rem;
-  color: var(--text-secondary, #94a3b8);
+  font-size: 0.8125rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: var(--r-on-surface-muted);
 }
 
 .track-template-btn {
-  padding: 4px 14px;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  background: rgba(255, 107, 74, 0.08);
-  border: 1px solid rgba(255, 107, 74, 0.2);
-  color: var(--r-primary-soft);
-  cursor: pointer;
-  transition: all 0.2s ease;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--r-surface-mid);
+  border: 1px solid var(--r-outline);
+  color: var(--r-on-surface-variant);
   font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .track-template-btn:hover {
-  background: rgba(255, 107, 74, 0.15);
-  border-color: rgba(255, 107, 74, 0.4);
-  color: #fff;
-  transform: translateY(-1px);
+  background: var(--r-surface-high);
+  color: var(--r-on-surface);
 }
 
-/* ==========================================
-   Pricing Grid — Stem Rows
-   ========================================== */
+/* ---- The table: headings once, one line per stem ---- */
 
 .stem-pricing-grid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 0.5rem);
+  --stem-pricing-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
 }
 
-/* One row is a five-column grid on a wide panel. Each price field is a
-   subgrid of three shared lines (label, field, slider), so a label that wraps
-   pushes every field in the row down together. */
+.stem-pricing-columns,
 .stem-pricing-row {
   display: grid;
-  grid-template-columns: minmax(0, 180px) repeat(3, minmax(0, 1fr)) auto;
-  grid-template-rows: repeat(3, auto);
-  column-gap: var(--space-4, 1.5rem);
-  row-gap: 6px;
-  padding: var(--space-4, 1.5rem) var(--space-4, 1.5rem);
-  border-radius: 14px;
-  background: rgba(255 255 255 / 0.02);
-  border: 1px solid rgba(255 255 255 / 0.04);
-  transition: all 0.25s ease;
-  position: relative;
-}
-
-.stem-pricing-row .pricing-control {
-  display: grid;
-  grid-template-rows: subgrid;
-  grid-row: span 3;
-  min-width: 0;
-}
-
-.stem-pricing-row .pricing-control label {
-  align-self: end;
-  line-height: 1.3;
-}
-
-.stem-pricing-row::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 16px;
-  bottom: 16px;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--stem-accent, var(--r-primary));
-  opacity: 0.5;
-  transition: opacity 0.25s;
-}
-
-.stem-pricing-row:hover {
-  background: rgba(255 255 255 / 0.05);
-  border-color: rgba(255 255 255 / 0.08);
-}
-
-.stem-pricing-row:hover::before {
-  opacity: 1;
-}
-
-/* Stem type accent colors via nth-child */
-.stem-pricing-row:nth-child(1) { --stem-accent: #f472b6; }   /* Vocals — pink */
-.stem-pricing-row:nth-child(2) { --stem-accent: #f59e0b; }   /* Drums — amber */
-.stem-pricing-row:nth-child(3) { --stem-accent: #10b981; }   /* Bass — emerald */
-.stem-pricing-row:nth-child(4) { --stem-accent: var(--r-primary-soft); }   /* Other — indigo */
-.stem-pricing-row:nth-child(5) { --stem-accent: #f43f5e; }   /* Piano — rose */
-.stem-pricing-row:nth-child(6) { --stem-accent: #06b6d4; }   /* Guitar — cyan */
-
-.stem-pricing-row .stem-label {
-  display: flex;
+  grid-template-columns: var(--stem-pricing-columns);
+  column-gap: 16px;
   align-items: center;
-  align-self: center;
-  grid-column: 1;
-  grid-row: 1 / span 3;
-  gap: 10px;
-  min-width: 0;
-  font-weight: 700;
-  color: var(--text-primary, #fff);
-  font-size: 0.95rem;
-  padding-left: var(--space-2, 0.5rem);
+  padding: 12px 16px;
+}
+
+.stem-pricing-columns {
+  padding-block: 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--r-on-surface-muted);
+  border-bottom: 1px solid var(--r-outline-variant);
+}
+
+.stem-pricing-row + .stem-pricing-row {
+  border-top: 1px solid var(--r-outline-variant);
 }
 
 /* The name and its badge sit side by side when there is room and stack when
-   there is not; neither may leave the label's column. */
-.stem-label .stem-label-text {
+   there is not; neither may leave the name's column. */
+.stem-pricing-row .stem-label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 4px 10px;
   min-width: 0;
 }
 
 .stem-label .stem-label-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .stem-label .stem-source-badge {
@@ -346,221 +255,197 @@
   text-overflow: ellipsis;
 }
 
-.stem-label .stem-emoji {
-  font-size: 1.3rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(255 255 255 / 0.05);
-  flex-shrink: 0;
-}
-
-/* ==========================================
-   Input Controls — Polished
-   ========================================== */
-
 .pricing-control {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .pricing-control label {
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--text-secondary, #94a3b8);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  line-height: 1.3;
+  color: var(--r-on-surface-muted);
 }
 
-.pricing-control input[type="number"] {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+/* On the wide table the column headings name the fields; the labels stay
+   for screen readers. */
+.stem-pricing-row .pricing-control label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pricing-control-inputs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.price-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
   border-radius: 10px;
-  color: var(--text-primary, #fff);
-  padding: 10px 12px;
-  font-size: 0.9rem;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  outline: none;
-  transition: all 0.25s ease;
+  background: var(--r-surface-mid);
+  border: 1px solid var(--r-outline);
+  transition: border-color 0.15s ease;
 }
 
-.pricing-control input[type="number"]:focus {
-  border-color: rgba(255, 107, 74, 0.6);
-  box-shadow: 0 0 0 3px rgba(255, 107, 74, 0.15);
-  background: rgba(255, 107, 74, 0.04);
+.pricing-control--slider .price-field {
+  flex: 0 1 96px;
 }
 
-/* ---- Range Slider — Gradient Track ---- */
+.price-field:hover {
+  border-color: var(--r-on-surface-muted);
+}
 
-.pricing-control input[type="range"] {
+.price-field:focus-within {
+  border-color: var(--r-primary);
+  outline: 2px solid var(--r-focus);
+  outline-offset: 1px;
+}
+
+.price-field-unit {
+  flex: none;
+  font-size: 0.9375rem;
+  color: var(--r-on-surface-muted);
+}
+
+.price-field input[type="number"] {
+  flex: 1 1 0;
   width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--r-on-surface);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.price-field input[type="number"]::-webkit-outer-spin-button,
+.price-field input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Slider: a thin grey track, violet up to the value (--fill). */
+.pricing-control input[type="range"] {
+  flex: 1 1 0;
+  min-width: 56px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
   appearance: none;
   -webkit-appearance: none;
-  height: 6px;
-  border-radius: 6px;
-  background: linear-gradient(90deg,
-    rgba(255, 107, 74, 0.15),
-    rgba(255, 107, 74, 0.5));
-  outline: none;
-  margin-top: 6px;
   cursor: pointer;
+}
+
+.pricing-control input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--r-primary) var(--fill, 0%),
+    var(--r-outline) var(--fill, 0%)
+  );
+}
+
+.pricing-control input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--r-outline);
+}
+
+.pricing-control input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--r-primary);
 }
 
 .pricing-control input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
   border-radius: 50%;
   background: var(--r-primary);
-  cursor: pointer;
-  border: 3px solid rgba(24, 24, 24, 0.9);
-  box-shadow: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.pricing-control input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-  box-shadow: none;
+  border: 2px solid var(--r-on-surface);
 }
 
 .pricing-control input[type="range"]::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--r-primary);
-  cursor: pointer;
-  border: 3px solid rgba(24, 24, 24, 0.9);
-  box-shadow: none;
+  border: 2px solid var(--r-on-surface);
 }
 
-/* ---- Select Dropdowns ---- */
+.pricing-control input[type="range"]:focus-visible {
+  outline: 2px solid var(--r-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---- Listing duration ---- */
+
+.duration-control-wrapper .pricing-control {
+  max-width: 280px;
+}
 
 .pricing-control select {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  height: 40px;
+  padding: 0 12px;
   border-radius: 10px;
-  color: var(--text-primary, #fff);
-  padding: 10px 12px;
-  font-size: 0.9rem;
+  background: var(--r-surface-mid);
+  border: 1px solid var(--r-outline);
+  color: var(--r-on-surface);
   font-family: inherit;
-  font-weight: 600;
-  outline: none;
+  font-size: 0.9375rem;
   cursor: pointer;
-  transition: all 0.25s ease;
 }
 
-.pricing-control select:focus {
-  border-color: rgba(255, 107, 74, 0.6);
-  box-shadow: 0 0 0 3px rgba(255, 107, 74, 0.15);
+.pricing-control select:hover {
+  border-color: var(--r-on-surface-muted);
+}
+
+.pricing-control select:focus-visible {
+  border-color: var(--r-primary);
+  outline: 2px solid var(--r-focus);
+  outline-offset: 1px;
 }
 
 .pricing-control select option {
   background: var(--r-surface-low);
-  color: #fff;
+  color: var(--r-on-surface);
 }
 
-/* ==========================================
-   Computed Prices — Glow Chips
-   ========================================== */
-
-.computed-prices-inline {
-  display: flex;
-  align-self: center;
-  grid-column: 5;
-  grid-row: 1 / span 3;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.computed-price-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  transition: transform 0.2s ease;
-}
-
-.computed-price-chip:hover {
-  transform: scale(1.08);
-}
-
-.computed-price-chip.personal {
-  background: linear-gradient(135deg, rgba(59 130 246 / 0.15), rgba(59 130 246 / 0.05));
-  color: #60a5fa;
-  border: 1px solid rgba(59 130 246 / 0.2);
-  box-shadow: 0 2px 8px rgba(59 130 246 / 0.1);
-}
-
-.computed-price-chip.remix {
-  background: linear-gradient(135deg, rgba(234 179 8 / 0.15), rgba(234 179 8 / 0.05));
-  color: #fbbf24;
-  border: 1px solid rgba(234 179 8 / 0.2);
-  box-shadow: 0 2px 8px rgba(234 179 8 / 0.1);
-}
-
-.computed-price-chip.commercial {
-  background: linear-gradient(135deg, rgba(34 197 94 / 0.15), rgba(34 197 94 / 0.05));
-  color: #4ade80;
-  border: 1px solid rgba(34 197 94 / 0.2);
-  box-shadow: 0 2px 8px rgba(34 197 94 / 0.1);
-}
-
-/* ==========================================
-   Duration Control
-   ========================================== */
-
-.duration-control-wrapper {
-  margin-top: var(--space-5, 2rem);
-  padding: var(--space-4, 1.5rem);
-  border-radius: 14px;
-  background: rgba(255 255 255 / 0.02);
-  border: 1px solid rgba(255 255 255 / 0.04);
-  display: flex;
-  align-items: center;
-  gap: var(--space-4, 1.5rem);
-}
-
-.duration-control-wrapper .duration-icon {
-  font-size: 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: rgba(255, 107, 74, 0.12);
-  color: var(--r-on-surface-variant);
-  flex-shrink: 0;
-}
-
-/* ==========================================
-   Payout Split Preview: what the artist keeps per licence tier
-   ========================================== */
+/* ---- What the artist keeps per licence tier ---- */
 
 .payout-split-container {
-  padding: var(--space-5, 2rem);
-  border-radius: 16px;
-  background: linear-gradient(145deg, rgba(255 255 255 / 0.03), rgba(255 255 255 / 0.01));
-  border: 1px solid rgba(255 255 255 / 0.06);
-  margin-top: var(--space-5, 2rem);
+  padding-top: 24px;
+  border-top: 1px solid var(--r-outline-variant);
 }
 
 .payout-split-title {
-  margin: 0 0 var(--space-4, 1rem);
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-primary, #fff);
+  margin: 0 0 12px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--r-on-surface);
 }
 
 .payout-split-tiers {
@@ -568,27 +453,32 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: var(--space-4, 1rem);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
 }
 
 .payout-split-tier {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--r-surface-mid);
+  border: 1px solid var(--r-outline-variant);
 }
 
 .payout-split-tier-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
+  gap: 2px 12px;
 }
 
 .payout-split-bar {
-  height: 8px;
+  height: 4px;
   border-radius: 999px;
-  background: rgba(255 255 255 / 0.12);
+  background: var(--r-outline);
   overflow: hidden;
 }
 
@@ -600,116 +490,143 @@
 }
 
 .payout-split-note {
-  margin: var(--space-4, 1rem) 0 0;
-  color: var(--text-secondary, #94a3b8);
-  font-size: 0.85rem;
+  margin: 12px 0 0;
+  font-size: 0.8125rem;
+  color: var(--r-on-surface-muted);
 }
 
 .split-legend-label {
-  color: var(--text-secondary, #94a3b8);
-  font-weight: 500;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--r-on-surface);
 }
 
 .split-legend-value {
-  font-weight: 800;
-  color: var(--text-primary, #fff);
-  font-size: 0.95rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--r-on-surface-variant);
   white-space: nowrap;
 }
 
 .split-legend-amount {
-  color: var(--text-secondary, #94a3b8);
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--r-on-surface-muted);
 }
 
-/* ==========================================
-   Save Bar — Full-Width Gradient
-   ========================================== */
+/* ---- Save ---- */
 
 .pricing-save-bar {
   display: flex;
   justify-content: flex-end;
-  align-items: center;
-  gap: var(--space-3, 1rem);
-  margin-top: var(--space-5, 2rem);
-  padding-top: var(--space-4, 1.5rem);
-  border-top: 1px solid rgba(255 255 255 / 0.06);
 }
 
 .pricing-save-bar .btn-save-pricing {
-  position: relative;
+  min-height: 42px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 10px;
   background: var(--r-primary);
   color: var(--r-on-primary);
-  border: none;
-  padding: 12px 36px;
-  border-radius: 12px;
-  font-weight: 700;
-  font-size: 0.95rem;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  letter-spacing: -0.01em;
-  box-shadow: none;
-  overflow: hidden;
+  transition: filter 0.15s ease;
 }
 
-.pricing-save-bar .btn-save-pricing::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent);
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-
-.pricing-save-bar .btn-save-pricing:hover {
-  transform: translateY(-2px);
-  box-shadow: none;
-}
-
-.pricing-save-bar .btn-save-pricing:hover::before {
-  opacity: 1;
-}
-
-.pricing-save-bar .btn-save-pricing:active {
-  transform: translateY(0);
+.pricing-save-bar .btn-save-pricing:hover:not(:disabled) {
+  filter: brightness(1.1);
 }
 
 .pricing-save-bar .btn-save-pricing:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
 }
 
-/* ==========================================
-   Responsive
-   ========================================== */
+.stem-pricing-section button:focus-visible {
+  outline: 2px solid var(--r-focus);
+  outline-offset: 2px;
+}
 
-@media (max-width: 600px) {
-  .stem-pricing-section {
-    padding: var(--space-3, 1rem);
-    border-radius: 14px;
+/* ---- Narrow panel: each stem becomes a small block with its own labels.
+   The panel sits in a column that the sidebar and the Session Dock narrow,
+   so this follows the panel's width, not the window's. ---- */
+
+@container stem-pricing (max-width: 720px) {
+  .pricing-templates-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .pricing-templates-row {
-    grid-template-columns: 1fr 1fr;
+  .stem-pricing-columns {
+    display: none;
   }
 
   .stem-pricing-row {
-    padding: var(--space-3, 1rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto repeat(3, auto);
+    row-gap: 6px;
+    align-items: stretch;
+    padding-block: 16px;
   }
 
-  .stem-pricing-track-header {
-    padding: var(--space-3, 1rem);
+  .stem-pricing-row .stem-label,
+  .stem-pricing-row .pricing-control--slider {
+    grid-column: 1 / -1;
   }
 
-  .stem-pricing-track-body {
-    padding: 0 var(--space-2, 0.5rem) var(--space-2, 0.5rem);
+  .stem-pricing-row .stem-label {
+    margin-bottom: 4px;
   }
 
-  .payout-split-container {
-    padding: var(--space-4, 1.5rem);
+  /* Label and field lines are shared, so a label that wraps keeps the two
+     licence fields level. */
+  .stem-pricing-row .pricing-control {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    gap: 6px;
+  }
+
+  .stem-pricing-row .pricing-control--slider {
+    margin-bottom: 6px;
+  }
+
+  .stem-pricing-row .pricing-control label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    align-self: end;
+  }
+
+  .pricing-control--slider .price-field {
+    flex-basis: 110px;
+  }
+}
+
+@container stem-pricing (max-width: 520px) {
+  .duration-control-wrapper .pricing-control {
+    max-width: none;
+  }
+
+  .pricing-save-bar .btn-save-pricing {
+    width: 100%;
+  }
+}
+
+@container stem-pricing (max-width: 380px) {
+  .pricing-templates-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .stem-pricing-section {
+    padding: 16px;
+    gap: 20px;
   }
 }
 
@@ -780,68 +697,4 @@
   .official-stems-row__actions { grid-row: 1; grid-column: 2; }
   .official-stems-panel__actions .ui-btn { flex: 1 1 100%; }
   .official-stems-panel__track-head > .ui-btn { flex: 1 1 100%; }
-}
-
-/* The pricing grid sits in a page column that the sidebar and the Session
-   Dock narrow, so its rows step down by the grid's own width. */
-.stem-pricing-grid {
-  container: stem-pricing / inline-size;
-}
-
-/* Medium: the name and the price chips share the first line, the three
-   fields share the second. */
-@container stem-pricing (max-width: 900px) {
-  .stem-pricing-row {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-template-rows: none;
-    column-gap: var(--space-3, 1rem);
-  }
-
-  .stem-pricing-row .stem-label {
-    grid-column: 1 / 4;
-    grid-row: 1;
-    padding-left: 0;
-  }
-
-  .computed-prices-inline {
-    grid-column: 4 / -1;
-    grid-row: 1;
-  }
-
-  .stem-pricing-row .pricing-control {
-    grid-column: span 2;
-    grid-row: 2 / span 3;
-    margin-top: 10px;
-  }
-}
-
-/* Narrow: per-play (with its slider) takes a full line, the two licence
-   fields share the next, the chips close the row. */
-@container stem-pricing (max-width: 560px) {
-  .stem-pricing-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .stem-pricing-row .pricing-control {
-    grid-column: span 1;
-    grid-row: span 3;
-  }
-
-  .stem-pricing-row .stem-label,
-  .stem-pricing-row .pricing-control--slider,
-  .computed-prices-inline {
-    grid-column: 1 / -1;
-  }
-
-  .computed-prices-inline {
-    grid-row: auto;
-    justify-content: flex-start;
-    margin-top: 10px;
-  }
-}
-
-@container stem-pricing (max-width: 300px) {
-  .stem-pricing-row .pricing-control {
-    grid-column: 1 / -1;
-  }
 }

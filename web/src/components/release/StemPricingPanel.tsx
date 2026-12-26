@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { PricingTemplates, PricingTemplate } from "./PricingTemplates";
 import { PayoutSplitPreview } from "./PayoutSplitPreview";
 import { useAuth } from "../auth/AuthProvider";
@@ -34,15 +35,6 @@ interface StemPricingState {
   listingDurationDays: number | null;
 }
 
-const STEM_EMOJI: Record<string, string> = {
-  vocals: "🎤",
-  drums: "🥁",
-  bass: "🎸",
-  piano: "🎹",
-  guitar: "🎸",
-  other: "🎵",
-};
-
 const DURATION_OPTIONS = [
   { labelKey: "days7" as const, value: 7 },
   { labelKey: "days30" as const, value: 30 },
@@ -67,6 +59,7 @@ interface StemPricingPanelProps {
 export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
   const tStemPricing = useTranslations("StemPricing");
   const tLabels = useTranslations("Labels");
+  const say = useKnownText();
   const { token } = useAuth();
   const { addToast } = useToast();
 
@@ -257,12 +250,10 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
   const previewPricing = stemPricing[allStems[0]?.id] || DEFAULT_PRICING;
 
   return (
-    <section className="stem-pricing-section glass-panel">
+    <section className="stem-pricing-section">
       <div className="stem-pricing-header">
-        <div>
-          <h3>{tStemPricing("title")}</h3>
-          <p>{tStemPricing("lead")}</p>
-        </div>
+        <h3>{tStemPricing("title")}</h3>
+        <p>{tStemPricing("lead")}</p>
       </div>
 
       {/* Quick Templates — applies to ALL tracks */}
@@ -276,6 +267,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
       <div className="stem-pricing-tracks">
         {tracks.map((track) => {
           const isExpanded = expandedTracks.has(track.trackId);
+          const bodyId = `stem-pricing-body-${track.trackId}`;
 
           return (
             <div
@@ -283,24 +275,25 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
               className={`stem-pricing-track-group ${isExpanded ? "expanded" : ""}`}
             >
               <button
+                type="button"
                 className="stem-pricing-track-header"
+                aria-expanded={isExpanded}
+                aria-controls={bodyId}
                 onClick={() => toggleTrack(track.trackId)}
               >
-                <div className="stem-pricing-track-left">
-                  <span className="stem-pricing-chevron">
-                    {isExpanded ? "▼" : "▶"}
-                  </span>
+                <span className="stem-pricing-track-left">
+                  <span className="stem-pricing-chevron" aria-hidden="true" />
                   <span className="stem-pricing-track-title">
                     {track.trackTitle}
                   </span>
-                </div>
+                </span>
                 <span className="stem-pricing-track-count">
                   {tLabels("count.stems", { count: track.stems.length })}
                 </span>
               </button>
 
               {isExpanded && (
-                <div className="stem-pricing-track-body">
+                <div className="stem-pricing-track-body" id={bodyId}>
                   {/* Per-track template quick-apply */}
                   {tracks.length > 1 && templates.length > 0 && (
                     <div className="stem-pricing-track-templates">
@@ -308,108 +301,125 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
                       {templates.map((t) => (
                         <button
                           key={t.id}
+                          type="button"
                           className="track-template-btn"
                           onClick={(e) => {
                             e.stopPropagation();
                             applyTemplateToTrack(t, track.stems);
                           }}
                         >
-                          {t.name}
+                          {say(t.name)}
                         </button>
                       ))}
                     </div>
                   )}
 
                   <div className="stem-pricing-grid">
+                    {/* Shown once on a wide panel; each field keeps its own label for assistive tech. */}
+                    <div className="stem-pricing-columns" aria-hidden="true">
+                      <span>{tStemPricing("stem")}</span>
+                      <span>{tStemPricing("perPlay")}</span>
+                      <span>{tStemPricing("remix")}</span>
+                      <span>{tStemPricing("commercial")}</span>
+                    </div>
+
                     {track.stems.map((stem) => {
                       const p = stemPricing[stem.id] || DEFAULT_PRICING;
+                      const stemName = stem.type.charAt(0).toUpperCase() + stem.type.slice(1);
+                      const fieldId = (field: string) => `stem-price-${stem.id}-${field}`;
+                      const sliderFill = `${Math.min(100, Math.max(0, p.basePlayPriceUsd * 100))}%`;
 
                       return (
-                        <div key={stem.id} className="stem-pricing-row">
+                        <div
+                          key={stem.id}
+                          className="stem-pricing-row"
+                          role="group"
+                          aria-label={stemName}
+                        >
                           <div className="stem-label">
-                            <span className="stem-emoji">
-                              {STEM_EMOJI[stem.type] || "🎵"}
-                            </span>
-                            <span className="stem-label-text">
-                              <span className="stem-label-name">
-                                {stem.type.charAt(0).toUpperCase() + stem.type.slice(1)}
+                            <span className="stem-label-name">{stemName}</span>
+                            <StemSourceBadge
+                              source={resolveStemSource(stem)}
+                              separationModel={stem.separationModel}
+                            />
+                          </div>
+
+                          <div className="pricing-control pricing-control--slider">
+                            <label htmlFor={fieldId("play")}>{tStemPricing("perPlay")}</label>
+                            <div className="pricing-control-inputs">
+                              <span className="price-field">
+                                <span className="price-field-unit" aria-hidden="true">$</span>
+                                <input
+                                  id={fieldId("play")}
+                                  type="number"
+                                  inputMode="decimal"
+                                  min={0}
+                                  max={5}
+                                  step={0.01}
+                                  value={p.basePlayPriceUsd}
+                                  onChange={(e) =>
+                                    updateStem(stem.id, {
+                                      basePlayPriceUsd: parseFloat(e.target.value) || 0,
+                                    })
+                                  }
+                                />
                               </span>
-                              <StemSourceBadge
-                                source={resolveStemSource(stem)}
-                                separationModel={stem.separationModel}
+                              <input
+                                type="range"
+                                aria-label={tStemPricing("perPlay")}
+                                min={0}
+                                max={1}
+                                step={0.01}
+                                value={p.basePlayPriceUsd}
+                                style={{ "--fill": sliderFill } as React.CSSProperties}
+                                onChange={(e) =>
+                                  updateStem(stem.id, {
+                                    basePlayPriceUsd: parseFloat(e.target.value),
+                                  })
+                                }
+                              />
+                            </div>
+                          </div>
+
+                          <div className="pricing-control">
+                            <label htmlFor={fieldId("remix")}>{tStemPricing("remix")}</label>
+                            <span className="price-field">
+                              <span className="price-field-unit" aria-hidden="true">$</span>
+                              <input
+                                id={fieldId("remix")}
+                                type="number"
+                                inputMode="decimal"
+                                min={0}
+                                max={500}
+                                step={1}
+                                value={p.remixLicenseUsd}
+                                onChange={(e) =>
+                                  updateStem(stem.id, {
+                                    remixLicenseUsd: parseFloat(e.target.value) || 0,
+                                  })
+                                }
                               />
                             </span>
                           </div>
 
-                          <div className="pricing-control pricing-control--slider">
-                            <label>{tStemPricing("perPlay")}</label>
-                            <input
-                              type="number"
-                              min={0}
-                              max={5}
-                              step={0.01}
-                              value={p.basePlayPriceUsd}
-                              onChange={(e) =>
-                                updateStem(stem.id, {
-                                  basePlayPriceUsd: parseFloat(e.target.value) || 0,
-                                })
-                              }
-                            />
-                            <input
-                              type="range"
-                              min={0}
-                              max={1}
-                              step={0.01}
-                              value={p.basePlayPriceUsd}
-                              onChange={(e) =>
-                                updateStem(stem.id, {
-                                  basePlayPriceUsd: parseFloat(e.target.value),
-                                })
-                              }
-                            />
-                          </div>
-
                           <div className="pricing-control">
-                            <label>{tStemPricing("remix")}</label>
-                            <input
-                              type="number"
-                              min={0}
-                              max={500}
-                              step={1}
-                              value={p.remixLicenseUsd}
-                              onChange={(e) =>
-                                updateStem(stem.id, {
-                                  remixLicenseUsd: parseFloat(e.target.value) || 0,
-                                })
-                              }
-                            />
-                          </div>
-
-                          <div className="pricing-control">
-                            <label>{tStemPricing("commercial")}</label>
-                            <input
-                              type="number"
-                              min={0}
-                              max={5000}
-                              step={5}
-                              value={p.commercialLicenseUsd}
-                              onChange={(e) =>
-                                updateStem(stem.id, {
-                                  commercialLicenseUsd: parseFloat(e.target.value) || 0,
-                                })
-                              }
-                            />
-                          </div>
-
-                          <div className="computed-prices-inline">
-                            <span className="computed-price-chip personal">
-                              🎧 ${p.basePlayPriceUsd.toFixed(2)}/play
-                            </span>
-                            <span className="computed-price-chip remix">
-                              🔄 ${p.remixLicenseUsd.toFixed(0)}
-                            </span>
-                            <span className="computed-price-chip commercial">
-                              💼 ${p.commercialLicenseUsd.toFixed(0)}
+                            <label htmlFor={fieldId("commercial")}>{tStemPricing("commercial")}</label>
+                            <span className="price-field">
+                              <span className="price-field-unit" aria-hidden="true">$</span>
+                              <input
+                                id={fieldId("commercial")}
+                                type="number"
+                                inputMode="decimal"
+                                min={0}
+                                max={5000}
+                                step={5}
+                                value={p.commercialLicenseUsd}
+                                onChange={(e) =>
+                                  updateStem(stem.id, {
+                                    commercialLicenseUsd: parseFloat(e.target.value) || 0,
+                                  })
+                                }
+                              />
                             </span>
                           </div>
                         </div>
@@ -425,10 +435,10 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
 
       {/* Listing Duration */}
       <div className="duration-control-wrapper">
-        <span className="duration-icon">⏱️</span>
-        <div className="pricing-control" style={{ flex: 1, maxWidth: 260 }}>
-          <label>{tStemPricing("duration")}</label>
+        <div className="pricing-control">
+          <label htmlFor="stem-pricing-duration">{tStemPricing("duration")}</label>
           <select
+            id="stem-pricing-duration"
             value={previewPricing.listingDurationDays ?? 0}
             onChange={(e) => {
               const val = parseInt(e.target.value);
@@ -457,6 +467,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
       {/* Save */}
       <div className="pricing-save-bar">
         <button
+          type="button"
           className="btn-save-pricing"
           disabled={!dirty || saving}
           onClick={saveAll}

@@ -31,16 +31,20 @@ export function PricingTemplates({ templates, activeTemplateId, onApply }: Prici
       {templates.map((t) => (
         <button
           key={t.id}
+          type="button"
           className={`pricing-template-card ${activeTemplateId === t.id ? "active" : ""}`}
+          aria-pressed={activeTemplateId === t.id}
           onClick={() => onApply(t)}
         >
-          <div className="template-name">{say(t.name)}</div>
-          <div className="template-desc">{say(t.description)}</div>
-          <div className="template-price">
-            {t.pricing.basePlayPriceUsd === 0
-              ? tStemPricing("free")
-              : `$${t.pricing.basePlayPriceUsd.toFixed(2)}`}
-          </div>
+          <span className="template-head">
+            <span className="template-name">{say(t.name)}</span>
+            <span className="template-price">
+              {t.pricing.basePlayPriceUsd === 0
+                ? tStemPricing("free")
+                : `$${t.pricing.basePlayPriceUsd.toFixed(2)}`}
+            </span>
+          </span>
+          <span className="template-desc">{say(t.description)}</span>
         </button>
       ))}
     </div>
