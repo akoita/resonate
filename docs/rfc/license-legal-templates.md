@@ -11,6 +11,15 @@ Standard covenant templates for each license type on the Resonate protocol. Thes
 
 > **Note:** These are framework outlines, not final legal documents. Each template requires legal review before production use.
 
+> **Superseded in part (2026-12-26).** These outlines were written for licences
+> sold per stem. The accepted direction is rights sold by use, per song
+> ([ADR-LD-9…12](../strategy/licensed-derivatives-decisions.md)). Where this
+> page disagrees with the decisions, the decisions win: a licence is a receipt
+> tied to its buyer (not transferable), a remix pays the source share of
+> ADR-LD-1 (not a fixed 5% royalty), and business use is priced by who uses it
+> or quoted (not one fixed fee). The rewrite is tracked in
+> [#3139](https://github.com/akoita/resonate/issues/3139).
+
 ---
 
 ## 1. Personal Streaming License

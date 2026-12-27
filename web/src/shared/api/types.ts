@@ -1800,6 +1800,11 @@ export type PunchlineMoment = {
   editionSize: number;
   priceCents: number;
   rightsLabel: string;
+  /**
+   * Who may claim a free moment (#3144): open, track_listeners,
+   * release_listeners or show_supporters. Absent on older payloads = open.
+   */
+  claimRule?: string;
   collectedCount: number;
 };
 
@@ -1920,6 +1925,15 @@ export type PunchlineMomentInput = {
   sourceStemType?: string;
   /** Presentation kind (#1476): punchline, crescendo, hook or solo. */
   momentKind?: string;
+  /** Who may claim a free moment (#3144). Omitted = open to everyone. */
+  claimRule?: string;
+};
+
+/** Whether the signed-in fan has earned a reserved free moment (#3144). */
+export type PunchlineClaimStatus = {
+  momentId: string;
+  claimRule: string;
+  earned: boolean;
 };
 
 export type PunchlineDropListResult = {
@@ -2050,6 +2064,30 @@ export type PunchlineDropMetrics = {
     collected: number;
     editionSize: number;
     soldOut: boolean;
+  }>;
+};
+
+/** Who holds a drop's moments, for its artist (#3146). */
+export type PunchlineDropHolders = {
+  dropId: string;
+  collectors: number;
+  completeSets: number;
+  moments: Array<{
+    momentId: string;
+    title: string;
+    editionSize: number;
+    holders: number;
+    pending: number;
+    freeClaims: number;
+    paidCollects: number;
+    /** Only fans who already show their collection on a public profile. */
+    publicHolders: Array<{
+      userId: string;
+      displayName: string;
+      avatarUrl: string | null;
+      editionNumber: number;
+    }>;
+    privateHolders: number;
   }>;
 };
 

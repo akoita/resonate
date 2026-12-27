@@ -64,7 +64,7 @@ describe("RemixMashupPanel (#2560)", () => {
     expect(html).toContain("Suggested: +2");
     expect(html).toContain('value="4"');
     expect(html).toContain("(0–32)");
-    expect(html).toContain("Track B needs a commercial license to export.");
+    expect(html).toContain("Track B needs the artist&#x27;s agreement to export.");
     // Nothing changed yet: Apply waits.
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Apply/);
   });
@@ -109,7 +109,7 @@ describe("RemixMashupPanel (#2560)", () => {
       "Draft, release and export",
     );
     expect(candidateRightsText({ allowedActions: ["private_draft", "publish_resonate"] })).toContain(
-      "export needs a commercial license",
+      "export is by request to the artist",
     );
     expect(candidateRightsText({ allowedActions: ["private_draft"] })).toBe("Private draft only");
   });

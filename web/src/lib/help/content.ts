@@ -1870,7 +1870,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Play something with at least one track after it.",
               "In the Session dock or the full player, look under the playing track in the queue. One line says what happens next, such as \"Blends into the next track over 8 beats\", and why.",
-              "Select that line and choose Off, Gentle or Long.",
+              "Select that line and choose Off, Gentle, Long or By parts.",
             ],
           },
           {
@@ -1879,6 +1879,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               { term: "Off", description: "The next track starts when this one ends." },
               { term: "Gentle", description: "A short blend of about 4 to 7 seconds. This is the default." },
               { term: "Long", description: "About 8 to 13 seconds when the two tempos and keys suit each other, and a short blend when they don't." },
+              { term: "By parts", description: "Like Long. When the track that is ending has separated parts, its beat and bass leave first and its voice and melody carry over the next track. Other tracks blend as in Long." },
             ],
           },
           {
@@ -3667,7 +3668,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Preview and collect licensed audio stems from artists worldwide, choosing the license tier that fits how you'll use them.",
     category: "marketplace",
     audiences: ["listener", "producer"],
-    keywords: ["marketplace", "buy", "collect", "stem", "official stems", "separated", "lossless", "wav", "flac", "stem source", "license", "personal", "remix", "commercial", "purchase", "checkout", "quick checkout", "standard checkout", "payment details", "x402", "receipt", "nft", "library", "my purchased stems", "my purchases", "where are my stems", "upgrade", "share", "share license"],
+    keywords: ["marketplace", "buy", "collect", "stem", "official stems", "separated", "lossless", "wav", "flac", "stem source", "license", "personal", "remix", "commercial", "business use", "ask the artist", "licence request", "advert", "sync", "purchase", "checkout", "quick checkout", "standard checkout", "payment details", "x402", "receipt", "nft", "library", "my purchased stems", "my purchases", "where are my stems", "upgrade", "share", "share license"],
     sections: [
       {
         id: "browse",
@@ -3703,7 +3704,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               { term: "Personal", description: "Listen and enjoy the stem for your own private use." },
               { term: "Remix", description: "Use the stem to create a remix — this is the tier that unlocks Remix Studio for that stem." },
-              { term: "Commercial", description: "Broader rights for commercial projects, where the artist offers it — this tier also lets you export and download a remix you build from the stem in Remix Studio." },
+              { term: "Business use", description: "Adverts, films, brands and other business uses have no fixed price. Choose Ask the artist at checkout or on the stem's page. See Business use: ask the artist." },
             ],
           },
           {
@@ -3711,6 +3712,31 @@ export const HELP_ARTICLES: HelpArticle[] = [
             tone: "tip",
             title: "Buying to remix?",
             text: "Pick the Remix tier. A remix-tier purchase is what gives you permission to open the stem in Remix Studio.",
+          },
+        ],
+      },
+      {
+        id: "business-use",
+        heading: "Business use: ask the artist",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Using a song in an advert, a film, for a brand or another business has no fixed price. You ask the artist, and the artist sets the terms and the price.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "At checkout or on the stem's page, find Business use: by request and choose Ask the artist.",
+              "Say who is asking, what the project is and where it will be shown. Add an email address or a link if you want the artist to write to you; only the artist sees it.",
+              "Send the request. You get a notice when the artist answers.",
+              "Open Licence requests to read the answer: Open to discuss, with the artist's note, or Declined.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "A request is a message",
+            text: "Sending one buys nothing and grants no right. Open to discuss means the artist is interested: you agree the terms with them directly. You can send 10 requests a day, and one at a time per song.",
           },
         ],
       },
@@ -3787,13 +3813,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "The confirmation offers View in your library, plus Open in Remix Studio for a Remix or Commercial license. Done closes it.",
+              "The confirmation offers View in your library, plus Open in Remix Studio for a Remix license. Done closes it.",
               "A Quick checkout purchase shows there once recorded through the marketplace; otherwise you get the file and a receipt to keep.",
             ],
           },
           {
             kind: "paragraph",
-            text: "Each stem shows a badge with the license you hold: Personal, Remix, or Commercial. Use the filter to see only your remix-ready stems or only your personal ones. If you bought a stem at Personal and now want to remix it, choose Upgrade to Remix license on that stem to buy the Remix tier.",
+            text: "Each stem shows a badge with the license you hold: Personal, Remix, or Commercial (no longer sold; holders keep it). Use the filter to see only your remix-ready stems or only your personal ones. If you bought a stem at Personal and now want to remix it, choose Upgrade to Remix license on that stem to buy the Remix tier.",
           },
           {
             kind: "paragraph",
@@ -3818,6 +3844,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     appLinks: [
       { label: "Browse stems", href: "/crates?tab=stems", description: "Browse and collect stems." },
       { label: "My purchased stems", href: "/library?tab=stems", description: "Stems you bought, with their licenses." },
+      { label: "Licence requests", href: "/license-requests", description: "Requests you sent to artists, with their answers." },
     ],
     related: ["immediate-delivery-and-withdrawal", "smart-wallet", "remix-studio", "marketplace-sell", "library-playlists"],
   },
@@ -3943,7 +3970,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "marketplace",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["sell", "list", "listing", "official stems", "withdraw official stem", "remove official stem", "lossless", "wav", "flac", "upload stems", "mint", "manage listings", "relist", "cancel listing", "edit listing", "change price", "unlist", "stop selling", "expire", "price", "license tier", "several tiers", "multiple licenses", "editions", "personal", "remix license", "commercial license", "marketplace", "payout", "verified human", "eligible for payouts", "get paid", "identity check", "kyc", "tax details", "legal name"],
+    keywords: ["sell", "list", "listing", "official stems", "withdraw official stem", "remove official stem", "lossless", "wav", "flac", "upload stems", "mint", "manage listings", "relist", "cancel listing", "edit listing", "change price", "unlist", "stop selling", "expire", "price", "license tier", "several tiers", "multiple licenses", "editions", "personal", "remix license", "commercial license", "business use", "licence requests", "ask the artist", "advert", "sync", "marketplace", "payout", "verified human", "eligible for payouts", "get paid", "identity check", "kyc", "tax details", "legal name"],
     sections: [
       {
         id: "listing",
@@ -3953,7 +3980,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "From a stem on one of your releases, choose Mint & list (or List for sale on a stem you already minted). To list several stems of a release at once, select them and use batch Mint & list.",
-              "Tick each license tier you want to offer — personal, remix, commercial, or any combination.",
+              "Tick each license tier you want to offer: personal, remix, or both.",
               "For each tier, set the price per edition (prefilled from your catalog price when available) and how many editions to offer.",
               "Check the summary line, then confirm once. One confirmation creates every tier's listing.",
             ],
@@ -3989,6 +4016,33 @@ export const HELP_ARTICLES: HelpArticle[] = [
             tone: "note",
             title: "Payouts need a verified account",
             text: "Because a sale sends money to you, minting a stem for sale requires a human-verified account and catalog rights that allow payouts. Where it's required, you also complete the identity check in Settings → Get paid (see Get paid below). If anything is missing, the app tells you what.",
+          },
+        ],
+      },
+      {
+        id: "business-requests",
+        heading: "Business use: answer requests",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Business use of your music (adverts, films, brands) has no fixed price and no listing. People ask you, and you decide.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "A notice tells you when someone asks. Open it, or follow See requests under your stem prices, to reach Licence requests.",
+              "Read who is asking, what the project is and where it will be shown.",
+              "Write your answer if you like (your terms, your price, how to reach you), then choose Open to discuss or Decline. You answer each request once.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Open to discuss grants no right. You agree the terms and the price with the person directly.",
+              "Resonate takes no payment for business use yet.",
+              "A Commercial tier you listed earlier is hidden. If it is still open on the chain, Manage listings shows a note with Cancel listing to close it.",
+              "People who already bought a Commercial license keep it.",
+            ],
           },
         ],
       },
@@ -4045,7 +4099,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Uploading every part the track is sold with? They must also add up to the published track.",
               "It names the part to fix in plain words, such as the wrong length or a fraction of a second late. Nothing is saved until every part passes.",
               "Price your Official and Separated (AI) stems separately in the stem prices below. Resonate sets no minimum price.",
-              "Under the prices, What you keep from each sale shows your share and the platform fee for each licence (per play, Remix, Commercial) at the prices you set. You always keep at least 85% of a sale of your own stem.",
+              "Under the prices, What you keep from each sale shows your share and the platform fee for each licence (per play, Remix) at the prices you set. You always keep at least 85% of a sale of your own stem.",
             ],
           },
           {
@@ -4118,6 +4172,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     appLinks: [
       { label: "Browse stems", href: "/crates?tab=stems", description: "Public stem listings." },
       { label: "Listings", href: "/artist/listings", description: "Your seller workspace and the Mint & list flow." },
+      { label: "Licence requests", href: "/license-requests", description: "Business-use requests about your music, and your answers." },
     ],
     related: ["marketplace-buy", "upload-music", "artist-analytics"],
   },
@@ -4912,16 +4967,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "Type what you want in Describe the remix you want, like \"slower and dreamy, no drums, longer\".",
+              "Type what you want in Say how it should sound, like \"slower and dreamy, no drums, more bass\". Or tap an idea under the box.",
               "Press Try it. The changes play right away and show as chips, like Speed 1.00× → 0.85×.",
               "Press × on a chip to remove just that change, or Undo all to go back to before.",
             ],
           },
           {
+            kind: "definitions",
+            items: [
+              { term: "Speed, space, tone, warmth", description: "\"slower\", \"dreamy\", \"darker\", \"warmer\", or a mood such as \"heavy\", \"calm\", \"energetic\" or \"sad\"." },
+              { term: "Parts", description: "\"no drums\", \"only vocals\", \"more bass\", \"quieter drums\", \"echo on the vocals\"." },
+              { term: "Length", description: "\"longer\" or \"shorter\"." },
+              { term: "How much", description: "\"a bit\", \"very\", \"not so\", \"too\"." },
+            ],
+          },
+          {
             kind: "list",
             items: [
-              "It understands everyday words about speed, space, tone, warmth, parts of the song and length.",
-              "It runs on your device: nothing is sent.",
+              "It changes the sound of the song you have. It does not change the style or add an instrument: for that, use Add AI.",
+              "English and French words both work.",
+              "The line under the box says where your words go. By default they are read on your device and nothing is sent.",
               "It is in both views: under the vibe cards in Play, and at the top of the Create panel in Studio.",
             ],
           },
@@ -5093,14 +5158,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Remix license: lets you make private drafts and publish your remix on Resonate.",
-              "Commercial license: also lets you download your remix with \"Export audio\" and use it elsewhere, and sell it. The Export button tells you when a commercial license is what's missing.",
               "Artist approval: some artists approve each AI-assisted remix first. An Artist approval panel then appears under your drafts: choose Ask to approve, with a note if you like.",
               "The artist hears that exact version and approves or declines; you get a notice either way. The draft stays private until approved, and a new draft needs a new approval.",
               "Publishing: Publish on Resonate asks you to confirm, rechecks your rights, then makes your remix a public release crediting the original song and artist. The studio then locks so the release stays as published.",
               "A published remix depends on its original. If the artist switches off remixing or withdraws the release, or the original is under review or taken down, your remix goes on hold.",
               "On hold, it leaves search and streaming and can't be bought; buyers keep it. You get a notification, your catalog shows On hold with the reason, and it returns by itself when the original does.",
               "Selling: on the Published on Resonate panel, List this remix for sale opens your release page to protect and list it. You keep the artist's share, like any sale.",
-              "Selling needs the commercial license on every stem you used, unless you own the original artist.",
               "Sharing: the same panel offers Share your remix (X, Facebook, Reddit, your device's share sheet, or Copy link).",
               "The post names your remix and the song and artist it remixes, and links your release page. Nothing is posted unless you choose to share.",
             ],
@@ -5128,6 +5191,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
 
       // ─────────────── Professional: under the hood ───────────────
+      {
+        id: "outside-resonate",
+        level: "intermediate",
+        heading: "Export and use outside Resonate",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "A Remix license covers private drafts and publishing on Resonate. Downloading your remix with Export audio, using it elsewhere or selling it needs the export right, which is no longer sold at a fixed price.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Export audio is locked for now. It will take the artist's agreement.",
+              "Select the locked button to tell the artist you are interested. Their answer is in Licence requests; it does not unlock export yet.",
+              "Already hold a Commercial license? Export and selling work as before.",
+              "Selling a remix needs the export right on every stem you used, unless you own the original artist.",
+            ],
+          },
+        ],
+      },
       {
         id: "signal-chain",
         level: "pro",
@@ -5325,7 +5408,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Loops are inserted right after themselves, so the song keeps its own start and ending and every bar stays the same length.",
               "The DJ version is made from your current draft. After you change the arrangement, render the mix again so the loops land on the right bars.",
-              "Like any export, it needs a commercial license on the source stems. Cues are part of Pro mode, free for now, and use no credits.",
+              "Like any export, it needs the export right on the source stems. Cues are part of Pro mode, free for now, and use no credits.",
             ],
           },
         ],
@@ -5398,7 +5481,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/remix-studio-stems.png`,
-              alt: "The Drafts card with Publish on Resonate, Export audio and Export stems, the note that the draft carries an inaudible Resonate mark, and the note that export needs a commercial license on the source stems.",
+              alt: "The Drafts card with Publish on Resonate, Export audio and Export stems, the note that the draft carries an inaudible Resonate mark, and the note about what export needs on the source stems.",
               caption: "Export stems sits next to Export audio on a draft rendered with stems.",
               width: 709,
               height: 482,
@@ -5408,7 +5491,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Stems need the same commercial license as Export audio. Without it, the draft renders without stems and the card says why.",
+              "Stems need the same export right as Export audio. Without it, the draft renders without stems and the card says why.",
               "Only Mix stems drafts have stems. An AI-generated draft is one piece of audio with no separate layers.",
               "Rendering stems is part of Pro mode, free for now, and uses no credits.",
             ],
@@ -5444,7 +5527,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/remix-studio-mashup.png`,
-              alt: "The Mashup panel: track A Neon Drift leads, track B Low Tide by Mara Vale, a note that track B needs a commercial license to export, tempo ratio 1.2 taking B from 100 to 120 BPM, key shift +5 semitones as suggested, B starting at bar 4, and Apply.",
+              alt: "The Mashup panel: track A Neon Drift leads, track B Low Tide by Mara Vale, a note about what track B needs to export, tempo ratio 1.2 taking B from 100 to 120 BPM, key shift +5 semitones as suggested, B starting at bar 4, and Apply.",
               caption: "Track B at A's tempo and key, starting on bar 4.",
               width: 659,
               height: 245,
@@ -5456,7 +5539,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Track B's stems join the session marked · B. Add more of them from Also on these tracks.",
               "The preview plays track B matched exactly as the render will, so what you hear is what you get.",
-              "Each track keeps its own rights. You can publish only if both tracks allow it, and export only with a commercial license on both; the studio names the track that is missing one.",
+              "Each track keeps its own rights. You can publish only if both tracks allow it, and export only with the export right on both; the studio names the track that is missing it.",
               "A published mashup credits both songs and both artists, and its release page links to both. It is your release, not either artist's.",
               "Remove track B takes its stems and its settings out of the draft. Mashups are part of Pro mode, free for now, and use no credits.",
             ],
@@ -5550,7 +5633,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               { term: "Render", description: "Turning your remix into one finished audio file (a draft)." },
               { term: "Draft", description: "A rendered version of your remix." },
               { term: "Grounding / provenance", description: "Where a draft's sound came from, shown as a chip like \"Your stems only\"." },
-              { term: "Remix vs commercial license", description: "Remix: drafts and publishing on Resonate. Commercial: also download, use elsewhere, and sell." },
+              { term: "Remix license vs export right", description: "Remix license: drafts and publishing on Resonate. Export right: download, use elsewhere, and sell. It is no longer sold; it will take the artist's agreement." },
             ],
           },
         ],
@@ -6727,12 +6810,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "Open one of your releases — as the owner you'll see a Punchline Drops panel below your tracks.",
+              "Open one of your releases — as the owner you'll see a Drops panel below your tracks.",
               "Pick a track, then create a drop (or resume the draft you started earlier).",
               "Choose the source of the moment: Vocals, another stem, or Full mix. A full-mix moment can be at most 10 seconds long, a stem moment at most 15 seconds, because the full mix carries more of the recording.",
               "Pick the kind of moment: Punchline, Crescendo, Hook or Solo. It starts from your release genre (rap is Punchline, orchestral is Crescendo, rock and jazz are Solo, anything else is Hook) and only changes how the card names the moment.",
               "Select the moment on the timeline by dragging the start and end handles, and hit Preview to hear exactly what fans will get.",
-              "Add the title, the lyric line, optional artwork, the edition size, and the price — the live card shows exactly how the collectible will look.",
+              "Add the title, the lyric line, optional artwork and the edition size. The live card shows exactly how the collectible will look.",
+              "Choose who can claim it and its price. A moment is free unless you price it, from $3.00 to $9.99. A free moment can be kept for fans who listened to the track, listened to the whole release, or backed one of your Shows.",
               "Add more moments if you like (they can become a set), and optionally add a Set bonus — an extra vocal clip and a note that only fans who collect the whole set will unlock.",
               "Hit Publish when everything looks right.",
             ],
@@ -6740,6 +6824,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "paragraph",
             text: "Publishing shows you a review of everything in the drop, then cuts the audio clips and makes the drop public. Published drops can't be edited, so give the preview a real listen first.",
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Who holds your moments",
+            text: "A published drop shows how many fans hold each moment and whether they claimed it free or bought it. You see a fan's name only when they show their collection on a public profile. Everyone else is counted, not named.",
           },
         ],
       },
@@ -6769,6 +6859,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Free moments are claimed instantly.",
               "Priced moments show their price in dollars; pay from your Resonate wallet with your passkey, and the edition is granted when payment clears.",
               "One edition per moment per fan. When they're gone, they're gone.",
+              "A moment you own opens that artist's holder room, and any benefit the artist reserves for moment collectors. A paid edition still inside its 14-day wait opens them once it is delivered.",
               "Cards mask a small set of socially weighted words with asterisks. The audio and the artist's original text are untouched.",
             ],
           },
@@ -6828,7 +6919,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Priced moments (paid collecting)",
-            text: "Artists set each moment's price: free, or $0.50 to $9.99 per edition. You pay from your Resonate wallet in a digital dollar (USDC), and the artist keeps at least 85% of every sale.",
+            text: "Most moments are free. An artist can price one from $3.00 to $9.99 per edition. You pay from your Resonate wallet in a digital dollar (USDC), and the artist keeps at least 85% of every sale.",
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Moments you earn",
+            text: "An artist can reserve a free moment for fans who listened to the track, listened to the whole release, or backed one of their Shows. The moment says how to earn it. One listen is enough: playing a track again earns nothing more.",
           },
           {
             kind: "list",
@@ -7335,9 +7432,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Join an artist's public room, or a holder room if you own the right stem/NFT or hold a supporter role.",
+              "Join an artist's public room, or a holder room if you collected one of the artist's moments, own one of their stems, or hold a supporter role.",
               "See announcements and chat with other fans.",
-              "Redeem holder benefits that artists set up for their supporters and collectors.",
+              "Redeem holder benefits that artists set up for their supporters and collectors. An artist can reserve a benefit for fans who collected one of their moments.",
               "Some artists bridge announcements to Discord — look for their official invite.",
             ],
           },

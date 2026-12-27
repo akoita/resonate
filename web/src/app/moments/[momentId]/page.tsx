@@ -14,7 +14,7 @@ import {
 import { MomentPermalinkCard } from "../../../components/punchline/MomentPermalinkCard";
 import { MomentShareButton } from "../../../components/punchline/MomentShareButton";
 import { dropShareMessage, type DropShareInput } from "../../../lib/collectibleShare";
-import { formatPriceCents } from "../../../components/punchline/punchlineDropHelpers";
+import { formatPriceCents, rightsLabelText } from "../../../components/punchline/punchlineDropHelpers";
 import { resolveClipUrl } from "../../../components/punchline/punchlineCollectHelpers";
 import {
   canonicalPath,
@@ -137,7 +137,7 @@ export default async function MomentPermalinkPage({ params, searchParams }: Prop
             : t("soldOut")}{" "}
           · {formatPriceCents(share.moment.priceCents)}
         </p>
-        <p style={{ opacity: 0.7, fontSize: 13, margin: 0 }}>{share.moment.rightsLabel}</p>
+        <p style={{ opacity: 0.7, fontSize: 13, margin: 0 }}>{rightsLabelText(share.moment.rightsLabel, t)}</p>
         <Link
           href={`/release/${encodeURIComponent(share.release.id)}?focus=moments`}
           className="punchline-btn-primary"

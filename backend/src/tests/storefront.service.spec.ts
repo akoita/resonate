@@ -34,19 +34,6 @@ const licenseOptions = [
       netToSeller: { currency: "USDC", amount: "4.5", usd: 4.5 },
     },
   },
-  {
-    key: "commercial",
-    terms: expect.any(String),
-    price: { currency: "USDC", amount: "25" },
-    displayPrice: "25 USDC",
-    breakdown: {
-      feeBps: 1000,
-      royaltyBps: null,
-      platformFee: { currency: "USDC", amount: "2.5", usd: 2.5 },
-      royalty: null,
-      netToSeller: { currency: "USDC", amount: "22.5", usd: 22.5 },
-    },
-  },
 ];
 
 function createMockConfig(overrides: Partial<X402Config> = {}): X402Config {
@@ -118,11 +105,20 @@ describe("StorefrontService", () => {
         usd: 0.05,
       },
       licenseOptions,
+      byRequest: [
+        {
+          key: "business_use",
+          code: "license_by_request",
+          terms: expect.stringMatching(/by request/),
+          requestUrl: "/api/license-requests",
+          trackId: "track_1",
+        },
+      ],
       priceSummary: {
         currency: "USDC",
         from: "0.05",
-        to: "25",
-        display: "0.05-25 USDC",
+        to: "5",
+        display: "0.05-5 USDC",
       },
       alternativeOffers: [],
       previewUrl: "/catalog/stems/stem_1/preview",
@@ -189,8 +185,8 @@ describe("StorefrontService", () => {
       summary: {
         currency: "USDC",
         from: "0.05",
-        to: "25",
-        display: "0.05-25 USDC",
+        to: "5",
+        display: "0.05-5 USDC",
       },
     });
     expect(result.asset).toEqual({
@@ -200,7 +196,7 @@ describe("StorefrontService", () => {
       durationSeconds: 12.5,
     });
     expect(result.rights).toEqual({
-      availableLicenses: ["personal", "remix", "commercial"],
+      availableLicenses: ["personal", "remix"],
       assetAccess: "paid",
       discoveryAccess: "public",
     });

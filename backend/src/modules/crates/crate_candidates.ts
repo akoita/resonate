@@ -120,7 +120,8 @@ export function candidateFactsFromRow(
     if (stem.type.toLowerCase() === "original" || !stem.pricing) continue;
     consider("personal", finitePrice(stem.pricing.basePlayPriceUsd));
     consider("remix", finitePrice(stem.pricing.remixLicenseUsd));
-    consider("commercial", finitePrice(stem.pricing.commercialLicenseUsd));
+    // No indicative price for business use: it is a request to the artist,
+    // never a fixed price (ADR-LD-12 §5, #3133).
   }
 
   return {

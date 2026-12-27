@@ -37,12 +37,26 @@ import type { Translator } from "../i18n/translator";
  * of a listing that could never be filled.
  *
  * Calls are ordered approval → mintMore → one list() per tier, with tiers in
- * the stable order personal, remix, commercial. A tier's `ordinal` is its
+ * the stable order personal, remix. A tier's `ordinal` is its
  * position among this token's list() calls in that transaction, which is how
  * the backend matches each license tier to its on-chain listing.
  */
 
-export const TIER_ORDER: readonly LicenseType[] = ["personal", "remix", "commercial"];
+/**
+ * Tiers a seller can list, in order. Business use ("commercial") is by request
+ * to the artist (#3133): it has no fixed price, so it is never listed. People
+ * who bought it before keep it; `TIER_LABELS` still names it for them.
+ */
+export const TIER_ORDER = ["personal", "remix"] as const;
+export type ListableTier = (typeof TIER_ORDER)[number];
+
+export function isListableTier(value: unknown): value is ListableTier {
+  return (TIER_ORDER as readonly unknown[]).includes(value);
+}
+
+function tierRank(value: LicenseType): number {
+  return (TIER_ORDER as readonly LicenseType[]).indexOf(value);
+}
 
 export const TIER_LABELS: Record<LicenseType, string> = {
   personal: "Personal",
@@ -82,11 +96,11 @@ export function orderTiers(tiers: TierListingInput[]): OrderedTiersResult {
     return { ok: false, reason: "no_tiers", message: "Choose at least one license tier." };
   }
   if (tiers.length > TIER_ORDER.length) {
-    return { ok: false, reason: "too_many_tiers", message: "Choose at most three license tiers." };
+    return { ok: false, reason: "too_many_tiers", message: "Choose at most two license tiers." };
   }
   const seen = new Set<LicenseType>();
   for (const tier of tiers) {
-    if (!TIER_ORDER.includes(tier.licenseType) || seen.has(tier.licenseType)) {
+    if (!isListableTier(tier.licenseType) || seen.has(tier.licenseType)) {
       return {
         ok: false,
         reason: "duplicate_tier",
@@ -110,7 +124,7 @@ export function orderTiers(tiers: TierListingInput[]): OrderedTiersResult {
     }
   }
   const ordered = [...tiers].sort(
-    (a, b) => TIER_ORDER.indexOf(a.licenseType) - TIER_ORDER.indexOf(b.licenseType),
+    (a, b) => tierRank(a.licenseType) - tierRank(b.licenseType),
   );
   return {
     ok: true,
@@ -383,8 +397,8 @@ export function describeTierPlan(
 // ---------------------------------------------------------------------------
 
 export type TierDraft = { selected: boolean; price: string; amount: string };
-export type TierDrafts = Record<LicenseType, TierDraft>;
-export type TierDraftErrors = Partial<Record<LicenseType, { price?: string; amount?: string }>>;
+export type TierDrafts = Record<ListableTier, TierDraft>;
+export type TierDraftErrors = Partial<Record<ListableTier, { price?: string; amount?: string }>>;
 
 /** Format asset units as a plain decimal string for a price input. */
 export function formatPriceInput(units: bigint, asset: MarketplaceListingAsset): string {
@@ -418,11 +432,11 @@ export function initialTierDrafts(input: {
     const defaultUsd = tierDefaultPriceUsd(input.pricing ?? null, tier);
     return capped(usd && defaultUsd != null ? String(defaultUsd) : input.personalPrice);
   };
-  const initial = input.initialTier ?? "personal";
+  // A tier that is not listable (business use) starts on Personal instead.
+  const initial = isListableTier(input.initialTier) ? input.initialTier : "personal";
   return {
     personal: { selected: initial === "personal", price: capped(input.personalPrice), amount: "1" },
     remix: { selected: initial === "remix", price: priceFor("remix"), amount: "1" },
-    commercial: { selected: initial === "commercial", price: priceFor("commercial"), amount: "1" },
   };
 }
 

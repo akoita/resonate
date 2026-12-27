@@ -41,12 +41,14 @@ import {
   getCreditsBalance,
   getLyria4Job,
   getUsageSummary,
+  getRemixDescribeReader,
   getRemixEligibility,
   getRemixProjectEligibility,
   getRemixProject,
   listLyria4Jobs,
   listRemixMashupCandidates,
   publishRemixProject,
+  readRemixDescription,
   reconcileLyria4Job,
   requestGenerationCredits,
   updateLyria4JobDecision,
@@ -74,6 +76,7 @@ import {
   type RemixStemTransform,
 } from "../../lib/api";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { LicenseRequestDialog } from "../licensing/LicenseRequestDialog";
 import { CreditBalanceMeter } from "../credits/CreditBalanceMeter";
 import { UsageLimitMeter } from "../credits/UsageLimitMeter";
 import { canAffordGeneration, spendableCents } from "../../lib/credits";
@@ -261,7 +264,9 @@ import { RemixCreatePanel,
   structureShapeResult,
   DescribeRemixSection,
   EMPTY_DESCRIBE_STATE,
+  RemixDescribeAssistContext,
   type DescribeRemixState,
+  type RemixDescribeAssist,
   type RemixStructureShapeId,
 } from "./RemixCreatePanel";
 import {
@@ -1492,9 +1497,9 @@ export function lanePartsFor(
 }
 
 /**
- * Sets a "Describe it" result (#1900) in one update: the mute/mask state of
- * the project's stems, the effects and the structure. Everything else
- * (title, prompt, gains, AI target) keeps the latest value, so a proposal
+ * Sets a "Describe it" result (#1900) in one update: the mute/mask state and
+ * volume of the project's stems, the effects and the structure. Everything
+ * else (title, prompt, AI target) keeps the latest value, so a proposal
  * computed a moment ago never clobbers unrelated typing. When the structure
  * changes, the beat's and every AI part's blocks (#1936) move with their
  * blocks through the Session's structure op path, by source section like
@@ -1519,7 +1524,13 @@ export function applyDescribedEdits(
   for (const [stemId, edit] of Object.entries(next.stems)) {
     const current = stems[stemId];
     if (current) {
-      stems[stemId] = { ...current, muted: edit.muted, sections: edit.sections };
+      stems[stemId] = {
+        ...current,
+        muted: edit.muted,
+        sections: edit.sections,
+        // "more bass", "quieter drums" (#3148): the described volume.
+        gainDb: edit.gainDb,
+      };
     }
   }
   return {
@@ -1740,17 +1751,18 @@ export function describePublishAvailability(input: {
   return { enabled: true, reason: null, reasonCode: "publish_available" };
 }
 
-// Export/download (#1323) is commercial-license gated: the studio enables the
-// button only when server eligibility grants the `export` action on top of a
-// completed, saved draft. Otherwise it stays honestly locked with the
-// export_rights_required reason and its demand-signal analytics.
+// Export/download (#1323) is gated on the `export` action: the studio enables
+// the button only when server eligibility grants it on top of a completed,
+// saved draft. That right is no longer sold at a fixed price (#3133): people
+// who hold it keep it, everyone else asks the artist from the locked button.
+// The export_rights_required reason code stays the demand signal.
 export const EXPORT_RIGHTS_REQUIRED_REASON =
-  "Export requires a commercial license on the source stems. Your remix license covers private drafts and in-Resonate publishing only.";
+  "Export is paused: releasing a remix outside Resonate will take the artist's agreement. Select this button to tell the artist you are interested. Your remix license covers private drafts and releasing on Resonate.";
 
 /**
  * Whether "Export audio" is actionable, plus the honest reason and stable
  * analytics reasonCode when it is not (#1323). Mirrors describePublishAvailability
- * but gates on the `export` action (granted by a commercial license). The
+ * but gates on the `export` action (by request to the artist, #3133). The
  * export_rights_required code is the demand signal for the locked state.
  */
 export function describeExportAvailability(input: {
@@ -1814,7 +1826,7 @@ export function describeExportAvailability(input: {
     !input.eligibility.allowed ||
     !input.eligibility.allowedActions.includes("export")
   ) {
-    // The honest locked state: a valid remix (but not commercial) license.
+    // The honest locked state: a valid remix license without the export right.
     // On a mashup (#2560) name the track whose license stops the export.
     const blocking = input.eligibility.sources?.find(
       (source) => !source.allowedActions.includes("export"),
@@ -1822,7 +1834,7 @@ export function describeExportAvailability(input: {
     return {
       enabled: false,
       reason: blocking
-        ? `Track ${blocking.role === "secondary" ? "B" : "A"} needs a commercial license to export.`
+        ? `Track ${blocking.role === "secondary" ? "B" : "A"} needs the artist's agreement to export.`
         : EXPORT_RIGHTS_REQUIRED_REASON,
       reasonCode: "export_rights_required",
     };
@@ -2066,6 +2078,8 @@ export function RemixStudioEditor({
   >("idle");
   const [exporting, setExporting] = useState(false);
   const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
+  // #3133: the locked export button opens the "ask the artist" form.
+  const [askReleaseOpen, setAskReleaseOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   // Delete a previous version (#1910): the one awaiting confirmation, and
   // the ones hidden optimistically — in flight or deleted.
@@ -2087,6 +2101,24 @@ export function RemixStudioEditor({
   const [studioView, setStudioView] = useState<RemixStudioView>(defaultView);
   // A vibe card being auditioned (#2944): heard, never saved.
   const [auditionVibeId, setAuditionVibeId] = useState<RemixVibeId | null>(null);
+  // "Describe it" model reader (#3148): on only when the server says so.
+  // Until then, and on any failure, words are read on the device and never sent.
+  const [describeAssist, setDescribeAssist] = useState<RemixDescribeAssist | null>(null);
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    getRemixDescribeReader(token)
+      .then((answer) => {
+        if (cancelled || answer?.reader !== "assisted") return;
+        setDescribeAssist({ read: (text) => readRemixDescription(token, text) });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      // A new sign-in asks again: never keep saying "sent" on an old answer.
+      setDescribeAssist(null);
+    };
+  }, [token]);
   // Hold to hear the original (#2947).
   const [holdingOriginal, setHoldingOriginal] = useState(false);
   // Surprise me rolls (#2946), newest first; this visit only.
@@ -4195,6 +4227,14 @@ export function RemixStudioEditor({
     hasKeptLyria4PilotTake,
   });
 
+  // #3133: who to ask when export is locked. On a mashup, the artist of the
+  // track whose rights stop the export.
+  const exportBlockingRole = eligibility?.sources?.find(
+    (source) => !source.allowedActions.includes("export"),
+  )?.role;
+  const exportAskSource =
+    (exportBlockingRole === "secondary" ? project.secondarySource : null) ?? project.source;
+
   // Demand signal for gated publish/export clicks (#1143/#1196/#1323).
   const recordActionUnavailable = (
     action: "publish" | "export",
@@ -4527,11 +4567,13 @@ export function RemixStudioEditor({
         reason: sayOrNull(exportAvailability.reason),
         busy: exporting,
         onClick: () => void handleExport(),
-        onLockedClick: () =>
+        onLockedClick: () => {
           recordActionUnavailable(
             "export",
             exportAvailability.reasonCode,
-          ),
+          );
+          if (exportAvailability.reasonCode === "export_rights_required") setAskReleaseOpen(true);
+        },
       }}
       {...(proAllowed && proMode
         ? {
@@ -4601,6 +4643,7 @@ export function RemixStudioEditor({
   );
 
   return (
+    <RemixDescribeAssistContext.Provider value={describeAssist}>
     <div className="min-h-screen bg-ds-surface">
       <div>
         <div className="max-w-6xl mx-auto px-4 py-8">
@@ -5258,6 +5301,13 @@ export function RemixStudioEditor({
         )}
       </div>
 
+      <LicenseRequestDialog
+        open={askReleaseOpen}
+        onClose={() => setAskReleaseOpen(false)}
+        trackId={exportAskSource.trackId}
+        trackTitle={exportAskSource.trackTitle}
+        kind="release_outside"
+      />
       <ConfirmDialog
         isOpen={confirmPublishOpen}
         title={t("editor.publishAsk")}
@@ -5325,5 +5375,6 @@ export function RemixStudioEditor({
         onCancel={() => setConfirmDeleteTakeId(null)}
       />
     </div>
+    </RemixDescribeAssistContext.Provider>
   );
 }

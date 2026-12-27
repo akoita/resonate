@@ -12,7 +12,7 @@
  * broadcast socially-weighted words the in-app card deliberately masks.
  */
 
-import { maskSensitiveLyric } from "../components/punchline/punchlineDropHelpers";
+import { maskSensitiveLyric, rightsLabelText } from "../components/punchline/punchlineDropHelpers";
 
 /** Public single-moment payload from `GET /punchline/moments/:id/public`. */
 export interface PublicMomentShare {
@@ -200,7 +200,7 @@ export function momentShareDescription(
       ? `${left} of ${share.moment.editionSize} editions left · ${price}`
       : `Sold out · ${price}`,
   );
-  parts.push("Non-commercial collectible");
+  parts.push(OG_RIGHTS_LABEL);
   return parts.join(" · ");
 }
 
@@ -221,6 +221,8 @@ export interface OgIngredients {
 }
 
 const OG_WORDMARK = "RESONATE · DROPS";
+/** The share image is drawn in English; same words as the catalog's `Drops.rights.nonCommercial`. */
+const OG_RIGHTS_LABEL = "Non-commercial collectible";
 
 /**
  * Build the OG ingredients from a public moment (or a branded fallback when the
@@ -244,7 +246,7 @@ export function buildOgIngredients(
       serialLabel: OG_WORDMARK,
       artistLine: "Own a piece of the hook",
       wordmark: OG_WORDMARK,
-      rightsLabel: "Non-commercial collectible",
+      rightsLabel: OG_RIGHTS_LABEL,
       editionsLabel: "",
       priceLabel: "",
     };
@@ -264,7 +266,7 @@ export function buildOgIngredients(
       : `№ 1–${share.moment.editionSize}`,
     artistLine: `${share.artistName ?? "Unknown artist"} · ${share.track.title}`,
     wordmark: OG_WORDMARK,
-    rightsLabel: share.moment.rightsLabel,
+    rightsLabel: rightsLabelText(share.moment.rightsLabel, () => OG_RIGHTS_LABEL),
     editionsLabel: left > 0 ? `${left} of ${share.moment.editionSize} left` : "Sold out",
     priceLabel: priceLabel(share.moment.priceCents),
   };

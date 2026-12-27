@@ -97,6 +97,7 @@ model User {
   remixProjects               RemixProject[]
   remixPartTakes              RemixPartTake[]
   remixApprovalRequests       RemixApprovalRequest[]       @relation("RemixApprovalRequester")
+  licenseUseRequests          LicenseUseRequest[]          @relation("LicenseUseRequester")
   remixWatermarks             RemixRenderWatermark[]
   reputationFeedbackSubmitted AgentReputationFeedback[]     @relation("AgentReputationFeedbackSubmitter")
   generationCreditAccount     GenerationCreditAccount?
@@ -1246,6 +1247,7 @@ model Artist {
   unmetDemandSignals        DemandSignal[]
   followers                 ArtistFollow[]
   remixApprovalRequests     RemixApprovalRequest[]
+  licenseUseRequests        LicenseUseRequest[]
 
   @@index([displayName])
   @@index([profileType, claimStatus])
@@ -1532,6 +1534,7 @@ model Track {
   licenses             License[]
   agentSignals         AgentSignal[]
   stems                Stem[]
+  licenseUseRequests   LicenseUseRequest[]
   embedding            TrackEmbedding?
   descriptor           TrackDescriptor?
   crateItems           CrateItem[]
@@ -2149,6 +2152,43 @@ model RemixApprovalRequest {
   @@unique([remixProjectId, sourceArtistId, versionKey])
   @@index([sourceArtistId, status, createdAt])
   @@index([requesterUserId])
+}
+
+/// A request to an artist for a use Resonate does not sell at a fixed price
+/// (ADR-LD-12 §5, #3133): business use of a song (adverts, films, branded
+/// content), or releasing a remix of it outside Resonate. A request is a
+/// message, not a sale: it carries no payment and grants no licence. The
+/// artist answers once.
+model LicenseUseRequest {
+  id              String    @id @default(uuid())
+  trackId         String
+  artistId        String
+  requesterUserId String
+  /// business_use | release_outside
+  kind            String    @db.VarChar(24)
+  /// Who is asking (a person or an organisation), as the requester wrote it.
+  requesterName   String    @db.VarChar(120)
+  /// What the project is.
+  project         String    @db.VarChar(1000)
+  /// Where it will be shown or released.
+  media           String?   @db.VarChar(300)
+  /// How the artist can reach the requester, if they chose to say. Shown to
+  /// the artist only.
+  contact         String?   @db.VarChar(200)
+  /// pending | open | declined
+  status          String    @default("pending") @db.VarChar(16)
+  /// The artist's note with the answer.
+  reply           String?   @db.VarChar(1000)
+  decidedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  track           Track     @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  artist          Artist    @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  requester       User      @relation("LicenseUseRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+
+  @@index([artistId, status, createdAt])
+  @@index([requesterUserId, createdAt])
+  @@index([trackId])
 }
 
 // AI part takes (#1901): one generated, conformed clip per row (one 30 s
@@ -4296,6 +4336,9 @@ model PunchlineMoment {
   editionSize     Int
   priceCents      Int
   rightsLabel     String                 @default("NON_COMMERCIAL_COLLECTIBLE")
+  /// #3144: who may claim a FREE moment: open, track_listeners,
+  /// release_listeners or show_supporters. A priced moment is always open.
+  claimRule       String                 @default("open") @db.VarChar(32)
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
   drop            PunchlineDrop          @relation(fields: [dropId], references: [id], onDelete: Cascade)

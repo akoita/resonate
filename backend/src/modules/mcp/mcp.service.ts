@@ -40,7 +40,17 @@ import { agentRulesInstructions, buildAgentRules } from "./agent_rules";
 import { runInCatalogScope } from "../../db/catalog_scope";
 import { CatalogAccessService } from "../catalog_access/catalog_access.service";
 
-const licenseTypeSchema = z.enum(["personal", "remix", "commercial"]);
+const licenseTypeSchema = z.enum(MCP_LICENSE_TIERS);
+/**
+ * Input stays a plain string so a tier that is not sold (business use, #3133)
+ * gets the LICENSE_UNAVAILABLE refusal with its reason, not a schema error.
+ */
+const licenseTypeInputSchema = z
+  .string()
+  .max(32)
+  .describe(
+    "License tier: personal or remix. Business use (adverts, films, branded content) is by request to the artist and is not sold here.",
+  );
 const stemSourceSchema = z.object({
   source: z.enum(["separated", "official"]),
   label: z.string(),
@@ -487,9 +497,7 @@ export class McpService implements OnModuleDestroy {
           "For producers licensing stems (not needed to listen): return a USDC quote and x402 payment challenge for a stem license.",
         inputSchema: {
           stemId: z.string().max(MCP_ID_MAX_LENGTH).describe("Resonate stem ID to quote."),
-          licenseType: licenseTypeSchema
-            .optional()
-            .describe("License tier to quote. Defaults to personal."),
+          licenseType: licenseTypeInputSchema.optional(),
         },
         outputSchema: {
           summary: z.string(),
@@ -580,9 +588,7 @@ export class McpService implements OnModuleDestroy {
           "For producers licensing stems (not needed to listen): validate an x402 payment proof and return the purchased stem as an MCP resource.",
         inputSchema: {
           stemId: z.string().max(MCP_ID_MAX_LENGTH).describe("Resonate stem ID to download."),
-          licenseType: licenseTypeSchema
-            .optional()
-            .describe("License tier being purchased. Defaults to personal."),
+          licenseType: licenseTypeInputSchema.optional(),
           paymentProof: z
             .string()
             .max(MCP_PAYMENT_PROOF_MAX_LENGTH)

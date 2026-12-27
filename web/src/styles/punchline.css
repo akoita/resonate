@@ -586,7 +586,12 @@
   color: var(--text-secondary, #64748b);
 }
 
+.punchline-field select {
+  color-scheme: dark;
+}
+
 .punchline-field input,
+.punchline-field select,
 .punchline-field textarea {
   padding: 10px 12px;
   border-radius: var(--r-radius-sm, 8px);
@@ -599,6 +604,7 @@
 }
 
 .punchline-field input:focus,
+.punchline-field select:focus,
 .punchline-field textarea:focus {
   outline: none;
   border-color: var(--r-primary, rgba(255, 255, 255, 0.55));
@@ -1260,6 +1266,30 @@
   font-size: 0.85rem;
 }
 
+/* #3131: tells a collector what their moment opens. */
+.punchline-collect-room-hint {
+  margin: 0;
+  color: var(--r-text-muted, rgba(255, 255, 255, 0.65));
+  font-size: 0.85rem;
+}
+
+.punchline-collect-earn {
+  margin: 0;
+  color: var(--r-text-muted, rgba(255, 255, 255, 0.65));
+  font-size: 0.85rem;
+}
+
+.punchline-collect-earn.is-earned {
+  color: var(--r-text, inherit);
+  font-weight: 600;
+}
+
+.punchline-collect-room-hint a {
+  color: var(--r-accent, inherit);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .punchline-collect-progress {
   flex: 0 0 auto;
   font-size: 0.8rem;
@@ -1292,7 +1322,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  flex-wrap: nowrap;
+  /* A long action label (a paid edition that is not offered) takes its own
+     line instead of sliding over the editions count. */
+  flex-wrap: wrap;
   padding: 8px 12px;
   border-radius: var(--r-radius-md, 12px);
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -1401,7 +1433,9 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  min-width: 0;
+  /* Narrow basis: the label wraps to two lines before the actions leave the row. */
+  flex: 1 1 4.5rem;
+  min-width: 4.5rem;
 }
 
 .punchline-remaining-count {
@@ -1443,6 +1477,7 @@
   /* Buttons never yield width — the remaining/meta block wraps instead of
      sliding under the play circle when the footer gets tight. */
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .punchline-collect-owned {
@@ -1662,6 +1697,84 @@
   border-radius: var(--r-radius-md, 12px);
   border: 1px solid rgba(255, 255, 255, 0.07);
   background: rgba(255, 255, 255, 0.03);
+}
+
+.punchline-holders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.punchline-holders-title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.punchline-holders-summary,
+.punchline-holders-empty,
+.punchline-holders-note,
+.punchline-holders-private,
+.punchline-holders-moment-detail {
+  margin: 0;
+  color: var(--r-text-muted, rgba(255, 255, 255, 0.65));
+  font-size: 0.85rem;
+}
+
+.punchline-holders-list,
+.punchline-holders-names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.punchline-holders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.punchline-holders-moment {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: var(--r-radius-md, 12px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.punchline-holders-moment-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.punchline-holders-moment-title {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.punchline-holders-moment-count {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.punchline-holders-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.85rem;
+}
+
+.punchline-holders-names a {
+  color: var(--r-accent, inherit);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.punchline-holders-edition {
+  color: var(--r-text-muted, rgba(255, 255, 255, 0.65));
 }
 
 .punchline-metric {
@@ -1925,6 +2038,13 @@
   text-transform: uppercase;
   color: var(--card-accent, var(--r-on-surface-variant));
   margin-bottom: 4px;
+}
+
+.punchline-moment-row-claim {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.72rem;
 }
 
 .punchline-moment-row-kind,

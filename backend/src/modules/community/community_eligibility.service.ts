@@ -34,6 +34,13 @@ export const ACTIVE_CAMPAIGN_SUPPORT_CAMPAIGN_STATUSES: ShowCampaignStatus[] = [
 ];
 const OWNERSHIP_POLICY_ASSET_TYPES = ["stem_nft"] as const;
 const OWNERSHIP_ARTIST_CREDIT_ROLES = ["main", "primary"] as const;
+/**
+ * #3131: a collector keeps what a moment opens when its drop is archived;
+ * only a draft, which nobody can collect from, never counts.
+ */
+const MOMENT_POLICY_DROP_STATUSES = ["published", "archived"] as const;
+/** #3131: what a `moment` policy asks for. `complete_set` needs a drop. */
+const MOMENT_POLICY_REQUIREMENTS = ["any", "complete_set"] as const;
 const REDEMPTION_SETTLEMENT_TYPES = ["none", "manual", "external"] as const;
 const MAX_COMPOUND_POLICY_DEPTH = 3;
 const MAX_COMPOUND_POLICY_CLAUSES = 5;
@@ -353,6 +360,9 @@ export class CommunityEligibilityService {
     if (type === "show_attendance") {
       return this.evaluateShowAttendancePolicy(userId, policy);
     }
+    if (type === "moment") {
+      return this.evaluateMomentPolicy(userId, policy);
+    }
     if (type === "any_of" || type === "all_of") {
       return this.evaluateCompoundPolicy(userId, type, policy);
     }
@@ -496,6 +506,56 @@ export class CommunityEligibilityService {
     return badge
       ? { eligible: true, reasons: ["show_attendance_badge"] }
       : { eligible: false, reasons: ["show_attendance_missing"] };
+  }
+
+  /**
+   * #3131: a collected Drops moment is a key. Only `owned` collectibles of a
+   * published or archived drop count: a `pending` paid edition is still inside its
+   * withdrawal period and a `revoked` one was taken back.
+   */
+  private async evaluateMomentPolicy(userId: string, policy: PolicyObject): Promise<EvaluationResult> {
+    const artistId = optionalStringField(policy, "artistId");
+    const dropId = optionalStringField(policy, "dropId");
+    const requirement = optionalStringField(policy, "requirement") ?? "any";
+    if (!artistId && !dropId) {
+      return { eligible: false, reasons: ["moment_scope_missing"] };
+    }
+
+    if (requirement === "complete_set") {
+      if (!dropId) return { eligible: false, reasons: ["moment_scope_missing"] };
+      const drop = await prisma.punchlineDrop.findFirst({
+        where: { id: dropId, status: { in: [...MOMENT_POLICY_DROP_STATUSES] }, ...(artistId ? { artistId } : {}) },
+        select: { moments: { select: { id: true } } },
+      });
+      const momentIds = drop?.moments.map((moment) => moment.id) ?? [];
+      if (momentIds.length === 0) {
+        return { eligible: false, reasons: ["moment_missing"] };
+      }
+      const ownedCount = await prisma.punchlineCollectible.count({
+        where: { collectorUserId: userId, status: "owned", momentId: { in: momentIds } },
+      });
+      return ownedCount >= momentIds.length
+        ? { eligible: true, reasons: ["moment_set_complete"] }
+        : { eligible: false, reasons: ["moment_set_incomplete"] };
+    }
+
+    const owned = await prisma.punchlineCollectible.findFirst({
+      where: {
+        collectorUserId: userId,
+        status: "owned",
+        moment: {
+          drop: {
+            status: { in: [...MOMENT_POLICY_DROP_STATUSES] },
+            ...(dropId ? { id: dropId } : {}),
+            ...(artistId ? { artistId } : {}),
+          },
+        },
+      },
+      select: { id: true },
+    });
+    return owned
+      ? { eligible: true, reasons: ["moment_collector"] }
+      : { eligible: false, reasons: ["moment_missing"] };
   }
 
   private async evaluateCompoundPolicy(
@@ -846,6 +906,35 @@ async function normalizeEligibilityPolicy(
     });
   }
 
+  if (type === "moment") {
+    const policyArtistId = optionalStringField(policy, "artistId");
+    if (policyArtistId && policyArtistId !== artistId) {
+      throw new BadRequestException("moment artistId must match the managed artist");
+    }
+    const requirement = optionalStringField(policy, "requirement") ?? "any";
+    if (!MOMENT_POLICY_REQUIREMENTS.includes(requirement as (typeof MOMENT_POLICY_REQUIREMENTS)[number])) {
+      throw new BadRequestException("moment requirement must be any or complete_set");
+    }
+    const dropId = optionalStringField(policy, "dropId");
+    if (requirement === "complete_set" && !dropId) {
+      throw new BadRequestException("moment complete_set requires a dropId");
+    }
+    if (dropId) {
+      const drop = await prisma.punchlineDrop.findUnique({
+        where: { id: dropId },
+        select: { artistId: true, status: true },
+      });
+      if (!drop) throw new BadRequestException("moment dropId was not found");
+      if (drop.artistId !== artistId) {
+        throw new BadRequestException("moment dropId must belong to the managed artist");
+      }
+      if (drop.status !== "published") {
+        throw new BadRequestException("moment dropId must be a published drop");
+      }
+    }
+    return jsonObject({ type, artistId, dropId, requirement });
+  }
+
   if (type === "campaign_support") {
     const campaignId = stringField(policy, "campaignId");
     const minStatus = optionalStringField(policy, "minStatus") ?? "confirmed";
@@ -993,6 +1082,14 @@ function summarizeEligibilityPolicy(rawPolicy: Prisma.JsonValue) {
         type,
         label: "Stem NFT holders",
         scope: optionalStringField(policy, "artistId") ? "artist" : optionalStringField(policy, "trackId") ? "track" : optionalStringField(policy, "stemId") ? "stem" : "token",
+      };
+    }
+    if (type === "moment") {
+      const completeSet = optionalStringField(policy, "requirement") === "complete_set";
+      return {
+        type,
+        label: completeSet ? "Complete-set collectors" : "Moment collectors",
+        scope: optionalStringField(policy, "dropId") ? "drop" : "artist",
       };
     }
     if (type === "campaign_support") {

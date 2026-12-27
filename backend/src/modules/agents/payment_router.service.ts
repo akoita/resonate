@@ -2,6 +2,10 @@ import { Injectable, Logger, Optional } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
 import type { AgentLicenseType } from "./agent_runtime.types";
 import {
+  isSelfServeLicenseTier,
+  LICENSE_BY_REQUEST_MESSAGE,
+} from "../contracts/stem_license_tier";
+import {
   type AgentPaymentRail,
   PolicyGuardService,
   type PolicyGuardResult,
@@ -98,6 +102,20 @@ export class PaymentRouterService {
         rail: "x402",
         status: "rejected",
         reason: "stem_required",
+      };
+    }
+
+    // Business use is a request to the artist: no challenge is built and
+    // nothing is charged, whatever the session allows (ADR-LD-12 §5, #3133).
+    if (!isSelfServeLicenseTier(input.licenseType)) {
+      return {
+        success: false,
+        rail: "x402",
+        status: "rejected",
+        reason: "license_not_allowed",
+        message: LICENSE_BY_REQUEST_MESSAGE,
+        licenseType: input.licenseType,
+        stemId: input.stemId,
       };
     }
 

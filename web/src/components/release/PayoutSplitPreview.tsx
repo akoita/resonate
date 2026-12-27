@@ -14,12 +14,6 @@ import {
 
 export type PayoutSplitPrices = Record<StemSaleTier, number>;
 
-const TIER_LABELS: Record<StemSaleTier, string> = {
-  personal: "personal",
-  remix: "remix",
-  commercial: "commercial",
-};
-
 export type PayoutSplitState =
   | { status: "loading" }
   | { status: "error" }
@@ -54,7 +48,7 @@ export function PayoutSplitView({
               return (
                 <li key={tier} className="payout-split-tier">
                   <div className="payout-split-tier-head">
-                    <span className="split-legend-label">{TIER_LABELS[tier]}</span>
+                    <span className="split-legend-label">{t(tier)}</span>
                     <span className="split-legend-value">{t("keep", { splitPercent: formatSplitPercent(artistBps) })}</span>
                   </div>
                   <div className="payout-split-bar" aria-hidden="true">

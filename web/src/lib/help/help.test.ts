@@ -253,7 +253,7 @@ describe("help levels (#1905)", () => {
       "Tone", "Warmth", "Speed", "Varispeed", "Keep original pitch", "semitone", "Vibe",
       "Arrangement / Draft / Original", "Loop", "Volume", "Reset to original", "Pro", "EQ", "Pan",
       "Beat", "take", "lane", "Audition", "Render", "Draft", "Grounding / provenance",
-      "Remix vs commercial license",
+      "Remix license vs export right",
     ]) {
       expect(terms, label).toContain(label);
     }

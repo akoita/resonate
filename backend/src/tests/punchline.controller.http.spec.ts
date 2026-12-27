@@ -42,6 +42,8 @@ const mockClipService = {
   readMomentClip: jest.fn(),
   readUnlockClip: jest.fn(),
 };
+const mockCollectService = { getClaimStatus: jest.fn() };
+const mockMetricsService = { getDropHolders: jest.fn() };
 const mockX402Service = {
   collectWithSmartAccount: jest.fn().mockResolvedValue({ status: 'collected' }),
 };
@@ -52,10 +54,10 @@ describe('PunchlineController featured (e2e)', () => {
   beforeAll(async () => {
     app = await createControllerTestApp(PunchlineController, [
       { provide: PunchlineDropService, useValue: mockDropService },
-      { provide: PunchlineCollectService, useValue: {} },
+      { provide: PunchlineCollectService, useValue: mockCollectService },
       { provide: PunchlineX402Service, useValue: mockX402Service },
       { provide: PunchlineEligibilityService, useValue: {} },
-      { provide: PunchlineMetricsService, useValue: {} },
+      { provide: PunchlineMetricsService, useValue: mockMetricsService },
       { provide: PunchlineUnlockService, useValue: {} },
       { provide: PunchlineClipService, useValue: mockClipService },
     ]);
@@ -171,6 +173,39 @@ describe('PunchlineController featured (e2e)', () => {
 
     await request(app.getHttpServer()).post('/punchline/drops').set(auth).send({ trackId: 't1', title: null }).expect(201);
     expect(mockDropService.createDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it('GET /punchline/moments/:id/claim-status needs a signed-in caller (#3144)', async () => {
+    await request(app.getHttpServer()).get('/punchline/moments/m1/claim-status').expect(401);
+    expect(mockCollectService.getClaimStatus).not.toHaveBeenCalled();
+
+    const auth = { Authorization: `Bearer ${authToken('user-1')}` };
+    mockCollectService.getClaimStatus.mockResolvedValueOnce({
+      momentId: 'm1',
+      claimRule: 'track_listeners',
+      earned: true,
+    });
+    const res = await request(app.getHttpServer())
+      .get('/punchline/moments/m1/claim-status')
+      .set(auth)
+      .expect(200);
+    expect(res.body.earned).toBe(true);
+    expect(mockCollectService.getClaimStatus).toHaveBeenCalledWith('user-1', 'm1');
+  });
+
+  it('GET /punchline/me/drops/:id/holders needs a signed-in caller (#3146)', async () => {
+    await request(app.getHttpServer()).get('/punchline/me/drops/d1/holders').expect(401);
+    expect(mockMetricsService.getDropHolders).not.toHaveBeenCalled();
+
+    const auth = { Authorization: `Bearer ${authToken('user-1')}` };
+    mockMetricsService.getDropHolders.mockResolvedValueOnce({
+      dropId: 'd1',
+      collectors: 0,
+      completeSets: 0,
+      moments: [],
+    });
+    await request(app.getHttpServer()).get('/punchline/me/drops/d1/holders').set(auth).expect(200);
+    expect(mockMetricsService.getDropHolders).toHaveBeenCalledWith('user-1', 'd1');
   });
 
   // ----- Clip delivery from private storage -----

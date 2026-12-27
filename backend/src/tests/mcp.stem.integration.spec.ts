@@ -295,7 +295,7 @@ describe("McpStemService (integration)", () => {
   });
 
   it("returns a recoverable payment error when download lacks proof", async () => {
-    const result = await service.download(stemId, "commercial");
+    const result = await service.download(stemId, "remix");
 
     expect(result.ok).toBe(false);
     expect(result.structuredContent).toEqual(
@@ -304,8 +304,8 @@ describe("McpStemService (integration)", () => {
         recovery: expect.stringContaining("stem.quote"),
         challenge: expect.objectContaining({
           stemId,
-          licenseType: "commercial",
-          priceUsdc: "19",
+          licenseType: "remix",
+          priceUsdc: "9",
         }),
       }),
     );
@@ -411,14 +411,14 @@ describe("McpStemService (integration)", () => {
     eventBus.subscribe<CommerceSettledEvent>("commerce.settled", (event) => {
       settled.push(event);
     });
-    const result = await createService(mockConfig(), eventBus).download(stemId, "commercial", "proof-header");
+    const result = await createService(mockConfig(), eventBus).download(stemId, "remix", "proof-header");
 
     expect(result.ok).toBe(true);
     expect(paymentService.verifyAndSettle).toHaveBeenCalledWith(
       "proof-header",
       expect.objectContaining({
         scheme: "exact",
-        amount: "19000000",
+        amount: "9000000",
       }),
     );
     expect(encryptionService.loadSourceBuffer).toHaveBeenCalledWith(
@@ -438,7 +438,7 @@ describe("McpStemService (integration)", () => {
     );
     expect(result.structuredContent).toEqual(
       expect.objectContaining({
-        summary: expect.stringContaining("Purchased commercial license"),
+        summary: expect.stringContaining("Purchased remix license"),
         availableActions: expect.arrayContaining([
           expect.objectContaining({ action: "store_receipt" }),
           expect.objectContaining({ action: "save_resource" }),
@@ -446,7 +446,7 @@ describe("McpStemService (integration)", () => {
         receiptVerification: expect.objectContaining({
           receiptId: expect.any(String),
           encodedReceiptPresent: true,
-          licenseKey: "commercial",
+          licenseKey: "remix",
           settlementStatus: "download_only",
           checklist: expect.arrayContaining([
             expect.stringContaining("Store the encoded receipt"),
@@ -464,11 +464,11 @@ describe("McpStemService (integration)", () => {
         source: "mcp",
         tool: "stem.download",
         stemId,
-        licenseKey: "commercial",
-        amount: "19",
+        licenseKey: "remix",
+        amount: "9",
         currency: "USDC",
         // #2344: the quoted net to the seller is recorded at the time of sale.
-        quote: { feeBps: 1000, platformFeeUnits: "1900000", netToSellerUnits: "17100000" },
+        quote: { feeBps: 1000, platformFeeUnits: "900000", netToSellerUnits: "8100000" },
       }),
     );
 
@@ -485,9 +485,27 @@ describe("McpStemService (integration)", () => {
         rail: "x402",
         paymentRail: "mcp",
         stemId,
-        licenseType: "commercial",
+        licenseType: "remix",
       }),
     );
     eventBus.destroy();
+  });
+
+  it("never quotes or sells business use: it is a request to the artist (#3133)", async () => {
+    paymentService.buildPaymentChallenge.mockClear();
+    paymentService.verifyAndSettle.mockClear();
+    for (const attempt of [
+      () => service.quote(stemId, "commercial"),
+      () => service.download(stemId, "commercial", "proof-header"),
+      () => service.quote(stemId, "sync"),
+    ]) {
+      await expect(attempt()).rejects.toMatchObject({ code: "LICENSE_UNAVAILABLE" });
+    }
+    await expect(service.quote(stemId, "commercial")).rejects.toMatchObject({
+      message: expect.stringContaining("Ask the artist"),
+      context: expect.objectContaining({ stemId, reason: "license_by_request" }),
+    });
+    expect(paymentService.buildPaymentChallenge).not.toHaveBeenCalled();
+    expect(paymentService.verifyAndSettle).not.toHaveBeenCalled();
   });
 });

@@ -114,6 +114,7 @@
       "myCatalog": "My catalog",
       "listings": "Listings",
       "remixApprovals": "Remix Approvals",
+      "licenseRequests": "Licence Requests",
       "upload": "Upload",
       "wallet": "Wallet",
       "disputes": "Disputes",
@@ -319,7 +320,8 @@
       "artistHolders": "Artist holders",
       "campaignSupporters": "Campaign supporters",
       "collectorBadge": "Collector badge",
-      "holderRole": "Holder role"
+      "holderRole": "Holder role",
+      "momentCollectors": "Moment collectors"
     },
     "access": {
       "pausedLabel": "Room paused",
@@ -553,7 +555,7 @@
     "accessHint": {
       "open": "Open to everyone — jump in.",
       "consent": "Turn on community matching in Settings to receive and join these rooms.",
-      "holder": "Reserved for eligible holders. Your holdings stay private.",
+      "holder": "For fans who collected a moment or own a stem from this artist. What you own stays private.",
       "support": "Confirm a campaign pledge to unlock. Your pledge and wallet stay private."
     }
   },
@@ -1075,11 +1077,11 @@
     "labelPlaceholder": "Resonate Records",
     "date": "Release date",
     "selling": "Selling",
-    "sellingState": "Remix {remix} · Commercial {commercial} · {evidence}",
+    "sellingState": "Remix {remix} · {evidence}",
     "evidenceNone": "No rights evidence",
     "evidenceSome": "Rights evidence added",
     "remixPrice": "Remix price (USDC)",
-    "commercialPrice": "Commercial price (USDC)",
+    "businessByRequest": "Business use (adverts, films, brands) has no fixed price: people ask you, and you set the terms.",
     "publish": "Publish",
     "publishNote": "You’ll confirm with your passkey, then we send your files.",
     "publishNoteEmail": "We record that the upload is yours, then send your files.",
@@ -2554,9 +2556,9 @@
     "remix": "Remix",
     "remixBody": "Use in derivative works, publish remixes with attribution. Non-commercial distribution permitted.",
     "includesPersonal": "✓ Includes personal rights",
-    "commercial": "Commercial",
-    "commercialBody": "Ads, films, products, monetized content. Full commercial exploitation rights.",
-    "includesAll": "✓ Includes remix + personal rights"
+    "business": "Business use",
+    "businessBody": "Adverts, films, brands, products and other business uses have no fixed price.",
+    "businessHow": "By request: use “Ask the artist” when you choose a licence."
   },
   "OfficialStems": {
     "change": "Change",
@@ -2616,12 +2618,15 @@
     "someFailed": "Some stems failed to save",
     "saveFailed": "Save Failed",
     "saveFailedBody": "Could not save pricing. Please try again.",
-    "title": "💰 Stem Pricing & Licensing",
-    "lead": "Set per-play pricing and one-time license fees for remix & commercial use",
+    "title": "Stem Pricing & Licensing",
+    "stem": "Stem",
+    "lead": "Set a per-play price and a one-time remix licence fee for each stem",
     "template": "Apply template:",
     "perPlay": "Per-Play (USD)",
     "remix": "Remix License (USD)",
-    "commercial": "Commercial License (USD)",
+    "businessTitle": "Business use is by request.",
+    "businessBody": "Adverts, films, brands and other business uses have no fixed price. People ask you, and you set the terms.",
+    "businessLink": "See requests",
     "duration": "Listing Duration",
     "saving": "Saving…",
     "save": "Save Pricing"
@@ -3638,6 +3643,81 @@
     "waiting": "Waiting for you",
     "none": "No remix is waiting for your approval.",
     "answered": "Answered"
+  },
+  "LicenseRequests": {
+    "dialog": {
+      "titleBusiness": "Ask the artist about business use",
+      "titleRelease": "Ask the artist about releasing your remix",
+      "close": "Close",
+      "leadBusiness": "Adverts, films, brands and other business uses have no fixed price. Tell the artist about your project and they answer you directly.",
+      "leadBusinessNamed": "Using “{title}” in an advert, a film, for a brand or another business has no fixed price. Tell the artist about your project and they answer you directly.",
+      "leadRelease": "Releasing a remix outside Resonate takes the artist's agreement. Tell them what you plan and they answer you directly. Export stays locked for now: Resonate cannot yet open it from their answer.",
+      "leadReleaseNamed": "Releasing a remix of “{title}” outside Resonate takes the artist's agreement. Tell them what you plan and they answer you directly. Export stays locked for now: Resonate cannot yet open it from their answer.",
+      "name": "Who is asking (you or your company)",
+      "project": "The project",
+      "projectHintBusiness": "What you are making, how the song is used and for how long.",
+      "projectHintRelease": "Which remix, where you want to release it and when.",
+      "media": "Where it will be shown or released (optional)",
+      "contact": "How the artist can reach you (optional)",
+      "contactHint": "An email address or a link. Only the artist sees it.",
+      "nothingSold": "Sending a request buys nothing and grants no right. The artist sets the terms and the price.",
+      "send": "Send the request",
+      "sending": "Sending…",
+      "cancel": "Cancel",
+      "sent": "Your request is sent. You get a notice when the artist answers.",
+      "seeRequests": "See your requests",
+      "done": "Done",
+      "signIn": "Sign in to ask the artist. Your request is tied to your account so they can answer you.",
+      "signInAction": "Sign in"
+    },
+    "error": {
+      "ownTrack": "This is your own song: you do not need to ask.",
+      "artistUnreachable": "This artist has no account on Resonate yet, so a request cannot reach them.",
+      "alreadyAsked": "You already asked the artist about this song. They have not answered yet.",
+      "dailyLimit": "You have sent as many requests as one day allows. Try again tomorrow.",
+      "aiNotPaid": "Fully AI-generated music is never sold or licensed, so there is nothing to ask for.",
+      "send": "Your request was not sent. Please try again."
+    },
+    "kind": {
+      "business": "Business use",
+      "release": "Release outside Resonate"
+    },
+    "status": {
+      "pending": "Waiting for an answer",
+      "open": "Open to discuss",
+      "declined": "Declined"
+    },
+    "byRequest": {
+      "title": "Business use: by request",
+      "body": "Adverts, films, brands and other business uses have no fixed price. The artist sets the terms.",
+      "ask": "Ask the artist"
+    },
+    "page": {
+      "signIn": "Sign in to see your licence requests.",
+      "title": "Licence requests",
+      "lead": "Business use of a song and releasing a remix outside Resonate have no fixed price: people ask the artist. Nothing is sold or granted here. The artist sets the terms and the price.",
+      "loading": "Loading…",
+      "loadFailed": "Requests could not be loaded. Please try again.",
+      "received": "About your music",
+      "noneReceived": "Nobody has asked about your music yet. Requests about your songs appear here.",
+      "sent": "Sent by you",
+      "noneSent": "You have not asked an artist yet. Use “Ask the artist” on a song's licence options.",
+      "project": "The project",
+      "media": "Where it will be shown or released",
+      "contact": "Reach them at:",
+      "from": "from {name}",
+      "to": "to {name}",
+      "reply": "Your answer to them (optional): your terms, your price or how to reach you",
+      "open": "Open to discuss",
+      "decline": "Decline",
+      "saving": "Saving…",
+      "answerExplain": "“Open to discuss” tells them you are interested and sends your answer. It grants no right: you agree the terms and the price with them directly. You answer each request once.",
+      "answerFailed": "Your answer was not saved. Please try again.",
+      "yourReply": "Your answer:",
+      "artistReply": "The artist's answer:",
+      "waitingOnArtist": "The artist has not answered yet.",
+      "openExplain": "The artist is open to discuss. No right is granted until you both agree the terms."
+    }
   },
   "ArtistEnrichment": {
     "field": {
@@ -4793,6 +4873,7 @@
     "noMatchBody": "Try another track, stem type, token ID, or status.",
     "selectBatch": "Select for batch relist",
     "notRelistable": "This listing is not relistable",
+    "byRequestOpen": "Business use is by request now, so this listing is hidden on Resonate. It is still open on the chain: cancel it to close it.",
     "selectNamed": "Select {title} for batch relist",
     "unknownTrack": "Unknown track",
     "byArtist": " by {artist}",
@@ -7650,7 +7731,16 @@
       "collecting": "Collecting…",
       "collectPrice": "Collect · {priceCents}",
       "signIn": "Sign in to collect",
-      "free": "Collect free"
+      "free": "Collect free",
+      "opensRoom": "Your moment opens this artist's holder room.",
+      "openRoom": "Open community",
+      "earned": "You earned this moment.",
+      "earn": {
+        "track_listeners": "For fans who listened to this track. Play it to earn it.",
+        "release_listeners": "For fans who listened to every track on this release.",
+        "show_supporters": "For fans who backed one of this artist's Shows."
+      },
+      "notEarned": "Not earned yet"
     },
     "setCompleteShort": "Set complete 🎉",
     "youOwn": "You own {owned} of {total}",
@@ -7696,23 +7786,23 @@
       "removeAsk": "Remove this moment?",
       "removeBody": "“{title}” will be removed from this drop. You can add it again later."
     },
-    "punchlineDrop": "Punchline Drop",
+    "punchlineDrop": "Untitled drop",
     "back": "Back",
     "saving": "Saving…",
     "addMoment": "Add moment",
     "remove": "Remove",
     "publishDrop": "Publish drop",
     "panel": {
-      "checkFailed": "Could not check this track's Punchline eligibility. Please try again.",
+      "checkFailed": "Could not check whether this track can have a drop. Please try again.",
       "startFailed": "Couldn’t start a drop",
       "tryAgainBody": "Please try again.",
       "lead": "Turn your track's golden moments (a punchline, a hook, a solo, a crescendo) into collectibles, from a stem or the full mix.",
       "track": "Track",
       "choose": "Choose a track…",
-      "select": "Select a track to build a Punchline Drop.",
+      "select": "Select a track to build a drop.",
       "checking": "Checking eligibility…",
       "tryAgain": "Try again",
-      "cant": "This track can't create a Punchline Drop yet:",
+      "cant": "This track can't have a drop yet:",
       "published": "Published drops",
       "momentCount": "{count} moment{count, plural, one {} other {s}}",
       "view": "View",
@@ -7720,7 +7810,7 @@
       "resume": "Resume draft",
       "starting": "Starting…",
       "another": "Start another drop",
-      "create": "Create Punchline Drop",
+      "create": "Create a drop",
       "cantEdit": "This drop can't be edited right now because the track's source audio details aren't available. Reopen the release once processing finishes."
     },
     "inventory": {
@@ -7758,7 +7848,10 @@
       "noSuggestions": "No suggestions for this source. Pick the range by ear.",
       "suggestedAria": "Suggested ranges",
       "suggested": "Suggested:",
-      "lifts": "Lifts {liftDb} dB out of the part before"
+      "lifts": "Lifts {liftDb} dB out of the part before",
+      "claimRule": "Who can claim it",
+      "priceHint": "Free, or $3.00 to $9.99.",
+      "priceReservedHint": "A reserved moment is always free."
     },
     "bonus": {
       "saved": "Set bonus saved",
@@ -7780,11 +7873,31 @@
       "explain": "Publishing extracts each clip from the vocals stem and makes the drop public. Published drops can’t be edited.",
       "bonus": "🎁 Fans who collect every moment unlock your set bonus.",
       "noBonus": "No set bonus configured — you can add one before publishing.",
-      "aria": "Review and publish Punchline Drop",
+      "aria": "Review and publish drop",
       "title": "Review & publish",
       "lead": "Confirm the collectible moments before they go live.",
       "keep": "Keep editing",
       "extracting": "Extracting clips…"
+    },
+    "rights": {
+      "nonCommercial": "Non-commercial collectible"
+    },
+    "claimRule": {
+      "open": "Everyone",
+      "track_listeners": "Fans who listened to this track",
+      "release_listeners": "Fans who listened to the whole release",
+      "show_supporters": "Fans who backed one of your Shows"
+    },
+    "holders": {
+      "title": "Who holds your moments",
+      "empty": "Nobody holds a moment from this drop yet.",
+      "summary": "{collectors, plural, one {# fan holds} other {# fans hold}} a moment · {sets, plural, one {# complete set} other {# complete sets}}",
+      "count": "{holders} of {editionSize} held",
+      "how": "{free} claimed free · {paid} bought",
+      "pending": "{count} waiting for delivery",
+      "edition": "edition {number}",
+      "private": "{count, plural, one {# fan keeps} other {# fans keep}} their collection private",
+      "note": "You see a name only when the fan shows their collection on a public profile."
     }
   },
   "AssistantConsent": {
@@ -8748,7 +8861,7 @@
       "pair": "Track A “{leadTitle}” leads · Track B “{trackTitle}”{isArtistName, select, yes { by {artistName}} other {}}",
       "removeTitle": "Removes track B and its stems from this draft",
       "remove": "Remove track B",
-      "exportNote": "Track B needs a commercial license to export. You can still draft and release this mashup on Resonate.",
+      "exportNote": "Track B needs the artist's agreement to export. You can still draft and release this mashup on Resonate.",
       "tempoRatio": "Tempo ratio",
       "tempoRatioAria": "Tempo ratio of track B",
       "bpm": "B {bpm} → {bpm2} (A is {bpm3})",
@@ -8876,15 +8989,30 @@
       "removeBeat": "Remove beat",
       "beatSteps": "Beat steps",
       "beatStep": "{label} step {step}",
-      "describe": "Describe the remix you want",
-      "describePlaceholder": "e.g. slower and dreamy, no drums, longer",
+      "describe": "Say how it should sound",
+      "describePlaceholder": "e.g. slower and dreamy, no drums, more bass",
+      "describeReading": "Reading…",
+      "describeIdeas": "Ideas to try",
+      "describeScope": "Changes speed, space, tone, warmth, parts and length.",
+      "describePrivacyAssisted": "A sentence your device can't fully read is sent to an AI model to be read. Nothing is kept.",
+      "describeUnknownWords": "I don't know {words} yet.",
+      "describeUnknown": "I didn't catch that.",
+      "describeTryIdea": "Tap an idea above, or use words about speed, space, tone, warmth, parts or length.",
+      "describeTryWords": "Try words about speed, space, tone, warmth, parts or length.",
+      "ideaSlower": "Slower",
+      "ideaDreamy": "Dreamy",
+      "ideaDarker": "Darker",
+      "ideaHeavier": "Heavier",
+      "ideaMoreBass": "More bass",
+      "ideaNoDrums": "No drums",
+      "ideaOnlyVocals": "Only vocals",
+      "ideaLonger": "Longer",
       "tryIt": "Try it",
       "undoAll": "Undo all",
       "to": "to",
       "removeChange": "Remove {label} change",
       "removeChangeTitle": "Remove this change",
       "noLonger": "Those changes are no longer in place.",
-      "nothing": "Nothing to change.",
       "nothingAlready": "Nothing to change — it already sounds like that.",
       "dismiss": "Dismiss",
       "notUnderstood": "Not understood: {unrecognizedWords}",
@@ -8920,6 +9048,7 @@
     "settings": "Settings",
     "artistCatalog": "Artist Catalog",
     "remixApprovals": "Remix approvals",
+    "licenseRequests": "Licence requests",
     "upload": "Upload",
     "artistOnboarding": "Artist Onboarding",
     "listings": "Listings",
@@ -8942,6 +9071,10 @@
   "Flow": {
     "blendBeats": "Blends into the next track over {beats} beats",
     "blendSeconds": "Blends into the next track over {seconds} s",
+    "partsBeats": "Hands over part by part over {beats} beats",
+    "partsSeconds": "Hands over part by part over {seconds} s",
+    "partsFact": "beat and bass leave first, voice carries over",
+    "partsMissing": "no separated parts for this track",
     "change": "Change what happens between tracks",
     "legend": "Between tracks",
     "note": "The two recordings play together for a few seconds, unchanged. Each track is still heard to its end, and an album plays as its artist sequenced it.",
@@ -8980,6 +9113,10 @@
       "long": {
         "label": "Long",
         "hint": "A longer blend when tempo and key suit, a short one when they don't."
+      },
+      "parts": {
+        "label": "By parts",
+        "hint": "Like Long. When the track has separated parts, its beat and bass leave first and its voice carries over the next track."
       }
     },
     "playlist": {

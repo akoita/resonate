@@ -318,6 +318,14 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     note: "Added by #2682. Approval requests this person sent to source artists for AI-assisted remix versions: the note they wrote, the artist's answer and when.",
   },
   {
+    model: "LicenseUseRequest",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "requesterUserId" }],
+    note:
+      "Added by #3133. Requests this person sent to artists for business use of a song or for releasing a remix "
+      + "outside Resonate: the name, project, media and contact they wrote, the artist's answer and when.",
+  },
+  {
     model: "RemixRenderWatermark",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],

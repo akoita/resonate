@@ -45,6 +45,7 @@ export function buildStorefrontStemItem(
   const stemLabel = row.title ?? `${row.track.title} - ${row.type}`;
   const quote = buildStemX402Quote({
     stemId: row.id,
+    trackId: row.track.id,
     type: row.type,
     title: row.title,
     trackTitle: row.track.title,
@@ -55,7 +56,6 @@ export function buildStorefrontStemItem(
     source: row,
     basePlayPriceUsd: row.pricing?.basePlayPriceUsd,
     remixLicenseUsd: row.pricing?.remixLicenseUsd,
-    commercialLicenseUsd: row.pricing?.commercialLicenseUsd,
     listingWei: row.listingWei ?? null,
     network: x402Config.network,
     payTo: x402Config.payoutAddress,
@@ -76,6 +76,7 @@ export function buildStorefrontStemItem(
     hasIpnft: Boolean(row.ipnftId),
     price: quote.price,
     licenseOptions: quote.licenseOptions,
+    byRequest: quote.byRequest,
     priceSummary: quote.priceSummary,
     alternativeOffers: quote.alternativeOffers,
     previewUrl: `/catalog/stems/${row.id}/preview`,

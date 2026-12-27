@@ -1,4 +1,5 @@
 import { isEarningEligible } from "../catalog/ai-disclosure.policy";
+import { STANDARD_LICENSE_TIERS, isSelfServeLicenseTier } from "./stem_license_tier";
 
 export const LISTING_EXPIRING_SOON_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -18,6 +19,18 @@ export const REFUSED_LISTING_STATUS = "refused";
  */
 export function indexedListingStatus(trackAiDisclosureLevel: unknown): "active" | typeof REFUSED_LISTING_STATUS {
   return isEarningEligible(trackAiDisclosureLevel) ? "active" : REFUSED_LISTING_STATUS;
+}
+
+/**
+ * Whether a listing's license tier is one Resonate still offers at a fixed
+ * price (ADR-LD-12 §5, #3133). A standard tier that is by request only
+ * (`commercial`) is indexed as refused, like a fully AI-generated stem: the
+ * row keeps the on-chain facts, and it is never shown or quoted.
+ */
+export function isListableLicenseTier(licenseType: unknown): boolean {
+  const key = String(licenseType ?? "").trim().toLowerCase();
+  if (!(STANDARD_LICENSE_TIERS as readonly string[]).includes(key)) return true;
+  return isSelfServeLicenseTier(key);
 }
 
 export type ListingLifecycleStatus =

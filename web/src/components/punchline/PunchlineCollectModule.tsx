@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   collectPunchlineMoment,
+  fetchPunchlineClaimStatus,
   fetchPunchlineMomentQuote,
+  listArtistCommunityRooms,
   listMyPunchlineCollectibles,
   listMyPunchlineUnlocks,
   listTrackPunchlineDrops,
@@ -30,7 +32,7 @@ import {
 } from "../consent/deliveryConsent";
 import { PunchlineCollectibleCard } from "./PunchlineCollectibleCard";
 import { MomentShareButton } from "./MomentShareButton";
-import { DROP_KIND_LABEL, formatPriceCents } from "./punchlineDropHelpers";
+import { DROP_KIND_LABEL, formatPriceCents, readClaimRule } from "./punchlineDropHelpers";
 import {
   collectedMomentShareMessage,
   dropShareMessage,
@@ -89,6 +91,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
   const t = useTranslations("Drops");
   const say = useKnownText();
   const paidCollectsEnabled = useSurfaceEnabled("paidCollects");
+  const communityEnabled = useSurfaceEnabled("community");
   const {
     token,
     login,
@@ -181,6 +184,87 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
       cancelled = true;
     };
   }, [tracks]);
+
+  // #3131: which of these artists have an open holder room. Asked only once the
+  // viewer owns a moment, so the hint never promises a room that isn't there.
+  const [holderRoomArtistIds, setHolderRoomArtistIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const ownedArtistIdsKey = useMemo(() => {
+    const ids = new Set<string>();
+    for (const drops of dropsByTrack?.values() ?? []) {
+      for (const drop of drops) {
+        if (drop.moments.some((m) => ownedMomentIds.has(m.id))) ids.add(drop.artistId);
+      }
+    }
+    return [...ids].sort().join(",");
+  }, [dropsByTrack, ownedMomentIds]);
+  useEffect(() => {
+    if (!communityEnabled || !ownedArtistIdsKey) return;
+    let cancelled = false;
+    (async () => {
+      const found = await Promise.all(
+        ownedArtistIdsKey.split(",").map(async (artistId) => {
+          try {
+            const { rooms } = await listArtistCommunityRooms(artistId);
+            return rooms.some((room) => room.roomType === "artist_holder" && room.status === "active")
+              ? artistId
+              : null;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      if (!cancelled) {
+        setHolderRoomArtistIds(new Set(found.filter((id): id is string => id !== null)));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [communityEnabled, ownedArtistIdsKey]);
+
+  // #3144: for each reserved moment the viewer does not hold, whether they
+  // earned it. Signed out, the "how to earn it" line shows without an answer.
+  const [earnedByMoment, setEarnedByMoment] = useState<ReadonlyMap<string, boolean>>(
+    () => new Map(),
+  );
+  const reservedMomentIdsKey = useMemo(() => {
+    const ids: string[] = [];
+    for (const drops of dropsByTrack?.values() ?? []) {
+      for (const drop of drops) {
+        for (const m of drop.moments) {
+          if (readClaimRule(m.claimRule) !== "open" && !ownedMomentIds.has(m.id)) ids.push(m.id);
+        }
+      }
+    }
+    return ids.sort().join(",");
+  }, [dropsByTrack, ownedMomentIds]);
+  useEffect(() => {
+    if (!token || !reservedMomentIdsKey) {
+      setEarnedByMoment(new Map());
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const entries = await Promise.all(
+        reservedMomentIdsKey.split(",").map(async (momentId) => {
+          try {
+            const status = await fetchPunchlineClaimStatus(momentId, token);
+            return [momentId, status.earned] as const;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      if (!cancelled) {
+        setEarnedByMoment(new Map(entries.filter((entry) => entry !== null)));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, reservedMomentIdsKey]);
 
   // Owned moments for the signed-in viewer (drives owned states + set progress).
   useEffect(() => {
@@ -547,6 +631,20 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                   </div>
                 </div>
 
+                {communityEnabled &&
+                  holderRoomArtistIds.has(drop.artistId) &&
+                  drop.moments.some((m) => {
+                    const mine = ownedEditions.get(m.id);
+                    return ownedMomentIds.has(m.id) && !mine?.held;
+                  }) && (
+                    <p className="punchline-collect-room-hint">
+                      {t("collect.opensRoom")}{" "}
+                      <Link href={`/artist/${encodeURIComponent(drop.artistId)}?tab=community`}>
+                        {t("collect.openRoom")}
+                      </Link>
+                    </p>
+                  )}
+
                 {rewardsByDrop.has(drop.id) && (
                   <PunchlineBonusReveal
                     reward={rewardsByDrop.get(drop.id) ?? null}
@@ -559,6 +657,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                 <div className="punchline-collect-grid">
                   {drop.moments.map((moment) => {
                     const collectedCount = effectiveCollectedCount(moment);
+                    const claimRule = readClaimRule(moment.claimRule);
                     const state = momentCollectState({
                       moment: { ...moment, collectedCount },
                       ownedMomentIds,
@@ -590,6 +689,17 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                             aria-hidden="true"
                           />
                         </div>
+                        {claimRule !== "open" && state !== "owned" && state !== "sold_out" && (
+                          <p
+                            className={`punchline-collect-earn ${
+                              earnedByMoment.get(moment.id) ? "is-earned" : ""
+                            }`}
+                          >
+                            {earnedByMoment.get(moment.id)
+                              ? t("collect.earned")
+                              : t(`collect.earn.${claimRule}`)}
+                          </p>
+                        )}
                         <div className="punchline-collect-item-footer">
                           <span
                             className={`punchline-collect-remaining ${
@@ -638,6 +748,9 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                               editionNumber={null}
                               priceCents={moment.priceCents}
                               paidUnavailable={!paidCollectsEnabled}
+                              notEarned={
+                                claimRule !== "open" && earnedByMoment.get(moment.id) === false
+                              }
                               busy={collectingId === moment.id}
                               phase={
                                 collectingId === moment.id ? paidPhase : null
@@ -828,6 +941,7 @@ export function CollectButton({
   phase,
   onCollect,
   paidUnavailable = false,
+  notEarned = false,
 }: {
   state: MomentCollectState;
   editionNumber: number | null;
@@ -837,6 +951,8 @@ export function CollectButton({
   onCollect: () => void;
   /** Paid collects are switched off on this deployment (#2658). */
   paidUnavailable?: boolean;
+  /** A reserved moment the signed-in fan has not earned yet (#3144). */
+  notEarned?: boolean;
 }) {
   const t = useTranslations("Drops");
   const say = useKnownText();
@@ -898,6 +1014,18 @@ export function CollectButton({
       );
     case "collectable":
     default:
+      if (notEarned) {
+        return (
+          <button
+            type="button"
+            className="punchline-btn-secondary"
+            disabled
+            aria-disabled="true"
+          >
+            {t("collect.notEarned")}
+          </button>
+        );
+      }
       return (
         <button
           type="button"

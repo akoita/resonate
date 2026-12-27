@@ -112,7 +112,7 @@ export const MASHUP_SKIP_TEXT: Record<MashupConformSkip, string> = {
 export function candidateRightsText(candidate: Pick<RemixMashupCandidate, "allowedActions">): string {
   if (candidate.allowedActions.includes("export")) return "Draft, release and export";
   if (candidate.allowedActions.includes("publish_resonate")) {
-    return "Draft and release on Resonate; export needs a commercial license";
+    return "Draft and release on Resonate; export is by request to the artist";
   }
   return "Private draft only";
 }

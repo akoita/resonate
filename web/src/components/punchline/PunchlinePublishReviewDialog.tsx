@@ -9,6 +9,8 @@ import { formatClipDuration } from "./PunchlineClipSelector";
 import {
   formatEditionLabel,
   formatPriceCents,
+  readClaimRule,
+  rightsLabelText,
   totalEditions,
 } from "./punchlineDropHelpers";
 import { activeLocale } from "../../i18n/format";
@@ -52,6 +54,9 @@ export function PunchlinePublishReviewContent({
               {formatClipDuration(moment.endMs - moment.startMs)} ·{" "}
               {say(formatEditionLabel(moment.editionSize))} ·{" "}
               {say(formatPriceCents(moment.priceCents))}
+              {readClaimRule(moment.claimRule) !== "open" && (
+                <> · {t(`claimRule.${readClaimRule(moment.claimRule)}`)}</>
+              )}
             </span>
           </li>
         ))}
@@ -59,7 +64,7 @@ export function PunchlinePublishReviewContent({
 
       <div className="punchline-review-rights" role="note">
         <span className="punchline-review-rights-label">
-          {drop.rightsLabel}
+          {rightsLabelText(drop.rightsLabel, t)}
         </span>
         <p className="punchline-review-rights-summary">{drop.rightsSummary}</p>
       </div>

@@ -67,6 +67,8 @@ export class FlowTail {
     private readonly el: FlowAudio,
     main: Pick<FlowAudio, "src" | "currentTime">,
     private readonly onTick: () => void,
+    /** The level over the fade, from 1 to 0, at `progress` 0..1. Equal power when not given. */
+    private readonly curve: (progress: number) => number = (progress) => flowGains(progress).out,
   ) {
     el.preload = "auto";
     el.muted = true;
@@ -146,7 +148,7 @@ export class FlowTail {
       this.stop();
       return false;
     }
-    el.volume = clampLevel(level * flowGains(progress).out);
+    el.volume = clampLevel(level * this.curve(progress));
     return true;
   }
 
@@ -162,6 +164,112 @@ export class FlowTail {
     el.pause();
     el.removeAttribute("src");
     el.load();
+  }
+}
+
+/** What the player needs from whatever carries the outgoing track through a blend. */
+export type FlowHandover = Pick<FlowTail, "phase" | "follow" | "ready" | "unmute" | "takeOver" | "fade" | "stop">;
+
+/** One separated part of a track: its kind (drums, bass, vocals, ...) and where its audio is. */
+export type FlowPart = { type: string; src: string };
+
+/** The parts that carry the beat. In a handover by parts they leave first. */
+const RHYTHM_PARTS = new Set(["drums", "bass"]);
+/** The share of the blend after which the outgoing beat and bass are gone. */
+export const FLOW_RHYTHM_OUT_SHARE = 0.4;
+/** A handover by parts plays at most this many parts at once. */
+export const FLOW_MAX_PARTS = 6;
+
+export function isRhythmPart(type: string): boolean {
+  return RHYTHM_PARTS.has(type.toLowerCase());
+}
+
+/** The level of one outgoing part at `progress` of a handover by parts. */
+export function flowPartGain(type: string, progress: number): number {
+  return isRhythmPart(type)
+    ? flowGains(progress / FLOW_RHYTHM_OUT_SHARE).out
+    : flowGains(progress).out;
+}
+
+/**
+ * The parts of a track a handover can use, or null when it should be a plain
+ * blend: it takes at least one part that carries the beat and one that does
+ * not, all of them playable as they are.
+ */
+export function flowParts(
+  stems: ReadonlyArray<{ type: string; uri: string; isEncrypted?: boolean }> | null | undefined,
+): FlowPart[] | null {
+  const parts: FlowPart[] = [];
+  const seen = new Set<string>();
+  for (const stem of stems ?? []) {
+    const type = stem.type.toLowerCase();
+    if (type === "original" || type === "master" || seen.has(type)) continue;
+    // A locked part cannot be played without the listener's key: plain blend.
+    if (stem.isEncrypted || !stem.uri) return null;
+    seen.add(type);
+    parts.push({ type, src: stem.uri });
+  }
+  if (parts.length < 2 || parts.length > FLOW_MAX_PARTS) return null;
+  if (!parts.some((part) => isRhythmPart(part.type))) return null;
+  if (parts.every((part) => isRhythmPart(part.type))) return null;
+  return parts;
+}
+
+/**
+ * A handover by parts: the outgoing track is carried by its separated parts
+ * instead of its full mix. Its beat and bass leave first, so the two rhythm
+ * sections never fight; its voice and melody ride over the incoming track to
+ * the end. Every part is the artist's own recording, unchanged.
+ */
+export class FlowPartsTail implements FlowHandover {
+  private readonly tails: FlowTail[];
+
+  constructor(
+    parts: readonly FlowPart[],
+    main: Pick<FlowAudio, "currentTime">,
+    makeAudio: () => FlowAudio,
+    onTick: () => void,
+  ) {
+    this.tails = parts.map(
+      (part) =>
+        new FlowTail(
+          makeAudio(),
+          { src: part.src, get currentTime() { return main.currentTime; } },
+          onTick,
+          (progress) => flowPartGain(part.type, progress),
+        ),
+    );
+  }
+
+  get phase(): FlowTailPhase {
+    if (this.tails.some((tail) => tail.phase === "fading")) return "fading";
+    return this.tails.some((tail) => tail.phase === "armed") ? "armed" : "done";
+  }
+
+  follow(main: Pick<FlowAudio, "currentTime">): void {
+    for (const tail of this.tails) tail.follow(main);
+  }
+
+  /** Every part is lined up; one late part and the handover is a plain blend instead. */
+  ready(main: Pick<FlowAudio, "currentTime">): boolean {
+    return this.tails.length > 0 && this.tails.every((tail) => tail.ready(main));
+  }
+
+  unmute(): boolean {
+    // Not short-circuited: each part is unmuted, then all are checked.
+    return this.tails.map((tail) => tail.unmute()).every(Boolean);
+  }
+
+  takeOver(level: number): void {
+    for (const tail of this.tails) tail.takeOver(level);
+  }
+
+  fade(level: number): boolean {
+    return this.tails.map((tail) => tail.fade(level)).some(Boolean);
+  }
+
+  stop(): void {
+    for (const tail of this.tails) tail.stop();
   }
 }
 

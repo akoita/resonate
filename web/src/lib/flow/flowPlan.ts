@@ -45,6 +45,8 @@ export type FlowPlan =
       beats: number | null;
       tempo: FlowTempoRelation;
       key: FlowKeyRelation;
+      /** The outgoing track hands over by its separated parts: beat and bass first. */
+      byParts: boolean;
       /** Next tempo minus current tempo, rounded, when both are known. */
       bpmDelta: number | null;
     };
@@ -120,11 +122,21 @@ export function flowOverlap(
   return { seconds: window.fallback, beats: null };
 }
 
+/** A handover by parts needs at least this long. */
+export const FLOW_MIN_PARTS_SECONDS = 4;
+
 export type FlowPlanInput = {
   mode: FlowMode;
   /** False when the device cannot set an element's volume (iPhones), so nothing can fade. */
   canFade: boolean;
-  from: { id: string; durationSeconds: number | null; releaseId?: string | null; facts: FlowFacts };
+  from: {
+    id: string;
+    durationSeconds: number | null;
+    releaseId?: string | null;
+    facts: FlowFacts;
+    /** The track has separated parts a handover can play (see `flowParts`). */
+    hasParts?: boolean;
+  };
   /**
    * The track that plays next; `null` when the queue ends here, `"shuffled"`
    * when shuffle will pick it at the last moment.
@@ -170,7 +182,7 @@ export function planFlow(input: FlowPlanInput): FlowPlan {
   const key = flowKeyRelation(fromFacts.camelot, toFacts.camelot);
 
   let style: FlowBlendStyle = "gentle";
-  if (input.mode === "long") {
+  if (input.mode === "long" || input.mode === "parts") {
     const tempoFits = tempo === "same" || tempo === "close" || tempo === "halfTime";
     if (tempo === "apart") style = "quick";
     else if (tempoFits && key !== "clash") style = "long";
@@ -196,6 +208,8 @@ export function planFlow(input: FlowPlanInput): FlowPlan {
     beats,
     tempo,
     key,
+    // Too short a blend leaves no room for the parts to leave one after the other.
+    byParts: input.mode === "parts" && !!input.from.hasParts && style !== "quick" && seconds >= FLOW_MIN_PARTS_SECONDS,
     bpmDelta:
       known(fromFacts.tempoBpm) && known(toFacts.tempoBpm)
         ? Math.round(toFacts.tempoBpm - fromFacts.tempoBpm)
