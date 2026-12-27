@@ -209,7 +209,7 @@ Resonate separates discovery playback from licensed stem access. Previewing stem
 
 Implementation rule: mixer playback should use the platform preview path, while full-quality stem decrypt/download stays gated by owner, explicit allowlist, or verified purchase/license flow.
 
-Since 2026-12-26 (ADR-LD-9 and ADR-LD-11, decided, not built): rights are sold per song and by use (§5e). Only official stems are sold as downloads. Machine-separated parts serve the mixer, play-along and the studio and are not sold as files.
+Since 2026-12-26 (ADR-LD-9 and ADR-LD-11): rights are sold per song and by use (§5e, decided, not built). Only official stems are sold as downloads. Machine-separated parts serve the mixer, play-along and the studio and are not sold as files (built, #3134; no fee or price changes).
 
 **Revenue split on micro-payments:**
 

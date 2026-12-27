@@ -365,7 +365,7 @@ The rights, side by side:
 ## ADR-LD-11 — Official parts are a product, separated parts are a feature
 
 > **Status: ACCEPTED (direction) — 2026-12-26, confirmed by @akoita** (project
-> thread). Revenue line 3. Not yet built.
+> thread). Revenue line 3. Point 2 is built (#3134); points 1 and 3 are not.
 
 - **Decision (accepted):**
   1. An **official stem pack** (the parts the artist uploaded) can be sold per
@@ -382,6 +382,12 @@ The rights, side by side:
 - **Consequences:** only official stems can be listed as paid downloads.
   Existing listings of separated stems need a migration decision. The stem
   page and the listing wording change.
+- **Built (#3134):** separated stems are refused on every paid download
+  path and under the Personal tier. Existing Personal listings stop selling
+  and earlier buyers keep their files. Until the per-song remix licence
+  (#3136), a separated stem keeps a Remix licence that opens it in the
+  studio and carries no file. See
+  [Official stems](../features/official_stems.md#separated-parts-are-not-sold-as-files-3134).
 
 ## ADR-LD-12 — Use in a project is priced by who uses it
 

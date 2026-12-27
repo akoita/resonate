@@ -125,6 +125,7 @@ describe('X402Controller HTTP contract', () => {
       uri: 'https://example.com/stem.mp3',
       mimeType: 'audio/mpeg',
       isCurrent: true,
+      source: 'official',
     });
     prisma.stemPricing.findUnique.mockResolvedValue({
       basePlayPriceUsd: 0.05,
@@ -163,6 +164,7 @@ describe('X402Controller HTTP contract', () => {
         uri: '/catalog/stems/e2e-x402.m4a/blob',
         mimeType: 'audio/mp4',
         isCurrent: true,
+        source: 'official',
       })
       .mockResolvedValueOnce({
         id: 'stem_local',

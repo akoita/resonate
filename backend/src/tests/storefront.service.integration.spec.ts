@@ -1,3 +1,4 @@
+import { NotFoundException } from "@nestjs/common";
 import { prisma } from "../db/prisma";
 import { StorefrontService } from "../modules/storefront/storefront.service";
 import { X402Config } from "../modules/x402/x402.config";
@@ -9,6 +10,8 @@ const RELEASE_ID = `${TEST_PREFIX}release`;
 const TRACK_ID = `${TEST_PREFIX}track`;
 const CURRENT_STEM_ID = `${TEST_PREFIX}current`;
 const HISTORICAL_STEM_ID = `${TEST_PREFIX}historical`;
+const SEPARATED_STEM_ID = `${TEST_PREFIX}separated`;
+const LEGACY_STEM_ID = `${TEST_PREFIX}legacy`;
 
 const x402Config = {
   network: "eip155:84532",
@@ -63,6 +66,24 @@ describe("StorefrontService current stems (integration)", () => {
           type: "vocals",
           title: `${TEST_PREFIX}current melody`,
           uri: "/test/current-melody.mp3",
+          source: "official",
+          isCurrent: true,
+        },
+        {
+          id: SEPARATED_STEM_ID,
+          trackId: TRACK_ID,
+          type: "drums",
+          title: `${TEST_PREFIX}current melody (separated)`,
+          uri: "/test/current-separated.mp3",
+          source: "separated",
+          isCurrent: true,
+        },
+        {
+          id: LEGACY_STEM_ID,
+          trackId: TRACK_ID,
+          type: "bass",
+          title: `${TEST_PREFIX}current melody (legacy)`,
+          uri: "/test/current-legacy.mp3",
           isCurrent: true,
         },
         {
@@ -71,6 +92,7 @@ describe("StorefrontService current stems (integration)", () => {
           type: "archived-keys",
           title: `${TEST_PREFIX}historical melody`,
           uri: "/test/historical-melody.mp3",
+          source: "official",
           isCurrent: false,
         },
       ],
@@ -95,10 +117,28 @@ describe("StorefrontService current stems (integration)", () => {
     });
 
     expect(search.items.map((item) => item.id)).toEqual([CURRENT_STEM_ID]);
-    expect(search.items[0].stemTypes).toEqual(["vocals"]);
+    // The summary describes the track's current parts, sold as files or not.
+    const currentTypes = ["bass", "drums", "vocals"];
+    expect([...search.items[0].stemTypes].sort()).toEqual(currentTypes);
 
     const historicalDetail = await service.getStemDetail(HISTORICAL_STEM_ID);
     expect(historicalDetail.id).toBe(HISTORICAL_STEM_ID);
-    expect(historicalDetail.stemTypes).toEqual(["vocals"]);
+    expect([...historicalDetail.stemTypes].sort()).toEqual(currentTypes);
+  });
+
+  it("lists only stems sold as files: a separated part is neither found nor shown (#3134)", async () => {
+    // The search term matches the official stem and both separated parts.
+    const search = await service.searchStems({
+      q: `${TEST_PREFIX}current melody`,
+      limit: 10,
+    });
+    expect(search.items.map((item) => item.id)).toEqual([CURRENT_STEM_ID]);
+
+    // A stored `separated` source, and a legacy row with none, are both a 404.
+    for (const stemId of [SEPARATED_STEM_ID, LEGACY_STEM_ID]) {
+      await expect(service.getStemDetail(stemId)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    }
   });
 });

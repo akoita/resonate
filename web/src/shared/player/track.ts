@@ -79,6 +79,11 @@ export interface LocalTrack {
   holding?: "purchased" | "listed";
   /** ISO date until which the download of a purchased stem is held (#1776); unset when delivered. */
   deliveryHeldUntil?: string;
+  /**
+   * True when the licence bought carries no file: a part separated from the
+   * mix, licensed for Remix Studio (#3134). Purchases made before keep theirs.
+   */
+  licenseWithoutFile?: boolean;
   listingId?: string; // If listed for sale
   purchaseDate?: string;
   isOwned?: boolean;

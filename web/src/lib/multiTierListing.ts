@@ -54,6 +54,37 @@ export function isListableTier(value: unknown): value is ListableTier {
   return (TIER_ORDER as readonly unknown[]).includes(value);
 }
 
+/**
+ * Tiers a stem can be listed under, from its resolved source (#3134). A part
+ * separated from the mix is not sold for personal use, which would be a paid
+ * download: it is listed for remix only. An official stem, a full mix and a
+ * stem whose source is unknown keep both; the server refuses what the client
+ * could not know.
+ */
+export const SEPARATED_STEM_TIERS: readonly ListableTier[] = ["remix"];
+
+export function listableTiersForSource(source: string | null | undefined): readonly ListableTier[] {
+  return source === "separated" ? SEPARATED_STEM_TIERS : TIER_ORDER;
+}
+
+/** A batch that holds a separated part needs the Remix tier: its only one. */
+export const SEPARATED_NEEDS_REMIX_MESSAGE =
+  "Parts separated from the mix are listed for remix only. Add the Remix tier, or leave those parts out.";
+
+/**
+ * The tiers of a plan that apply to one stem, renumbered: a batch lists
+ * every stem under the chosen tiers, and a separated part skips Personal.
+ */
+export function tiersForStemSource(
+  tiers: PlannedTierListing[],
+  source: string | null | undefined,
+): PlannedTierListing[] {
+  const allowed = listableTiersForSource(source) as readonly LicenseType[];
+  return tiers
+    .filter((tier) => allowed.includes(tier.licenseType))
+    .map((tier, ordinal) => ({ ...tier, ordinal }));
+}
+
 function tierRank(value: LicenseType): number {
   return (TIER_ORDER as readonly LicenseType[]).indexOf(value);
 }
@@ -417,6 +448,8 @@ export function initialTierDrafts(input: {
   pricing?: StemTierPricing | null;
   initialTier?: LicenseType;
   maxPriceUnits?: bigint | null;
+  /** Tiers this stem can be listed under; both when omitted. */
+  tiers?: readonly ListableTier[];
 }): TierDrafts {
   const usd = (input.asset?.symbol ?? "ETH").toUpperCase().includes("USD");
   const capped = (price: string): string => {
@@ -432,8 +465,11 @@ export function initialTierDrafts(input: {
     const defaultUsd = tierDefaultPriceUsd(input.pricing ?? null, tier);
     return capped(usd && defaultUsd != null ? String(defaultUsd) : input.personalPrice);
   };
-  // A tier that is not listable (business use) starts on Personal instead.
-  const initial = isListableTier(input.initialTier) ? input.initialTier : "personal";
+  // A tier that is not listable (business use) starts on Personal instead,
+  // and a stem that cannot be listed for personal use starts on its first tier.
+  const allowed = input.tiers ?? TIER_ORDER;
+  const wanted = isListableTier(input.initialTier) ? input.initialTier : "personal";
+  const initial = allowed.includes(wanted) ? wanted : allowed[0];
   return {
     personal: { selected: initial === "personal", price: capped(input.personalPrice), amount: "1" },
     remix: { selected: initial === "remix", price: priceFor("remix"), amount: "1" },
@@ -451,11 +487,18 @@ export type ValidatedTierDrafts = {
 /** Inline validation: price > 0 (and within the cap), whole edition count ≥ 1. */
 export function validateTierDrafts(
   drafts: TierDrafts,
-  options: { asset: MarketplaceListingAsset; maxPriceUnits?: bigint | null; maxPriceLabel?: string },
+  options: {
+    asset: MarketplaceListingAsset;
+    maxPriceUnits?: bigint | null;
+    maxPriceLabel?: string;
+    /** Tiers this stem can be listed under; a draft of any other tier is ignored. */
+    tiers?: readonly ListableTier[];
+  },
 ): ValidatedTierDrafts {
   const tiers: TierListingInput[] = [];
   const errors: TierDraftErrors = {};
-  for (const tier of TIER_ORDER) {
+  const allowed = options.tiers ?? TIER_ORDER;
+  for (const tier of allowed) {
     const draft = drafts[tier];
     if (!draft.selected) continue;
     const tierErrors: { price?: string; amount?: string } = {};
@@ -482,7 +525,7 @@ export function validateTierDrafts(
     }
     tiers.push({ licenseType: tier, pricePerUnit: priceUnits, amount: BigInt(amountText) });
   }
-  const anySelected = TIER_ORDER.some((tier) => drafts[tier].selected);
+  const anySelected = allowed.some((tier) => drafts[tier].selected);
   const formError = anySelected ? null : "Choose at least one license tier.";
   return {
     tiers,

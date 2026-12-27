@@ -53,6 +53,7 @@ import {
 } from './x402.payer-binding';
 import { X402_SMART_ACCOUNT_RECEIPT_TIMEOUT_MS } from './x402.smart-account';
 import { knownStemFileExtension } from '../shared/stem-media';
+import { isSeparatedStem, SEPARATED_STEM_NOT_SOLD_REFUSAL } from '../shared/stem-source';
 import { STEM_SOURCE_HOLD_REFUSAL } from '../catalog/remix-source-hold';
 import {
   FULLY_AI_NOT_PAID_REFUSAL,
@@ -1197,6 +1198,11 @@ export class X402Controller {
     // ADR-BM-5 amendment (2026-12-05): fully AI-generated music is never sold.
     if (!isEarningEligible(stem.track?.aiDisclosureLevel)) {
       throw new ConflictException(FULLY_AI_NOT_PAID_REFUSAL);
+    }
+    // ADR-LD-11 §2 (#3134): a separated part is not sold as a file, so it
+    // has no x402 quote.
+    if (isSeparatedStem(stem)) {
+      throw new ConflictException(SEPARATED_STEM_NOT_SOLD_REFUSAL);
     }
     // #3009: no quote unless everyone who owns the song agreed to reuse.
     const clearance = await checkCompositionClearanceForStem(stem.id);

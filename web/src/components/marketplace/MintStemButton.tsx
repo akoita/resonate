@@ -14,12 +14,14 @@ import { getBalance, getStemData } from "../../lib/contracts";
 import {
     buildTierNotifyPayload,
     describeTierPlan,
+    listableTiersForSource,
     orderTiers,
     planTierListings,
     resolveListingPriceCapUnits,
     type PlannedTierListing,
     type TierListingInput,
 } from "../../lib/multiTierListing";
+import type { StemSource } from "../../shared/stemSource";
 import { TierPickerDialog, type TierDialogPlanCheck } from "./TierPickerDialog";
 import { NOTIFY_LISTING_DELAYED_MESSAGE, postNotifyListing } from "../../lib/listingTiers";
 import {
@@ -92,6 +94,11 @@ async function pollForListing(
 interface MintStemButtonProps {
     stemId: string;
     stemType: string;
+    /**
+     * The stem's resolved source. A part separated from the mix is listed for
+     * remix only (#3134).
+     */
+    stemSource?: StemSource | null;
     listingPricePerUnit: bigint;
     /** License tier recorded on the listing intent; defaults to personal. */
     licenseType?: "personal" | "remix" | "commercial";
@@ -112,6 +119,7 @@ type MintStemButtonState = "idle" | "confirming_mint" | "minted" | "confirming_l
 export function MintStemButton({
     stemId,
     stemType,
+    stemSource,
     listingPricePerUnit,
     licenseType = "personal",
     releaseProtection,
@@ -160,6 +168,7 @@ export function MintStemButton({
     // minted stem. Price defaults come from the stem's catalog pricing.
     const [tierDialog, setTierDialog] = useState<"mint" | "list" | null>(null);
     const tierPricing = useStemTierPricing(tierDialog ? stemId : null);
+    const listableTiers = listableTiersForSource(stemSource ?? tierPricing?.source);
     // State machine: "idle" -> "minted" -> "listing_pending" -> "listed"
     // "confirming_mint" and "confirming_list" are transient states while polling the backend
     const [state, setState] = useState<MintStemButtonState>("idle");
@@ -658,6 +667,7 @@ export function MintStemButton({
             personalPriceUnits={listingPriceUnits}
             pricing={tierPricing}
             initialTier={licenseType}
+            tiers={listableTiers}
             maxPriceUnits={maxPriceUnits}
             checkPlan={checkTierPlan}
             onConfirm={(tiers) => {

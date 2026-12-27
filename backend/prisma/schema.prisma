@@ -1934,6 +1934,10 @@ model StemPurchase {
   /// Set once royaltyPaid, protocolFeePaid and sellerReceived are the real on-chain split. Null = pending (#2172).
   splitFinalizedAt      DateTime?
   licenseType           LicenseType @default(personal)
+  /// False when the purchase licenses the part without its file: a separated
+  /// stem bought after ADR-LD-11 §2 (#3134) is used in Remix Studio and is not
+  /// delivered as a download. Purchases recorded before the rule keep the file.
+  deliversFile          Boolean     @default(true)
   /// One transaction can carry several purchases (a batched user operation buys
   /// many listings at once), so the hash alone is not unique; a purchase is the
   /// (transactionHash, logIndex) of its Sold log (#1964).

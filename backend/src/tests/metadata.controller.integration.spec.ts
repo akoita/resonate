@@ -57,7 +57,7 @@ describe('MetadataController (integration)', () => {
       data: { id: `${TEST_PREFIX}track`, title: 'Meta Track', releaseId: `${TEST_PREFIX}release`, position: 1 },
     });
     const stem = await prisma.stem.create({
-      data: { trackId: `${TEST_PREFIX}track`, type: 'vocals', uri: '/meta/vocals.mp3' },
+      data: { trackId: `${TEST_PREFIX}track`, type: 'vocals', uri: '/meta/vocals.mp3', source: 'official' },
     });
     stemId = stem.id;
 

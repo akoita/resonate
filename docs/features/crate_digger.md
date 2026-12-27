@@ -133,7 +133,8 @@ artist keeps at least 85% (ADR-BM-4). No fee change.
    still settling.
 8. **Rights before any quote.** Each line lists the license tiers it offers.
    Personal and remix show what they grant; commercial is by request to the
-   artist and is never listed (#3133); sync, sample and broadcast have no
+   artist and is never listed (#3133); a separated stem offers remix only,
+   without a file (#3134); sync, sample and broadcast have no
    standard Resonate terms yet and say so. Prices are
    indicative; the quote (#1964) sets the binding price.
 9. **Quote (backend).** `POST /crates/:id/quote` takes optional

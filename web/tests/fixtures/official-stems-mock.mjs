@@ -115,7 +115,8 @@ const LISTING_BASE = {
   tierListings: null,
   amount: "10",
   status: "active",
-  expiresAt: "2026-12-20T09:00:00.000Z",
+  // Relative to the capture, so the cards never show "Expired" in the guide.
+  expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
 };
 
 /** A generated cover, so the guide never shows the placeholder disc. Served by `mockSourceListings`. */
@@ -136,6 +137,8 @@ const COVERS = {
 
 const stemListing = (n, { title, type, track, cover, artist, source, genre = "Afro house", usdc }) => ({
   ...LISTING_BASE,
+  // A part separated from the mix is listed for remix only (#3134).
+  licenseType: source === "separated" ? "remix" : "personal",
   listingId: String(9000 + n),
   tokenId: String(7000 + n),
   price: String(BigInt(usdc) * USDC_UNIT),
@@ -158,11 +161,11 @@ const stemListing = (n, { title, type, track, cover, artist, source, genre = "Af
 
 export const SOURCE_LISTINGS = [
   stemListing(1, { title: "Golden Road Vocals", type: "vocals", track: "Golden Road", cover: "golden-road", artist: ARTIST_NAME, source: "official", usdc: 6 }),
-  stemListing(2, { title: "Golden Road Vocals", type: "vocals", track: "Golden Road", cover: "golden-road", artist: ARTIST_NAME, source: "separated", usdc: 3 }),
+  stemListing(2, { title: "Golden Road Vocals", type: "vocals", track: "Golden Road", cover: "golden-road", artist: ARTIST_NAME, source: "separated", usdc: 5 }),
   stemListing(3, { title: "Golden Road Bass", type: "bass", track: "Golden Road", cover: "golden-road", artist: ARTIST_NAME, source: "official", usdc: 4 }),
-  stemListing(4, { title: "Lantern Season Drums", type: "drums", track: "Lantern Season", cover: "lantern-season", artist: "Hana Mori", source: "separated", genre: "Downtempo", usdc: 3 }),
+  stemListing(4, { title: "Lantern Season Drums", type: "drums", track: "Lantern Season", cover: "lantern-season", artist: "Hana Mori", source: "separated", genre: "Downtempo", usdc: 5 }),
   stemListing(5, { title: "Signal Fire Guitar", type: "guitar", track: "Signal Fire", cover: "signal-fire", artist: "Night Courier", source: "official", genre: "Indie dance", usdc: 5 }),
-  stemListing(6, { title: "Signal Fire Vocals", type: "vocals", track: "Signal Fire", cover: "signal-fire", artist: "Night Courier", source: "separated", genre: "Indie dance", usdc: 3 }),
+  stemListing(6, { title: "Signal Fire Vocals", type: "vocals", track: "Signal Fire", cover: "signal-fire", artist: "Night Courier", source: "separated", genre: "Indie dance", usdc: 5 }),
 ];
 
 /** @param {import("@playwright/test").Page} page */

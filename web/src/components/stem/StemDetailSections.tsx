@@ -246,8 +246,14 @@ export function buildTierRows(input: {
   } | null;
   /** Formatted active-listing prices per tier, when known. */
   listedPriceLabels?: Partial<Record<"personal" | "remix" | "commercial", string>>;
+  /**
+   * The stem's resolved source. A part separated from the mix is not sold for
+   * personal use, which would be a paid download, so it has no Personal row
+   * (#3134).
+   */
+  stemSource?: string | null;
 }): TierAvailability[] {
-  return [
+  const rows = [
     {
       tier: "personal" as const,
       label: "Personal",
@@ -260,7 +266,10 @@ export function buildTierRows(input: {
       description: "Derivative works · unlocks Remix Studio",
       priceUsd: input.pricing?.remixLicenseUsd ?? null,
     },
-  ].map((row) => ({
+  ];
+  return rows
+    .filter((row) => !(input.stemSource === "separated" && row.tier === "personal"))
+    .map((row) => ({
     ...row,
     listed: !!input.listedTiers[row.tier],
     listedPriceLabel: input.listedPriceLabels?.[row.tier] ?? null,
@@ -275,7 +284,10 @@ export function LicenseTiersPanel({
   trackId,
   trackTitle,
   ownListing = false,
+  separated = false,
 }: {
+  /** A part separated from the mix: say that its licence carries no file (#3134). */
+  separated?: boolean;
   rows: TierAvailability[];
   stemType?: string | null;
   /** When provided, listed tiers render a Buy button. Omit for sellers viewing
@@ -357,6 +369,11 @@ export function LicenseTiersPanel({
           </li>
         ))}
       </ul>
+      {separated && (
+        <p className="text-xs text-zinc-400 mt-3 license-tiers-panel__note" data-testid="license-tiers-no-file">
+          {t("tiers.separatedNoFile")}
+        </p>
+      )}
       <BusinessUseByRequest
         trackId={ownListing ? null : trackId}
         trackTitle={trackTitle}

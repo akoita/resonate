@@ -15,10 +15,14 @@ import {
   committedEditionsForPlan,
   describeTierPlan,
   initialTierDrafts,
+  listableTiersForSource,
   listingIdsFromReceipt,
   orderTiers,
   planTierListings,
   resolveListingPriceCapUnits,
+  SEPARATED_STEM_TIERS,
+  TIER_ORDER,
+  tiersForStemSource,
   validateTierDrafts,
   type ListTiersPlan,
   type TierListingInput,
@@ -365,6 +369,61 @@ describe("tier picker drafts", () => {
     const drafts = initialTierDrafts({ personalPrice: "1", asset: USDC });
     drafts.personal = { ...drafts.personal, amount: "1.5" };
     expect(validateTierDrafts(drafts, { asset: USDC }).errors.personal?.amount).toBe("At least 1 edition.");
+  });
+});
+
+describe("tiers a stem can be listed under (#3134)", () => {
+  it("lists a part separated from the mix for remix only", () => {
+    expect(listableTiersForSource("separated")).toEqual(["remix"]);
+    expect(listableTiersForSource("separated")).toBe(SEPARATED_STEM_TIERS);
+  });
+
+  it("keeps both tiers for an official stem, a full mix and an unknown source", () => {
+    for (const source of ["official", null, undefined, ""]) {
+      expect(listableTiersForSource(source)).toBe(TIER_ORDER);
+    }
+  });
+
+  it("drops Personal from a batch plan for a separated part and renumbers the rest", () => {
+    const plan = orderTiers([
+      { licenseType: "remix", pricePerUnit: 5_000_000n, amount: 2n },
+      { licenseType: "personal", pricePerUnit: 1_000_000n, amount: 3n },
+    ]);
+    if (!plan.ok) throw new Error("plan should be valid");
+    expect(tiersForStemSource(plan.tiers, "official")).toEqual(plan.tiers);
+    expect(tiersForStemSource(plan.tiers, null)).toEqual(plan.tiers);
+    // The Remix listing is the first list() call of a separated part.
+    expect(tiersForStemSource(plan.tiers, "separated")).toEqual([
+      { licenseType: "remix", pricePerUnit: 5_000_000n, amount: 2n, ordinal: 0 },
+    ]);
+  });
+
+  it("leaves a separated part with nothing to list when only Personal is chosen", () => {
+    const plan = orderTiers([{ licenseType: "personal", pricePerUnit: 1_000_000n, amount: 1n }]);
+    if (!plan.ok) throw new Error("plan should be valid");
+    expect(tiersForStemSource(plan.tiers, "separated")).toEqual([]);
+  });
+
+  it("starts the picker of a separated part on Remix and ignores a Personal draft", () => {
+    const tiers = listableTiersForSource("separated");
+    const drafts = initialTierDrafts({ personalPrice: "1", asset: USDC, tiers });
+    expect(drafts.personal.selected).toBe(false);
+    expect(drafts.remix.selected).toBe(true);
+
+    // A stale Personal selection is never sent.
+    const stale = { ...drafts, personal: { selected: true, price: "1", amount: "1" } };
+    const validated = validateTierDrafts(stale, { asset: USDC, tiers });
+    expect(validated.valid).toBe(true);
+    expect(validated.tiers.map((tier) => tier.licenseType)).toEqual(["remix"]);
+
+    // Personal alone is not a choice for this stem.
+    const personalOnly = {
+      personal: { selected: true, price: "1", amount: "1" },
+      remix: { ...drafts.remix, selected: false },
+    };
+    const refused = validateTierDrafts(personalOnly, { asset: USDC, tiers });
+    expect(refused.valid).toBe(false);
+    expect(refused.formError).toBe("Choose at least one license tier.");
   });
 });
 

@@ -287,6 +287,47 @@ describe("purchase consent (#1776, integration)", () => {
       expect(res.statusCode).toBe(200);
     });
 
+    it("refuses the file of a licence that carries none, and delivers once a purchase does (#3134)", async () => {
+      // A separated part licensed for Remix Studio: the purchase has no file.
+      const stemId = `${P}stem_no_file`;
+      await seedPurchase(stemId, new Date(Date.now() - 20 * DAY), "remix", 7);
+      await prisma.stemPurchase.updateMany({
+        where: { listing: { stemId } },
+        data: { deliversFile: false },
+      });
+      encryption.loadSourceBuffer.mockClear();
+
+      const refused = await download(stemId);
+      expect(refused.statusCode).toBe(403);
+      expect(refused.body).toMatchObject({
+        code: "license_without_file",
+        message: expect.stringContaining("Remix Studio"),
+      });
+      expect(encryption.loadSourceBuffer).not.toHaveBeenCalled();
+
+      // The same buyer also bought the part before the rule: that purchase
+      // still delivers.
+      const listing = await prisma.stemListing.findFirstOrThrow({ where: { stemId } });
+      await prisma.stemPurchase.create({
+        data: {
+          listingId: listing.id,
+          buyerAddress: WALLET,
+          amount: 1n,
+          totalPaid: "1000000",
+          royaltyPaid: "50000",
+          protocolFeePaid: "100000",
+          sellerReceived: "850000",
+          licenseType: "personal",
+          transactionHash: hex(`buy_before_${stemId}`),
+          logIndex: 0,
+          blockNumber: 2n,
+          purchasedAt: new Date(Date.now() - 30 * DAY),
+        },
+      });
+      expect((await download(stemId)).statusCode).toBe(200);
+      expect(encryption.loadSourceBuffer).toHaveBeenCalled();
+    });
+
     it("lets a later deliver-now consent release a held purchase", async () => {
       expect((await download(STEM_NOW)).statusCode).toBe(403);
       await consents.record(BUYER, body({ subjectId: STEM_NOW }));

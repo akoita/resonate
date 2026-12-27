@@ -616,7 +616,13 @@ export default function StemDetailPage() {
                     <div className="lg:col-span-2 space-y-6">
                         {/* License tiers */}
                         <LicenseTiersPanel
-                            rows={buildTierRows({ listedTiers, pricing, listedPriceLabels: tierPriceLabels })}
+                            rows={buildTierRows({
+                                listedTiers,
+                                pricing,
+                                listedPriceLabels: tierPriceLabels,
+                                stemSource: meta?.properties?.stem_source,
+                            })}
+                            separated={meta?.properties?.stem_source === "separated"}
                             stemType={stemType}
                             onBuyTier={isOwnListing || !stemPurchasesEnabled || notForSale ? undefined : openTierPurchase}
                             notForSaleReason={notForSale ? FULLY_AI_NOT_FOR_SALE_REASON : null}
@@ -744,6 +750,7 @@ export default function StemDetailPage() {
                 <ListStemModal
                     tokenId={tokenId}
                     stemId={catalogStemId}
+                    stemSource={isStemSource(meta?.properties?.stem_source) ? meta?.properties?.stem_source : null}
                     isOpen={showListModal}
                     onClose={() => setShowListModal(false)}
                     onSuccess={() => setShowListModal(false)}

@@ -27,7 +27,10 @@ import {
   initialTierDrafts,
   orderTiers,
   resolveListingPriceCapUnits,
+  SEPARATED_STEM_TIERS,
   TIER_LABELS,
+  TIER_ORDER,
+  tiersForStemSource,
   validateTierDrafts,
 } from "../../lib/multiTierListing";
 import { TierPicker, useTierDrafts } from "./TierPicker";
@@ -127,16 +130,22 @@ export function BatchMintListModal({
     releaseProtection,
     trustTier,
   });
+  // A part separated from the mix is listed for remix only (#3134): a batch
+  // of such parts offers that tier alone, and in a mixed batch they skip
+  // Personal.
+  const separatedCount = stems.filter((stem) => stem.source === "separated").length;
+  const batchTiers = separatedCount === stems.length ? SEPARATED_STEM_TIERS : TIER_ORDER;
   const tierDefaults = useMemo(
     () =>
       initialTierDrafts({
         personalPrice: formatPriceInput(listingPriceUnits, listingAsset),
         asset: listingAsset,
         maxPriceUnits,
+        tiers: batchTiers,
       }),
-    [listingAsset, listingPriceUnits, maxPriceUnits],
+    [batchTiers, listingAsset, listingPriceUnits, maxPriceUnits],
   );
-  const [tierDrafts, setTierDrafts] = useTierDrafts(tierDefaults);
+  const [tierDrafts, setTierDrafts] = useTierDrafts(tierDefaults, batchTiers);
   const maxPriceLabel =
     maxPriceUnits != null
       ? formatListingPrice({ priceUnits: maxPriceUnits, asset: listingAsset })
@@ -145,12 +154,22 @@ export function BatchMintListModal({
     asset: listingAsset,
     maxPriceUnits,
     maxPriceLabel,
+    tiers: batchTiers,
   });
   const orderedTiers = validatedTiers.valid ? orderTiers(validatedTiers.tiers) : null;
-  const plannedTiers = orderedTiers?.ok ? orderedTiers : null;
-  const tierSummaryLabel = plannedTiers
-    ? plannedTiers.tiers.map((tier) => TIER_LABELS[tier.licenseType]).join(" · ")
-    : "—";
+  const chosenTiers = orderedTiers?.ok ? orderedTiers : null;
+  // Personal alone leaves a separated part with nothing to list.
+  const separatedNeedsRemix =
+    chosenTiers !== null &&
+    stems.some((stem) => tiersForStemSource(chosenTiers.tiers, stem.source).length === 0);
+  const plannedTiers = separatedNeedsRemix ? null : chosenTiers;
+  const tierSummaryFor = (stem: BatchStemItem): string => {
+    if (!chosenTiers) return "—";
+    const stemTiers = tiersForStemSource(chosenTiers.tiers, stem.source);
+    return stemTiers.length > 0
+      ? stemTiers.map((tier) => TIER_LABELS[tier.licenseType]).join(" · ")
+      : "—";
+  };
 
   const handleConfirm = useCallback(async () => {
     setBatchError(null);
@@ -271,6 +290,8 @@ export function BatchMintListModal({
                 priceStep={listingAsset?.decimals === 6 ? "0.000001" : "0.000000000000000001"}
                 idPrefix="batch-tier"
                 disabled={pending}
+                tiers={batchTiers}
+                personalUnavailableNote={t("batch.separatedOnly")}
                 summary={
                   plannedTiers ? (
                     <p>
@@ -286,6 +307,12 @@ export function BatchMintListModal({
               />
             </div>
 
+            {separatedCount > 0 && separatedCount < stems.length && (
+              <p className="batch-cap-note" role={separatedNeedsRemix ? "alert" : undefined}>
+                {separatedNeedsRemix ? t("batch.separatedNeedsRemix") : t("batch.separatedMixed")}
+              </p>
+            )}
+
             <div className="batch-stems-list">
               {stems.map(stem => (
                 <div key={stem.stemId} className="batch-stem-row">
@@ -298,7 +325,7 @@ export function BatchMintListModal({
                     </span>
                     <span className="batch-stem-track">{stem.trackTitle}</span>
                   </div>
-                  <span className="batch-stem-price">{tierSummaryLabel}</span>
+                  <span className="batch-stem-price">{tierSummaryFor(stem)}</span>
                 </div>
               ))}
             </div>

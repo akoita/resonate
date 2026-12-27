@@ -51,7 +51,8 @@ describe('Choreography Flow 2: Contract Indexing → Marketplace Lifecycle', () 
       data: { id: trackId, title: 'NFT Track', releaseId, position: 1 },
     });
     const stem = await prisma.stem.create({
-      data: { trackId, type: 'vocals', uri: '/catalog/stems/nft_vocals.mp3' },
+      // An official stem: the only kind listed for personal use (#3134).
+      data: { trackId, type: 'vocals', uri: '/catalog/stems/nft_vocals.mp3', source: 'official' },
     });
     stemId = stem.id;
 
@@ -194,6 +195,8 @@ describe('Choreography Flow 2: Contract Indexing → Marketplace Lifecycle', () 
     });
     expect(purchase).not.toBeNull();
     expect(purchase!.buyerAddress).toBe('0xbuyer');
+    // An official stem is delivered as a file (#3134).
+    expect(purchase!.deliversFile).toBe(true);
     expect(purchase!.paymentToken).toBe('0x036cbd53842c5426634e7929541ec2318f3dcf7e');
     expect(purchase!.paymentAssetSymbol).toBe('TOKEN');
     expect(purchase!.settlementAmountUnits).toBe('250000');

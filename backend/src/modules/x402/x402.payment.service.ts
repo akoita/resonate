@@ -41,6 +41,10 @@ export class X402PaymentService {
     const licenseType = resource.licenseType ?? "personal";
     // Business use is a request to the artist, never an x402 sale (#3133).
     assertSelfServeLicenseTier(licenseType);
+    // A separated part is not sold as a file (ADR-LD-11 §2, #3134): each
+    // caller (the x402 middleware, the producer MCP tools, the agent purchase
+    // path) refuses it before asking for a challenge, with the stem it
+    // already loaded.
     const pricing = await prisma.stemPricing.findUnique({
       where: { stemId: resource.stemId },
     });

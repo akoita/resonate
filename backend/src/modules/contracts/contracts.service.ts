@@ -38,11 +38,17 @@ import {
   deriveListingLifecycleStatus,
   indexedListingStatus,
   isListableLicenseTier,
+  listingRefusalCode,
   LISTING_EXPIRING_SOON_WINDOW_MS,
   REFUSED_LISTING_STATUS,
   type ListingLifecycleStatus,
 } from "./listing-lifecycle";
 import { FULLY_AI_NOT_PAID_REFUSAL } from "../catalog/ai-disclosure.policy";
+import {
+  isSeparatedStem,
+  isTierListableForStem,
+  SEPARATED_STEM_NOT_SOLD_CODE,
+} from "../shared/stem-source";
 import { bestStandardLicenseTier, LICENSE_BY_REQUEST_CODE } from "./stem_license_tier";
 import { toStakeClaimView, UNKNOWN_STAKE_CLAIM_STATE, type StakeClaimView } from "./stake-claim-state";
 import {
@@ -644,7 +650,7 @@ export class ContractsService implements OnModuleInit {
   private async reconcileOrphanListings() {
     const orphans = await prisma.stemListing.findMany({
       where: { stemId: null, status: "active" },
-      select: { id: true, tokenId: true, chainId: true, listingId: true },
+      select: { id: true, tokenId: true, chainId: true, listingId: true, licenseType: true },
     });
 
     if (orphans.length === 0) return;
@@ -674,20 +680,23 @@ export class ContractsService implements OnModuleInit {
           // fully AI-generated track is never offered (ADR-BM-5 amendment).
           const linkedStem = await prisma.stem.findUnique({
             where: { id: stemId },
-            select: { track: { select: { aiDisclosureLevel: true } } },
+            select: { type: true, source: true, track: { select: { aiDisclosureLevel: true } } },
           });
-          const refused =
-            indexedListingStatus(linkedStem?.track?.aiDisclosureLevel) === REFUSED_LISTING_STATUS;
+          // The Personal tier of a separated part is not offered either
+          // (ADR-LD-11 §2, #3134).
+          const refusal = listingRefusalCode({
+            licenseType: listing.licenseType,
+            stem: linkedStem,
+            trackAiDisclosureLevel: linkedStem?.track?.aiDisclosureLevel,
+          });
           await prisma.stemListing.update({
             where: { id: listing.id },
-            data: refused
+            data: refusal
               ? { stemId, status: REFUSED_LISTING_STATUS, cancelledAt: new Date() }
               : { stemId },
           });
-          if (refused) {
-            this.logger.warn(
-              `Refused orphan listing ${listing.listingId}: ${FULLY_AI_NOT_PAID_REFUSAL.code}`,
-            );
+          if (refusal) {
+            this.logger.warn(`Refused orphan listing ${listing.listingId}: ${refusal}`);
           }
           fixedCount++;
           this.logger.log(`Linked orphan listing ${listing.listingId} to stem ${stemId}`);
@@ -909,7 +918,7 @@ export class ContractsService implements OnModuleInit {
           // never offered or purchasable in Resonate.
           const listedStem = await prisma.stem.findUnique({
             where: { id: listedStemId },
-            select: { track: { select: { aiDisclosureLevel: true } } },
+            select: { type: true, source: true, track: { select: { aiDisclosureLevel: true } } },
           });
           const status = indexedListingStatus(listedStem?.track?.aiDisclosureLevel);
           if (status === REFUSED_LISTING_STATUS && listingData.status !== REFUSED_LISTING_STATUS) {
@@ -918,6 +927,22 @@ export class ContractsService implements OnModuleInit {
             this.logger.warn(
               `Refused listingId=${event.listingId} tokenId=${event.tokenId}: ` +
               `${FULLY_AI_NOT_PAID_REFUSAL.code} (fully AI-generated track)`,
+            );
+          }
+          // ADR-LD-11 §2 (#3134): a separated part is not sold for personal
+          // use, which would be a paid download. A listing indexed before its
+          // intent arrives carries the default (personal) tier and is refused
+          // here; the intent that names the Remix tier restores it
+          // (`reconcileIndexedListingsWithIntents`).
+          if (
+            listingData.status !== REFUSED_LISTING_STATUS &&
+            !isTierListableForStem(listedStem, licenseType)
+          ) {
+            listingData.status = REFUSED_LISTING_STATUS;
+            listingData.cancelledAt = new Date(event.occurredAt);
+            this.logger.warn(
+              `Refused listingId=${event.listingId} tokenId=${event.tokenId}: ` +
+              `${SEPARATED_STEM_NOT_SOLD_CODE} (${licenseType} tier of a separated stem)`,
             );
           }
         }
@@ -1026,6 +1051,27 @@ export class ContractsService implements OnModuleInit {
           amountUnits: event.totalPaid,
         });
         const soldAt = new Date(event.occurredAt);
+        // ADR-LD-11 §2 (#3134): a separated part is not delivered as a file.
+        // Its Remix licence is used in Remix Studio, and a sale made on the
+        // chain around a refused listing delivers no download either.
+        // Purchases recorded before the rule keep the file (column default).
+        // The stem the token was minted for counts with the stem the listing
+        // is linked to: a listing's link comes from its intent, so the link
+        // alone never turns a separated part into a file sale.
+        const mintedFor = await prisma.stemNftMint.findFirst({
+          where: { tokenId: listing.tokenId, chainId: listing.chainId },
+          select: { stemId: true },
+        });
+        const soldStemIds = [
+          ...new Set([listing.stemId, mintedFor?.stemId].filter((id): id is string => !!id)),
+        ];
+        const soldStems = soldStemIds.length
+          ? await prisma.stem.findMany({
+              where: { id: { in: soldStemIds } },
+              select: { type: true, source: true },
+            })
+          : [];
+        const deliversFile = !soldStems.some((stem) => isSeparatedStem(stem));
         const createdPurchase: { id?: string } = {};
         try {
           // The purchase and the listing decrement commit together, and the
@@ -1050,6 +1096,7 @@ export class ContractsService implements OnModuleInit {
                 protocolFeePaid: "0",
                 sellerReceived: "0",
                 licenseType: listing.licenseType,
+                deliversFile,
                 transactionHash: event.transactionHash,
                 logIndex: event.logIndex,
                 blockNumber: BigInt(event.blockNumber),
@@ -2237,12 +2284,16 @@ export class ContractsService implements OnModuleInit {
     // several tiers (personal first, remix later), and Library › Stems shows
     // the best one (#2042).
     const licensesByStem = new Map<string, string[]>();
+    // Stems with at least one purchase that carries the file (#3134): a
+    // separated part licensed after the rule has none.
+    const stemsWithFile = new Set<string>();
     for (const purchase of purchases) {
       const stem = purchase.listing?.stem;
       if (!stem) continue;
       const licenses = licensesByStem.get(stem.id) ?? [];
       licenses.push(purchase.licenseType);
       licensesByStem.set(stem.id, licenses);
+      if (purchase.deliversFile) stemsWithFile.add(stem.id);
     }
 
     // #1776: whether each purchased stem is delivered or held until the end of
@@ -2291,6 +2342,7 @@ export class ContractsService implements OnModuleInit {
           tokenId: purchase.listing.tokenId,
           chainId: purchase.listing.chainId,
           holding: "purchased" as const,
+          deliversFile: stemsWithFile.has(stem.id),
           licenseType: bestStandardLicenseTier(licensesByStem.get(stem.id) ?? []),
           // We'll fill activeListingId later
         });

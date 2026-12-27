@@ -14,6 +14,7 @@ jest.mock('../db/prisma', () => ({
         uri: 'https://example.com/stem.mp3',
         mimeType: 'audio/mpeg',
         isCurrent: true,
+        source: 'official',
       }),
     },
     stemListing: {
@@ -101,6 +102,7 @@ describe('X402Middleware', () => {
       uri: 'https://example.com/stem.mp3',
       mimeType: 'audio/mpeg',
       isCurrent: true,
+      source: 'official',
     });
     prisma.stemListing.findFirst.mockResolvedValue(null);
     prisma.x402Settlement.findUnique.mockResolvedValue(null);
@@ -309,6 +311,7 @@ describe('X402Middleware', () => {
         uri: 'https://example.com/stem.mp3',
         mimeType: 'audio/mpeg',
         isCurrent: true,
+        source: 'official',
         track: { aiDisclosureLevel: 'ALL', release: { sourceHoldReason: null } },
       };
       const mocks = () =>
@@ -371,6 +374,7 @@ describe('X402Middleware', () => {
         uri: 'https://example.com/stem.mp3',
         mimeType: 'audio/mpeg',
         isCurrent: true,
+        source: 'official',
         track: { release: { sourceHoldReason: 'source_consent_revoked' } },
       };
       const mocks = () =>

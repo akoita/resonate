@@ -145,6 +145,7 @@ describe('X402Controller', () => {
   it('adds a structured receipt artifact to successful paid downloads', async () => {
     prisma.stem.findUnique.mockResolvedValue({
       isCurrent: true,
+      source: 'official',
       id: 'stem_1',
       type: 'vocals',
       title: 'Hook Vocals',
@@ -228,6 +229,7 @@ describe('X402Controller', () => {
   it('marks receipts as requiring contract settlement when an active marketplace listing exists', async () => {
     prisma.stem.findUnique.mockResolvedValue({
       isCurrent: true,
+      source: 'official',
       id: 'stem_listed',
       type: 'bass',
       title: 'Listed Bass',
@@ -305,6 +307,7 @@ describe('X402Controller', () => {
     });
     prisma.stem.findUnique.mockResolvedValue({
       isCurrent: true,
+      source: 'official',
       id: 'stem_1',
       type: 'vocals',
       title: 'Hook Vocals',
@@ -344,6 +347,7 @@ describe('X402Controller', () => {
     });
     prisma.stem.findUnique.mockResolvedValue({
       isCurrent: true,
+      source: 'official',
       id: 'stem_1',
       type: 'vocals',
       title: 'Hook Vocals',
@@ -378,6 +382,7 @@ describe('X402Controller', () => {
   it('loads relative local blob URLs through the contained source service', async () => {
     prisma.stem.findUnique.mockResolvedValue({
       isCurrent: true,
+      source: 'official',
       id: 'stem_local',
       type: 'vocals',
       title: 'Local Stem',
@@ -439,6 +444,7 @@ describe('X402Controller', () => {
     useClockAfterConsentCutover();
     prisma.stem.findUnique.mockResolvedValue({
       isCurrent: true,
+      source: 'official',
       id: 'stem_smart',
       type: 'vocals',
       title: 'Passkey Stem',
@@ -543,6 +549,7 @@ describe('X402Controller', () => {
     useClockAfterConsentCutover();
     prisma.stem.findUnique.mockResolvedValue({
       isCurrent: true,
+      source: 'official',
       id: 'stem_held',
       type: 'vocals',
       title: 'Held Stem',
@@ -607,6 +614,7 @@ describe('X402Controller', () => {
     encryptionService.decryptBuffer.mockResolvedValue(decryptedData);
     prisma.stem.findUnique.mockResolvedValue({
       isCurrent: true,
+      source: 'official',
       id: 'stem_encrypted',
       type: 'drums',
       title: 'Encrypted Stem',
@@ -709,6 +717,7 @@ describe('X402Controller', () => {
   it('never serves a smart-account settlement from the x402 header download route', async () => {
     prisma.stem.findUnique.mockResolvedValue({
       isCurrent: true,
+      source: 'official',
       id: 'stem_smart',
       type: 'vocals',
       title: 'Passkey Stem',
@@ -952,6 +961,7 @@ describe('X402Controller', () => {
   it('returns storefront-grade x402 info metadata with payment aliases', async () => {
     prisma.stem.findUnique.mockResolvedValue({
       isCurrent: true,
+      source: 'official',
       id: 'stem_1',
       type: 'vocals',
       title: 'Hook Vocals',
@@ -1031,7 +1041,7 @@ describe('X402Controller', () => {
       trackId: 'track_1',
       trackTitle: 'Midnight Run',
       stemType: 'vocals',
-      source: expect.objectContaining({ source: 'separated', label: 'Separated (AI)' }),
+      source: expect.objectContaining({ source: 'official', label: 'Official' }),
       stemTypes: ['drums', 'vocals'],
       type: 'vocals',
       hasNft: true,

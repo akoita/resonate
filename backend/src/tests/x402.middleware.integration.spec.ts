@@ -147,6 +147,7 @@ describe("X402Middleware current stem purchase gate (integration)", () => {
           trackId: TRACK_ID,
           type: "vocals",
           uri: "/test/historical-vocals.mp3",
+          source: "official",
           isCurrent: false,
         },
         {
@@ -155,6 +156,7 @@ describe("X402Middleware current stem purchase gate (integration)", () => {
           type: "drums",
           uri: "/test/current-drums.mp3",
           data: Buffer.from([1, 2, 3, 4]),
+          source: "official",
           isCurrent: true,
         },
       ],
@@ -255,6 +257,101 @@ describe("X402Middleware current stem purchase gate (integration)", () => {
     await expect(
       prisma.x402Settlement.findMany({ where: { stemId: STEM_ID } }),
     ).resolves.toHaveLength(0);
+  });
+
+  it("refuses a separated part before any charge, and still honours a download already paid (#3134)", async () => {
+    const separatedStemId = `${TEST_PREFIX}separated_stem`;
+    // A stored `separated` source; a legacy row with no source counts the same.
+    await prisma.stem.create({
+      data: {
+        id: separatedStemId,
+        trackId: TRACK_ID,
+        type: "bass",
+        uri: "/test/separated-bass.mp3",
+        source: "separated",
+        isCurrent: true,
+      },
+    });
+    const legacyStemId = `${TEST_PREFIX}legacy_stem`;
+    await prisma.stem.create({
+      data: {
+        id: legacyStemId,
+        trackId: TRACK_ID,
+        type: "other",
+        uri: "/test/legacy-other.mp3",
+        isCurrent: true,
+      },
+    });
+
+    for (const stemId of [separatedStemId, legacyStemId]) {
+      const headerCases: Array<Record<string, string>> = [
+        {},
+        { "payment-signature": `new-proof-${stemId}` },
+      ];
+      for (const headers of headerCases) {
+        const { res, state } = createResponse();
+        const next = jest.fn() as unknown as NextFunction;
+
+        await middleware.use(createRequest(headers, stemId), res, next);
+
+        expect(state.statusCode).toBe(409);
+        expect(state.body).toEqual(
+          expect.objectContaining({
+            code: "separated_stem_not_sold",
+            message: expect.stringContaining("not sold as a file"),
+          }),
+        );
+        expect(next).not.toHaveBeenCalled();
+      }
+      await expect(
+        new X402Controller(createConfig(), {} as never).getStemInfo(stemId),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: "separated_stem_not_sold" }),
+      });
+    }
+    expect(paymentService.buildPaymentChallenge).not.toHaveBeenCalled();
+    expect(paymentService.verifyAndSettle).not.toHaveBeenCalled();
+    await expect(
+      prisma.x402Settlement.findMany({
+        where: { stemId: { in: [separatedStemId, legacyStemId] } },
+      }),
+    ).resolves.toHaveLength(0);
+
+    // A buyer who paid before the rule keeps the download they paid for.
+    const proof = "separated-stem-paid-before-the-rule";
+    await prisma.x402Settlement.create({
+      data: {
+        resourceKind: "stem",
+        stemId: separatedStemId,
+        paymentProofSha256: createHash("sha256").update(proof).digest("hex"),
+        receiptId: `${TEST_PREFIX}separated_receipt`,
+        receipt: { version: "1", type: "resonate.x402.purchase_receipt" },
+        paymentToken: `0x${"0".repeat(40)}`,
+        paymentAssetSymbol: "USDC",
+        paymentAssetDecimals: 6,
+        settlementAmount: "0.05",
+        settlementAmountUnits: "50000",
+        canonicalAmountUsd: "0.05",
+        purchasedAt: new Date(),
+      },
+    });
+    try {
+      const { res, state } = createResponse();
+      const next = jest.fn() as unknown as NextFunction;
+      await middleware.use(
+        createRequest({ "payment-signature": proof }, separatedStemId),
+        res,
+        next,
+      );
+      expect(state.statusCode).toBe(200);
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(paymentService.verifyAndSettle).not.toHaveBeenCalled();
+    } finally {
+      await prisma.x402Settlement.deleteMany({ where: { stemId: separatedStemId } });
+      await prisma.stem.deleteMany({
+        where: { id: { in: [separatedStemId, legacyStemId] } },
+      });
+    }
   });
 
   it("allows an already-settled exact payment proof to reach historical downloads", async () => {

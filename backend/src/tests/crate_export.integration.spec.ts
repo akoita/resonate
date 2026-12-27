@@ -379,6 +379,20 @@ describe("CrateExportService (integration)", () => {
       expect(theirs.skipped).toEqual([]);
     });
 
+    it("exports nothing for a licence that carries no file (#3134)", async () => {
+      const theirPurchases = { buyerAddress: OTHER_WALLET.toLowerCase(), listing: { stemId: id("tC_vocals") } };
+      await prisma.stemPurchase.updateMany({ where: theirPurchases, data: { deliversFile: false } });
+      try {
+        const manifest = await service.getManifest(OTHER_DJ, await makeCrate(OTHER_DJ, ["tA", "tC"]));
+        expect(manifest.entries.map((entry) => [entry.trackId, entry.stemType])).toEqual([[id("tA"), "guitar"]]);
+        expect(manifest.skipped).toEqual([
+          { position: 1, trackId: id("tC"), title: "Track tC", reason: "not_purchased" },
+        ]);
+      } finally {
+        await prisma.stemPurchase.updateMany({ where: theirPurchases, data: { deliversFile: true } });
+      }
+    });
+
     it("answers 200 with no entries when nothing is exportable", async () => {
       const crateId = await makeCrate(DJ, ["tB", "tC"]);
       await expect(service.getManifest(DJ, crateId)).resolves.toMatchObject({

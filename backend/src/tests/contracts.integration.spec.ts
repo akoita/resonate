@@ -70,6 +70,8 @@ describe('ContractsService (integration)', () => {
         id: `${TEST_PREFIX}stem`,
         trackId: `${TEST_PREFIX}track`,
         type: 'vocals',
+        // An official stem: the only kind listed for personal use (#3134).
+        source: 'official',
         uri: '/ct.mp3',
       },
     });

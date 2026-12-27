@@ -2593,7 +2593,7 @@
       "replaced": "{count, plural, one {It replaces} other {They replace}} the earlier official {count, plural, one {part} other {parts}} of the same type.",
       "kept": "Your official {list} {count, plural, one {stays} other {stay}} on sale."
     },
-    "withdrawBody": "Your official {type} part of \"{trackTitle}\" comes off sale. Buyers who already licensed it keep their files. A separated (AI) {type} stem, if the track has one, stays on sale. You can upload a new official part at any time. A part that has been minted cannot be withdrawn."
+    "withdrawBody": "Your official {type} part of \"{trackTitle}\" comes off sale. Buyers who already licensed it keep their files. A separated (AI) {type} stem, if the track has one, stays licensed for remix. You can upload a new official part at any time. A part that has been minted cannot be withdrawn."
   },
   "PayoutSplit": {
     "personal": "Personal (per play)",
@@ -2629,7 +2629,8 @@
     "businessLink": "See requests",
     "duration": "Listing Duration",
     "saving": "Saving…",
-    "save": "Save Pricing"
+    "save": "Save Pricing",
+    "separatedNoFile": "Not sold as a file. Remix licence only."
   },
   "TrackAbout": {
     "title": "About this track",
@@ -2958,7 +2959,9 @@
       "requestedBody": "We recorded your request and sent you a confirmation. You can download it now."
     },
     "redirecting": "Redirecting to Library…",
-    "stemsNotOnSale": "A stem is one part of a song, like the drums or the voice. Stems are not on sale yet, but you can already hear the parts of most songs in the player."
+    "stemsNotOnSale": "A stem is one part of a song, like the drums or the voice. Stems are not on sale yet, but you can already hear the parts of most songs in the player.",
+    "noFile": "No file",
+    "noFileHint": "This licence covers using the part in Remix Studio. Separated parts are not delivered as downloads."
   },
   "AddToPlaylist": {
     "already": "Already in playlist",
@@ -4948,7 +4951,8 @@
       "sold": "sold",
       "cancelled": "cancelled",
       "stale": "stale"
-    }
+    },
+    "separatedPersonalOpen": "A separated part is no longer sold for personal use, so this listing is hidden on Resonate. It is still open on the chain: cancel it to close it."
   },
   "Settings": {
     "section": {
@@ -7184,7 +7188,8 @@
     },
     "price": "Price",
     "feeIncluded": "Platform fee (included)",
-    "quoteUnavailable": "Quote details unavailable"
+    "quoteUnavailable": "Quote details unavailable",
+    "separatedNoFile": "This part was separated from the mix. The licence lets you use it in Remix Studio; it does not include a file to download."
   },
   "Marketplace": {
     "license": {
@@ -7288,7 +7293,8 @@
       "lead": "Offer one or more tiers. Each tier is its own listing with its own price and number of editions; buyers get the rights of the tier they buy.",
       "perEdition": "{assetSymbol} per edition",
       "editions": "Editions",
-      "remixNote": "A remix license is what unlocks Remix Studio for this stem."
+      "remixNote": "A remix license is what unlocks Remix Studio for this stem.",
+      "separatedNote": "This part was separated from the mix, so it is listed for remix only. Buyers use it in Remix Studio and get no file. To sell a stem for personal use, upload the official stem."
     },
     "stemTypeName": "{type, select, vocals {vocals} drums {drums} bass {bass} melody {melody} guitar {guitar} piano {piano} other {other}}"
   },
@@ -7591,7 +7597,8 @@
       "lead": "What rights can be bought for this stem right now.",
       "default": "default",
       "listed": "Listed",
-      "notListed": "Not listed"
+      "notListed": "Not listed",
+      "separatedNoFile": "This part was separated from the mix. It is licensed for Remix Studio and is not sold as a file. Official stems, when the artist uploads them, can be bought as files."
     },
     "hero": {
       "typeStem": "{type} Stem",
@@ -8320,7 +8327,10 @@
       "unknown": "Unknown",
       "failedLabel": "Failed",
       "retry": "Retry Failed ({failedCount})",
-      "close": "Close"
+      "close": "Close",
+      "separatedOnly": "These parts were separated from the mix, so they are listed for remix only. Buyers use them in Remix Studio and get no file.",
+      "separatedMixed": "Parts separated from the mix are listed for remix only. Official stems take every tier you choose.",
+      "separatedNeedsRemix": "Parts separated from the mix are listed for remix only. Add the Remix tier, or leave those parts out."
     },
     "plan": {
       "mint": "Mints {editions, plural, one {# edition} other {# editions}} and lists {tiers, plural, one {# license tier} other {# license tiers}} in one confirmation.",

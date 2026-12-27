@@ -344,42 +344,51 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
                             />
                           </div>
 
-                          <div className="pricing-control pricing-control--slider">
-                            <label htmlFor={fieldId("play")}>{tStemPricing("perPlay")}</label>
-                            <div className="pricing-control-inputs">
-                              <span className="price-field">
-                                <span className="price-field-unit" aria-hidden="true">$</span>
+                          {/* A part separated from the mix is not sold as a file (#3134):
+                              it has no per-play price, only its remix licence. */}
+                          {resolveStemSource(stem) === "separated" ? (
+                            <div className="pricing-control pricing-control--none">
+                              <span className="pricing-control-label">{tStemPricing("perPlay")}</span>
+                              <p className="pricing-control-none">{tStemPricing("separatedNoFile")}</p>
+                            </div>
+                          ) : (
+                            <div className="pricing-control pricing-control--slider">
+                              <label htmlFor={fieldId("play")}>{tStemPricing("perPlay")}</label>
+                              <div className="pricing-control-inputs">
+                                <span className="price-field">
+                                  <span className="price-field-unit" aria-hidden="true">$</span>
+                                  <input
+                                    id={fieldId("play")}
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={0}
+                                    max={5}
+                                    step={0.01}
+                                    value={p.basePlayPriceUsd}
+                                    onChange={(e) =>
+                                      updateStem(stem.id, {
+                                        basePlayPriceUsd: parseFloat(e.target.value) || 0,
+                                      })
+                                    }
+                                  />
+                                </span>
                                 <input
-                                  id={fieldId("play")}
-                                  type="number"
-                                  inputMode="decimal"
+                                  type="range"
+                                  aria-label={tStemPricing("perPlay")}
                                   min={0}
-                                  max={5}
+                                  max={1}
                                   step={0.01}
                                   value={p.basePlayPriceUsd}
+                                  style={{ "--fill": sliderFill } as React.CSSProperties}
                                   onChange={(e) =>
                                     updateStem(stem.id, {
-                                      basePlayPriceUsd: parseFloat(e.target.value) || 0,
+                                      basePlayPriceUsd: parseFloat(e.target.value),
                                     })
                                   }
                                 />
-                              </span>
-                              <input
-                                type="range"
-                                aria-label={tStemPricing("perPlay")}
-                                min={0}
-                                max={1}
-                                step={0.01}
-                                value={p.basePlayPriceUsd}
-                                style={{ "--fill": sliderFill } as React.CSSProperties}
-                                onChange={(e) =>
-                                  updateStem(stem.id, {
-                                    basePlayPriceUsd: parseFloat(e.target.value),
-                                  })
-                                }
-                              />
+                              </div>
                             </div>
-                          </div>
+                          )}
 
                           <div className="pricing-control">
                             <label htmlFor={fieldId("remix")}>{tStemPricing("remix")}</label>

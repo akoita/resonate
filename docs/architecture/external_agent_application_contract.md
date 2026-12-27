@@ -20,7 +20,7 @@ agentic applications that use Resonate without a bespoke integration.
 | `GET /mcp/pro` | none | Curl-friendly capability object for the producer endpoint, with x402 metadata. |
 | `POST /mcp/pro` | x402 at the tool layer | Producer MCP endpoint for `catalog.search`, `stem.quote`, and `stem.download`. |
 | `GET /openapi.json` | none | Machine-readable HTTP contract for catalog, storefront, and x402 endpoints. |
-| `GET /api/storefront/stems` | none | Discover purchasable public stems. |
+| `GET /api/storefront/stems` | none | Discover purchasable public stems. Official stems only: separated parts are not sold as files. |
 | `GET /api/storefront/stems/:stemId` | none | Inspect public stem metadata, rights, quote URL, purchase URL, and license options. |
 | `GET /api/stems/:stemId/x402/info` | none | Free quote/dry-run path before payment. |
 | `GET /api/stems/:stemId/x402` | x402 proof | Paid download path after satisfying the x402 challenge. |
@@ -106,7 +106,7 @@ recreate a proof, or stop and explain the failure to the human user.
 | `DOWNLOAD_FAILED` | Retry with backoff if transient and report persistent failures with stem and receipt context. |
 | `X402_DISABLED` | Do not attempt paid download on this origin. |
 | `RESOURCE_NOT_FOUND` | Re-run discovery or use a fresh storefront/stem ID. |
-| `RESOURCE_UNAVAILABLE` | Choose another public storefront item or supported rail. |
+| `RESOURCE_UNAVAILABLE` | Choose another public storefront item or supported rail. With `reason: "separated_stem_not_sold"`, the part was separated from the mix by a model and is not sold as a file: offer the track's official stems instead. |
 | `LICENSE_UNAVAILABLE` | Choose one of the advertised license tiers. With `reason: "license_by_request"`, the use has no fixed price: tell the person to ask the artist. |
 | `CHALLENGE_EXPIRED` | Request a fresh quote before paying. |
 | `PAYMENT_PROOF_INVALID` | Recreate the proof against the current payment requirements. |

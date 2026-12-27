@@ -41,7 +41,14 @@ import type {
 import { RightsRouteReassessmentService } from "../rights/rights-route-reassessment.service";
 import { TrustedSourceService } from "../rights/trusted-source.service";
 import { toAiDisclosureRecord } from "../catalog/ai-disclosure.policy";
-import { isStemSource, stemSourceFields, type StemSourceValue } from "../shared/stem-source";
+import {
+  isStemSource,
+  isTierListableForStem,
+  SEPARATED_STEM_NOT_SOLD_CODE,
+  SEPARATED_STEM_PERSONAL_LISTING_MESSAGE,
+  stemSourceFields,
+  type StemSourceValue,
+} from "../shared/stem-source";
 import {
   CastJuryVoteDto,
   CreateRightsRouteReassessmentDto,
@@ -600,6 +607,9 @@ export class MetadataController {
           // stem; `holding` says which (#2042).
           licenseType: stem.licenseType ?? null,
           holding: stem.holding,
+          // False when the licence bought carries no file: a separated part
+          // licensed for Remix Studio (#3134). Absent for a stem only listed.
+          ...(stem.holding === "purchased" ? { deliversFile: stem.deliversFile !== false } : {}),
           // Released, or held until the end of the withdrawal period (#1776).
           delivery: stem.delivery ?? null,
         };
@@ -810,6 +820,48 @@ export class MetadataController {
   }
 
   /**
+   * ADR-LD-11 §2 (#3134): a separated part is not listed for personal use,
+   * which would be a paid download. The stem is the one the token was minted
+   * for; the body's `stemId` only helps before the mint is indexed. When the
+   * stem is not known yet the intent is stored and the indexer decides.
+   */
+  private async assertTiersListableForStem(
+    body: { tokenId?: string; stemId?: string },
+    licenseTypes: readonly string[],
+  ): Promise<void> {
+    const tokenId = typeof body.tokenId === "string" && /^\d+$/.test(body.tokenId) ? body.tokenId : null;
+    const namedStemId = typeof body.stemId === "string" && body.stemId ? body.stemId : null;
+    const select = { type: true, source: true } as const;
+    // Judged on the stem the token was minted for and on the stem the client
+    // names, as the indexer will: naming another stem never makes a separated
+    // part listable.
+    let stems = await prisma.stem.findMany({
+      where: {
+        OR: [
+          ...(tokenId
+            ? [{ nftMint: { tokenId: BigInt(tokenId), chainId: resolveIndexerChainId() } }]
+            : []),
+          ...(namedStemId ? [{ id: namedStemId }] : []),
+        ],
+      },
+      select,
+    });
+    if (stems.length === 0 && tokenId) {
+      // Same last resort as the indexer, for a token with no mint record yet.
+      stems = await prisma.stem.findMany({ where: { ipnftId: tokenId }, select, take: 1 });
+    }
+    const refused = stems.some((stem) =>
+      licenseTypes.some((licenseType) => !isTierListableForStem(stem, licenseType)),
+    );
+    if (refused) {
+      throw new BadRequestException({
+        code: SEPARATED_STEM_NOT_SOLD_CODE,
+        message: SEPARATED_STEM_PERSONAL_LISTING_MESSAGE,
+      });
+    }
+  }
+
+  /**
    * Get owner-visible marketplace listing inventory.
    * GET /api/metadata/listings/owner/:seller
    */
@@ -1012,21 +1064,25 @@ export class MetadataController {
     // it again. A buyer's older resale listing can be cancelled, not relisted
     // or edited. With no recorded mint the seller is taken for the creator.
     const sellerIsCreator = isSellerStemCreator(listing.sellerAddress, stem?.nftMint?.creatorAddress);
+    const offeredTier =
+      isListableLicenseTier(listing.licenseType) && isTierListableForStem(stem, listing.licenseType);
     const relistable =
       includeOwnerFields &&
       sellerIsCreator &&
       ["expired", "cancelled"].includes(lifecycleStatus) &&
       // A refused listing (fully AI-generated track) cannot be relisted.
       listing.status !== REFUSED_LISTING_STATUS &&
-      // Nor can a tier that is by request only (#3133).
-      isListableLicenseTier(listing.licenseType) &&
+      // Nor can a tier that is by request only (#3133), or the Personal tier
+      // of a separated part (#3134).
+      offeredTier &&
       listing.amount > 0n;
-    // A by-request tier listed before #3133 is hidden here but may still be
+    // A tier Resonate stopped offering (by request since #3133, the Personal
+    // tier of a separated part since #3134) is hidden here but may still be
     // open on the chain: the seller is offered the cancel action to close it.
     const openOnChain =
       includeOwnerFields &&
       listing.status === REFUSED_LISTING_STATUS &&
-      !isListableLicenseTier(listing.licenseType) &&
+      !offeredTier &&
       listing.amount > 0n &&
       listing.expiresAt.getTime() > Date.now();
 
@@ -2435,6 +2491,15 @@ export class MetadataController {
     const tiers = parseNotifyListingTiers(body.tiers);
     if (!tiers) assertListableLicenseTier(body.licenseType, "licenseType");
     const sellerAccess = await this.assertCallerOwnsSellerAddress(req?.user, seller);
+    // Checked once the caller is known to act for the seller, and only when
+    // an intent will be stored: without one the indexer judges the listing on
+    // the default tier.
+    if (body.transactionHash && body.tokenId) {
+      await this.assertTiersListableForStem(
+        body,
+        tiers ? tiers.map((tier) => tier.licenseType) : [body.licenseType ?? "personal"],
+      );
+    }
     // #2380: an admin/operator recording a listing intent for someone else's address (or
     // linking someone else's stem) is recorded once; an owner's own call is not.
     let supportRecorded = false;

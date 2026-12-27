@@ -373,6 +373,8 @@ function LibraryPageContent() {
                 holding?: StemHolding | null;
                 // Released, or held until the 14-day withdrawal period ends (#1776)
                 delivery?: { state: "released" } | { state: "held"; availableAt: string } | null;
+                // False when the licence carries no file (#3134)
+                deliversFile?: boolean;
             };
 
             // Sign-in wallet plus the smart account (on-chain identity),
@@ -402,6 +404,7 @@ function LibraryPageContent() {
                 licenseType: isStemLicenseTier(stem.licenseType) ? stem.licenseType : null,
                 holding: stem.holding ?? undefined,
                 deliveryHeldUntil: stem.delivery?.state === "held" ? stem.delivery.availableAt : undefined,
+                licenseWithoutFile: stem.deliversFile === false,
                 listingId: stem.activeListingId,
                 purchaseDate: stem.purchasedAt,
                 isOwned: true,
@@ -746,7 +749,8 @@ function LibraryPageContent() {
             ...localFileActions(track),
         ];
 
-        if (track.isOwned) {
+        // A licence without its file has nothing to download (#3134).
+        if (track.isOwned && !track.licenseWithoutFile) {
             items.push(
                 { separator: true, label: "", onClick: () => { } },
                 { 
@@ -987,7 +991,15 @@ function LibraryPageContent() {
                                     {say(STEM_LICENSE_LABELS[track.licenseType])}
                                 </span>
                             )}
-                            {track.stemType && track.deliveryHeldUntil && (
+                            {track.stemType && track.licenseWithoutFile && (
+                                <span
+                                    className="library-delivery-badge"
+                                    title={tLibraryPage("noFileHint")}
+                                >
+                                    {tLibraryPage("noFile")}
+                                </span>
+                            )}
+                            {track.stemType && track.deliveryHeldUntil && !track.licenseWithoutFile && (
                                 <>
                                     <span
                                         className="library-delivery-badge"

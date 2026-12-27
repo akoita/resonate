@@ -73,6 +73,7 @@ import { buildTrackStreamUrl } from "../../../lib/urlUtils";
 import { signedInWithEmail } from "../../../lib/hostedKernelAccount";
 import { passkeyPromptClosed } from "../../../lib/signedInAccount";
 import { MintStemButton } from "../../../components/marketplace/MintStemButton";
+import { resolveStemSource } from "../../../shared/stemSource";
 import { BatchMintListModal } from "../../../components/marketplace/BatchMintListModal";
 import { useAttestAndStake, type BatchStemItem } from "../../../hooks/useContracts";
 import { useTrustTier } from "../../../hooks/useTrustTier";
@@ -3362,6 +3363,7 @@ function ReleaseDetailsContent() {
                       .map(s => ({
                         stemId: s.id,
                         stemType: s.type,
+                        source: resolveStemSource(s),
                         trackTitle: track.title,
                       }));
                     if (selected.length > 0) {
@@ -3456,6 +3458,7 @@ function ReleaseDetailsContent() {
                                   <MintStemButton
                                     stemId={stem.id}
                                     stemType={stem.type}
+                                    stemSource={resolveStemSource(stem)}
                                     listingPricePerUnit={requestedListingPriceWei}
                                     releaseProtection={releaseProtection}
                                     trustTier={trustTier}

@@ -23,6 +23,7 @@ import {
     linkConsentToPurchase,
 } from '../purchase_consent/purchase_consent_delivery';
 import { stemContentType, stemDownloadFileName } from '../shared/stem-media';
+import { LICENSE_WITHOUT_FILE_REFUSAL } from '../shared/stem-source';
 import { lookupStemMimeType } from './stem-mime-lookup';
 
 @Controller('encryption')
@@ -162,7 +163,7 @@ export class EncryptionController {
             // Verify ownership via StemPurchase
             const { prisma } = await import('../../db/prisma');
 
-            const purchases = await prisma.stemPurchase.findMany({
+            const ownedPurchases = await prisma.stemPurchase.findMany({
                 where: {
                     buyerAddress: walletAddress.toLowerCase(),
                     listing: {
@@ -179,9 +180,18 @@ export class EncryptionController {
                 }
             });
 
-            if (purchases.length === 0) {
+            if (ownedPurchases.length === 0) {
                 this.logger.warn(`Ownership verification failed: ${walletAddress} does not own stem ${stemId}`);
                 res.status(HttpStatus.FORBIDDEN).send('You do not own this stem.');
+                return;
+            }
+
+            // ADR-LD-11 §2 (#3134): a licence of a separated part bought after
+            // the rule carries no file. Only purchases that deliver one count.
+            const purchases = ownedPurchases.filter((purchase) => purchase.deliversFile);
+            if (purchases.length === 0) {
+                this.logger.log(`Download of stem ${stemId} refused for ${walletAddress}: licence without file`);
+                res.status(HttpStatus.FORBIDDEN).json(LICENSE_WITHOUT_FILE_REFUSAL);
                 return;
             }
 
