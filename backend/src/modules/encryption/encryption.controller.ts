@@ -24,7 +24,7 @@ import {
 } from '../purchase_consent/purchase_consent_delivery';
 import { stemContentType, stemDownloadFileName } from '../shared/stem-media';
 import { LICENSE_WITHOUT_FILE_REFUSAL } from '../shared/stem-source';
-import { lookupStemMimeType } from './stem-mime-lookup';
+import { isAesEncryptionMetadata, lookupStemAtUri } from './stem-uri-lookup';
 
 @Controller('encryption')
 export class EncryptionController {
@@ -53,19 +53,23 @@ export class EncryptionController {
     }
 
     /**
-     * Decrypt endpoint - provider-agnostic
-     * 
-     * Required fields:
-     * - uri: URL to the encrypted content
-     * - authSig: { address, sig, signedMessage }
-     * 
-     * Optional (for backward compatibility with Lit Protocol):
-     * - dataToEncryptHash: Used as metadata for AES provider
-     * - accessControlConditions: Legacy Lit Protocol field
-     * - metadata: Direct AES metadata (preferred for new clients)
+     * Decrypt endpoint: plays a stem's encrypted file for its owner or an
+     * address on its stored access list.
      *
-     * Unexpected failures return HTTP 500 with:
-     * { "error": "decryption_failed", "message": "Decryption failed." }
+     * Required fields:
+     * - uri: the stem's location, which names the stem
+     * - authSig: { address, sig, signedMessage }
+     *
+     * The request names a stem and proves who asks. The encryption metadata,
+     * its access list, the file location and the format all come from the
+     * stem's stored row. `metadata`, `dataToEncryptHash` and
+     * `accessControlConditions` are still accepted in the body for older
+     * clients and are ignored.
+     *
+     * 404 `stem_not_found` when no stem is stored at `uri`; 409
+     * `stem_not_encrypted` when the stem has no encrypted file to decrypt (its
+     * audio is served by the catalog routes). Unexpected failures return HTTP
+     * 500 with: { "error": "decryption_failed", "message": "Decryption failed." }
      */
     @Post('decrypt')
     @UseGuards(AuthGuard('jwt'))
@@ -74,7 +78,7 @@ export class EncryptionController {
         @Req() req: any,
         @Res({ passthrough: true }) res: Response,
     ) {
-        const { uri, metadata, dataToEncryptHash, accessControlConditions, authSig } = body;
+        const { uri, authSig } = body;
 
         // Minimum required: uri and authSig
         if (!uri || !authSig) {
@@ -94,23 +98,40 @@ export class EncryptionController {
         }
 
         try {
-            this.logger.log(`Received decryption request for URI: ${uri} (provider: ${this.encryptionService.providerName})`);
+            const stem = await lookupStemAtUri(uri);
+            if (!stem) {
+                res.status(HttpStatus.NOT_FOUND).json({ error: 'stem_not_found', message: 'No stem is stored at this location.' });
+                return;
+            }
+            if (!isAesEncryptionMetadata(stem.encryptionMetadata)) {
+                res.status(HttpStatus.CONFLICT).json({
+                    error: 'stem_not_encrypted',
+                    message: 'This stem has no encrypted file to decrypt.',
+                });
+                return;
+            }
 
-            // Use metadata directly if provided, otherwise use dataToEncryptHash as metadata
-            // For AES provider, dataToEncryptHash contains the AES metadata JSON
-            const effectiveMetadata = metadata || dataToEncryptHash || '';
+            this.logger.log(`Received decryption request for stem ${stem.id} (provider: ${this.encryptionService.providerName})`);
+
+            // Only a wallet signature is accepted from a client: the fields
+            // that mark a backend-initiated request never come from a body.
+            const callerAuthSig = {
+                address: authSig.address,
+                sig: typeof authSig.sig === 'string' ? authSig.sig : '',
+                signedMessage: typeof authSig.signedMessage === 'string' ? authSig.signedMessage : '',
+            };
 
             const decryptedBuffer = await this.encryptionService.decrypt(
-                uri,
-                effectiveMetadata,
-                accessControlConditions || [],
-                authSig,
+                stem.uri,
+                stem.encryptionMetadata,
+                [],
+                callerAuthSig,
             );
 
             // Content type follows the stored stem (#1976): official stems are
-            // WAV or FLAC. An unknown URI keeps the MP3 default.
+            // WAV or FLAC.
             res.set({
-                'Content-Type': stemContentType(await lookupStemMimeType(uri)),
+                'Content-Type': stemContentType(stem.mimeType),
                 'Content-Length': decryptedBuffer.length,
             });
 

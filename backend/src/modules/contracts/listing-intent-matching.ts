@@ -181,19 +181,29 @@ export function sellerListingOrdinal(
  * the stems named for the listing. Any one refusal refuses the listing. `null`
  * when it may be offered.
  */
+/**
+ * The stem a token was minted for, from the mint record the indexer wrote, or
+ * null when the mint is not indexed yet. It is the authority on which stem a
+ * token stands for: a listing of the token is a listing of this stem.
+ */
+export async function mintedStemIdForToken(tokenId: bigint, chainId: number): Promise<string | null> {
+  const minted = await prisma.stemNftMint.findFirst({
+    where: { tokenId, chainId },
+    select: { stemId: true },
+  });
+  return minted?.stemId ?? null;
+}
+
 export async function listingRefusalForStems(params: {
   licenseType: unknown;
   tokenId: bigint;
   chainId: number;
   stemIds: ReadonlyArray<string | null | undefined>;
 }): Promise<string | null> {
-  const minted = await prisma.stemNftMint.findFirst({
-    where: { tokenId: params.tokenId, chainId: params.chainId },
-    select: { stemId: true },
-  });
+  const mintedStemId = await mintedStemIdForToken(params.tokenId, params.chainId);
   const stemIds = [
     ...new Set(
-      [minted?.stemId, ...params.stemIds].filter(
+      [mintedStemId, ...params.stemIds].filter(
         (id): id is string => typeof id === "string" && id.length > 0,
       ),
     ),
@@ -246,6 +256,9 @@ export async function reconcileIndexedListingsWithIntents(params: {
   if (listings.length === 0 || intents.length === 0) return { updated: 0, unmatched: 0 };
 
   const siblings = await loadTokenListingSiblings(params);
+  // The mint record decides which stem the token's listings belong to. An
+  // intent's stem only stands in until the mint is indexed.
+  const mintedStemId = await mintedStemIdForToken(params.tokenId, params.chainId);
   let updated = 0;
   let unmatched = 0;
   for (const listing of listings) {
@@ -297,7 +310,7 @@ export async function reconcileIndexedListingsWithIntents(params: {
       where: { id: listing.id },
       data: {
         licenseType: intent.licenseType,
-        stemId: intent.stemId ?? undefined,
+        stemId: mintedStemId ?? intent.stemId ?? undefined,
         paymentToken: isNativeFallback && intent.paymentToken ? intent.paymentToken : undefined,
         ...statusChange,
       },

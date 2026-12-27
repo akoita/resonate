@@ -169,6 +169,11 @@ confirmation first.
 
 - `POST /encryption/download` and `POST /encryption/decrypt` use `Stem.mimeType`
   for `Content-Type` and the download file name (`.wav`, `.flac`, `.mp3`).
+- `POST /encryption/decrypt` takes the stem's `uri` and the caller's signature.
+  The stem's encryption data, storage location and format are read from the
+  stored stem; the route answers `404 stem_not_found` when no stem is stored at
+  that location and `409 stem_not_encrypted` when the stem has no encrypted
+  file.
 - x402 and MCP downloads name the file from the stored MIME type.
 - Crate export names each file with the extension of its stored format and writes
   the rekordbox `Kind` (`WAV File`, `FLAC File`, `MP3 File`), so `Location` and

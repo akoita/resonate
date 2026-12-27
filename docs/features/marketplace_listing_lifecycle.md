@@ -288,6 +288,12 @@ buyer and machine-commerce surfaces strict about availability.
   and the payment asset of a native-token fallback row (the `Listed` event
   carries no payment token, so the indexer stamps the zero address; the price
   on chain is already in the asset's units).
+- Stem link: a listing belongs to the stem its token was minted for
+  (`StemNftMint`, by token id and chain). `stemId` in the notify body is a hint
+  used only until the mint is indexed, and only when the caller owns or manages
+  that stem's artist (or is an operator); otherwise the tiers are stored with
+  no stem. Once a mint record exists it decides, at notify and at
+  reconciliation.
 - Matching a `Listed` event to its tier
   (`backend/src/modules/contracts/listing-intent-matching.ts`), over the
   on-chain seller's intents for the same transaction and token: (a) the intent
