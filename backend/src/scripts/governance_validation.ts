@@ -138,12 +138,10 @@ export interface ErasureFixtureIdentities {
   subjectAddressLower: string;
   /** The same address in the casing an on-chain writer stores: a case-sensitive match misses it. */
   subjectAddressChecksummed: string;
-  subjectPrivateKey: string;
   /** The control. Nothing about the erasure may touch this account. */
   controlUserId: string;
   controlAddressLower: string;
   controlAddressChecksummed: string;
-  controlPrivateKey: string;
 }
 
 export function erasureIdentities(erasurePrefix: string): ErasureFixtureIdentities {
@@ -153,11 +151,9 @@ export function erasureIdentities(erasurePrefix: string): ErasureFixtureIdentiti
     subjectUserId: subject,
     subjectAddressLower: subject,
     subjectAddressChecksummed: `0x${subject.slice(2).toUpperCase()}`,
-    subjectPrivateKey: harnessHash(erasurePrefix, "subject_private_key"),
     controlUserId: control,
     controlAddressLower: control,
     controlAddressChecksummed: `0x${control.slice(2).toUpperCase()}`,
-    controlPrivateKey: harnessHash(erasurePrefix, "control_private_key"),
   };
 }
 
@@ -557,13 +553,11 @@ export async function seedErasure(
     suffix: "subject",
     userId: identities.subjectUserId,
     addressChecksummed: identities.subjectAddressChecksummed,
-    privateKey: identities.subjectPrivateKey,
   });
   await seedPerson(invocation, environment, now, {
     suffix: "control",
     userId: identities.controlUserId,
     addressChecksummed: identities.controlAddressChecksummed,
-    privateKey: identities.controlPrivateKey,
   });
 
   // The control buys from the subject: a financial record with one party on
@@ -606,7 +600,6 @@ export async function seedErasure(
       playlists: 2,
       libraryTracks: 2,
       communityMessages: 2,
-      sessionKeys: 2,
       artists: 2,
       releases: 2,
       analyticsEvents: 4,
@@ -631,7 +624,6 @@ interface SeedPerson {
   suffix: "subject" | "control";
   userId: string;
   addressChecksummed: string;
-  privateKey: string;
 }
 
 async function seedPerson(
@@ -658,17 +650,6 @@ async function seedPerson(
       address: person.addressChecksummed,
       chainId: 11155111,
       salt: own("salt"),
-    },
-  });
-
-  await prisma.sessionKey.create({
-    data: {
-      id: own("session_key"),
-      userId: person.userId,
-      agentPrivateKey: person.privateKey,
-      agentAddress: harnessAddress(prefix, `agent_${person.suffix}`),
-      permissions: { target: "0x0", totalCap: 1 },
-      validUntil: new Date(now.getTime() + 365 * DAY_MS),
     },
   });
 
@@ -885,8 +866,6 @@ export async function verifyErasure(
     agentTxHits,
     libraryPathHits,
     analyticsHits,
-    sessionKeyHits,
-    privateKeyHits,
   ] = await Promise.all([
     prisma.user.count({ where: { id: insensitive } }),
     prisma.user.count({ where: { email: insensitive } }),
@@ -900,8 +879,6 @@ export async function verifyErasure(
         OR: [{ actorId: insensitive }, { subjectId: insensitive }, { actorId: pseudonym }],
       },
     }),
-    prisma.sessionKey.count({ where: { id: own("session_key", "subject") } }),
-    prisma.sessionKey.count({ where: { agentPrivateKey: identities.subjectPrivateKey } }),
   ]);
 
   const [artist, release, royalty, agentTx, purchase, closure] = await Promise.all([
@@ -945,14 +922,13 @@ export async function verifyErasure(
   });
   const latestErasureWarehouseStatus = erasureWarehouseStatuses.at(-1) ?? null;
 
-  const [controlUser, controlWallet, controlMessage, controlPlaylist, controlRelease, controlSessionKey] =
+  const [controlUser, controlWallet, controlMessage, controlPlaylist, controlRelease] =
     await Promise.all([
       prisma.user.findUnique({ where: { id: identities.controlUserId } }),
       prisma.wallet.count({ where: { id: own("wallet", "control") } }),
       prisma.communityMessage.findUnique({ where: { id: own("message", "control") } }),
       prisma.playlist.findUnique({ where: { id: own("playlist", "control") } }),
       prisma.release.findUnique({ where: { id: own("release", "control") } }),
-      prisma.sessionKey.count({ where: { agentPrivateKey: identities.controlPrivateKey } }),
     ]);
   const controlAnalytics = await prisma.analyticsEvent.count({
     where: {
@@ -1066,20 +1042,6 @@ export async function verifyErasure(
       expected: "ok",
       actual: latestErasureWarehouseStatus,
     },
-    {
-      id: "erasure.session_key_deleted",
-      what: "A session key is a credential; the manifest deletes it outright.",
-      operator: "equals",
-      expected: 0,
-      actual: sessionKeyHits,
-    },
-    {
-      id: "erasure.private_key_absent",
-      what: "The seeded agent private key must not be anywhere in the database afterwards.",
-      operator: "equals",
-      expected: 0,
-      actual: privateKeyHits,
-    },
 
     // Retained, but unlinked.
     {
@@ -1185,13 +1147,6 @@ export async function verifyErasure(
       operator: "equals",
       expected: "published",
       actual: controlRelease?.status ?? null,
-    },
-    {
-      id: "erasure.control.session_key_intact",
-      what: "Also proves the private-key query above looks where keys actually live.",
-      operator: "equals",
-      expected: 1,
-      actual: controlSessionKey,
     },
     {
       id: "erasure.control.analytics_intact",
@@ -1796,7 +1751,6 @@ export async function cleanupErasure(
   await remove(removed, failures, "erasure.communityRoom", () => prisma.communityRoom.deleteMany({ where }));
   await remove(removed, failures, "erasure.playlist", () => prisma.playlist.deleteMany({ where }));
   await remove(removed, failures, "erasure.folder", () => prisma.folder.deleteMany({ where }));
-  await remove(removed, failures, "erasure.sessionKey", () => prisma.sessionKey.deleteMany({ where }));
   await remove(removed, failures, "erasure.wallet", () => prisma.wallet.deleteMany({ where }));
   await remove(removed, failures, "erasure.analyticsGovernanceLog", () =>
     prisma.analyticsGovernanceLog.deleteMany({ where: { eventId: { startsWith: prefix } } }),

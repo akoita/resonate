@@ -162,8 +162,12 @@ or wallet, on a priced quote they approved
 ([ADR-TE-1](../strategy/taste-engine-decisions.md)).
 
 The stored agent keys are deleted by migration
-`20261226100000_delete_agent_session_keys`. The empty `SessionKey` table and the
-identity columns on `AgentConfig` remain until a later migration drops them.
+`20261226100000_delete_agent_session_keys`, and migration
+`20261227090000_drop_agent_session_key_table` drops the empty `SessionKey`
+table. The key wrapping service, its key settings (`KMS_PROVIDER`,
+`AGENT_KEY_ENCRYPTION_KEY`, `GCP_KMS_KEY_NAME`, `ALLOW_PLAINTEXT_AGENT_KEYS`) and
+the key access logger went with it. The `KeyAuditLog` table and the identity
+columns on `AgentConfig` hold history and stay.
 
 ---
 
@@ -186,9 +190,6 @@ identity columns on `AgentConfig` remain until a later migration drops them.
 | `ZERODEV_PROJECT_ID`       | ZeroDev dashboard project ID                                          | Required for forked Sepolia            |
 | `SEPOLIA_RPC_URL`          | Sepolia RPC endpoint                                                  | Required for forked Sepolia            |
 | `BLOCK_EXPLORER_URL`       | Block explorer for tx links                                           | `https://sepolia.etherscan.io`         |
-| `KMS_PROVIDER`             | Key-wrapping provider kept for stored rows: `local` or `gcp-kms`      | `local`                                |
-| `AGENT_KEY_ENCRYPTION_KEY` | 64-char hex key for local AES-256-GCM encryption                      | Required when `KMS_PROVIDER=local`     |
-| `GCP_KMS_KEY_NAME`         | Full GCP KMS CryptoKey resource name                                  | Required when `KMS_PROVIDER=gcp-kms`   |
 
 ### Frontend (`web/.env.local`)
 
@@ -229,9 +230,6 @@ not a migration or production deployment path.
 | `backend/src/modules/identity/wallet.service.ts`                           | Backend   | Wallet CRUD, budget tracking, deployment                 |
 | `backend/src/modules/identity/wallet_providers/erc4337_wallet_provider.ts` | Backend   | ERC-4337 address generation                              |
 | `backend/src/modules/identity/kernel_account.service.ts`                   | Backend   | Boot-time check of chain, EntryPoint and Kernel version  |
-| `backend/src/modules/shared/crypto.service.ts`                             | Backend   | AES-256-GCM / GCP KMS key wrapping (no caller today)     |
-| `backend/src/modules/shared/sensitive_buffer.ts`                           | Backend   | Zero-after-use key wrapper                               |
-| `backend/src/modules/shared/key_audit.service.ts`                          | Backend   | Append-only audit log for key access                     |
 | `backend/src/modules/identity/erc4337/erc4337_client.ts`                   | Backend   | Bundler JSON-RPC client (low-level)                      |
 | `backend/src/modules/identity/paymaster.service.ts`                        | Backend   | Gas sponsorship                                          |
 | `contracts/script/DeployLocalAA.s.sol`                                     | Contracts | Deploy AA infra to local Anvil                           |

@@ -55,8 +55,6 @@ const B_WALLET_CHECKSUMMED = address("bbbb", true);
 const USER_A = A_WALLET_LOWER;
 const USER_B = B_WALLET_LOWER;
 
-const A_PRIVATE_KEY = `0x${"a7".repeat(32)}`;
-const B_PRIVATE_KEY = `0x${"b7".repeat(32)}`;
 
 const closures = new AccountClosureService();
 const service = new PersonalDataErasureService(
@@ -72,7 +70,6 @@ interface Seed {
   walletLower: string;
   walletChecksummed: string;
   ownerAddress?: string;
-  privateKey: string;
   suffix: "a" | "b";
 }
 
@@ -81,14 +78,12 @@ const SEED_A: Seed = {
   walletLower: A_WALLET_LOWER,
   walletChecksummed: A_WALLET_CHECKSUMMED,
   ownerAddress: A_OWNER_LOWER,
-  privateKey: A_PRIVATE_KEY,
   suffix: "a",
 };
 const SEED_B: Seed = {
   userId: USER_B,
   walletLower: B_WALLET_LOWER,
   walletChecksummed: B_WALLET_CHECKSUMMED,
-  privateKey: B_PRIVATE_KEY,
   suffix: "b",
 };
 
@@ -212,16 +207,6 @@ async function seed(person: Seed) {
       transports: ["internal"],
       passkeyName: `${TEST_PREFIX}passkey_${person.suffix}`,
       rpId: "localhost",
-    },
-  });
-  await prisma.sessionKey.create({
-    data: {
-      id: own("session_key"),
-      userId: person.userId,
-      agentPrivateKey: person.privateKey,
-      agentAddress: address(`dd${person.suffix}`, false),
-      permissions: { target: "0x0", totalCap: 1 },
-      validUntil: new Date("2027-01-01T00:00:00.000Z"),
     },
   });
 
@@ -746,7 +731,6 @@ async function cleanup() {
   await prisma.playlist.deleteMany({ where });
   await prisma.folder.deleteMany({ where });
   await prisma.communityProfile.deleteMany({ where });
-  await prisma.sessionKey.deleteMany({ where });
   await prisma.webAuthnCredential.deleteMany({ where });
   await prisma.signupFaucetAttempt.deleteMany({ where });
   await prisma.passkeyIdentity.deleteMany({ where });
@@ -888,7 +872,6 @@ describe("PersonalDataErasureService integration", () => {
     expect(await prisma.wallet.count({ where: { address: { equals: A_WALLET_CHECKSUMMED, mode: "insensitive" } } })).toBe(0);
     expect(await prisma.passkeyIdentity.count({ where: { id: id("passkey", "a") } })).toBe(0);
     expect(await prisma.signupFaucetAttempt.count({ where: { id: id("faucet", "a") } })).toBe(0);
-    expect(await prisma.sessionKey.count({ where: { id: id("session_key", "a") } })).toBe(0);
     expect(await prisma.webAuthnCredential.count({ where: { id: id("webauthn", "a") } })).toBe(0);
     expect(await prisma.notification.count({ where: { id: id("notification", "a") } })).toBe(0);
     expect(
@@ -1268,7 +1251,6 @@ describe("PersonalDataErasureService integration", () => {
         where: { id: { startsWith: TEST_PREFIX }, actorId: pseudonymousAnalyticsActorId(USER_B) },
       }),
     ).toBe(1);
-    expect(await prisma.sessionKey.count({ where: { id: id("session_key", "b") } })).toBe(1);
   });
 
   it("records the deletion in the lineage the governance service owns", async () => {

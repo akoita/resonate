@@ -144,7 +144,7 @@ node dist/scripts/governance_validation.js verify-erasure --run-id sprint23
 address, exactly as `auth.service.ts` writes it for a wallet account — which is
 what makes "the address appears nowhere it should not" a searchable assertion
 rather than a hopeful one. Each gets a wallet, a playlist, a library track, a
-community message, a `SessionKey` holding a fabricated private key, an artist
+community message, an artist
 with a published release, retained financial and audit rows, and analytics keyed
 both by the pseudonymous actor id and by the raw user id. The control account
 buys a stem from the subject's listing. Only the subject gets a closure request,

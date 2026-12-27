@@ -135,7 +135,7 @@ type PrismaDelegate = {
   findMany(args: Record<string, unknown>): Promise<Array<Record<string, unknown>>>;
 };
 
-/** Prisma exposes `SessionKey` as `prisma.sessionKey`. */
+/** Prisma exposes `LibraryTrack` as `prisma.libraryTrack`. */
 function delegateName(model: string): string {
   return model.charAt(0).toLowerCase() + model.slice(1);
 }
