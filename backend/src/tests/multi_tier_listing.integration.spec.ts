@@ -17,6 +17,7 @@ import { prisma } from '../db/prisma';
 import { EventBus } from '../modules/shared/event_bus';
 import { ContractsService } from '../modules/contracts/contracts.service';
 import { MetadataController } from '../modules/contracts/metadata.controller';
+import { reconcileIndexedListingsWithIntents } from '../modules/contracts/listing-intent-matching';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type { ContractStemListedEvent, ContractStemSoldEvent } from '../events/event_types';
 
@@ -159,6 +160,25 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     return waitForListing(transactionHash, listingId);
   }
 
+  /** The mint record the indexer writes: it ties a token to its stem. */
+  function mintFor(mintedStemId: string, tokenId: number, label: string) {
+    return prisma.stemNftMint.create({
+      data: {
+        stemId: mintedStemId,
+        tokenId: BigInt(tokenId),
+        chainId: CHAIN_ID,
+        contractAddress: MARKETPLACE,
+        creatorAddress: SELLER,
+        royaltyBps: 500,
+        remixable: true,
+        metadataUri: `https://metadata.example/${mintedStemId}`,
+        transactionHash: tx(label),
+        blockNumber: 9n,
+        mintedAt: new Date(),
+      },
+    });
+  }
+
   function notifyTiers(
     transactionHash: string,
     tokenId: number,
@@ -180,6 +200,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
   it('stores one intent per tier and maps each listing by its on-chain listingId (notify first)', async () => {
     const token = TOKEN_BASE + 1;
     const hash = tx('by_listing_id');
+    await mintFor(stemId, token, 'by_listing_id_mint');
     const result = await notifyTiers(hash, token, [
       { licenseType: 'personal', pricePerUnit: '1000', ordinal: 0, listingId: '501' },
       { licenseType: 'remix', pricePerUnit: '5000', ordinal: 1, listingId: '502' },
@@ -204,6 +225,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     expect(remix.stemId).toBe(stemId);
     expect(remix.status).toBe('active');
     expect(personal.status).toBe('active');
+    await prisma.stemNftMint.deleteMany({ where: { stemId } });
   });
 
   it('maps each listing by its log ordinal when the client had no listing ids, handled out of log order', async () => {
@@ -430,6 +452,120 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     // An operator may relink it for support.
     await linkNotify({ user: { userId: 'operator-user', role: 'operator' } }, SELLER, TOKEN_BASE + 22);
     expect(await ipnftId()).toBe(String(TOKEN_BASE + 22));
+  });
+
+  describe('the stem a listing belongs to', () => {
+    let mintedStemId: string;
+    const MINTED_TOKEN = TOKEN_BASE + 60;
+    const UNMINTED_TOKEN = TOKEN_BASE + 61;
+
+    beforeAll(async () => {
+      const minted = await prisma.stem.create({
+        data: { trackId, type: 'bass', uri: '/catalog/stems/tier_bass.mp3', source: 'official' },
+      });
+      mintedStemId = minted.id;
+      await mintFor(mintedStemId, MINTED_TOKEN, 'owning_stem_mint');
+    });
+
+    afterAll(async () => {
+      await prisma.stemNftMint.deleteMany({ where: { stemId: mintedStemId } }).catch(() => {});
+    });
+
+    const notifyNaming = (req: any, seller: string, tokenId: number, hash: string, namedStemId: string) =>
+      controller.notifyListingCreated(req, {
+        tokenId: String(tokenId),
+        chainId: CHAIN_ID,
+        sellerAddress: seller,
+        paymentToken: STABLECOIN,
+        durationSeconds: '86400',
+        transactionHash: hash,
+        stemId: namedStemId,
+        tiers: [{ licenseType: 'remix', pricePerUnit: '5000', amount: '1', ordinal: 0, listingId: undefined }],
+      } as any);
+    const intentStem = async (hash: string) =>
+      (await prisma.stemListingIntent.findFirstOrThrow({ where: { transactionHash: hash } })).stemId;
+
+    it('is the stem the token was minted for, whatever stem the notify names (notify first)', async () => {
+      const hash = tx('minted_notify_first');
+      await notifyNaming(asUser(OTHER_SELLER), OTHER_SELLER, MINTED_TOKEN, hash, stemId);
+      expect(await intentStem(hash)).toBe(mintedStemId);
+
+      const listing = await publishListed(hash, 601n, MINTED_TOKEN, { seller: OTHER_SELLER });
+      expect(listing.stemId).toBe(mintedStemId);
+      expect(listing.licenseType).toBe('remix');
+    });
+
+    it('stays the minted stem when the notify arrives after the indexer', async () => {
+      const hash = tx('minted_index_first');
+      const indexed = await publishListed(hash, 602n, MINTED_TOKEN, { seller: OTHER_SELLER });
+      expect(indexed.stemId).toBe(mintedStemId);
+
+      await notifyNaming(asUser(OTHER_SELLER), OTHER_SELLER, MINTED_TOKEN, hash, stemId);
+      const listing = await prisma.stemListing.findFirstOrThrow({ where: { transactionHash: hash } });
+      expect(listing.stemId).toBe(mintedStemId);
+      // The tier still comes from the seller's own notify.
+      expect(listing.licenseType).toBe('remix');
+    });
+
+    it('stays the minted stem when a stored intent names another one', async () => {
+      const hash = tx('minted_stored_intent');
+      await publishListed(hash, 603n, MINTED_TOKEN, { seller: OTHER_SELLER });
+      await prisma.stemListingIntent.create({
+        data: {
+          transactionHash: hash,
+          tokenId: BigInt(MINTED_TOKEN),
+          chainId: CHAIN_ID,
+          sellerAddress: OTHER_SELLER,
+          licenseType: 'remix',
+          stemId,
+          pricePerUnit: '5000',
+          paymentToken: STABLECOIN,
+          listingId: 603n,
+        },
+      });
+      await reconcileIndexedListingsWithIntents({
+        transactionHash: hash,
+        tokenId: BigInt(MINTED_TOKEN),
+        chainId: CHAIN_ID,
+      });
+      const listing = await prisma.stemListing.findFirstOrThrow({ where: { transactionHash: hash } });
+      expect(listing.stemId).toBe(mintedStemId);
+      expect(listing.licenseType).toBe('remix');
+    });
+
+    it('without a mint record, is the named stem only for the stem\'s own artist or an operator', async () => {
+      await prisma.stem.update({ where: { id: stemId }, data: { ipnftId: null } });
+
+      // Another seller's tiers are recorded, but under no stem.
+      const foreign = tx('unminted_foreign');
+      await notifyNaming(asUser(OTHER_SELLER), OTHER_SELLER, UNMINTED_TOKEN, foreign, stemId);
+      expect(await intentStem(foreign)).toBeNull();
+      const foreignListing = await publishListed(foreign, 604n, UNMINTED_TOKEN, { seller: OTHER_SELLER });
+      expect(foreignListing.stemId).toBeNull();
+      expect(foreignListing.licenseType).toBe('remix');
+
+      // A late notify does not attach the stem either.
+      await notifyNaming(asUser(OTHER_SELLER), OTHER_SELLER, UNMINTED_TOKEN, foreign, stemId);
+      expect(
+        (await prisma.stemListing.findFirstOrThrow({ where: { transactionHash: foreign } })).stemId,
+      ).toBeNull();
+
+      // The stem's own artist links it before the mint is indexed.
+      const own = tx('unminted_own');
+      const wallet = await prisma.wallet.create({ data: { userId, address: SELLER, chainId: CHAIN_ID } });
+      try {
+        await notifyNaming(asUser(userId), SELLER, UNMINTED_TOKEN + 1, own, stemId);
+      } finally {
+        await prisma.wallet.delete({ where: { id: wallet.id } });
+      }
+      expect(await intentStem(own)).toBe(stemId);
+
+      // So may an operator, for support.
+      const support = tx('unminted_support');
+      await notifyNaming({ user: { userId: 'operator-user', role: 'operator' } }, SELLER, UNMINTED_TOKEN + 2, support, stemId);
+      expect(await intentStem(support)).toBe(stemId);
+      await prisma.stem.update({ where: { id: stemId }, data: { ipnftId: null } });
+    });
   });
 
   it('ignores an intent from a different seller than the on-chain listing', async () => {

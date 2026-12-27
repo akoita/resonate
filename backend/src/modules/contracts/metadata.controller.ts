@@ -33,7 +33,7 @@ import {
   LICENSE_BY_REQUEST_MESSAGE,
   SELF_SERVE_LICENSE_TIERS,
 } from "./stem_license_tier";
-import { reconcileIndexedListingsWithIntents } from "./listing-intent-matching";
+import { mintedStemIdForToken, reconcileIndexedListingsWithIntents } from "./listing-intent-matching";
 import type {
   RightsEvidenceBundleInput,
   RightsEvidenceDraftInput,
@@ -2546,6 +2546,14 @@ export class MetadataController {
           data: { ipnftId: body.tokenId },
         }).catch((e) => this.logger.warn(`Failed to set ipnftId on stem: ${e}`));
       }
+      // The stem this listing is recorded under: the one the token was minted
+      // for, or, until the mint is indexed, a stem the caller may link. The
+      // tiers of any other caller still record, without a stem.
+      const mintedStemId =
+        body.transactionHash && typeof body.tokenId === "string" && /^\d+$/.test(body.tokenId)
+          ? await mintedStemIdForToken(BigInt(body.tokenId), chainId)
+          : null;
+      const linkedStemId = mintedStemId ?? (stemAccess && body.stemId ? body.stemId : null);
       if (body.transactionHash && body.tokenId) {
         const transactionHash = body.transactionHash;
         const tokenId = BigInt(body.tokenId);
@@ -2590,7 +2598,7 @@ export class MetadataController {
             // Price and amount are recorded for reference only: indexed
             // listings always keep the on-chain values.
             const intentData = {
-              stemId: body.stemId,
+              stemId: linkedStemId,
               pricePerUnit: tier.pricePerUnit,
               amount: tier.amount ? BigInt(tier.amount) : undefined,
               paymentToken: body.paymentToken,
@@ -2659,12 +2667,12 @@ export class MetadataController {
           pricePerUnit: tier.pricePerUnit || "10000000000000000",
           paymentToken: body.paymentToken,
           licenseType: tier.licenseType,
-          stemId: body.stemId,
+          stemId: linkedStemId ?? undefined,
           transactionHash: body.transactionHash,
         } as any);
       }
 
-      this.logger.log(`Listing notification sent for stemId=${body.stemId}, tokenId=${body.tokenId}.`);
+      this.logger.log(`Listing notification sent for stemId=${linkedStemId ?? "none"}, tokenId=${body.tokenId}.`);
       return {
         success: true,
         message: reindexResult
