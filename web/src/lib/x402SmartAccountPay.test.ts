@@ -25,6 +25,7 @@ const sponsoring = vi.hoisted(() => ({ enabled: false }));
 
 vi.mock("./bundlerConfig", () => ({
   getBundlerUrl: () => "http://bundler.test",
+  getPaymasterUrl: () => "http://paymaster.test",
   isPaymasterEnabled: () => sponsoring.enabled,
 }));
 

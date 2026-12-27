@@ -1,5 +1,5 @@
 import { http, type Chain } from "viem";
-import { isPaymasterEnabled } from "./bundlerConfig";
+import { getPaymasterUrl, isPaymasterEnabled } from "./bundlerConfig";
 
 /**
  * The actions Resonate pays the network fee for, when the deployment sponsors
@@ -65,9 +65,10 @@ export function markSponsorshipFailures(paymaster: PaymasterCalls): PaymasterCal
 }
 
 /** The paymaster to hand an account client for a sponsored action. */
-export async function sponsoringPaymaster(chain: Chain | undefined, bundlerUrl: string): Promise<PaymasterCalls> {
+export async function sponsoringPaymaster(chain: Chain | undefined): Promise<PaymasterCalls> {
   const { createZeroDevPaymasterClient } = await import("@zerodev/sdk");
-  const client = createZeroDevPaymasterClient({ chain, transport: http(bundlerUrl) });
+  // The paymaster provider is not the bundler: the question goes to its own address.
+  const client = createZeroDevPaymasterClient({ chain, transport: http(getPaymasterUrl()) });
   return markSponsorshipFailures(client as unknown as PaymasterCalls);
 }
 

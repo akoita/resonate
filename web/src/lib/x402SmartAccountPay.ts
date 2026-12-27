@@ -327,7 +327,7 @@ async function sendSmartAccountCall(input: {
       chain: input.chain,
       bundlerTransport: createMappedTransport(bundlerUrl),
     };
-    if (sponsored) clientOpts.paymaster = await sponsoringPaymaster(input.chain, bundlerUrl);
+    if (sponsored) clientOpts.paymaster = await sponsoringPaymaster(input.chain);
     kernelClient = await createKernelAccountClient(clientOpts);
     return kernelClient.sendUserOperation({
       calls: [{ to: input.to, data: input.data, value: 0n }],
