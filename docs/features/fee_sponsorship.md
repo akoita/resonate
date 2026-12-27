@@ -67,7 +67,10 @@ above are not on the list.
 - The provider's own limits still apply on top: the answer leaves the
   provider's default, which sponsors only when both agree.
 - The web app asks for sponsoring only for a named action
-  (`web/src/lib/feeSponsorship.ts`). When sponsoring is asked for and not
+  (`web/src/lib/feeSponsorship.ts`). The question goes through the app's own
+  `/api/paymaster` proxy to the paymaster provider (`AA_PAYMASTER`), which is
+  not the bundler; the proxy forwards a sponsoring request and nothing else,
+  and answers 503 when no paymaster is set. When sponsoring is asked for and not
   given, the app sends the same action again with the account's own fee money.
   The paymaster answers before the person is asked to confirm, so they confirm
   once. When the paymaster reports that the action itself would fail (a
@@ -108,8 +111,9 @@ above are not on the list.
 ## Not Done Yet
 
 - The sponsored path has not been run against the live provider. The first
-  deployment that turns it on has to confirm the request the provider sends and
-  that a refusal falls back cleanly in a browser.
+  deployment that turns it on has to confirm the request the provider sends,
+  that an operation sponsored by one provider is accepted by another
+  provider's bundler, and that a refusal falls back cleanly in a browser.
 - The deployment half (the provider's webhook address and limits, the secret,
   the flag) is tracked in the private infrastructure repository.
 - The backend `PaymasterService` in the identity module is an older in-memory
@@ -121,10 +125,12 @@ above are not on the list.
   list and the nonce shape, `fee_sponsorship.service.ts` the decision,
   `account_nonce_reader.ts` the chain read, `fee_sponsorship_ledger.ts` the
   daily count).
-- Web: `web/src/lib/feeSponsorship.ts`, and the `sponsoredAction` option of
-  `sendContractTransaction` / `sendBatchContractTransactions`.
+- Web: `web/src/lib/feeSponsorship.ts`, the `sponsoredAction` option of
+  `sendContractTransaction` / `sendBatchContractTransactions`, and the
+  `web/src/app/api/paymaster/` proxy.
 - Settings: `FEE_SPONSORSHIP_WEBHOOK_TOKEN`, `FEE_SPONSORSHIP_DAILY_LIMIT`,
-  `ZERODEV_PROJECT_ID`, `NEXT_PUBLIC_AA_PAYMASTER_ENABLED` in
+  `ZERODEV_PROJECT_ID`, `AA_PAYMASTER`, `NEXT_PUBLIC_AA_PAYMASTER_ENABLED`
+  (build-time) in
   [`docs/deployment/environment.md`](../deployment/environment.md).
 
 ## Adding An Action

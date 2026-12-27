@@ -409,7 +409,7 @@ export async function sendContractTransaction(
       bundlerTransport: createMappedTransport(bundlerUrl),
     };
     if (sponsored) {
-      clientOpts.paymaster = await sponsoringPaymaster(publicClient.chain, bundlerUrl);
+      clientOpts.paymaster = await sponsoringPaymaster(publicClient.chain);
     } else {
       await ensureFeeMoney({ client: publicClient, chainId, address: account.address as Address });
     }
@@ -2253,7 +2253,7 @@ export async function sendBatchContractTransactions(
       bundlerTransport: createMappedTransport(bundlerUrl),
     };
     if (sponsored) {
-      clientOpts.paymaster = await sponsoringPaymaster(publicClient.chain, bundlerUrl);
+      clientOpts.paymaster = await sponsoringPaymaster(publicClient.chain);
     } else {
       await ensureFeeMoney({ client: publicClient, chainId, address: account.address as Address });
     }
