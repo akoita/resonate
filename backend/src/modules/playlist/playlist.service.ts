@@ -17,7 +17,7 @@ import {
     resolveTrackAvailability,
     type TrackAvailability,
 } from "../catalog/track-availability";
-import { currentCatalogScope } from "../../db/catalog_scope";
+import { currentCatalogScope, runUnscoped } from "../../db/catalog_scope";
 
 /** What a catalog track needs loaded to become a library row. */
 const PLAYLIST_TRACK_INCLUDE = {
@@ -111,8 +111,8 @@ export interface PublicPlaylistView {
     /**
      * Catalog tracks left out of `tracks` because this viewer's catalog scope
      * is restricted (#2836). They are never named; only the count is shared,
-     * so the page can say why the list is shorter. 0 for a viewer who sees
-     * the whole catalog.
+     * so the page can say why the list is shorter. Deleted tracks are not
+     * counted. 0 for a viewer who sees the whole catalog.
      */
     restrictedTrackCount: number;
     tracks: PublicPlaylistTrack[];
@@ -557,7 +557,7 @@ export class PlaylistService {
         const resolved: PublicPlaylistTrack[] = [];
         const seenRecordIds = new Set<string>();
         let privateTrackCount = 0;
-        let restrictedTrackCount = 0;
+        const hiddenCatalogIds = new Set<string>();
         for (const trackId of trackIds) {
             const record = byKey.get(trackId);
             if (!record) continue; // track removed from owner's library; skip silently
@@ -572,7 +572,7 @@ export class PlaylistService {
             const catalogTrackId = refs.trackId ?? record.catalogTrackId ?? null;
             const availability = availabilityFor(catalogTrackId, availabilityByCatalogId);
             if (hiddenFromViewer(catalogTrackId, availability)) {
-                restrictedTrackCount += 1;
+                if (catalogTrackId) hiddenCatalogIds.add(catalogTrackId);
                 continue;
             }
             resolved.push({
@@ -590,6 +590,12 @@ export class PlaylistService {
                 availability,
             });
         }
+        // The scoped lookup cannot tell a restricted track from a deleted one.
+        // Count only those that still exist, by id alone and outside the
+        // viewer's scope, so nobody is told to ask for access to nothing.
+        const restrictedTrackCount = hiddenCatalogIds.size === 0
+            ? 0
+            : await runUnscoped(() => prisma.track.count({ where: { id: { in: [...hiddenCatalogIds] } } }));
         return { tracks: resolved, privateTrackCount, restrictedTrackCount };
     }
 
