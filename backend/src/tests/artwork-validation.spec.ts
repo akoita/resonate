@@ -43,14 +43,25 @@ describe("artwork upload validation", () => {
     });
   });
 
-  it("rejects a client-declared MIME type that does not match the bytes", () => {
-    expect(() => validateArtworkUpload({ buffer: ONE_BY_ONE_PNG, mimetype: "image/jpeg" }))
-      .toThrow(new BadRequestException("Artwork MIME type does not match its file contents"));
+  it.each([
+    ["a WebP saved with a .jpg name", "image/jpeg", oneByOneWebp(), "image/webp"],
+    ["a PNG declared as JPEG", "image/jpeg", ONE_BY_ONE_PNG, "image/png"],
+    ["a JPEG with a generic type", "application/octet-stream", oneByOneJpeg(), "image/jpeg"],
+    ["a PNG with no declared type", undefined, ONE_BY_ONE_PNG, "image/png"],
+  ])("accepts %s and reports the type found in the bytes", (_name, mimetype, buffer, expected) => {
+    expect(validateArtworkUpload({ buffer, mimetype })).toMatchObject({ mimeType: expected });
   });
 
-  it("rejects unsupported or undecodable image bytes", () => {
-    expect(() => validateArtworkUpload({ buffer: Buffer.from("not-an-image"), mimetype: "image/png" }))
-      .toThrow("Artwork must be a JPEG, PNG, or WebP image with readable dimensions");
+  it.each([
+    ["text declared as PNG", Buffer.from("not-an-image"), "image/png"],
+    ["a GIF declared as JPEG", Buffer.from("GIF89a\x01\x00\x01\x00\x00\x00\x00;", "latin1"), "image/jpeg"],
+    ["an SVG declared as PNG", Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>"), "image/png"],
+  ])("rejects %s with a message that says what to do", (_name, buffer, mimetype) => {
+    expect(() => validateArtworkUpload({ buffer, mimetype })).toThrow(
+      new BadRequestException(
+        "Artwork must be a JPEG, PNG, or WebP image. Save it in one of those formats and try again",
+      ),
+    );
   });
 
   it("rejects encoded payloads over the configured byte ceiling", () => {
