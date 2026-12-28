@@ -41,6 +41,7 @@ import { ToastProvider } from "../components/ui/Toast";
 import { AppStateGuard } from "../components/system/AppStateGuard";
 import UpdateAvailablePrompt from "../components/system/UpdateAvailablePrompt";
 import { IdleAnimationGuard } from "../components/system/IdleAnimationGuard";
+import { ImageRecovery } from "../components/system/ImageRecovery";
 import { ServiceWorkerRegistrar } from "../components/system/ServiceWorkerRegistrar";
 import {
   DEFAULT_SOCIAL_IMAGE,
@@ -197,6 +198,7 @@ export default async function RootLayout({
             </ZeroDevProviderClient>
             <UpdateAvailablePrompt />
             <IdleAnimationGuard />
+            <ImageRecovery />
             <ServiceWorkerRegistrar />
           </ToastProvider>
         </CatalogProvider>

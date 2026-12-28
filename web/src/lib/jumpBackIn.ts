@@ -1,7 +1,8 @@
-import { recentArtworkUrl, type AiDisclosure, type RecentPlayItem } from "./api";
+import { getReleaseArtworkUrl, recentArtworkUrl, type AiDisclosure, type RecentPlayItem } from "./api";
 import type { MessageKey, Translator } from "../i18n/translator";
 import { publicReleaseHref } from "./artistRoutes";
 import type { RecentView, RecentViewKind } from "./recentViews";
+import { isDefaultStemCover } from "./stemPageTheme";
 
 /**
  * Home's "Jump back in" (#2735): server plays and this device's opened pages,
@@ -202,4 +203,41 @@ export function formatRecentAge(at: number, now: number, t: Translator<"JumpBack
   if (days < 14) return t("age.days", { count: days });
   if (days < 60) return t("age.weeks", { count: Math.round(days / 7) });
   return t("age.months", { count: Math.round(days / 30) });
+}
+
+/** Stems remembered with the generic stem picture, from before the song's cover was kept. */
+export function stemViewsWithoutCover(views: readonly RecentView[]): string[] {
+  return views.filter((view) => view.kind === "stem" && isDefaultStemCover(view.imageUrl)).map((view) => view.id);
+}
+
+/** Puts the song's cover on those stems, where it is known. */
+export function withStemCovers(views: RecentView[], covers: Readonly<Record<string, string>>): RecentView[] {
+  return views.map((view) =>
+    view.kind === "stem" && covers[view.id] && isDefaultStemCover(view.imageUrl)
+      ? { ...view, imageUrl: covers[view.id] }
+      : view,
+  );
+}
+
+const stemCoverLookups = new Map<string, Promise<string | null>>();
+
+/** The cover of the song a stem comes from; asked once per stem and page load. */
+export function lookUpStemSongCover(chainId: number, tokenId: string): Promise<string | null> {
+  const key = `${chainId}:${tokenId}`;
+  let lookup = stemCoverLookups.get(key);
+  if (!lookup) {
+    lookup = fetch(`/api/metadata/${chainId}/${encodeURIComponent(tokenId)}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((meta: { properties?: { release_id?: unknown } }) => {
+        const releaseId = meta?.properties?.release_id;
+        return typeof releaseId === "string" && releaseId ? getReleaseArtworkUrl(releaseId) : null;
+      })
+      .catch(() => {
+        // Asked again at the next refresh.
+        stemCoverLookups.delete(key);
+        return null;
+      });
+    stemCoverLookups.set(key, lookup);
+  }
+  return lookup;
 }

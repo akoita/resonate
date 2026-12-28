@@ -247,8 +247,11 @@
     rgba(22, 22, 22, 0.42) 58%,
     rgba(22, 22, 22, 0) 100%);
   border-color: transparent;
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  /* A blur or a shadow stops dead at the panel's edge and draws a vertical
+   * line across the picture, where the scrim itself has already faded out. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
   max-width: 600px;
 }
 /* Drop the boxy hairline-border highlight so there's no slab edge. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RecentPlayItem } from "./api";
 import { testTranslator } from "../i18n/testTranslator";
-import { formatRecentAge, jumpBadgeLabel, mergeJumpBackIn } from "./jumpBackIn";
+import { formatRecentAge, jumpBadgeLabel, mergeJumpBackIn, stemViewsWithoutCover, withStemCovers } from "./jumpBackIn";
 import type { RecentView } from "./recentViews";
 
 const HOUR = 3_600_000;
@@ -114,5 +114,37 @@ describe("formatRecentAge", () => {
     [90 * 24 * HOUR, "3 months ago"],
   ])("%d ms → %s", (ago, label) => {
     expect(formatRecentAge(NOW - ago, NOW, t)).toBe(label);
+  });
+});
+
+describe("stems remembered without their song's cover", () => {
+  const view = (id: string, imageUrl?: string): RecentView => ({
+    kind: "stem",
+    id,
+    title: "Top niveau",
+    href: `/stem/${id}`,
+    viewedAt: 1,
+    ...(imageUrl ? { imageUrl } : {}),
+  });
+
+  it("finds the ones that kept the generic stem picture", () => {
+    const views = [
+      view("7", "https://app.example/default-stem-cover.png"),
+      view("8", "https://api.example/catalog/releases/r1/artwork"),
+      { ...view("9", "https://app.example/default-stem-cover.png"), kind: "release" as const },
+    ];
+    expect(stemViewsWithoutCover(views)).toEqual(["7"]);
+  });
+
+  it("gives them the song's cover and leaves real covers alone", () => {
+    const views = [
+      view("7", "https://app.example/default-stem-cover.png"),
+      view("8", "https://api.example/catalog/releases/r1/artwork"),
+    ];
+    const fixed = withStemCovers(views, { "7": "https://api.example/catalog/releases/r2/artwork", "8": "x" });
+    expect(fixed.map((entry) => entry.imageUrl)).toEqual([
+      "https://api.example/catalog/releases/r2/artwork",
+      "https://api.example/catalog/releases/r1/artwork",
+    ]);
   });
 });
