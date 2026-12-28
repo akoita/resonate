@@ -1,3 +1,5 @@
+// @source-guard: reads source files from disk, so CI runs it on every backend change
+// (.github/scripts/select-backend-tests.sh).
 /**
  * The set of routes behind a step-up proof (#2173) is a decision, so this spec
  * pins it. Adding `@RequireStepUp()` to a route (or removing it) must change

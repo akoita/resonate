@@ -1,3 +1,5 @@
+// @source-guard: reads source files from disk, so CI runs it on every backend change
+// (.github/scripts/select-backend-tests.sh).
 /**
  * Guard: listener- and agent-facing code names the CREDITED artist (#2849).
  *

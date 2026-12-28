@@ -1,3 +1,5 @@
+// @source-guard: reads source files from disk, so CI runs it on every backend change
+// (.github/scripts/select-backend-tests.sh).
 /**
  * The published model vocabulary (#2851) stays complete and honest: every
  * value the code writes or compares has a meaning, every entity names a real

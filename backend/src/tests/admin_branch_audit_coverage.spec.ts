@@ -1,3 +1,5 @@
+// @source-guard: reads source files from disk, so CI runs it on every backend change
+// (.github/scripts/select-backend-tests.sh).
 /**
  * Admin and operator branches inside routes that people use for their own data
  * are recorded in the admin audit log, or listed here with the reason they are
