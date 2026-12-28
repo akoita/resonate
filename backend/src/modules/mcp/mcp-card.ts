@@ -650,3 +650,6 @@ export function cardHtml(): string {
  * the pre-player card after the in-chat player shipped).
  */
 export const MCP_CARD_RESOURCE_URI = `ui://resonate/card-${createHash("sha256").update(cardHtml()).digest("hex").slice(0, 12)}.html`;
+
+/** Every address the card has had or will have: the same path with another hash. */
+export const MCP_CARD_RESOURCE_TEMPLATE = "ui://resonate/card-{version}.html";
