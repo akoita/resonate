@@ -113,6 +113,14 @@ entries are filtered without resetting playback; Previous walks known history;
 Next retraces that history before drawing another eligible entry. Repeat All
 starts a new cycle only after exhaustion.
 
+Previous first takes the playing song back to its start. Pressed within the
+song's first 3 seconds (`PREVIOUS_RESTART_AFTER_SECONDS`), it goes to the song
+before it; with no song before it, the song starts again, so the button is
+enabled whenever a song is loaded. The rule lives in `previousPressAction`
+(`web/src/shared/player/playerQueue.ts`) and applies to every Previous control:
+the player bar, the console, the mini player, media keys, the lock screen and
+the desktop app's taskbar buttons.
+
 The volume icon is a keyboard-operable mute toggle. Muting records the last
 non-zero volume, and unmuting restores it while keeping the slider, master audio,
 and stem mixer synchronized. The same player stage can enter browser fullscreen;

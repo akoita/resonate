@@ -193,7 +193,7 @@ export default function PlayerBar() {
           <button
             className="player-btn-side player-btn-prev"
             onClick={prevTrack}
-            disabled={currentIndex <= 0 && repeatMode !== "all"}
+            disabled={!currentTrack}
             aria-label={t("previousTrack")}
             title={t("previous")}
           >

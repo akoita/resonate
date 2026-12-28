@@ -125,6 +125,7 @@ import {
     removeQueueIndices,
     reconcileShuffleCycle,
     shuffleNext,
+    previousPressAction,
     shufflePrevious,
     type QueueBatchResult,
     type ShuffleCycleState,
@@ -580,6 +581,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     /** When the last track to finish did, for `continueAfterEnd`. */
     const endedAtRef = useRef(0);
     const nextTrackRef = useRef<(autoAdvance?: boolean, flowBlend?: boolean) => void>(() => { });
+    const seekRef = useRef<(percent: number) => void>(() => { });
     const queueRef = useRef<LocalTrack[]>([]);
     const currentIndexRef = useRef(-1);
     const shuffleRef = useRef(false);
@@ -1247,6 +1249,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const prevTrack = useCallback(() => {
         const q = queueRef.current;
         const idx = currentIndexRef.current;
+        // Previous first takes the playing song back to its start. A press in
+        // the song's first seconds goes to the song before it, and when there
+        // is none, the song simply starts again.
+        const restart = () => seekRef.current(0);
+        if (previousPressAction(audioRef.current?.currentTime) === "restart") {
+            restart();
+            return;
+        }
         if (shuffleRef.current) {
             const result = shufflePrevious(
                 shuffleCycleRef.current,
@@ -1254,15 +1264,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 q[idx]?.id ?? null,
             );
             shuffleCycleRef.current = result.state;
-            if (!result.trackId) return;
-            const previousIndex = q.findIndex((track) => track.id === result.trackId);
+            const previousIndex = result.trackId
+                ? q.findIndex((track) => track.id === result.trackId)
+                : -1;
             if (previousIndex >= 0) void playQueue(q, previousIndex, { navigation: true });
+            else restart();
             return;
         }
         if (idx > 0) {
             void playQueue(q, idx - 1, { navigation: true });
-        } else if (repeatModeRef.current === "all" && q.length > 0) {
+        } else if (repeatModeRef.current === "all" && q.length > 1) {
             void playQueue(q, q.length - 1, { navigation: true }); // Loop to end
+        } else {
+            restart();
         }
     }, [playQueue]);
 
@@ -1713,6 +1727,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             });
         }
     }, [mixerMode, cancelFlow]);
+    useEffect(() => {
+        seekRef.current = seek;
+    }, [seek]);
 
     useEffect(() => {
         if (!mixerMode) {
