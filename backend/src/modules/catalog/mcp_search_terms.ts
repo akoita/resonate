@@ -102,6 +102,16 @@ export type McpEnergyBand = "low" | "medium" | "high";
 /** The energy level a listener asked for, and the word of theirs that said so. */
 export type McpEnergyAsk = { band: McpEnergyBand; word: string };
 
+/**
+ * Moods an artist can tag a release with that say the same as an energy
+ * level: a request for calm music also finds releases tagged Chill.
+ */
+export const MCP_ENERGY_MOODS: Readonly<Record<McpEnergyBand, readonly string[]>> = {
+  low: ["Chill", "Zen", "Late Night"],
+  medium: [],
+  high: ["Hype", "Club"],
+};
+
 /** Times of day and settings that ask for quiet music without naming it. */
 const QUIET_SETTING_WORDS: readonly string[] = [
   "late evening", "late night", "late at night", "evening", "tonight", "night time", "nighttime",

@@ -425,7 +425,7 @@ export class McpService implements OnModuleDestroy {
               reason: z
                 .string()
                 .optional()
-                .describe("Set when the release was picked by measured energy, not by a title, genre or mood tag: say this to the listener."),
+                .describe("Set when the release was picked for how it feels (the artist's mood tag or measured energy), not by its title or genre: say this to the listener."),
               availableActions: z.array(availableActionSchema),
             }),
           ),
@@ -684,7 +684,7 @@ export class McpService implements OnModuleDestroy {
   ) {
     const count = `${result.items.length} public release${result.items.length === 1 ? "" : "s"}`;
     const summary = result.matchedBy?.startsWith("measured_energy:")
-      ? `No title, genre or mood tag matched, so these are ${count} with tracks measured at ${result.matchedBy.split(":")[1]} energy. Each lists only those tracks; tell the listener that is why they were picked.`
+      ? `No title or genre matched, so these are ${count} that fit ${result.matchedBy.split(":")[1]} energy: tagged that way by the artist, or with tracks measured at that level. Each says which in its reason; tell the listener.`
       : result.items.length === 0
         ? "Found 0 public releases matching the catalog query. Try a genre, an artist or one word for the feel (calm, upbeat)."
         : `Found ${count} matching the catalog query.`;

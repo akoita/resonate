@@ -182,7 +182,7 @@ const CARD_SCRIPT = `
     $("play").hidden = !canPlay;
     $("remote").hidden = !canPlay;
     $("toggle-more").hidden = !canPlay && $("here").hidden;
-    $("save").hidden = typeof next.saveTrackId !== "string";
+    renderSave();
     $("support").hidden = !(next.artist && isWebUrl(next.artist.url));
     $("open").hidden = !isWebUrl(next.deeplink);
     if (next.loop && (next.loop.repeat === "none" || next.loop.repeat === "one" || next.loop.repeat === "all")) {
@@ -363,7 +363,18 @@ const CARD_SCRIPT = `
       structuredContent: { nowPlaying: now },
     }).catch(function () {});
   }
+  // Save keeps the song playing in the card; before anything plays, the card's own track.
+  function saveTarget() {
+    if (queue[index]) return queue[index].trackId;
+    return card && typeof card.saveTrackId === "string" ? card.saveTrackId : null;
+  }
+  function renderSave() {
+    var save = $("save");
+    save.hidden = !saveTarget();
+    if (!save.disabled) save.textContent = queue.length > 1 && queue[index] ? "Save this song" : "Save";
+  }
   function renderElsewhere() {
+    renderSave();
     var box = $("elsewhere");
     var show = !!remote && !queue[index];
     box.hidden = !show;
@@ -531,7 +542,8 @@ const CARD_SCRIPT = `
     reportSize();
   });
   $("save").addEventListener("click", function () {
-    if (card) callTool($("save"), "library_save_track", { trackId: card.saveTrackId }, "Saving\\u2026");
+    var trackId = saveTarget();
+    if (trackId) callTool($("save"), "library_save_track", { trackId: trackId }, "Saving\\u2026");
   });
   $("support").addEventListener("click", function () { if (card && card.artist) openLink(card.artist.url); });
   $("artist").addEventListener("click", function () { if (card && card.artist) openLink(card.artist.url); });

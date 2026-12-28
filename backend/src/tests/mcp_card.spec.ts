@@ -47,6 +47,13 @@ describe("MCP card", () => {
     expect(html).toContain('"ui/initialize"');
   });
 
+  it("saves the song playing in a release or playlist card, not only a single track's card", () => {
+    expect(html).toContain("if (queue[index]) return queue[index].trackId;");
+    expect(html).toContain("save.hidden = !saveTarget();");
+    expect(html).toContain("Save this song");
+    expect(html).not.toContain("trackId: card.saveTrackId");
+  });
+
   it("plays in the chat first, and offers the other ways to listen", () => {
     expect(html.indexOf('id="play"')).toBeLessThan(html.indexOf('id="here"'));
     expect(html).toMatch(/openLink\(card\.playHereUrl\)/);

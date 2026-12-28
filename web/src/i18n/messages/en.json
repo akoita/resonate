@@ -2415,6 +2415,8 @@
       "noteSaved": "Note saved",
       "noteSavedBody": "Listeners see it in About this track.",
       "moodsAdded": "Mood tags added",
+      "moodsUpdated": "Moods updated",
+      "moodsFailed": "Could not update moods",
       "noteRemoved": "Note removed",
       "introSaved": "Intro saved",
       "introSavedBody": "The AI DJ plays it before this track.",
@@ -2770,6 +2772,10 @@
   "TrackCredits": {
     "goToArtist": "Go to {artistName}",
     "goToAlbum": "Go to album {albumName}"
+  },
+  "ReleaseMoods": {
+    "label": "Moods",
+    "legend": "Moods help listeners and the AI DJ find this release. Choose any that fit."
   },
   "TrackTags": {
     "error": {

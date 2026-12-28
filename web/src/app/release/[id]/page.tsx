@@ -108,6 +108,7 @@ import { ReleaseOverviewStrip } from "../../../components/release/ReleaseOvervie
 import { FollowArtistButton } from "../../../components/artist/FollowArtistButton";
 import { summarizeProcessingFailure } from "../../../components/release/processingFailure";
 import ReleaseContentProtection from "../../../components/content-protection/ReleaseContentProtection";
+import { ReleaseMoodsEditor } from "../../../components/content/ReleaseMoodsEditor";
 import { AiDisclosureBadge } from "../../../components/content/AiDisclosureBadge";
 import { TrackDescriptorEditor, type DescriptorDraft } from "../../../components/content/TrackDescriptorEditor";
 import { TrackArtistNoteEditor } from "../../../components/content/TrackArtistNoteEditor";
@@ -1706,6 +1707,18 @@ function ReleaseDetailsContent() {
     }
   };
 
+  const handleSetReleaseMoods = async (moods: string[]) => {
+    if (!release || !token || !canEditTitle) return;
+    try {
+      const updated = await updateRelease(token, release.id, { moods });
+      setRelease((previous) => previous ? { ...previous, moods: updated.moods ?? moods } : previous);
+      addToast({ type: "success", title: tReleasePage("edit.moodsUpdated"), message: (updated.moods ?? moods).join(", ") });
+    } catch (error) {
+      addToast({ type: "error", title: tReleasePage("edit.moodsFailed"), message: error instanceof Error ? error.message : tReleasePage("tryAgain") });
+      throw error;
+    }
+  };
+
   const handleSaveTrackMetadata = async () => {
     if (!release || !token || !canEditTrackMetadata || !editingTrackId || isSavingTrack) return;
     const title = trackTitleDraft.trim();
@@ -2089,6 +2102,7 @@ function ReleaseDetailsContent() {
             </div>
           )}
           <AiDisclosureBadge disclosure={release.aiDisclosure} showHumanMade />
+          <ReleaseMoodsEditor moods={release.moods ?? []} canEdit={Boolean(canEditTitle)} onChange={handleSetReleaseMoods} />
           <div className="release-artist-row">
             <div className="artist-avatar" />
             {(() => {

@@ -65,7 +65,7 @@ capability metadata for external agents:
 
 | Tool | Payment | Purpose |
 | --- | --- | --- |
-| `catalog.search(query, limit)` | Free | Search public release cards; each lists its public `tracks` (id, title, credited artist) so an assistant can play or seed one. When no title, genre or mood tag fits and the words ask for a feel ("something calm for a late evening", "for the gym"), it answers with tracks measured at that energy, each with a `reason` |
+| `catalog.search(query, limit)` | Free | Search public release cards; each lists its public `tracks` (id, title, credited artist) so an assistant can play or seed one. When no title, genre or mood tag fits and the words ask for a feel ("something calm for a late evening", "for the gym"), it answers with releases the artist tagged with a mood that says the same (Chill, Zen, Late Night for calm; Hype, Club for high energy), then tracks measured at that energy, each with a `reason` |
 | `track.about(trackId)` | Free | Sourced facts about a public track, including the artist's note |
 | `artist.about(artistId \| name)` | Free | A credited artist's profile text, public releases and most listened tracks over 30 days (only tracks above Trending's minimum audience are ranked, counts are never shown; otherwise the newest release) |
 | `catalog.card(trackId \| releaseId \| artistId)` | Free | A track, release or artist card (an artist card plays their most listened tracks) for MCP Apps hosts (Play, Save, Support this artist link); text with links elsewhere |

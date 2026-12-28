@@ -2415,6 +2415,8 @@
       "noteSaved": "Note enregistrée",
       "noteSavedBody": "Les auditeurs la voient dans À propos de ce titre.",
       "moodsAdded": "Tags d’ambiance ajoutés",
+      "moodsUpdated": "Ambiances mises à jour",
+      "moodsFailed": "Impossible de mettre à jour les ambiances",
       "noteRemoved": "Note supprimée",
       "introSaved": "Intro enregistrée",
       "introSavedBody": "Le DJ IA la passe avant ce titre.",
@@ -2770,6 +2772,10 @@
   "TrackCredits": {
     "goToArtist": "Aller à {artistName}",
     "goToAlbum": "Aller à l’album {albumName}"
+  },
+  "ReleaseMoods": {
+    "label": "Ambiances",
+    "legend": "Les ambiances aident les auditeurs et l’AI DJ à trouver cette sortie. Choisissez celles qui conviennent."
   },
   "TrackTags": {
     "error": {
