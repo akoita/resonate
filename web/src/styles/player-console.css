@@ -506,6 +506,55 @@
 }
 
 
+/* Parts or cover: the listener's pick for full screen, kept on this device. */
+.stage-view-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding: 2px;
+  border-radius: var(--r-radius-sm);
+  background: var(--r-surface-lowest);
+}
+
+.stage-view-switch button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--r-on-surface-variant);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stage-view-switch button:hover {
+  color: var(--r-on-surface);
+}
+
+.stage-view-switch button[aria-pressed="true"] {
+  border-color: var(--r-selected-border);
+  background: var(--r-selected);
+  color: var(--r-on-surface);
+}
+
+.stage-view-switch button:focus-visible {
+  outline: 2px solid var(--r-focus);
+  outline-offset: 1px;
+}
+
+.player-floating-console.is-minimized .stage-view-switch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .stage-view-switch button {
+    min-height: 44px;
+  }
+}
+
 /* Phone: title, picture and console stacked, each at full width. */
 .player-master-stage.is-immersive[data-console-dock="stacked"] {
   justify-content: flex-start;

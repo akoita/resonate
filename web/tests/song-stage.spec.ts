@@ -36,7 +36,7 @@ function silentWav(): Buffer {
 }
 
 /** Opens the full player with the song loaded and paused. */
-async function openStage(page: Page, parts: object = PARTS) {
+async function openStage(page: Page, parts: object | null = PARTS) {
   const wav = silentWav();
   const createdAt = "2026-11-02T00:00:00.000Z";
   const release = {
@@ -49,7 +49,7 @@ async function openStage(page: Page, parts: object = PARTS) {
   };
   await page.route("**/catalog/releases/rel-3035", (route) => route.fulfill({ json: release }));
   await page.route("**/catalog/tracks/t-3035", (route) => route.fulfill({ json: { ...release.tracks[0], releaseId: release.id } }));
-  await page.route("**/catalog/tracks/t-3035/loudness", (route) => route.fulfill({ json: { hz: 20, parts } }));
+  await page.route("**/catalog/tracks/t-3035/loudness", (route) => (parts ? route.fulfill({ json: { hz: 20, parts } }) : route.fulfill({ status: 404, json: {} })));
   await page.route(/\/catalog\/(stems\/.+\/(preview|blob)|releases\/rel-3035\/tracks\/.+\/stream)/, (route) => {
     const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range ?? "");
     if (!range) return route.fulfill({ contentType: "audio/wav", headers: { "accept-ranges": "bytes" }, body: wav });
@@ -182,4 +182,69 @@ test("a song that isn't separated is one shape without solo", async ({ page }) =
   await openStage(page, { original: PARTS.original });
   await expect(page.getByTestId("song-stage").getByText("Whole song")).toBeVisible();
   await expect(page.getByTestId("song-stage").getByRole("button")).toHaveCount(0);
+});
+
+test("a part that isn't ready is asked for again, and plays", async ({ page }) => {
+  await openStage(page);
+  let asked = 0;
+  await page.route("**/catalog/stems/s-drums/preview", (route) => {
+    asked += 1;
+    return asked === 1 ? route.fulfill({ status: 503, json: { code: "rendition_not_ready" } }) : route.fallback();
+  });
+  const play = console_(page).getByRole("button", { name: "Play", exact: true });
+  if (await play.isVisible()) await play.click();
+  const drums = page.getByRole("button", { name: "Drums" });
+  await drums.click({ position: { x: 200, y: 20 } });
+  await expect(drums.getByText("Loading…")).toBeVisible();
+  await expect.poll(() => heard(page)).toEqual(["s-drums"]);
+  await expect(drums.getByText("Loading…")).toHaveCount(0);
+  await expect(drums).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a part that can't be loaded gives the song back and says so", async ({ page }) => {
+  test.slow();
+  await openStage(page);
+  await page.route("**/catalog/stems/s-drums/preview", (route) => route.fulfill({ status: 503, json: { code: "rendition_not_ready" } }));
+  const play = console_(page).getByRole("button", { name: "Play", exact: true });
+  if (await play.isVisible()) await play.click();
+  const drums = page.getByRole("button", { name: "Drums" });
+  await drums.click({ position: { x: 200, y: 20 } });
+  await expect(drums).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("This part can't be played alone right now. Try again in a moment.")).toBeVisible({ timeout: 15000 });
+  await expect(drums).toHaveAttribute("aria-pressed", "false");
+  expect(await heard(page)).toEqual([]);
+  // Another part still works, and the notice goes.
+  const bass = page.getByRole("button", { name: "Bass" });
+  await bass.click({ position: { x: 200, y: 20 } });
+  await expect.poll(() => heard(page)).toEqual(["s-bass"]);
+  await expect(page.getByText("Hold a part to hear it alone. Tap to keep it.")).toBeVisible();
+});
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 }]) {
+  test(`the listener picks the parts or the cover at ${viewport.width}px, and it is remembered`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openStage(page);
+    const view = console_(page).getByRole("group", { name: "Full screen shows" });
+    await expect(view.getByRole("button", { name: "Song parts" })).toHaveAttribute("aria-pressed", "true");
+    await view.getByRole("button", { name: "Cover" }).click();
+    await expect(page.getByTestId("song-stage")).toHaveCount(0);
+    await expect(view.getByRole("button", { name: "Cover" })).toHaveAttribute("aria-pressed", "true");
+    const cover = page.locator(".player-art-master");
+    await expect(cover).toBeVisible();
+    expect((await cover.boundingBox())!.width).toBeGreaterThan(viewport.width * 0.3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+    await page.reload();
+    await page.getByRole("button", { name: "Full screen", exact: true }).click();
+    await expect(view.getByRole("button", { name: "Cover" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("song-stage")).toHaveCount(0);
+    await view.getByRole("button", { name: "Song parts" }).click();
+    await expect(page.getByTestId("song-stage")).toBeVisible();
+  });
+}
+
+test("a song without parts has no view to pick", async ({ page }) => {
+  await openStage(page, null).catch(() => undefined);
+  await expect(page.locator(".player-master-stage.is-immersive")).toBeVisible();
+  await expect(console_(page).getByRole("group", { name: "Full screen shows" })).toHaveCount(0);
 });

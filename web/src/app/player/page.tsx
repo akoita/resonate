@@ -31,6 +31,7 @@ import { useAuth } from "../../components/auth/AuthProvider";
 import { SongStage } from "../../components/player/SongStage";
 import { useSongParts } from "../../components/player/useSongParts";
 import { useImmersiveMode } from "../../lib/useImmersiveMode";
+import { usePlayerStageView } from "../../lib/playerStageView";
 import { VolumeIcon } from "../../components/player/VolumeIcon";
 import { useQueueActions } from "../../lib/useQueueActions";
 import { useIdleReveal } from "../../lib/useIdleReveal";
@@ -194,7 +195,10 @@ function PlayerContent() {
 
   const actionTrackId = currentTrack?.catalogTrackId || null;
   // Full screen shows the song as its parts once it has been measured (#3035).
-  const songParts = useSongParts(immersive.active ? actionTrackId : null, currentTrack?.stems, token);
+  const measuredParts = useSongParts(immersive.active ? actionTrackId : null, currentTrack?.stems, token);
+  // The listener picks the parts or the cover; a song without parts keeps its cover.
+  const [stageView, setStageView] = usePlayerStageView();
+  const songParts = stageView === "parts" ? measuredParts : null;
   // Folded, the actions are one row of icons and About / Ask the DJ step
   // aside, so the queue gets the room (remembered on this device).
   const [actionsCollapsed, toggleActionsCollapsed] = usePlayerActionsCollapsed();
@@ -675,6 +679,16 @@ function PlayerContent() {
           </button>
           <PlayerConsoleLayoutButtons layout={consoleLayout} bodyId={PLAYER_CONSOLE_ID} />
         </div>
+
+        {immersive.active && measuredParts ? (
+          <div className="stage-view-switch" role="group" aria-label={stageText("view.label")}>
+            {(["parts", "cover"] as const).map((view) => (
+              <button key={view} type="button" aria-pressed={stageView === view} onClick={() => setStageView(view)}>
+                {stageText(`view.${view}`)}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         {consoleTransport ? (
           <>

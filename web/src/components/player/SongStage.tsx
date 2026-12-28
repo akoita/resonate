@@ -22,9 +22,11 @@ const TAP_MS = 280;
  */
 export function SongStage({ song, artworkUrl }: { song: SongParts; artworkUrl: string | null }) {
   const t = useTranslations("SongStage");
-  const { isPlaying, getPlaybackTime, soloStems, currentTime } = usePlayer();
+  const { isPlaying, getPlaybackTime, soloStems, soloState, currentTime } = usePlayer();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [solo, setSolo] = useState<number | null>(null);
+  const [asked, setSolo] = useState<number | null>(null);
+  // A part that couldn't be loaded is not heard alone: the whole song is back.
+  const solo = soloState === "failed" ? null : asked;
   const colours = useCoverColours(artworkUrl);
   const still = useReducedMotion();
   const size = useSize(canvas);
@@ -88,7 +90,7 @@ export function SongStage({ song, artworkUrl }: { song: SongParts; artworkUrl: s
       <div className={styles.lanes} role="group" aria-label={t("label")}>
         {song.parts.map((part, index) =>
           part.stems.length > 0 ? (
-            <PartButton key={part.kind} name={t(`parts.${part.kind}`)} colour={colours[index]} on={solo === index} onHear={(on) => hear(on ? index : null)} />
+            <PartButton key={part.kind} name={t(`parts.${part.kind}`)} colour={colours[index]} on={solo === index} wait={solo === index && soloState === "loading" ? t("loading") : null} onHear={(on) => hear(on ? index : null)} />
           ) : (
             <div key={part.kind} className={styles.lane}>
               <span className={styles.name}>{t(`parts.${part.kind}`)}</span>
@@ -96,13 +98,15 @@ export function SongStage({ song, artworkUrl }: { song: SongParts; artworkUrl: s
           ),
         )}
       </div>
-      {song.parts.some((part) => part.stems.length > 0) ? <p className={styles.hint}>{t("hint")}</p> : null}
+      {song.parts.some((part) => part.stems.length > 0) ? (
+        <p className={styles.hint} role="status">{t(soloState === "failed" ? "unavailable" : "hint")}</p>
+      ) : null}
     </div>
   );
 }
 
 /** Hold to hear, tap to keep. Works the same with a mouse, a finger, or Space and Enter. */
-function PartButton({ name, colour, on, onHear }: { name: string; colour: string; on: boolean; onHear: (on: boolean) => void }) {
+function PartButton({ name, colour, on, wait, onHear }: { name: string; colour: string; on: boolean; wait: string | null; onHear: (on: boolean) => void }) {
   const press = useRef<{ at: number; wasOn: boolean } | null>(null);
   const start = () => {
     if (press.current) return;
@@ -149,6 +153,8 @@ function PartButton({ name, colour, on, onHear }: { name: string; colour: string
       }}
     >
       <span className={styles.name}>{name}</span>
+      {/* The whole song goes on until the part is ready; say so when that takes a moment. */}
+      {wait ? <span className={styles.wait}>{wait}</span> : null}
     </button>
   );
 }

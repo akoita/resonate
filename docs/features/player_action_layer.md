@@ -149,6 +149,16 @@ colours taken from the cover.
   while the song plays in full screen and the stage is in view. Paused, it draws once per change. The
   blurred backdrop holds still behind it. Measure with
   `IDLE_ROUTES=/player,/player#full npm run perf:idle`.
+- **Parts or cover.** A **Song parts / Cover** switch in the console, shown in
+  full screen for a song that has parts, picks between this view and the large
+  cover. The choice is kept on the device (`lib/playerStageView.ts`,
+  `resonate.player.stageView.v1`); in the cover view no canvas is mounted.
+- **A part that is slow or missing.** The full mix is silenced on the stem's
+  `playing` event, never on `play`, so nothing goes quiet before the part is
+  heard. A lane shows "Loading…" after 0.4 s. A stem that fails to load is asked
+  for again after 1.5 s and 3 s; then the solo ends, the song stays whole and
+  the hint says the part can't be played alone right now (`soloState` in
+  `playerContext.tsx`).
 - **Less motion.** With reduced motion, the whole song stands still at once and
   only a thin line marks the place.
 
