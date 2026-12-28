@@ -321,9 +321,11 @@
 }
 
 @media (max-width: 640px) {
-  /* The actions stack on the left here, so the panel opens to the right of
-   * its button instead of running off the left edge of the screen. */
-  .pl-share-popover { left: 0; right: auto; max-width: calc(100vw - 4.5rem); }
+  /* The actions wrap here, so the Share button can be anywhere in its row.
+   * The panel spans the header and opens under it instead of hanging from
+   * the button, where it ran off the edge of the screen. */
+  .pl-share { position: static; }
+  .pl-share-popover { left: 0; right: 0; top: calc(100% + 0.4rem); width: auto; max-width: none; }
   .pl-hero { flex-direction: column; align-items: flex-start; }
   .pl-hero-art { width: 140px; height: 140px; }
 }
