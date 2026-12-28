@@ -53,3 +53,25 @@ base("an operator sees the full panel and can still report", async ({ page }) =>
   await expect(page.getByText("Content Protection", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Report this release" })).toBeVisible();
 });
+
+base("the owner can look at the page as a listener and come back", async ({ page }) => {
+  await open(page, OWNER, "artist");
+  const views = page.getByRole("group", { name: "How you see this release" });
+  await expect(views.getByRole("button", { name: "Owner view" })).toHaveAttribute("aria-pressed", "true");
+
+  await views.getByRole("button", { name: "Listener view" }).click();
+  await expect(page.getByText("Content Protection", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Release summary")).toHaveCount(0);
+  await expect(page.getByText(plainLine)).toBeVisible();
+  // Still their own release: the preview never offers to report it.
+  await expect(page.getByRole("link", { name: "Report this release" })).toHaveCount(0);
+
+  await views.getByRole("button", { name: "Owner view" }).click();
+  await expect(page.getByText("Content Protection", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Release summary")).toBeVisible();
+});
+
+base("a listener is never offered the switch", async ({ page }) => {
+  await open(page, "someone-else", "listener");
+  await expect(page.getByRole("group", { name: "How you see this release" })).toHaveCount(0);
+});

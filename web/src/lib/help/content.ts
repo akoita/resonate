@@ -5806,6 +5806,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Once saved, the tags are yours: a new analysis won't replace them, and the AI DJ uses your version.",
               "The release owner and managers allowed to edit track details can do this, here and for notes and intros below.",
+              "To check what listeners see, choose Listener view at the top of your release page. Owner view brings your tools back.",
             ],
           },
           {

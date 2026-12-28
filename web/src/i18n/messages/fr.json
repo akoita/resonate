@@ -2547,7 +2547,14 @@
     "savedTitle": "Ajouté à votre bibliothèque",
     "saveFailedTitle": "Enregistrement impossible",
     "notFoundBody": "Elle a peut-être été retirée, ou le lien contient une erreur.",
-    "browseCatalog": "Parcourir le catalogue"
+    "browseCatalog": "Parcourir le catalogue",
+    "view": {
+      "aria": "Votre façon de voir cette sortie",
+      "owner": "Vue propriétaire",
+      "listener": "Vue auditeur",
+      "listenerNote": "Voici ce que voient les auditeurs. Vos outils de modification sont dans la vue propriétaire.",
+      "notPublicNote": "Les auditeurs ne peuvent pas encore ouvrir cette sortie. Voici ce qu'ils verront quand elle sera publique."
+    }
   },
   "Licensing": {
     "title": "Licences",

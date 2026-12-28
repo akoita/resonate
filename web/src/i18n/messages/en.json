@@ -2547,7 +2547,14 @@
     "savedTitle": "Saved to your library",
     "saveFailedTitle": "Couldn't save",
     "notFoundBody": "It may have been taken down, or the link may have a typo.",
-    "browseCatalog": "Browse the catalog"
+    "browseCatalog": "Browse the catalog",
+    "view": {
+      "aria": "How you see this release",
+      "owner": "Owner view",
+      "listener": "Listener view",
+      "listenerNote": "This is what listeners see. Your editing tools are back in Owner view.",
+      "notPublicNote": "Listeners can't open this release yet. This is what they will see once it is public."
+    }
   },
   "Licensing": {
     "title": "Licensing",

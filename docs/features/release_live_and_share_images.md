@@ -15,6 +15,19 @@ An artist's music going live is their best minute here. They get a screen that
 shows it, the link that lets anyone listen without an account, and pictures good
 enough to post.
 
+## Owner view and Listener view
+
+Whoever manages a release (its owner, or a manager with any catalog scope) gets
+a two-button switch at the top of the release page. **Listener view** answers
+"no" to every managing test on the page (`isOwner`, the catalog scopes, the full
+rights panel), so each owner tool is hidden by the same condition that hides it
+from a listener: edit pencils, tags, notes, intros, audio replacement, processing
+and rights panels. Two things keep the owner's standing: playback still uses the
+owner's stream, so a release the public can't open yet still plays, and the
+report links stay hidden. A release listeners can't open yet says so. The choice
+lasts until the page is left; nothing is stored. A new owner tool on this page
+must test one of those flags, never `release.artist.userId` directly.
+
 ## The screen
 
 `web/src/components/release/ReleaseLive.tsx` opens on the release page for the
