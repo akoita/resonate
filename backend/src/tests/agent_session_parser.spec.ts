@@ -460,3 +460,22 @@ describe("a refusal in the opening sentence is not read as a request", () => {
     expect((await read(text)).genres).toEqual(["Deep House"]);
   });
 });
+
+describe("refusals, artist names and the model", () => {
+  it("keeps an artist whose name starts with a refusal word", async () => {
+    const index = buildArtistNameIndex(["No Blues"]);
+    const resolver: SessionArtistResolver = { mentionsIn: async (text) => findArtistMentions(text, index), resolveNames: async () => [] };
+    const result = await new ArtistAwareRulesParser(resolver).parse("more No Blues");
+    expect(result.artists).toEqual(["No Blues"]);
+    expect(result.unparsed).not.toContain("No Blues");
+  });
+
+  it("never sends a refusal to the model", async () => {
+    const { parser, generateJson } = modelParser(async () => answer({ genres: ["Techno"] }));
+    const result = await parser.parse("something for tonight, anything but techno", { userId: "u1" });
+    expect(generateJson).toHaveBeenCalledTimes(1);
+    expect(generateJson.mock.calls[0][0].prompt).not.toMatch(/anything but/i);
+    expect(JSON.parse(generateJson.mock.calls[0][0].prompt).sentence).not.toMatch(/techno/i);
+    expect(result.unparsed).toContain("anything but techno");
+  });
+});

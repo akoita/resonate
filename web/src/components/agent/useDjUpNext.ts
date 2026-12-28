@@ -121,9 +121,19 @@ export function useDjUpNext({
     const steerRef = useRef(steer);
     steerRef.current = steer;
 
+    // The opening sentence is about the first batch: keep that batch's coverage,
+    // so a later steer or refill cannot change what the sentence claims.
+    const [opening, setOpening] = useState<{ sessionId: string | null; coverage: AgentRequestCoverage | null }>({
+        sessionId,
+        coverage,
+    });
+    if (opening.sessionId !== sessionId) setOpening({ sessionId, coverage });
+    else if (!opening.coverage && coverage) setOpening({ sessionId, coverage });
+    const openingCoverage = opening.sessionId === sessionId ? (opening.coverage ?? coverage) : coverage;
+
     const view = useMemo(
-        () => buildUpNext(player.queue, player.currentIndex, sessionId && set?.sessionId === sessionId ? set : null, t, undefined, coverage),
-        [player.queue, player.currentIndex, set, sessionId, t, coverage],
+        () => buildUpNext(player.queue, player.currentIndex, sessionId && set?.sessionId === sessionId ? set : null, t, undefined, openingCoverage),
+        [player.queue, player.currentIndex, set, sessionId, t, openingCoverage],
     );
 
     const record = useCallback(

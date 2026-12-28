@@ -149,3 +149,21 @@ describe("a focus set follows what the listener hid from their DJ", () => {
     expect(withoutHidden(tracks, rules, { genre: "jazz" }).map((t) => t.id)).not.toContain("sad");
   });
 });
+
+describe("hides, read as the DJ reads them", () => {
+  const hide = (type: "genre" | "artist", value: string) =>
+    new Map([[type, new Set([value])]]) as Parameters<typeof withoutHidden>[1];
+
+  it("a genre asked for under another name still wins over the hide", () => {
+    const tracks = [track("a", { genre: "Hip-Hop", families: ["hip-hop"] })];
+    expect(withoutHidden(tracks, hide("genre", "hip-hop"), { genre: "rap" })).toHaveLength(1);
+    expect(withoutHidden(tracks, hide("genre", "hip-hop"), { genre: "jazz" })).toHaveLength(0);
+  });
+
+  it("drops a hidden artist credited beside another, or hidden as the release account", () => {
+    const joint = track("a", { artistName: "Fabolous, Jadakiss", artistId: null, artistKeys: ["Fabolous", "Jadakiss"] });
+    const account = track("b", { artistKeys: ["Label Account", "acct_1"] });
+    expect(withoutHidden([joint], hide("artist", "fabolous"))).toHaveLength(0);
+    expect(withoutHidden([account], hide("artist", "acct_1"))).toHaveLength(0);
+  });
+});

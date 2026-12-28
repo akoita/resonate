@@ -16,6 +16,8 @@ const FOCUS_POLL_MS = 30_000;
 // While the play prompt is open the answer is seconds away: the banner must not
 // keep saying "Waiting for you to confirm" after Play or Decline.
 const FOCUS_WAITING_POLL_MS = 3_000;
+// A prompt nobody answers must not be polled fast for the whole session.
+const FOCUS_WAITING_FAST_FOR_MS = 2 * 60_000;
 
 const ENERGY_LABELS: Record<NonNullable<AssistantFocusSession["energy"]>, MessageKey<"FocusSession">> = {
   low: "low",
@@ -57,7 +59,8 @@ export default function FocusSessionBanner() {
   const [now, setNow] = useState(() => Date.now());
   const [stopping, setStopping] = useState(false);
 
-  const waiting = session?.state === "waiting_for_listener";
+  const waiting =
+    session?.state === "waiting_for_listener" && now - Date.parse(session.startedAt) < FOCUS_WAITING_FAST_FOR_MS;
 
   const refresh = useCallback(async () => {
     if (!token) return;

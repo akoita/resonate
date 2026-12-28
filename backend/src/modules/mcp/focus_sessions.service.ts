@@ -50,6 +50,8 @@ export type FocusCandidate = {
   genre?: string | null;
   /** The release's mood tags, as the artist typed them. */
   moods?: string[];
+  /** Every name and id the track's artists go by: each credit, the track's artist text, the release account. */
+  artistKeys?: string[];
 };
 
 /** What the listener already decided for their AI DJ; a focus set follows it too. */
@@ -74,8 +76,11 @@ export function withoutHidden(
   const same = (a?: string | null, b?: string | null) =>
     Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
   return candidates.filter((track) => {
-    if (hasSignal(hidden, "artist", track.artistName) || hasSignal(hidden, "artist", track.artistId)) return false;
-    if (!same(track.genre, asked.genre) && hasSignal(hidden, "genre", track.genre)) return false;
+    const artists = [track.artistName, track.artistId, ...(track.artistKeys ?? [])];
+    if (artists.some((artist) => hasSignal(hidden, "artist", artist))) return false;
+    // "rap" asked now reaches a track labelled Hip-Hop, exactly as the picker matches it.
+    const askedNow = Boolean(asked.genre) && genreOrDescriptorMatchesRequest(track.genre, track.families, asked.genre);
+    if (!askedNow && hasSignal(hidden, "genre", track.genre)) return false;
     return !(track.moods ?? []).some((mood) => !same(mood, asked.mood) && hasSignal(hidden, "mood", mood));
   });
 }
@@ -431,12 +436,13 @@ export class FocusSessionsService {
         ],
       },
       orderBy: { createdAt: "desc" },
-      take: CANDIDATES_MAX,
+      // Hides are applied after the read, so read further back when there are some.
+      take: rules.hidden.size > 0 ? CANDIDATES_MAX * 3 : CANDIDATES_MAX,
       select: {
         id: true,
         title: true,
         artist: true,
-        release: { select: { genre: true, moods: true, ...CREDITED_RELEASE_SELECT } },
+        release: { select: { genre: true, moods: true, artistId: true, ...CREDITED_RELEASE_SELECT } },
         descriptor: { select: { energyBand: true, vocal: true, families: true } },
         stems: {
           where: { isCurrent: true, type: { in: ["original", "master", "ORIGINAL", "MASTER"] } },
@@ -454,6 +460,16 @@ export class FocusSessionsService {
       artistId: credited.artistId,
       genre: row.release.genre ?? null,
       moods: row.release.moods ?? [],
+      artistKeys: [
+        ...(row.artist ?? "").split(","),
+        ...(credited.name ?? "").split(","),
+        row.release.primaryArtist,
+        row.release.artist?.displayName,
+        row.release.artistId,
+        ...row.release.artistCredits.flatMap((credit) => [credit.displayName, credit.artistId]),
+      ]
+        .map((key) => key?.trim() ?? "")
+        .filter(Boolean),
       durationSeconds: row.stems[0]?.durationSeconds ?? null,
       energyBand: row.descriptor?.energyBand ?? null,
       vocal: row.descriptor?.vocal ?? null,
