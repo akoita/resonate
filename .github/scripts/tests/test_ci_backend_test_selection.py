@@ -104,6 +104,48 @@ class BackendTestSelectionTests(unittest.TestCase):
             "src/tests/analytics.service.spec.ts",
         )
 
+    def test_source_guard_specs_join_every_selected_unit_run(self) -> None:
+        self.write(
+            "backend/src/tests/credit_guard.spec.ts",
+            "// @source-guard: reads source files from disk\n",
+        )
+        self.write(
+            "backend/src/tests/scan.integration.spec.ts",
+            "// @source-guard: reads source files from disk\n",
+        )
+        self.write(
+            "backend/src/tests/mentions.spec.ts",
+            "const note = '// @source-guard is a marker';\n",
+        )
+        self.commit()
+        changed = {
+            "backend/src/modules/analytics/analytics.service.ts": "export const changed = true;\n"
+        }
+        self.assertEqual(
+            self.select(changed),
+            "src/modules/analytics/analytics.service.ts\n"
+            "src/tests/credit_guard.spec.ts",
+        )
+
+        changed = {
+            "backend/src/modules/analytics/analytics.service.ts": "export const again = true;\n"
+        }
+        base = self.base
+        for name, content in changed.items():
+            self.write(name, content)
+        self.commit()
+        result = subprocess.run(
+            ["bash", str(SCRIPT), "integration"],
+            cwd=self.repo / "backend",
+            env={**os.environ, **{name: "false" for name in OVERRIDES}, "BASE_SHA": base},
+            text=True,
+            capture_output=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.strip(), "src/modules/analytics/analytics.service.ts"
+        )
+
     def test_every_tracked_backend_spec_path_is_selectable(self) -> None:
         tracked = subprocess.check_output(
             ["git", "ls-files", "-z", "backend/src"],

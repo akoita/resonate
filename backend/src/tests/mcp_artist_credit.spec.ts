@@ -1,3 +1,5 @@
+// @source-guard: reads source files from disk, so CI runs it on every backend change
+// (.github/scripts/select-backend-tests.sh).
 import { readFileSync } from "fs";
 import { join } from "path";
 import { artistHideKeys, creditedArtist, creditedArtistUrl } from "../modules/mcp/mcp_artist_credit";
