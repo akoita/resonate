@@ -37,6 +37,9 @@ const RESTRICTED_RELEASE_ID = `${TEST_PREFIX}restricted`;
 const RESTRICTED_TRACK_ID = `${TEST_PREFIX}restrictedtrack`;
 const CALM_RELEASE_ID = `${TEST_PREFIX}calm`;
 const LOUD_RELEASE_ID = `${TEST_PREFIX}loud`;
+const QUIET_RELEASE_ID = `${TEST_PREFIX}quiet`;
+const QUIET_TRACK_ID = `${TEST_PREFIX}quiet_track`;
+const DRIVING_TRACK_ID = `${TEST_PREFIX}driving_track`;
 
 type ToolResult = { content?: Array<{ type: string; text?: string }>; structuredContent?: any; isError?: boolean };
 
@@ -106,6 +109,23 @@ describe("assistant scenarios (integration, #2850)", () => {
         moods: ["Energetic"],
       },
     });
+    // Found by how it feels when no tag says so: one track measured low, one high, no moods.
+    const descriptor = { version: 1, source: "deterministic", contentHash: TOKEN };
+    await prisma.release.create({
+      data: {
+        id: QUIET_RELEASE_ID,
+        artistId: ACCOUNT_ID,
+        title: `Untagged ${TOKEN}`,
+        status: "published",
+        genre: "Folk",
+        tracks: {
+          create: [
+            { id: QUIET_TRACK_ID, title: `First ${TOKEN}`, position: 1, descriptor: { create: { ...descriptor, energyBand: "low" } } },
+            { id: DRIVING_TRACK_ID, title: `Second ${TOKEN}`, position: 2, descriptor: { create: { ...descriptor, energyBand: "high" } } },
+          ],
+        },
+      },
+    });
     // A public release found by the same words, so an empty answer cannot pass.
     await prisma.release.update({ where: { id: RELEASE_ID }, data: { title: `Hidden ${TOKEN} Ultra` } });
 
@@ -151,8 +171,8 @@ describe("assistant scenarios (integration, #2850)", () => {
     // Public call counts are shared daily aggregates (no listener data); other
     // suites own their cleanup, so this suite leaves them alone.
     await prisma.releaseArtistCredit.deleteMany({ where: { releaseId: { in: [RELEASE_ID, DRAFT_RELEASE_ID, RESTRICTED_RELEASE_ID] } } });
-    await prisma.track.deleteMany({ where: { id: { in: [TRACK_ID, DRAFT_TRACK_ID, RESTRICTED_TRACK_ID] } } });
-    await prisma.release.deleteMany({ where: { id: { in: [RELEASE_ID, DRAFT_RELEASE_ID, RESTRICTED_RELEASE_ID, CALM_RELEASE_ID, LOUD_RELEASE_ID] } } });
+    await prisma.track.deleteMany({ where: { id: { in: [TRACK_ID, DRAFT_TRACK_ID, RESTRICTED_TRACK_ID, QUIET_TRACK_ID, DRIVING_TRACK_ID] } } });
+    await prisma.release.deleteMany({ where: { id: { in: [RELEASE_ID, DRAFT_RELEASE_ID, RESTRICTED_RELEASE_ID, CALM_RELEASE_ID, LOUD_RELEASE_ID, QUIET_RELEASE_ID] } } });
     await prisma.artist.deleteMany({ where: { id: { in: [ACCOUNT_ID, CREDITED_ID] } } });
     process.env = envBefore;
   });
@@ -203,6 +223,23 @@ describe("assistant scenarios (integration, #2850)", () => {
     // A mood in any case finds the tag as the artist typed it.
     const mood = ok(await call("catalog.search", { query: "dreamy" }));
     expect((mood.structuredContent.items as Array<{ id: string }>).map((item) => item.id)).toContain(CALM_RELEASE_ID);
+  });
+
+  it("answers a feel no tag carries from measured energy, and says why", async () => {
+    // No title, genre or mood tag carries these words; "et" and "de" sit inside
+    // other titles ("Hidden"), which must not stand in for the answer.
+    const result = ok(await call("catalog.search", { query: "quelque chose de reposant et tranquille", limit: 25 }));
+    const items = result.structuredContent.items as Array<{ id: string; reason?: string; tracks: Array<{ id: string }> }>;
+    const quiet = items.find((item) => item.id === QUIET_RELEASE_ID);
+    expect(quiet?.reason).toContain("low energy");
+    // Only the track measured at that level is offered.
+    expect(quiet?.tracks.map((track) => track.id)).toEqual([QUIET_TRACK_ID]);
+    expect(result.structuredContent.summary).toContain("measured at low energy");
+    expect(items.every((item) => item.reason)).toBe(true);
+
+    // Words that fit a tag keep the usual answer, with no energy reason.
+    const tagged = ok(await call("catalog.search", { query: "Find some calm electronic music", limit: 25 }));
+    expect(JSON.stringify(tagged.structuredContent)).not.toContain("measured");
   });
 
   it("describes the credited artist with their releases and most listened tracks", async () => {

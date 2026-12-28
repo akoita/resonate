@@ -385,7 +385,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: "Search Catalog",
         description:
-          "Search public Resonate releases by title, artist, genre, or track title. Each release lists its public tracks with their ids.",
+          "Search public Resonate releases by title, artist, genre, mood or track title, in the listener's own words. When nothing matches, a word for the feel (calm, upbeat, for the gym) is answered with tracks measured at that energy, and each result says so. Each release lists its public tracks with their ids.",
         inputSchema: {
           query: z
             .string()
@@ -422,6 +422,10 @@ export class McpService implements OnModuleDestroy {
               tracks: z
                 .array(z.object({ id: z.string(), title: z.string(), artist: z.string() }))
                 .describe("Public tracks in release order: pass a track id to playback.play, catalog.card or focus.start."),
+              reason: z
+                .string()
+                .optional()
+                .describe("Set when the release was picked by measured energy, not by a title, genre or mood tag: say this to the listener."),
               availableActions: z.array(availableActionSchema),
             }),
           ),
@@ -674,10 +678,16 @@ export class McpService implements OnModuleDestroy {
         deeplink: string;
         [key: string]: unknown;
       }>;
+      matchedBy?: string;
     },
     surface: McpSurface,
   ) {
-    const summary = `Found ${result.items.length} public release${result.items.length === 1 ? "" : "s"} matching the catalog query.`;
+    const count = `${result.items.length} public release${result.items.length === 1 ? "" : "s"}`;
+    const summary = result.matchedBy?.startsWith("measured_energy:")
+      ? `No title, genre or mood tag matched, so these are ${count} with tracks measured at ${result.matchedBy.split(":")[1]} energy. Each lists only those tracks; tell the listener that is why they were picked.`
+      : result.items.length === 0
+        ? "Found 0 public releases matching the catalog query. Try a genre, an artist or one word for the feel (calm, upbeat)."
+        : `Found ${count} matching the catalog query.`;
     if (surface === "listener") {
       // The listener endpoint points at listening actions only, never at paid
       // stems (#2821).

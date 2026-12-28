@@ -97,7 +97,7 @@ const MCP_ALL_TOOL_DETAILS = [
     authMode: "none",
     payment: "free",
     summary:
-      "Search public Resonate releases by title, artist, genre, or track title.",
+      "Search public Resonate releases by title, artist, genre, mood, track title, or how the music should feel.",
     nextActions: ["open_release", "inspect_storefront_stems"],
   },
   {
