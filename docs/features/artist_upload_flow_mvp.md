@@ -82,6 +82,11 @@ See [`workers/demucs/README.md`](../../workers/demucs/README.md) for full setup 
    its tags (`lib/metadataExtractor.ts`). A file that is not audio or is too
    large is named with the reason; a picture dropped with the songs becomes the
    cover.
+   A track's suggested title drops an audio file ending and the release's
+   artist when it leads the title ("Artist - Song.mp3" becomes "Song",
+   `suggestTrackTitle` in `lib/releaseUpload.ts`). It follows the artist field
+   until the uploader types a title; reopened drafts and published titles are
+   never rewritten.
 2. **Check and publish.** Cover, title, artist and genre are on one screen, with
    each track's AI answer, which is required and never filled in. "More
    details", "Track details" and, only while a selling surface is on, "Selling"

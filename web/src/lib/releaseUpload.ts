@@ -43,6 +43,27 @@ const MB = 1024 * 1024;
 const AUDIO_EXTENSION = /\.(mp3|wav|flac|aiff?|m4a|ogg)$/i;
 const AUDIO_TYPES = ["mpeg", "wav", "flac", "aiff", "x-aiff", "m4a", "ogg"];
 
+/** Audio file endings that can end up in a title, from a file name or a tag written from one. */
+const TITLE_EXTENSION = /\.(mp3|wav|wave|flac|aiff?|m4a|aac|ogg|oga|opus|wma|alac)$/i;
+
+/**
+ * A clean title to suggest for an uploaded track: the audio file ending goes,
+ * and so does the release's artist when it leads the title ("Artist - Song").
+ * Only a suggestion: the uploader edits the field freely afterwards.
+ */
+export function suggestTrackTitle(raw: string, releaseArtist = ""): string {
+  const whole = raw.trim();
+  let title = whole.replace(TITLE_EXTENSION, "").trim();
+  const artist = releaseArtist.trim();
+  if (artist) {
+    const lead = title.slice(0, artist.length);
+    // A dash with space around it, or underscores standing in for it; never the hyphen inside a word.
+    const rest = title.slice(artist.length).match(/^(?:\s+[-–—:|]\s+|\s*[–—]\s*|_+-_+|:\s+)(.+)$/);
+    if (rest && lead.localeCompare(artist, undefined, { sensitivity: "accent" }) === 0) title = rest[1].trim();
+  }
+  return title || whole;
+}
+
 export function emptyReleaseDraft(primaryArtist = "", now = new Date()): ReleaseDraft {
   return {
     releaseType: "single",

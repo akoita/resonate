@@ -8,6 +8,7 @@ import {
   readableUploadError,
   releaseMetadataUri,
   suggestedReleaseType,
+  suggestTrackTitle,
   uploadGaps,
   type UploadTrack,
 } from "./releaseUpload";
@@ -103,5 +104,36 @@ describe("release upload (#3032)", () => {
     expect(publishProblem("Your smart account needs 1 ETH on Base Sepolia to deposit the Content Protection stake.")).toBe("funding");
     expect(publishProblem("API 400: Artwork must be an image")).toBe("other");
     expect(readableUploadError("API 400: Artwork must be an image")).toBe("Artwork must be an image");
+  });
+});
+
+describe("suggestTrackTitle", () => {
+  it("drops an audio file ending", () => {
+    expect(suggestTrackTitle("First Snow.mp3")).toBe("First Snow");
+    expect(suggestTrackTitle("First Snow.FLAC")).toBe("First Snow");
+  });
+
+  it("keeps a dot that is part of the title", () => {
+    expect(suggestTrackTitle("Mr. Blue")).toBe("Mr. Blue");
+    expect(suggestTrackTitle("Vol.2")).toBe("Vol.2");
+  });
+
+  it("drops the release's artist when it leads the title", () => {
+    expect(suggestTrackTitle("HoliznaCC0 - Fire Place", "HoliznaCC0")).toBe("Fire Place");
+    expect(suggestTrackTitle("HoliznaCC0 - First Snow.mp3", "HoliznaCC0")).toBe("First Snow");
+    expect(suggestTrackTitle("holiznacc0 – Snow Drift", "HoliznaCC0")).toBe("Snow Drift");
+    expect(suggestTrackTitle("HoliznaCC0_-_Winter Blues", " HoliznaCC0 ")).toBe("Winter Blues");
+  });
+
+  it("leaves another artist's name, and a title that only starts like the artist", () => {
+    expect(suggestTrackTitle("Someone Else - Fire Place", "HoliznaCC0")).toBe("Someone Else - Fire Place");
+    expect(suggestTrackTitle("Air-Conditioned", "Air")).toBe("Air-Conditioned");
+    expect(suggestTrackTitle("Airborne", "Air")).toBe("Airborne");
+    expect(suggestTrackTitle("Fire Place")).toBe("Fire Place");
+  });
+
+  it("never suggests an empty title", () => {
+    expect(suggestTrackTitle(".mp3")).toBe(".mp3");
+    expect(suggestTrackTitle("HoliznaCC0 - ", "HoliznaCC0")).toBe("HoliznaCC0 -");
   });
 });

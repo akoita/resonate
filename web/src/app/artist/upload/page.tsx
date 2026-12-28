@@ -58,6 +58,7 @@ import {
   emptyReleaseDraft,
   formatFileSize,
   hashTrackFiles,
+  suggestTrackTitle,
   publishProblem,
   readableUploadError,
   releaseMetadataUri,
@@ -167,6 +168,32 @@ function UploadStudio() {
   // #1492: the artist saved in the file comes first. The account's own name
   // fills in only when the file names nobody, and never for a manager or label.
   const nameSuggestion = useRef("");
+  /** Where each track's suggested title came from: its file name, then the title saved in the file. */
+  const titleSources = useRef(new Map<string, string>());
+  const artistForTitles = useRef(draft.primaryArtist);
+
+  // A title that is still the suggestion follows the release's artist: "Artist - Song"
+  // becomes "Song" once the artist is known. A title the uploader typed is left alone,
+  // and so is every title of a draft that was reopened.
+  useEffect(() => {
+    const before = artistForTitles.current;
+    const artist = draft.primaryArtist;
+    artistForTitles.current = artist;
+    if (before === artist) return;
+    const sources = titleSources.current;
+    setTracks((prev) => {
+      let changed = false;
+      const next = prev.map((track) => {
+        const source = sources.get(track.id);
+        if (source === undefined || track.metadata.title !== suggestTrackTitle(source, before)) return track;
+        const title = suggestTrackTitle(source, artist);
+        if (title === track.metadata.title) return track;
+        changed = true;
+        return { ...track, metadata: { ...track.metadata, title } };
+      });
+      return changed ? next : prev;
+    });
+  }, [draft.primaryArtist]);
   const tagsRead = useRef(false);
 
   useEffect(() => {
@@ -278,6 +305,9 @@ function UploadStudio() {
     const artworkBlob = meta.artworkBlob ? await prepareReleaseCover(meta.artworkBlob).catch(() => undefined) : undefined;
     const credited = meta.artist || meta.albumArtist || "";
     tagsRead.current = true;
+    const titleSource = meta.title || track.name;
+    const titleArtist = draft.primaryArtist || credited || nameSuggestion.current;
+    titleSources.current.set(track.id, titleSource);
     if (meta.year) setDateChosen(true);
     setTracks((prev) => prev.map((entry) =>
       entry.id !== track.id
@@ -288,7 +318,7 @@ function UploadStudio() {
             artworkBlob,
             metadata: {
               ...entry.metadata,
-              title: entry.metadata.title === track.metadata.title ? meta.title || entry.metadata.title : entry.metadata.title,
+              title: entry.metadata.title === track.metadata.title ? suggestTrackTitle(titleSource, titleArtist) : entry.metadata.title,
               artist: entry.metadata.artist || (!draft.primaryArtist ? credited : ""),
               isrc: entry.metadata.isrc || meta.isrc || "",
             },
@@ -297,7 +327,7 @@ function UploadStudio() {
     setDraft((prev) => ({
       ...prev,
       // The album, or the song's own title when it is the only one.
-      releaseTitle: prev.releaseTitle || meta.album || (only ? meta.title : "") || "",
+      releaseTitle: prev.releaseTitle || meta.album || (only && meta.title ? suggestTrackTitle(meta.title, titleArtist) : "") || "",
       primaryArtist: prev.primaryArtist || credited || nameSuggestion.current,
       genre: prev.genre || meta.genre || "",
       // No copyright field on a release: a ℗ line beats an empty label.
@@ -327,7 +357,7 @@ function UploadStudio() {
       status: "reading",
       file,
       metadata: {
-        title: file.name.replace(/\.[^/.]+$/, ""),
+        title: suggestTrackTitle(file.name, draft.primaryArtist),
         artist: "",
         isrc: "",
         explicit: false,
@@ -336,6 +366,7 @@ function UploadStudio() {
       },
     }));
     if (added.length === 0) return;
+    for (const track of added) titleSources.current.set(track.id, track.name);
     setTracks((prev) => [...prev, ...added]);
     const only = tracks.length === 0 && added.length === 1;
     for (const track of added) startReading(track, only);
