@@ -519,6 +519,8 @@ function ReleaseDetailsContent() {
   const [isSavingCreditedArtist, setIsSavingCreditedArtist] = useState(false);
   const [tracksToAddToPlaylist, setTracksToAddToPlaylist] = useState<LocalTrack[] | null>(null);
   const [selectedTrackIds, setSelectedTrackIds] = useState<Set<string>>(new Set());
+  /** The owner looking at the page as a listener sees it: every managing tool is put away. */
+  const [listenerView, setListenerView] = useState(false);
   const [trackStems, setTrackStems] = useState<Record<string, string>>({}); // trackId -> stemType (e.g. 'vocals')
   const [expandedNftTracks, setExpandedNftTracks] = useState<Set<string>>(new Set());
   const artworkInputRef = useRef<HTMLInputElement>(null);
@@ -561,7 +563,10 @@ function ReleaseDetailsContent() {
     ? release?.rightsFlags?.filter((flag) => flag !== "NEEDS_PROOF_OF_CONTROL")
     : release?.rightsFlags;
   // Both must be known: a signed-out visitor never owns a release without an account id.
-  const isOwner = Boolean(userId && release?.artist?.userId?.toLowerCase() === userId.toLowerCase());
+  const ownsRelease = Boolean(userId && release?.artist?.userId?.toLowerCase() === userId.toLowerCase());
+  // Listener view answers "no" to every managing question below, so each owner
+  // tool on the page is hidden by the same test that hides it from a listener.
+  const isOwner = ownsRelease && !listenerView;
   const demandContext = useMemo(() => stemDemandContext(searchParams), [searchParams]);
   const demandTrack = ownedDemandTrack(demandContext, release?.tracks, Boolean(token && userId && isOwner));
   const demandContextHandledRef = useRef<string | null>(null);
@@ -571,17 +576,21 @@ function ReleaseDetailsContent() {
     setExpandedNftTracks((previous) => new Set([...previous, demandTrack.id]));
     document.getElementById("scene-scout-supply")?.scrollIntoView({ block: "center" });
   }, [demandTrack, loading]);
-  const canReadCatalog = catalogAccess?.resourceId === release?.id;
-  const isCatalogOwner = catalogAccess?.resourceId === release?.id && catalogAccess?.currentUserAccess.isOwner;
-  const canEditTitle = catalogAccess?.resourceId === release?.id
-    && catalogAccess?.currentUserAccess.scopes.includes("CATALOG_METADATA");
-  const canEditArtwork = catalogAccess?.resourceId === release?.id
-    && catalogAccess?.currentUserAccess.scopes.includes("CATALOG_MEDIA");
-  const canEditTrackMetadata = catalogAccess?.resourceId === release?.id
-    && catalogAccess?.currentUserAccess.scopes.includes("TRACK_METADATA");
-  const canReplaceTrackAudio = Boolean(catalogAccess && catalogAccess.resourceId === release?.id
-    && (catalogAccess.currentUserAccess.isOwner
-      || catalogAccess.currentUserAccess.scopes.includes("TRACK_AUDIO")));
+  const readsCatalog = catalogAccess?.resourceId === release?.id;
+  const managesRelease = ownsRelease || Boolean(readsCatalog
+    && (catalogAccess?.currentUserAccess.isOwner || catalogAccess?.currentUserAccess.scopes.length));
+  const managedAccess = listenerView ? null : catalogAccess;
+  const canReadCatalog = managedAccess?.resourceId === release?.id;
+  const isCatalogOwner = managedAccess?.resourceId === release?.id && managedAccess?.currentUserAccess.isOwner;
+  const canEditTitle = managedAccess?.resourceId === release?.id
+    && managedAccess?.currentUserAccess.scopes.includes("CATALOG_METADATA");
+  const canEditArtwork = managedAccess?.resourceId === release?.id
+    && managedAccess?.currentUserAccess.scopes.includes("CATALOG_MEDIA");
+  const canEditTrackMetadata = managedAccess?.resourceId === release?.id
+    && managedAccess?.currentUserAccess.scopes.includes("TRACK_METADATA");
+  const canReplaceTrackAudio = Boolean(managedAccess && managedAccess.resourceId === release?.id
+    && (managedAccess.currentUserAccess.isOwner
+      || managedAccess.currentUserAccess.scopes.includes("TRACK_AUDIO")));
   useEffect(() => {
     if (!token || !release?.id) {
       setCatalogAccess(null);
@@ -1336,7 +1345,7 @@ function ReleaseDetailsContent() {
       }), audioRevision);
 
       if (
-        (!isOwner && !canReadCatalog) ||
+        (!ownsRelease && !readsCatalog) ||
         !token ||
         (release.status !== "withdrawn" && isPublicReleaseRoute(release.rightsRoute))
       ) {
@@ -1361,7 +1370,7 @@ function ReleaseDetailsContent() {
 
       return publicUrl;
     },
-    [canReadCatalog, isOwner, release, token],
+    [readsCatalog, ownsRelease, release, token],
   );
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -1932,7 +1941,7 @@ function ReleaseDetailsContent() {
   const releaseArtistHref = artistCreditHref(displayedReleaseArtist, release);
   const savedLibraryHref = libraryAlbumHref(release.title, displayedReleaseArtist, release.id);
 
-  const fullRightsPanel = seesFullRightsPanel({ manages: isOwner || Boolean(isCatalogOwner), role });
+  const fullRightsPanel = !listenerView && seesFullRightsPanel({ manages: isOwner || Boolean(isCatalogOwner), role });
   const licencesOnSale = surfaces.stemPurchases || surfaces.paidCollects;
   // Listeners need the column only while a track is still being processed.
   const showTrackStatus = Boolean(release.tracks?.some((track) =>
@@ -1951,7 +1960,8 @@ function ReleaseDetailsContent() {
      so it is offered only while publishing itself takes a deposit; with
      the deposit off (#2659) a second, money-backed report path would
      only confuse. */
-  const reportActions = isOwner ? null : (
+  const listenerSeesRelease = release.status === "ready" && isPublicReleaseRoute(release.rightsRoute);
+  const reportActions = ownsRelease ? null : (
     <div className="release-report-actions">
       <style>{`
         .release-report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0; }
@@ -2066,6 +2076,21 @@ function ReleaseDetailsContent() {
         />
 
         <div className="header-info">
+          {managesRelease && (
+            <div className="release-view-switch" role="group" aria-label={tReleasePage("view.aria")}>
+              <button type="button" aria-pressed={!listenerView} onClick={() => setListenerView(false)}>
+                {tReleasePage("view.owner")}
+              </button>
+              <button type="button" aria-pressed={listenerView} onClick={() => setListenerView(true)}>
+                {tReleasePage("view.listener")}
+              </button>
+            </div>
+          )}
+          {managesRelease && listenerView && (
+            <p className="release-view-note" role="status">
+              {tReleasePage(listenerSeesRelease ? "view.listenerNote" : "view.notPublicNote")}
+            </p>
+          )}
           <p className="release-meta-line" data-testid="release-meta">
             {[
               releaseType(release.type),
@@ -3839,9 +3864,10 @@ function ReleaseDetailsContent() {
           border-radius: 24px;
         }
 
+        /* The list is as tall as its tracks and scrolls with the page: a fixed
+         * height cut the owner's taller rows off after two and a half tracks. */
         .tracklist-scroll-container {
-          max-height: 600px;
-          overflow-y: auto;
+          overflow-x: auto;
         }
 
         .tracklist-scroll-container::-webkit-scrollbar {

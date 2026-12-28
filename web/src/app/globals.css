@@ -444,6 +444,45 @@ select:focus-visible {
   border-radius: 0;
 }
 
+/* Release page: the owner chooses between their tools and what listeners see. */
+.release-view-switch {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-block-end: 12px;
+  padding: 2px;
+  border: 1px solid var(--r-outline);
+  border-radius: 999px;
+  background: var(--r-surface-lowest);
+}
+
+.release-view-switch button {
+  min-height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--r-on-surface-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.release-view-switch button:hover {
+  color: var(--r-on-surface);
+}
+
+.release-view-switch button[aria-pressed="true"] {
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+}
+
+.release-view-note {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--r-on-surface-variant);
+}
+
 /* The small round pencil beside something its owner can edit in place. */
 .inline-edit-btn {
   flex: none;
