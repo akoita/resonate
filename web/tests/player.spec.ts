@@ -100,3 +100,55 @@ test.describe("Player console layout", () => {
         await expect(page.locator(".player-master-stage")).toHaveAttribute("data-console-dock", "right");
     });
 });
+
+// On a phone the console sits under the cover and the page scrolls. The queue
+// used to keep only its minimum height there: one or two tracks at a time.
+test.describe("Player queue on a phone", () => {
+    test.use({ viewport: { width: 430, height: 932 } });
+
+    test("PLAYER-10: the queue shows most of a screen of tracks", async ({ page }) => {
+        test.setTimeout(120_000);
+        const list = page.locator("#player-console .queue-list");
+        // The player may write its own (empty) state as it hydrates, after the
+        // seed: seed and look again until the seeded queue is the one shown.
+        await expect(async () => {
+            await page.goto("/library");
+            await page.waitForLoadState("networkidle").catch(() => undefined);
+            await page.evaluate(async () => {
+                const queue = Array.from({ length: 19 }, (_, i) => ({
+                    id: `q${i}`, catalogTrackId: `q${i}`, title: `Phone queue ${i + 1}`, artist: "Test Artist", album: null, albumArtist: null,
+                    genre: null, year: null, duration: 200, createdAt: "", source: "remote", remoteUrl: `${location.origin}/q-${i}.wav`,
+                }));
+                await new Promise<void>((resolve, reject) => {
+                    const open = indexedDB.open("resonate");
+                    open.onerror = () => reject(open.error);
+                    open.onsuccess = () => {
+                        const db = open.result;
+                        if (!db.objectStoreNames.contains("player")) return reject(new Error("player store not ready"));
+                        const tx = db.transaction("player", "readwrite");
+                        tx.objectStore("player").put(
+                            { queue, currentIndex: 0, volume: 0.5, shuffle: false, repeatMode: "none", queueSource: null },
+                            "current_state",
+                        );
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    };
+                });
+            });
+            await page.goto("/player");
+            await expect(list.locator(".queue-item")).toHaveCount(19, { timeout: 10_000 });
+        }).toPass({ timeout: 90_000 });
+
+        const fullyShown = await list.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            return [...el.querySelectorAll(".queue-item")].filter((row) => {
+                const r = row.getBoundingClientRect();
+                return r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+            }).length;
+        });
+        expect(fullyShown).toBeGreaterThanOrEqual(6);
+        // Still one screen at most, so Loop and repeat and Share stay in reach.
+        const height = await list.evaluate((el) => el.getBoundingClientRect().height);
+        expect(height).toBeLessThanOrEqual(932);
+    });
+});
