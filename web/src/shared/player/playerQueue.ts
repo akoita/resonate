@@ -357,3 +357,20 @@ export function insertQueueTracksAtGap(
     currentIndex: currentTrackId ? nextQueue.findIndex((track) => track.id === currentTrackId) : -1,
   };
 }
+
+/** Past this point in a song, Previous starts the song again instead of leaving it. */
+export const PREVIOUS_RESTART_AFTER_SECONDS = 3;
+
+/**
+ * What one press of Previous does: start the playing song again, or, when it
+ * has only just begun, go to the song before it.
+ */
+export function previousPressAction(
+  currentTimeSeconds: number | null | undefined,
+): "restart" | "previous" {
+  return typeof currentTimeSeconds === "number" &&
+    Number.isFinite(currentTimeSeconds) &&
+    currentTimeSeconds > PREVIOUS_RESTART_AFTER_SECONDS
+    ? "restart"
+    : "previous";
+}

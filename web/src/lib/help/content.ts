@@ -1756,6 +1756,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Queue a card without opening it: in the catalog and on Home, point at a card and select its queue button (always shown on touch screens), or right-click it.",
               "Queuing an artist adds all their tracks, newest release first. Add to queue never starts playback.",
               "Shuffle plays every queued track once before Repeat All starts another cycle. Tracks added during shuffle join the current cycle.",
+              "Previous starts the playing song again. Press it a second time, in the song's first 3 seconds, to go to the song before it.",
               "Signed in, Saved shows in green when the track is in your library. Select it to remove the track.",
             ],
           },

@@ -679,7 +679,7 @@ function PlayerContent() {
         {consoleTransport ? (
           <>
             <div className="player-controls-backstage">
-              <button className="ui-btn" onClick={prevTrack} disabled={currentIndex <= 0} aria-label={tPlayerPage("previous")}>
+              <button className="ui-btn" onClick={prevTrack} disabled={!currentTrack} aria-label={tPlayerPage("previous")}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <polygon points="19 20 9 12 19 4 19 20" fill="currentColor" />
                   <line x1="5" y1="19" x2="5" y2="5" />

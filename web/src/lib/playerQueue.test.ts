@@ -8,6 +8,7 @@ import {
   insertQueueTracksAtGap,
   insertQueueTracksNext,
   moveQueueTrack,
+  previousPressAction,
   reconcileShuffleCycle,
   removeQueueIndices,
   shuffleNext,
@@ -304,5 +305,23 @@ describe("insertQueueTracksAtGap", () => {
     const result = insertQueueTracksAtGap([], -1, [track("x")], 0);
     expect(ids(result.queue)).toBe("x");
     expect(result.currentIndex).toBe(-1);
+  });
+});
+
+describe("previousPressAction", () => {
+  it("starts the song again once it is under way", () => {
+    expect(previousPressAction(3.1)).toBe("restart");
+    expect(previousPressAction(142)).toBe("restart");
+  });
+
+  it("goes to the song before when the song has only just begun", () => {
+    expect(previousPressAction(0)).toBe("previous");
+    expect(previousPressAction(3)).toBe("previous");
+  });
+
+  it("goes to the song before when the position is unknown", () => {
+    expect(previousPressAction(null)).toBe("previous");
+    expect(previousPressAction(undefined)).toBe("previous");
+    expect(previousPressAction(Number.NaN)).toBe("previous");
   });
 });
