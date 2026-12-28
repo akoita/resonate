@@ -47,6 +47,13 @@ describe("MCP card", () => {
     expect(html).toContain('"ui/initialize"');
   });
 
+  it("saves the song playing in a release or playlist card, not only a single track's card", () => {
+    expect(html).toContain("if (queue[index]) return queue[index].trackId;");
+    expect(html).toContain("save.hidden = !saveTarget();");
+    expect(html).toContain("Save this song");
+    expect(html).not.toContain("trackId: card.saveTrackId");
+  });
+
   it("plays in the chat first, and offers the other ways to listen", () => {
     expect(html.indexOf('id="play"')).toBeLessThan(html.indexOf('id="here"'));
     expect(html).toMatch(/openLink\(card\.playHereUrl\)/);
@@ -85,9 +92,10 @@ describe("MCP card", () => {
       [
         "First Light by Night Signals, from Northern Lights.",
         "Artist: http://localhost:3001/artist/a1",
-        "Play here: http://localhost:3001/release/r1?play=1&track=t1",
+        "A Resonate player card for this is shown in the chat: the listener presses Play on it to listen here. "
+          + "No link is needed, and playback.play is only for a device the listener names.",
         "Open in Resonate: http://localhost:3001/release/r1",
-        "Ask me to play it on your open Resonate, or to save it to your library.",
+        "Only if this chat cannot show cards, a link that plays it in the browser: http://localhost:3001/release/r1?play=1&track=t1",
       ].join("\n"),
     );
   });

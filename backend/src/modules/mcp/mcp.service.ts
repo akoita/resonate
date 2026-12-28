@@ -385,7 +385,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: "Search Catalog",
         description:
-          "Search public Resonate releases by title, artist, genre, mood or track title, in the listener's own words. When nothing matches, a word for the feel (calm, upbeat, for the gym) is answered with tracks measured at that energy, and each result says so. Each release lists its public tracks with their ids.",
+          "Search public Resonate releases by title, artist, genre, mood or track title, in the listener's own words. When nothing matches, a word for the feel (calm, upbeat, for the gym) is answered with tracks measured at that energy, and each result says so. Each release lists its public tracks with their ids. To play a result, call catalog.card with its release or track id: it plays in the chat.",
         inputSchema: {
           query: z
             .string()
@@ -425,7 +425,7 @@ export class McpService implements OnModuleDestroy {
               reason: z
                 .string()
                 .optional()
-                .describe("Set when the release was picked by measured energy, not by a title, genre or mood tag: say this to the listener."),
+                .describe("Set when the release was picked for how it feels (the artist's mood tag or measured energy), not by its title or genre: say this to the listener."),
               availableActions: z.array(availableActionSchema),
             }),
           ),
@@ -684,7 +684,7 @@ export class McpService implements OnModuleDestroy {
   ) {
     const count = `${result.items.length} public release${result.items.length === 1 ? "" : "s"}`;
     const summary = result.matchedBy?.startsWith("measured_energy:")
-      ? `No title, genre or mood tag matched, so these are ${count} with tracks measured at ${result.matchedBy.split(":")[1]} energy. Each lists only those tracks; tell the listener that is why they were picked.`
+      ? `No title or genre matched, so these are ${count} that fit ${result.matchedBy.split(":")[1]} energy: tagged that way by the artist, or with tracks measured at that level. Each says which in its reason; tell the listener.`
       : result.items.length === 0
         ? "Found 0 public releases matching the catalog query. Try a genre, an artist or one word for the feel (calm, upbeat)."
         : `Found ${count} matching the catalog query.`;
@@ -692,7 +692,10 @@ export class McpService implements OnModuleDestroy {
       // The listener endpoint points at listening actions only, never at paid
       // stems (#2821).
       return {
-        summary,
+        // A request to play something ends on the card, not on this list.
+        summary: result.items.length === 0
+          ? summary
+          : `${summary} To play one, call catalog.card with its release id: it plays in the chat.`,
         availableActions: [
           {
             action: "open_release",
@@ -700,7 +703,7 @@ export class McpService implements OnModuleDestroy {
           },
           {
             action: "show_card",
-            description: "Show a release as a card the listener can play or save.",
+            description: "Play a release in the chat: show it as a player card. The default when the listener asks to play something.",
             tool: "catalog.card",
           },
         ],

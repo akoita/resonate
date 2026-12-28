@@ -1,6 +1,6 @@
 import { ARTIST_ACCOUNT_WHERE } from "../artist/creator-profile";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, type OnModuleInit, NotFoundException } from "@nestjs/common";
-import { mcpEnergyAsk, mcpFitsAWholeWord, mcpSearchTerms, mcpTermScore, moodSpellings } from "./mcp_search_terms";
+import { MCP_ENERGY_MOODS, mcpEnergyAsk, mcpFitsAWholeWord, mcpSearchTerms, mcpTermScore, moodSpellings } from "./mcp_search_terms";
 import { LicenseType, Prisma, type AiDisclosureLevel, type Artist, type ShowArtistAuthorityStatus } from "@prisma/client";
 import { EventBus } from "../shared/event_bus";
 import { validateArtworkUpload } from "../shared/artwork-validation";
@@ -2534,8 +2534,11 @@ export class CatalogService implements OnModuleInit {
         artist: {
           // #2666: stemListing tells the release page whether the artist
           // chose to offer stems as collectibles.
-          select: { id: true, displayName: true, userId: true, stemListing: true }
+          // #3163: catalogVisibility, with openToEveryone, lets the owner's
+          // page say truthfully who can listen.
+          select: { id: true, displayName: true, userId: true, stemListing: true, catalogVisibility: true }
         },
+        openToEveryone: true,
         artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
         tracks: {
           orderBy: { position: "asc" },
@@ -2619,8 +2622,9 @@ export class CatalogService implements OnModuleInit {
             artworkMimeType: true,
             artworkRevision: true,
             artist: {
-              select: { id: true, displayName: true, userId: true, stemListing: true }
+              select: { id: true, displayName: true, userId: true, stemListing: true, catalogVisibility: true }
             },
+            openToEveryone: true,
             artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
             tracks: {
               orderBy: { position: "asc" },
@@ -3924,26 +3928,47 @@ export class CatalogService implements OnModuleInit {
     }
 
     // Still nothing: a word about how the music should feel ("calm", "for the
-    // gym") is answered from each track's measured energy. Music generated
-    // from a prompt is left out, as in recommendations.
+    // gym") is answered from the moods artists chose that say the same, then
+    // from each track's measured energy. Music generated from a prompt is left
+    // out, as in recommendations.
     const energyAsk = releases.length === 0 ? mcpEnergyAsk(trimmedQuery) : null;
+    const energyMoods = energyAsk ? [...MCP_ENERGY_MOODS[energyAsk.band]] : [];
+    const notGenerated: Prisma.TrackWhereInput = { aiDisclosureLevel: { not: "ALL" } };
     const energyTrackWhere: Prisma.TrackWhereInput | null = energyAsk
-      ? { descriptor: { is: { energyBand: energyAsk.band } }, aiDisclosureLevel: { not: "ALL" } }
+      ? { descriptor: { is: { energyBand: energyAsk.band } }, ...notGenerated }
       : null;
-    if (energyTrackWhere) {
-      releases.push(
-        ...(await prisma.release.findMany({
-          where: {
-            ...publicReleaseWhere,
-            tracks: { some: { AND: [PLAYABLE_TRACK_WHERE, energyTrackWhere] } },
-          },
-          select: mcpSelect,
-          orderBy: { createdAt: "desc" },
-          take: cappedLimit,
-        })),
-      );
+    if (energyAsk && energyTrackWhere) {
+      const tagged = energyMoods.length
+        ? await prisma.release.findMany({
+            where: {
+              ...publicReleaseWhere,
+              moods: { hasSome: energyMoods },
+              tracks: { some: { AND: [PLAYABLE_TRACK_WHERE, notGenerated] } },
+            },
+            select: mcpSelect,
+            orderBy: { createdAt: "desc" },
+            take: cappedLimit,
+          })
+        : [];
+      const measured = tagged.length < cappedLimit
+        ? await prisma.release.findMany({
+            where: {
+              ...publicReleaseWhere,
+              id: { notIn: tagged.map((release) => release.id) },
+              tracks: { some: { AND: [PLAYABLE_TRACK_WHERE, energyTrackWhere] } },
+            },
+            select: mcpSelect,
+            orderBy: { createdAt: "desc" },
+            take: cappedLimit - tagged.length,
+          })
+        : [];
+      releases.push(...tagged, ...measured);
     }
     const byEnergy = energyAsk !== null && releases.length > 0;
+    /** The artist's mood that put a release in an energy answer, when one did. */
+    const energyMoodOf = (release: { moods: string[] }) =>
+      byEnergy ? release.moods.find((mood) => energyMoods.includes(mood)) ?? null : null;
+    const taggedIds = releases.filter((release) => energyMoodOf(release)).map((release) => release.id);
 
     const playable = releases.length
       ? await prisma.track.findMany({
@@ -3951,8 +3976,11 @@ export class CatalogService implements OnModuleInit {
             AND: [
               PLAYABLE_TRACK_WHERE,
               { releaseId: { in: releases.map((r) => r.id) } },
-              // An energy answer lists only the tracks measured at that level.
-              ...(byEnergy && energyTrackWhere ? [energyTrackWhere] : []),
+              // An energy answer lists a tagged release whole, and otherwise
+              // only the tracks measured at that level.
+              ...(byEnergy && energyTrackWhere
+                ? [{ OR: [{ releaseId: { in: taggedIds }, ...notGenerated }, energyTrackWhere] }]
+                : []),
             ],
           },
           orderBy: [{ releaseId: "asc" }, { position: "asc" }],
@@ -3966,14 +3994,18 @@ export class CatalogService implements OnModuleInit {
       tracksByRelease.set(track.releaseId, list);
     }
 
-    const energyReason = byEnergy && energyAsk
-      ? `Measured as ${energyAsk.band} energy; you asked for "${energyAsk.word}".`
-      : null;
+    const energyReason = (release: { moods: string[] }) => {
+      if (!byEnergy || !energyAsk) return null;
+      const mood = energyMoodOf(release);
+      return mood
+        ? `The artist tagged it ${mood}; you asked for "${energyAsk.word}".`
+        : `Measured as ${energyAsk.band} energy; you asked for "${energyAsk.word}".`;
+    };
 
     return {
-      ...(energyReason && energyAsk ? { matchedBy: `measured_energy:${energyAsk.band}` } : {}),
+      ...(byEnergy && energyAsk ? { matchedBy: `measured_energy:${energyAsk.band}` } : {}),
       items: releases.map((release) => ({
-        ...(energyReason ? { reason: energyReason } : {}),
+        ...(energyReason(release) ? { reason: energyReason(release) as string } : {}),
         id: release.id,
         title: release.title,
         artist: publicArtistCreditName(release),

@@ -35,6 +35,8 @@ const ALLOWED: Record<string, string> = {
     "Candidates keep the account label as the established hide and diversity key; creditedArtistName carries the credit (#2316)",
   "recommendations/embedding_seeds.ts":
     "Seed suppression checks every name a listener may have hidden, the account label included",
+  "catalog_access/catalog_access.service.ts":
+    "The admin list of a restricted artist's releases names the uploading account in its own column, next to the credited artist (#3163)",
   "analytics/analytics_catalog_metadata.service.ts":
     "Analytics keeps the managing account as its own field (managerArtistName), next to the credited name",
 };

@@ -5526,6 +5526,28 @@ export function setAllArtistsCatalogVisibility(token: string, visibility: Catalo
   );
 }
 
+export interface AdminRestrictedRelease {
+  releaseId: string;
+  title: string;
+  creditedArtist: string | null;
+  account: string;
+  status: string;
+  open: boolean;
+}
+
+/** #3163: the releases of restricted artists, each with its own switch. */
+export function listRestrictedReleases(token: string) {
+  return apiRequest<AdminRestrictedRelease[]>("/admin/catalog-access/releases", {}, token);
+}
+
+export function setReleaseOpenToEveryone(token: string, releaseId: string, open: boolean) {
+  return apiRequest<{ releaseId: string; open: boolean }>(
+    `/admin/catalog-access/releases/${encodeURIComponent(releaseId)}`,
+    { method: "PATCH", body: JSON.stringify({ open }) },
+    token,
+  );
+}
+
 // ============ Connected assistants (#2863) ============
 
 export type AdminAssistantWindow = 7 | 30 | 90;

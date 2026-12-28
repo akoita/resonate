@@ -346,7 +346,7 @@ export class McpListenerToolsService {
       {
         title: "Show Resonate Card",
         description:
-          "Show a public Resonate track, release or artist as a card the listener can play, save or open, with a link to support the artist. Pass trackId, releaseId or artistId (an artist card plays their most listened tracks). To play it on a loop in the card, pass repeat, or loopStartSec and loopEndSec to loop part of a track. No sign-in needed to show it; Play and Save ask the listener to connect.",
+          "Plays music in the chat: shows a public Resonate track, release or artist as a player card with Play, Save and a link to support the artist. It answers a request to play something when no device is named (\"play some calm lofi\", \"play here\"), after catalog.search. Pass trackId, releaseId or artistId (an artist card plays their most listened tracks); repeat, or loopStartSec and loopEndSec, loops it. No sign-in needed to show it; Play and Save ask the listener to connect.",
         inputSchema: {
           trackId: idSchema.optional().describe("Catalog track id."),
           releaseId: idSchema.optional().describe("Catalog release id."),
@@ -553,7 +553,7 @@ export class McpListenerToolsService {
       {
         title: "Show My Playlist",
         description:
-          "Show one of the signed-in listener's playlists as a card that plays it in the chat, and list its public tracks (ids, titles, credited artists). Pass a playlistId from library.playlists. Needs the library:read scope; playing it from the card needs the playback scope.",
+          "Play one of the signed-in listener's playlists in the chat: show it as a player card, and list its public tracks (ids, titles, credited artists). Pass a playlistId from library.playlists. Needs the library:read scope; playing it from the card needs the playback scope.",
         inputSchema: {
           playlistId: idSchema.describe("Id of the listener's playlist, from library.playlists."),
           repeat: repeatSchema,
@@ -736,7 +736,7 @@ export class McpListenerToolsService {
       {
         title: "Play On My Resonate",
         description:
-          "Play public tracks, a release or one of the listener's playlists on their open Resonate app (pass trackIds, releaseId or playlistId). With several players open, pass the deviceId from playback.devices. repeat loops a track or the set; loopStartSec and loopEndSec loop part of one track. The listener confirms on that device first. To play in the chat itself, show catalog.card or playlist.card instead. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
+          "Sends music to another device: plays public tracks, a release or a playlist of the listener on their open Resonate app, when they name a device or the app (\"on my phone\"). Music for the chat itself is catalog.card or playlist.card. Pass trackIds, releaseId or playlistId, and a deviceId from playback.devices when several players are open. repeat, loopStartSec and loopEndSec loop it. The listener confirms on that device. Fails with NO_ACTIVE_DEVICE when none is open. Needs the playback scope.",
         inputSchema: {
           trackIds: trackIdsSchema(PLAY_TRACKS_MAX).optional().describe("Catalog track ids to play, in order."),
           releaseId: idSchema
@@ -831,7 +831,7 @@ export class McpListenerToolsService {
       {
         title: "Start A Focus Session",
         description:
-          "Build a focus or DJ set of public Resonate tracks for a length, and optionally a genre (\"world\", \"hip-hop\"), mood, energy, vocals choice, and a track, album or playlist it should sound like, then ask the listener's open Resonate player to play it. The listener confirms once on that device; a running session is replaced. Fails with NO_ACTIVE_DEVICE when no player is open. Needs the playback scope.",
+          "Builds a focus or DJ set of public Resonate tracks for a length of time, and optionally a genre, mood, energy, vocals choice, and a track, album or playlist it should sound like, then asks the listener's open Resonate player to play it. For a session or a set by length; a plain request to play something is catalog.search then catalog.card. The listener confirms once on that device; a running session is replaced. Fails with NO_ACTIVE_DEVICE when no player is open. Needs the playback scope.",
         inputSchema: {
           minutes: z.number().int().min(FOCUS_MINUTES_MIN).max(FOCUS_MINUTES_MAX).describe("Length of the session in minutes."),
           energy: z.enum(["low", "medium", "high"]).optional().describe("Energy of the music; any energy when left out."),

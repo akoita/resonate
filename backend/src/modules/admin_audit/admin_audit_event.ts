@@ -60,6 +60,9 @@ export const ADMIN_AUDIT_ACTIONS = [
   "catalog_visibility.viewed",
   "catalog_visibility.artist_set",
   "catalog_visibility.all_set",
+  /** #3163: one release of a restricted artist opened to everyone, or closed again (release id and the new state). */
+  "catalog_visibility.releases_viewed",
+  "catalog_visibility.release_set",
   /** #3081: listeners' own music: room used, a listener blocked or unblocked, copies taken offline (ids and counts). */
   "personal_uploads.viewed",
   "personal_uploads.block_set",

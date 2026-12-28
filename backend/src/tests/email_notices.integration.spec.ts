@@ -854,6 +854,23 @@ describe("email notices integration", () => {
         link: `/release/${live.id}`,
         title: "Your release is live: Night Bloom",
       });
+      expect(rows[0].body).toContain("Listeners can find and play it");
+
+      // #3163: a restricted account is not told that every listener can play it.
+      await prisma.artist.update({ where: { id: name("release_artist_profile") }, data: { catalogVisibility: "restricted" } });
+      const held = await prisma.release.create({
+        data: { id: name("release_restricted"), title: "Approved Only", artistId: name("release_artist_profile"), status: "ready", rightsRoute: "STANDARD_ESCROW" },
+      });
+      const opened = await prisma.release.create({
+        data: { id: name("release_opened"), title: "Opened", artistId: name("release_artist_profile"), status: "ready", rightsRoute: "STANDARD_ESCROW", openToEveryone: true },
+      });
+      await notices.notifyReleaseLive(held.id);
+      await notices.notifyReleaseLive(opened.id);
+      const bodyOf = async (releaseId: string) =>
+        (await prisma.notice.findFirstOrThrow({ where: { dedupeKey: `release_live:${releaseId}` } })).body;
+      expect(await bodyOf(held.id)).toContain("approved accounts only");
+      expect(await bodyOf(held.id)).not.toContain("Listeners can find and play it");
+      expect(await bodyOf(opened.id)).toContain("Listeners can find and play it");
 
       transport.failWith = new TransientEmailError("timeout");
       expect(await delivery.run()).toMatchObject({ sent: 0 });

@@ -50,6 +50,8 @@ const service = {
   decide: jest.fn().mockResolvedValue({ userId: "user-2", status: "approved" }),
   listArtists: jest.fn().mockResolvedValue([]),
   setArtistVisibility: jest.fn().mockResolvedValue({ artistId: "artist-1", visibility: "restricted" }),
+  listRestrictedReleases: jest.fn().mockResolvedValue([]),
+  setReleaseOpenToEveryone: jest.fn().mockResolvedValue({ releaseId: "rel-1", open: true }),
   setAllArtistsVisibility: jest.fn().mockResolvedValue({ visibility: "restricted", updated: 3 }),
   scopeFor: jest.fn(async (userId: string | null, role?: string | null) => ({
     viewerUserId: userId,
@@ -103,8 +105,16 @@ describe("Catalog access routes (http)", () => {
         .set("Authorization", token)
         .send({ visibility: "restricted" })
         .expect(403);
+      await request(app.getHttpServer()).get("/admin/catalog-access/releases").set("Authorization", token).expect(403);
+      await request(app.getHttpServer())
+        .patch("/admin/catalog-access/releases/rel-1")
+        .set("Authorization", token)
+        .send({ open: true })
+        .expect(403);
     }
+    await request(app.getHttpServer()).patch("/admin/catalog-access/releases/rel-1").send({ open: true }).expect(401);
     expect(service.decide).not.toHaveBeenCalled();
+    expect(service.setReleaseOpenToEveryone).not.toHaveBeenCalled();
   });
 
   it("validates bodies and records each admin action", async () => {
@@ -148,6 +158,21 @@ describe("Catalog access routes (http)", () => {
       .expect(201);
     expect(mockAudit).toHaveBeenLastCalledWith(
       expect.objectContaining({ action: "catalog_visibility.all_set", detail: { visibility: "restricted", updated: 3 } }),
+    );
+
+    await request(app.getHttpServer())
+      .patch("/admin/catalog-access/releases/rel-1")
+      .set("Authorization", admin)
+      .send({ open: "yes" })
+      .expect(400);
+    await request(app.getHttpServer())
+      .patch("/admin/catalog-access/releases/rel-1")
+      .set("Authorization", admin)
+      .send({ open: true })
+      .expect(200);
+    expect(service.setReleaseOpenToEveryone).toHaveBeenCalledWith("rel-1", true);
+    expect(mockAudit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: "catalog_visibility.release_set", detail: { releaseId: "rel-1", open: true } }),
     );
   });
 

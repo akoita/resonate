@@ -5810,6 +5810,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
             ],
           },
           {
+            kind: "list",
+            items: [
+              "Moods belong to the whole release. Under its title, tap a mood (Chill, Late Night, Warm…) to switch it on or off, at any time after publishing. Each change saves at once.",
+            ],
+          },
+          {
             kind: "callout",
             tone: "note",
             title: "What you cannot change",

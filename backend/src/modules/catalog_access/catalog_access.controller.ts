@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Request, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { seconds, Throttle } from "@nestjs/throttler";
-import { AdminAudit, auditCode, auditNumber, auditRef, auditResult } from "../admin_audit/admin_audit.interceptor";
+import { AdminAudit, auditBoolean, auditCode, auditNumber, auditRef, auditResult } from "../admin_audit/admin_audit.interceptor";
 import { Roles } from "../auth/roles.decorator";
 import { OptionalJwtAuthGuard } from "../auth/optional-jwt.guard";
 import { CATALOG_VISIBILITIES } from "../../db/catalog_scope";
@@ -10,6 +10,7 @@ import {
   BulkCatalogVisibilityDto,
   CATALOG_ACCESS_DECISIONS,
   CatalogAccessDecisionDto,
+  ReleaseOpenToEveryoneDto,
 } from "./catalog_access.dto";
 import { CatalogAccessService } from "./catalog_access.service";
 
@@ -89,5 +90,26 @@ export class AdminCatalogAccessController {
   }))
   setAll(@Body() body: BulkCatalogVisibilityDto) {
     return this.access.setAllArtistsVisibility(body.visibility);
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  @Roles("admin")
+  @Get("releases")
+  @AdminAudit("catalog_visibility.releases_viewed", (c) => ({ detail: { entries: Array.isArray(c.result) ? c.result.length : undefined } }))
+  releases() {
+    return this.access.listRestrictedReleases();
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  @Roles("admin")
+  @Patch("releases/:releaseId")
+  @AdminAudit("catalog_visibility.release_set", (c) => ({
+    detail: {
+      releaseId: auditRef(c.params.releaseId),
+      open: auditBoolean(auditResult(c).open),
+    },
+  }))
+  setRelease(@Param("releaseId") releaseId: string, @Body() body: ReleaseOpenToEveryoneDto) {
+    return this.access.setReleaseOpenToEveryone(releaseId, body.open);
   }
 }

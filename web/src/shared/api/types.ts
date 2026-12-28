@@ -181,7 +181,11 @@ export type Release = {
     payoutAddress?: string | null;
     /** #2666: "disabled" when the artist chose not to offer stems as collectibles. */
     stemListing?: "allowed" | "disabled";
+    /** #3163: "restricted" when only approved accounts see this artist's music. */
+    catalogVisibility?: "public" | "restricted";
   };
+  /** #3163: an operator opened this release to everyone, whatever the artist's visibility. */
+  openToEveryone?: boolean;
   artistCredits?: ReleaseArtistCredit[];
   /** Present for `type === "remix"` releases published from the studio (#1196). */
   remix?: RemixReleaseProvenance | null;
@@ -5007,6 +5011,8 @@ export type AdminAuditAction =
   | "catalog_visibility.viewed"
   | "catalog_visibility.artist_set"
   | "catalog_visibility.all_set"
+  | "catalog_visibility.releases_viewed"
+  | "catalog_visibility.release_set"
   | "assistant_client.revoked"
   | "personal_uploads.viewed"
   | "personal_uploads.block_set"

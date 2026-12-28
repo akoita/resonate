@@ -97,6 +97,34 @@ describe("catalog scope (integration)", () => {
     });
   });
 
+  it("opens one release of a restricted artist to everyone, and nothing else of theirs", async () => {
+    const service = new CatalogAccessService();
+    const secondRelease = `${P}rel_hidden_two`;
+    await prisma.release.create({ data: { id: secondRelease, artistId: ids.hiddenArtist, title: `${P}${secondRelease}`, status: "published" } });
+    try {
+      expect((await service.listRestrictedReleases()).find((row) => row.releaseId === ids.hiddenRelease)).toMatchObject({ open: false });
+      expect(await service.setReleaseOpenToEveryone(ids.hiddenRelease, true)).toEqual({ releaseId: ids.hiddenRelease, open: true });
+      expect((await service.listRestrictedReleases()).find((row) => row.releaseId === ids.hiddenRelease)).toMatchObject({ open: true });
+      await runInCatalogScope(restrictedVisitor, async () => {
+        expect(await titles()).toEqual([ids.hiddenRelease, ids.openRelease].sort());
+        expect(await prisma.track.findFirst({ where: { id: ids.hiddenTrack } })).not.toBeNull();
+        expect(await prisma.stem.findUnique({ where: { id: ids.hiddenStem } })).not.toBeNull();
+        // The account itself and its other release stay hidden.
+        expect(await prisma.artist.findUnique({ where: { id: ids.hiddenArtist } })).toBeNull();
+        expect(await prisma.release.findUnique({ where: { id: secondRelease } })).toBeNull();
+      });
+      await service.setReleaseOpenToEveryone(ids.hiddenRelease, false);
+      await runInCatalogScope(restrictedVisitor, async () => {
+        expect(await titles()).toEqual([ids.openRelease]);
+        expect(await prisma.track.findFirst({ where: { id: ids.hiddenTrack } })).toBeNull();
+      });
+      await expect(service.setReleaseOpenToEveryone(`${P}missing`, true)).rejects.toThrow("not found");
+    } finally {
+      await prisma.release.updateMany({ where: { id: ids.hiddenRelease }, data: { openToEveryone: false } });
+      await prisma.release.deleteMany({ where: { id: secondRelease } });
+    }
+  });
+
   it("leaves restricted tracks out of a public playlist for a viewer without access", async () => {
     const playlist = await prisma.playlist.create({
       data: { userId: ids.owner, name: `${P}mix`, visibility: "public", trackIds: [ids.hiddenTrack, ids.openTrack] },

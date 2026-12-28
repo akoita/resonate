@@ -234,8 +234,20 @@ describe("assistant scenarios (integration, #2850)", () => {
     expect(quiet?.reason).toContain("low energy");
     // Only the track measured at that level is offered.
     expect(quiet?.tracks.map((track) => track.id)).toEqual([QUIET_TRACK_ID]);
-    expect(result.structuredContent.summary).toContain("measured at low energy");
+    expect(result.structuredContent.summary).toContain("fit low energy");
     expect(items.every((item) => item.reason)).toBe(true);
+
+    // A release the artist tagged with a mood that says the same comes first, whole.
+    await prisma.release.update({ where: { id: QUIET_RELEASE_ID }, data: { moods: ["Late Night"] } });
+    try {
+      const taggedFeel = ok(await call("catalog.search", { query: "quelque chose de reposant et tranquille", limit: 25 }));
+      const first = (taggedFeel.structuredContent.items as typeof items)[0];
+      expect(first.id).toBe(QUIET_RELEASE_ID);
+      expect(first.reason).toContain("tagged it Late Night");
+      expect(first.tracks.map((track) => track.id)).toEqual([QUIET_TRACK_ID, DRIVING_TRACK_ID]);
+    } finally {
+      await prisma.release.update({ where: { id: QUIET_RELEASE_ID }, data: { moods: [] } });
+    }
 
     // Words that fit a tag keep the usual answer, with no energy reason.
     const tagged = ok(await call("catalog.search", { query: "Find some calm electronic music", limit: 25 }));

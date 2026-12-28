@@ -7,10 +7,13 @@ import {
   decideCatalogAccess,
   listCatalogAccessRequests,
   listCatalogVisibilityArtists,
+  listRestrictedReleases,
   setAllArtistsCatalogVisibility,
   setArtistCatalogVisibility,
+  setReleaseOpenToEveryone,
   type AdminCatalogAccessRequest,
   type AdminCatalogArtist,
+  type AdminRestrictedRelease,
   type CatalogAccessStatus,
   type CatalogVisibility,
 } from "../../../lib/api";
@@ -45,13 +48,20 @@ function CatalogAccess() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [releases, setReleases] = useState<AdminRestrictedRelease[]>([]);
   const [filter, setFilter] = useState("");
+  const [releaseFilter, setReleaseFilter] = useState("");
 
   const refresh = useCallback(async () => {
     if (!token) return;
-    const [rows, list] = await Promise.all([listCatalogAccessRequests(token), listCatalogVisibilityArtists(token)]);
+    const [rows, list, held] = await Promise.all([
+      listCatalogAccessRequests(token),
+      listCatalogVisibilityArtists(token),
+      listRestrictedReleases(token),
+    ]);
     setRequests(rows);
     setArtists(list);
+    setReleases(held);
   }, [token]);
 
   useEffect(() => {
@@ -108,6 +118,12 @@ function CatalogAccess() {
   const shownArtists = artists.filter((artist) =>
     artist.displayName.toLowerCase().includes(filter.trim().toLowerCase()),
   );
+
+  const releaseNeedle = releaseFilter.trim().toLowerCase();
+  const shownReleases = releases.filter((release) =>
+    `${release.title} ${release.creditedArtist ?? ""} ${release.account}`.toLowerCase().includes(releaseNeedle),
+  );
+  const openReleaseCount = releases.filter((release) => release.open).length;
 
   return (
     <div className={styles.page}>
@@ -209,6 +225,55 @@ function CatalogAccess() {
                       }
                     >
                       {artist.visibility === "restricted" ? "Open" : "Restrict"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className={styles.card} aria-labelledby="release-visibility">
+        <h2 id="release-visibility" className={styles.heading}>
+          Releases of restricted artists ({openReleaseCount} open to everyone)
+        </h2>
+        <p className={styles.note}>
+          Open one release to show it, its tracks and its stems to everyone. The artist and their other releases stay
+          restricted.
+        </p>
+        <label className={styles.note}>
+          Find a release{" "}
+          <input type="search" value={releaseFilter} onChange={(event) => setReleaseFilter(event.target.value)} />
+        </label>
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr><th>Release</th><th>Credited artist</th><th>Uploaded by</th><th>Shown to</th><th /></tr>
+            </thead>
+            <tbody>
+              {shownReleases.length === 0 ? (
+                <tr><td colSpan={5}>{releases.length === 0 ? "No artist is restricted." : "No release matches."}</td></tr>
+              ) : null}
+              {shownReleases.map((release) => (
+                <tr key={release.releaseId}>
+                  <td>{release.title}</td>
+                  <td>{release.creditedArtist ?? "—"}</td>
+                  <td>{release.account}</td>
+                  <td>{release.open ? "Everyone" : "Approved accounts"}</td>
+                  <td>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`${release.open ? "Close" : "Open to everyone"}: ${release.title}`}
+                      onClick={() =>
+                        token &&
+                        void run(async () => {
+                          await setReleaseOpenToEveryone(token, release.releaseId, !release.open);
+                        })
+                      }
+                    >
+                      {release.open ? "Close" : "Open to everyone"}
                     </button>
                   </td>
                 </tr>
