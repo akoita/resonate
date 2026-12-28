@@ -2163,6 +2163,7 @@ button.user-profile {
 }
 
 .player-artwork {
+  flex: none;
   width: 44px;
   height: 44px;
   border-radius: var(--radius-md);
@@ -2171,6 +2172,8 @@ button.user-profile {
 }
 
 .player-artwork-placeholder {
+  /* A long title must not squeeze the square. */
+  flex: none;
   width: 44px;
   height: 44px;
   border-radius: var(--radius-md);
