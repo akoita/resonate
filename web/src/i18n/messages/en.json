@@ -1220,6 +1220,7 @@
   "ReleaseLive": {
     "title": "Your music is live",
     "lede": "Anyone with this link can listen right away, without an account.",
+    "ledeRestricted": "Your catalog is open to approved accounts only for now. They can listen with this link; other people can’t yet.",
     "link": "Link to your release",
     "copy": "Copy link",
     "copied": "Copied",

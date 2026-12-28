@@ -2534,8 +2534,11 @@ export class CatalogService implements OnModuleInit {
         artist: {
           // #2666: stemListing tells the release page whether the artist
           // chose to offer stems as collectibles.
-          select: { id: true, displayName: true, userId: true, stemListing: true }
+          // #3163: catalogVisibility, with openToEveryone, lets the owner's
+          // page say truthfully who can listen.
+          select: { id: true, displayName: true, userId: true, stemListing: true, catalogVisibility: true }
         },
+        openToEveryone: true,
         artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
         tracks: {
           orderBy: { position: "asc" },
@@ -2619,8 +2622,9 @@ export class CatalogService implements OnModuleInit {
             artworkMimeType: true,
             artworkRevision: true,
             artist: {
-              select: { id: true, displayName: true, userId: true, stemListing: true }
+              select: { id: true, displayName: true, userId: true, stemListing: true, catalogVisibility: true }
             },
+            openToEveryone: true,
             artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
             tracks: {
               orderBy: { position: "asc" },

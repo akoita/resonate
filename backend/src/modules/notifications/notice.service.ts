@@ -452,7 +452,8 @@ export class NoticeService implements OnModuleInit, OnModuleDestroy {
         status: true,
         type: true,
         rightsRoute: true,
-        artist: { select: { userId: true, managementOwnerUserId: true } },
+        openToEveryone: true,
+        artist: { select: { userId: true, managementOwnerUserId: true, catalogVisibility: true } },
       },
     });
     if (!release || release.status !== "ready") return null;
@@ -469,9 +470,12 @@ export class NoticeService implements OnModuleInit, OnModuleDestroy {
         userIds: existing.map((u) => u.id),
         category: "service",
         title: `Your release is live: ${title}`,
-        body:
-          `"${title}" finished processing and is now listed on Resonate. Listeners can find and play it, `
-          + "and you can share its page. Its stems are ready for the options you chose.",
+        // #3163: never promise listeners a release only approved accounts see.
+        body: release.artist?.catalogVisibility === "restricted" && !release.openToEveryone
+          ? `"${title}" finished processing. Your catalog is open to approved accounts only for now, so they `
+            + "can find and play it; other listeners cannot yet. Its stems are ready for the options you chose."
+          : `"${title}" finished processing and is now listed on Resonate. Listeners can find and play it, `
+            + "and you can share its page. Its stems are ready for the options you chose.",
         link: `/release/${release.id}`,
       },
       SERVICE_ACTOR,

@@ -74,8 +74,13 @@ export function visibleArtistWhere(viewerUserId: string | null): Prisma.ArtistWh
   };
 }
 
+/**
+ * A release is visible with its artist, or by itself when an operator opened
+ * it to everyone (#3163). Opening a release does not show its artist row: the
+ * uploading account stays hidden, and so does everything else it uploaded.
+ */
 export function visibleReleaseWhere(viewerUserId: string | null): Prisma.ReleaseWhereInput {
-  return { artist: { is: visibleArtistWhere(viewerUserId) } };
+  return { OR: [{ openToEveryone: true }, { artist: { is: visibleArtistWhere(viewerUserId) } }] };
 }
 
 export function visibleTrackWhere(viewerUserId: string | null): Prisma.TrackWhereInput {

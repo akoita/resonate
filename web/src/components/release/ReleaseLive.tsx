@@ -53,6 +53,8 @@ export function ReleaseLive({ release, share }: { release: Release; share: Share
 
 function LiveDialog({ release, share, onClose }: { release: Release; share: ShareableTrack; onClose: () => void }) {
   const t = useTranslations("ReleaseLive");
+  // #3163: never promise everyone a release only approved accounts see.
+  const heldBack = release.artist?.catalogVisibility === "restricted" && !release.openToEveryone;
   const dialog = useRef<HTMLDialogElement>(null);
   const { title, artist } = releaseShareNames(release);
   const cover = release.artworkMimeType ? getReleaseArtworkUrl(release.id, { artworkRevision: release.artworkRevision }) : null;
@@ -110,7 +112,7 @@ function LiveDialog({ release, share, onClose }: { release: Release; share: Shar
               <strong>{title}</strong> <span>{artist}</span>
             </p>
             <Waveform loudness={loudness} />
-            <p className={styles.liveLede}>{t("lede")}</p>
+            <p className={styles.liveLede}>{t(heldBack ? "ledeRestricted" : "lede")}</p>
             <div className={styles.liveLink}>
               <input readOnly value={link.replace(/^https?:\/\//, "").replace(/\?.*$/, "")} aria-label={t("link")} onFocus={(event) => event.currentTarget.select()} />
               <button type="button" className="ui-btn ui-btn-primary" onClick={() => void copy()}>

@@ -1220,6 +1220,7 @@
   "ReleaseLive": {
     "title": "Votre musique est en ligne",
     "lede": "Toute personne qui a ce lien peut écouter tout de suite, sans compte.",
+    "ledeRestricted": "Votre catalogue est ouvert aux comptes approuvés uniquement pour l’instant. Ils peuvent écouter avec ce lien ; les autres personnes pas encore.",
     "link": "Lien vers votre sortie",
     "copy": "Copier le lien",
     "copied": "Copié",

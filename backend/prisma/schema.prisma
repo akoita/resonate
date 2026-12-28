@@ -1356,6 +1356,10 @@ model ArtistClaimDecisionEvent {
 model Release {
   id                     String                        @id @default(uuid())
   artistId               String
+  /// #3163. An operator's exception to a restricted artist: this one release,
+  /// its tracks and its stems are shown to everyone. No effect while the
+  /// artist is public.
+  openToEveryone         Boolean                       @default(false)
   managementOwnerUserId  String?
   title                  String
   status                 String                        @default("processing")
