@@ -1,6 +1,6 @@
 import { ARTIST_ACCOUNT_WHERE } from "../artist/creator-profile";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, type OnModuleInit, NotFoundException } from "@nestjs/common";
-import { mcpSearchTerms, mcpTermScore, moodSpellings } from "./mcp_search_terms";
+import { mcpEnergyAsk, mcpFitsAWholeWord, mcpSearchTerms, mcpTermScore, moodSpellings } from "./mcp_search_terms";
 import { LicenseType, Prisma, type AiDisclosureLevel, type Artist, type ShowArtistAuthorityStatus } from "@prisma/client";
 import { EventBus } from "../shared/event_bus";
 import { validateArtworkUpload } from "../shared/artwork-validation";
@@ -421,6 +421,8 @@ export type McpCatalogSearchItem = {
   deeplink: string;
   /** Public, playable tracks in release order, so an assistant can play or seed one. */
   tracks: Array<{ id: string; title: string; artist: string }>;
+  /** Why the release is in the answer when no title, genre or mood tag matched: its measured energy. */
+  reason?: string;
 };
 
 /** Release statuses whose tracks have public "About this track" facts. */
@@ -3801,7 +3803,7 @@ export class CatalogService implements OnModuleInit {
   async searchMcpCatalog(
     query: string,
     limit = 10,
-  ): Promise<{ items: McpCatalogSearchItem[] }> {
+  ): Promise<{ items: McpCatalogSearchItem[]; matchedBy?: string }> {
     const trimmedQuery = query.trim();
     const cappedLimit = Math.min(Math.max(limit, 1), 25);
     const now = new Date();
@@ -3823,6 +3825,8 @@ export class CatalogService implements OnModuleInit {
       tracks: {
         select: {
           id: true,
+          title: true,
+          artist: true,
           ...AI_DISCLOSURE_SELECT,
           stems: {
             where: { isCurrent: true },
@@ -3880,7 +3884,24 @@ export class CatalogService implements OnModuleInit {
             take: MCP_TERM_CANDIDATES_MAX,
           })
         : [];
-      const candidates = [...allTerms, ...anyTerm];
+      // A request for a feel ("something calm for a late evening") keeps only
+      // releases that carry one of its words whole, so "late" inside
+      // "Chocolate" does not stand in for the measured answer below.
+      const feelAsked = mcpEnergyAsk(trimmedQuery) !== null;
+      const candidates = [...allTerms, ...anyTerm].filter((release) =>
+        !feelAsked ||
+        mcpFitsAWholeWord(
+          [
+            release.title,
+            release.genre ?? "",
+            ...release.moods,
+            release.primaryArtist ?? "",
+            ...release.artistCredits.map((credit) => credit.displayName ?? ""),
+            ...release.tracks.flatMap((track) => [track.title, track.artist ?? ""]),
+          ],
+          terms,
+        ),
+      );
       const ranked = candidates
         .map((release, order) => ({
           release,
@@ -3902,9 +3923,38 @@ export class CatalogService implements OnModuleInit {
       releases.push(...ranked.slice(0, cappedLimit).map((entry) => entry.release));
     }
 
+    // Still nothing: a word about how the music should feel ("calm", "for the
+    // gym") is answered from each track's measured energy. Music generated
+    // from a prompt is left out, as in recommendations.
+    const energyAsk = releases.length === 0 ? mcpEnergyAsk(trimmedQuery) : null;
+    const energyTrackWhere: Prisma.TrackWhereInput | null = energyAsk
+      ? { descriptor: { is: { energyBand: energyAsk.band } }, aiDisclosureLevel: { not: "ALL" } }
+      : null;
+    if (energyTrackWhere) {
+      releases.push(
+        ...(await prisma.release.findMany({
+          where: {
+            ...publicReleaseWhere,
+            tracks: { some: { AND: [PLAYABLE_TRACK_WHERE, energyTrackWhere] } },
+          },
+          select: mcpSelect,
+          orderBy: { createdAt: "desc" },
+          take: cappedLimit,
+        })),
+      );
+    }
+    const byEnergy = energyAsk !== null && releases.length > 0;
+
     const playable = releases.length
       ? await prisma.track.findMany({
-          where: { AND: [PLAYABLE_TRACK_WHERE, { releaseId: { in: releases.map((r) => r.id) } }] },
+          where: {
+            AND: [
+              PLAYABLE_TRACK_WHERE,
+              { releaseId: { in: releases.map((r) => r.id) } },
+              // An energy answer lists only the tracks measured at that level.
+              ...(byEnergy && energyTrackWhere ? [energyTrackWhere] : []),
+            ],
+          },
           orderBy: [{ releaseId: "asc" }, { position: "asc" }],
           select: { id: true, title: true, artist: true, releaseId: true },
         })
@@ -3916,8 +3966,14 @@ export class CatalogService implements OnModuleInit {
       tracksByRelease.set(track.releaseId, list);
     }
 
+    const energyReason = byEnergy && energyAsk
+      ? `Measured as ${energyAsk.band} energy; you asked for "${energyAsk.word}".`
+      : null;
+
     return {
+      ...(energyReason && energyAsk ? { matchedBy: `measured_energy:${energyAsk.band}` } : {}),
       items: releases.map((release) => ({
+        ...(energyReason ? { reason: energyReason } : {}),
         id: release.id,
         title: release.title,
         artist: publicArtistCreditName(release),
