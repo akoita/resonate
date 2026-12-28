@@ -595,7 +595,9 @@ export class PlaylistService {
         // viewer's scope, so nobody is told to ask for access to nothing.
         const restrictedTrackCount = hiddenCatalogIds.size === 0
             ? 0
-            : await runUnscoped(() => prisma.track.count({ where: { id: { in: [...hiddenCatalogIds] } } }));
+            // Awaited inside: a Prisma query only runs when it is awaited, and
+            // it must run while the unscoped store is the current one.
+            : await runUnscoped(async () => await prisma.track.count({ where: { id: { in: [...hiddenCatalogIds] } } }));
         return { tracks: resolved, privateTrackCount, restrictedTrackCount };
     }
 
