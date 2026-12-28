@@ -31,6 +31,8 @@ import { useAuth } from "../../components/auth/AuthProvider";
 import { SongStage } from "../../components/player/SongStage";
 import { useSongParts } from "../../components/player/useSongParts";
 import { useImmersiveMode } from "../../lib/useImmersiveMode";
+import { usePlayerStageView } from "../../lib/playerStageView";
+import { mapReleaseToLocalTracks } from "../../lib/catalogReleaseTracks";
 import { VolumeIcon } from "../../components/player/VolumeIcon";
 import { useQueueActions } from "../../lib/useQueueActions";
 import { useIdleReveal } from "../../lib/useIdleReveal";
@@ -194,7 +196,10 @@ function PlayerContent() {
 
   const actionTrackId = currentTrack?.catalogTrackId || null;
   // Full screen shows the song as its parts once it has been measured (#3035).
-  const songParts = useSongParts(immersive.active ? actionTrackId : null, currentTrack?.stems, token);
+  const measuredParts = useSongParts(immersive.active ? actionTrackId : null, currentTrack?.stems, token);
+  // The listener picks the parts or the cover; a song without parts keeps its cover.
+  const [stageView, setStageView] = usePlayerStageView();
+  const songParts = stageView === "parts" ? measuredParts : null;
   // Folded, the actions are one row of icons and About / Ask the DJ step
   // aside, so the queue gets the room (remembered on this device).
   const [actionsCollapsed, toggleActionsCollapsed] = usePlayerActionsCollapsed();
@@ -455,65 +460,10 @@ function PlayerContent() {
             // Fetch the full release to get the entire tracklist
             const release = await getRelease(selectedTrack.releaseId);
             if (release && release.tracks) {
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              const getTrackDuration = (track: any): number => {
-                if (!track.stems) return 0;
-                // Prefer stems with durationSeconds
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const withDuration = track.stems.find((s: any) => s.durationSeconds);
-                if (withDuration) return withDuration.durationSeconds;
-                return track.stems[0]?.durationSeconds || 0;
-              };
-
-              const playableTracks: LocalTrack[] = release.tracks.flatMap((track) => {
-                const masteredStems = (track.stems || []).filter(s => s.type === "ORIGINAL" || s.type === "other");
-
-                if (masteredStems.length > 0) {
-                  return masteredStems.map(s => ({
-                    id: s.id,
-                    title: track.title,
-                    artist: release.primaryArtist || release.artist?.displayName || tLabels("unknownArtist"),
-                    albumArtist: null,
-                    album: release.title,
-                    year: release.releaseDate ? new Date(release.releaseDate).getFullYear() : null,
-                    genre: release.genre || null,
-                    duration: getTrackDuration(track),
-                    createdAt: track.createdAt,
-                    catalogTrackId: track.id,
-                    artistId: release.artist?.id || release.artistId,
-                    aiDisclosure: track.aiDisclosure,
-                    source: "remote",
-                    remoteUrl: s.uri,
-                    remoteArtworkUrl: release.artworkUrl || undefined,
-                    stems: track.stems,
-                  }));
-                } else if (track.stems && track.stems.length > 0) {
-                  // Fallback to first stem if no ORIGINAL/other found
-                  const s = track.stems[0];
-                  return [{
-                    id: s.id,
-                    title: track.title,
-                    artist: release.primaryArtist || release.artist?.displayName || tLabels("unknownArtist"),
-                    albumArtist: null,
-                    album: release.title,
-                    year: release.releaseDate ? new Date(release.releaseDate).getFullYear() : null,
-                    genre: release.genre || null,
-                    duration: getTrackDuration(track),
-                    createdAt: track.createdAt,
-                    catalogTrackId: track.id,
-                    artistId: release.artist?.id || release.artistId,
-                    aiDisclosure: track.aiDisclosure,
-                    source: "remote",
-                    remoteUrl: s.uri,
-                    remoteArtworkUrl: release.artworkUrl || undefined,
-                    stems: track.stems,
-                  }];
-                }
-                return [];
-              });
-
-              // Find the index of the track we actually clicked on
-              const startIndex = playableTracks.findIndex(t => t.title === selectedTrack.title);
+              // The same tracks as everywhere else: the song streams from the
+              // catalog and its parts from their public previews.
+              const playableTracks = mapReleaseToLocalTracks(release);
+              const startIndex = playableTracks.findIndex(t => t.id === trackId);
               void playQueue(playableTracks, Math.max(0, startIndex));
             }
           }
@@ -675,6 +625,16 @@ function PlayerContent() {
           </button>
           <PlayerConsoleLayoutButtons layout={consoleLayout} bodyId={PLAYER_CONSOLE_ID} />
         </div>
+
+        {immersive.active && measuredParts ? (
+          <div className="stage-view-switch" role="group" aria-label={stageText("view.label")}>
+            {(["parts", "cover"] as const).map((view) => (
+              <button key={view} type="button" aria-pressed={stageView === view} onClick={() => setStageView(view)}>
+                {stageText(`view.${view}`)}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         {consoleTransport ? (
           <>

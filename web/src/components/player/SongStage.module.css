@@ -82,6 +82,22 @@ button.lane[aria-pressed="true"] .name {
   color: #0A0A0A;
 }
 
+.wait {
+  margin-left: 8px;
+  padding-bottom: 3px;
+  color: rgb(255 255 255 / 0.78);
+  font-size: 13px;
+  line-height: 1.5;
+  /* A part that starts at once never shows it. */
+  animation: wait-in 0.2s 0.4s both;
+}
+
+@keyframes wait-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .hint {
   position: absolute;
   inset: 100% auto auto clamp(16px, 3vw, 40px);

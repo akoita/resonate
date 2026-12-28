@@ -1237,6 +1237,10 @@
   "SongStage": {
     "label": "Parts of the song",
     "hint": "Hold a part to hear it alone. Tap to keep it.",
+    "loading": "Loading…",
+    "unavailable": "This part can't be played alone right now. Try again in a moment.",
+    "quiet": "Silent right now",
+    "absent": "Not in this song",
     "parts": {
       "voice": "Voice",
       "drums": "Drums",
@@ -1244,7 +1248,12 @@
       "rest": "Everything else",
       "mix": "Whole song"
     },
-    "open": "Full screen"
+    "open": "Full screen",
+    "view": {
+      "label": "Full screen shows",
+      "parts": "Song parts",
+      "cover": "Cover"
+    }
   },
   "Download": {
     "title": "Resonate on your computer",

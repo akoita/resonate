@@ -209,6 +209,8 @@ interface PlayerContextType {
     soloStems: (types: string[] | null) => void;
     /** True while `soloStems` is holding the song back. */
     soloing: boolean;
+    /** Whether the asked part is heard yet: on its way, playing, or not playable right now. */
+    soloState: SoloState;
     /** Where the song is right now, in seconds: finer than `currentTime`, for drawing. */
     getPlaybackTime: () => number;
     /** The artist intro playing before the current track in an AI DJ session (#2796), or null. */
@@ -221,6 +223,11 @@ interface PlayerContextType {
     /** What happens between the current track and the next, with the facts behind it. */
     flowSeam: FlowSeam;
 }
+
+export type SoloState = "idle" | "loading" | "playing" | "failed";
+
+/** A part that fails to load is asked for again after these waits, then given up on. */
+const STEM_RETRY_DELAYS_MS = [1500, 3000];
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 
@@ -239,10 +246,13 @@ interface StemAudioProps {
     onMount: (type: string, el: HTMLAudioElement) => void;
     onUnmount: (type: string) => void;
     onPlaybackStarted: (type: string) => void;
+    /** The audio could not be loaded, even asked for again. */
+    onLoadFailed: (type: string) => void;
 }
 
-const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolume, enabled, onMount, onUnmount, onPlaybackStarted }: StemAudioProps) => {
+const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolume, enabled, onMount, onUnmount, onPlaybackStarted, onLoadFailed }: StemAudioProps) => {
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    const retryRef = useRef<{ count: number; timer: ReturnType<typeof setTimeout> | null }>({ count: 0, timer: null });
     const [streamUrl, setStreamUrl] = useState<string | null>(null);
     const [, setIsDecrypting] = useState(false);
     const { signMessage, address, token } = useAuth();
@@ -399,6 +409,8 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
         // Set src and load explicitly - React's attribute update doesn't trigger load
         audio.src = streamUrl;
         audio.load();
+        const retry = retryRef.current;
+        retry.count = 0;
 
         // Set volume
         const effectiveVolume = enabled ? mixerVolume * volume : 0;
@@ -433,6 +445,8 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
 
         return () => {
             audio.removeEventListener('canplay', playWhenReady);
+            if (retry.timer) clearTimeout(retry.timer);
+            retry.timer = null;
         };
     }, [streamUrl, type, mixerVolume, volume, masterAudio, enabled, onPlaybackStarted]); // Include volume deps for initial volume set
 
@@ -498,8 +512,10 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
                 // Set volume (don't log - this event fires frequently)
                 e.currentTarget.volume = enabled ? mixerVolume * volume : 0;
             }}
-            onPlay={() => {
-                devLog(`[StemAudio:${type}] onPlay - stem is now playing`);
+            // `playing`, not `play`: `play` fires as soon as playback is asked for,
+            // before any sound, and the full mix must stay until the part is heard.
+            onPlaying={() => {
+                devLog(`[StemAudio:${type}] onPlaying - stem is now playing`);
                 if (enabled) {
                     onPlaybackStarted(type);
                 }
@@ -509,6 +525,20 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
             }}
             onError={(e) => {
                 console.error(`[StemAudio:${type}] Audio error:`, e.currentTarget.error);
+                // A part still being prepared, or a network blip: ask again, then say so.
+                const audio = e.currentTarget;
+                const retry = retryRef.current;
+                if (!audio.getAttribute("src") || retry.timer) return;
+                const wait = STEM_RETRY_DELAYS_MS[retry.count];
+                if (wait === undefined) {
+                    onLoadFailed(type);
+                    return;
+                }
+                retry.count += 1;
+                retry.timer = setTimeout(() => {
+                    retry.timer = null;
+                    if (audio.getAttribute("src")) audio.load();
+                }, wait);
             }}
         />
     );
@@ -540,6 +570,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const [repeatMode, setRepeatMode] = useState<"none" | "one" | "all">("none");
     const [isHydrated, setIsHydrated] = useState(false);
     const [mixerMode, setMixerMode] = useState(false);
+    const beforeSoloRef = useRef<{ mode: boolean; volumes: Record<string, number> } | null>(null);
+    const [soloProgress, setSoloProgress] = useState<"loading" | "playing">("loading");
+    /** The song whose part could not be played alone, until another part is asked for. */
+    const [soloFailedFor, setSoloFailedFor] = useState<string | null>(null);
     const [mixerAudioActive, setMixerAudioActive] = useState(false);
     const [mixerVolumes, setMixerVolumesState] = useState<Record<string, number>>({
         vocals: 1,
@@ -1633,6 +1667,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         if (mixerModeRef.current && audioRef.current) {
             audioRef.current.volume = MIXER_MASTER_SILENT_VOLUME;
         }
+        if (beforeSoloRef.current) setSoloProgress("playing");
     }, [volume]);
 
     // Sync stems with main audio
@@ -1970,7 +2005,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         }
     }, [volume]);
 
-    const beforeSoloRef = useRef<{ mode: boolean; volumes: Record<string, number> } | null>(null);
     const [soloing, setSoloing] = useState(false);
     const switchMixer = useCallback((on: boolean) => {
         mixerModeRef.current = on;
@@ -1987,6 +2021,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             // Stems at 0 are not downloaded, so a solo costs one part, not all of them.
             setMixerVolumes(Object.fromEntries(stems.map(type => [type, types.includes(type) ? 1 : 0])));
             if (!mixerModeRef.current) switchMixer(true);
+            setSoloProgress("loading");
+            setSoloFailedFor(null);
             setSoloing(true);
             return;
         }
@@ -1997,6 +2033,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         setMixerVolumes(before.volumes);
         setSoloing(false);
     }, [currentTrack?.stems, setMixerVolumes, switchMixer]);
+    // A part that can't be loaded gives the whole song back and says so.
+    const handleStemLoadFailed = useCallback((type: string) => {
+        if (!beforeSoloRef.current || (mixerVolumesRef.current[type] ?? 1) <= 0) return;
+        soloStems(null);
+        setSoloFailedFor(currentTrackIdRef.current);
+    }, [soloStems]);
+    const soloState: SoloState = soloing
+        ? soloProgress
+        : soloFailedFor !== null && soloFailedFor === currentTrack?.id ? "failed" : "idle";
     const getPlaybackTime = useCallback(() => audioRef.current?.currentTime ?? 0, []);
 
     // iPhones ignore a page's volume, so the silenced full mix would still be heard: mute it there.
@@ -2076,6 +2121,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         toggleMixerMode,
         soloStems,
         soloing,
+        soloState,
         getPlaybackTime,
         mixerVolumes,
         setMixerVolumes,
@@ -2092,7 +2138,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         prevTrack, togglePlay, toggleShuffle, toggleRepeatMode, seek, setVolume, toggleMute,
         stop, addToQueue, playNextInQueue, addTracksToQueue, playTracksNext, removeFromQueue,
         moveInQueue, insertTracksAt, continueAfterEnd, removeQueueTracks, restoreQueue, setRepeatModeTo, mixerMode, toggleMixerMode, mixerVolumes,
-        setMixerVolumes, soloStems, soloing, getPlaybackTime, djIntro, skipDjIntro, flowMode, setFlowMode, flowSeam,
+        setMixerVolumes, soloStems, soloing, soloState, getPlaybackTime, djIntro, skipDjIntro, flowMode, setFlowMode, flowSeam,
     ]);
 
     return (
@@ -2112,6 +2158,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                             onMount={handleStemMount}
                             onUnmount={handleStemUnmount}
                             onPlaybackStarted={handleStemPlaybackStarted}
+                            onLoadFailed={handleStemLoadFailed}
                         />
                     ))}
                 </div>
