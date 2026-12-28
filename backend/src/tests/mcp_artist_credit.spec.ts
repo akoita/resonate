@@ -1,6 +1,6 @@
 import { readFileSync } from "fs";
 import { join } from "path";
-import { creditedArtist, creditedArtistUrl } from "../modules/mcp/mcp_artist_credit";
+import { artistHideKeys, creditedArtist, creditedArtistUrl } from "../modules/mcp/mcp_artist_credit";
 
 /**
  * Assistant surfaces name and link the credited artist ("Booba"), never the
@@ -46,6 +46,11 @@ describe("assistant credited artist", () => {
 
   it("falls back to the account name only when nothing credits an artist", () => {
     expect(creditedArtist(null, release({})).name).toBe("Bouba");
+  });
+
+  it("lists every name and id a hide can match, the uploading account included", () => {
+    const keys = artistHideKeys("Booba, Kaaris", { ...release({ credits: [BOOBA] }), artistId: "acct_1" });
+    expect(keys).toEqual(expect.arrayContaining(["Booba", "Kaaris", "booba", "Bouba", "acct_1"]));
   });
 
   // Every assistant surface that shows an artist name or link. A new one goes here.

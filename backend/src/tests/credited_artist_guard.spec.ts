@@ -37,6 +37,8 @@ const ALLOWED: Record<string, string> = {
     "Seed suppression checks every name a listener may have hidden, the account label included",
   "catalog_access/catalog_access.service.ts":
     "The admin list of a restricted artist's releases names the uploading account in its own column, next to the credited artist (#3163)",
+  "mcp/mcp_artist_credit.ts":
+    "artistHideKeys matches a listener's hide against the account label too, as the DJ does; the key is never shown, named or linked",
   "analytics/analytics_catalog_metadata.service.ts":
     "Analytics keeps the managing account as its own field (managerArtistName), next to the credited name",
 };

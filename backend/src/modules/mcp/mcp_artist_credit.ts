@@ -43,6 +43,28 @@ export function creditedArtist(trackArtist: string | null | undefined, release: 
   return { name: resolveCreditedArtistName(input), artistId: resolveCreditedArtistId(input) };
 }
 
+/**
+ * Every name and id a listener may have hidden this track's artists under, as
+ * their DJ checks them: each credit, the track's artist text, and the uploading
+ * account. For matching a hide only: never shown, named or linked.
+ */
+export function artistHideKeys(
+  trackArtist: string | null | undefined,
+  release: CreditedReleaseFields & { artistId?: string | null },
+): string[] {
+  const credited = creditedArtist(trackArtist, release);
+  return [
+    ...(trackArtist ?? "").split(","),
+    ...(credited.name ?? "").split(","),
+    release.primaryArtist,
+    release.artist?.displayName,
+    release.artistId,
+    ...release.artistCredits.flatMap((credit) => [credit.displayName, credit.artistId]),
+  ]
+    .map((key) => key?.trim() ?? "")
+    .filter(Boolean);
+}
+
 /** The catalog's absolute links, as `creditedArtistUrl` needs them. */
 export function catalogArtistLinks(catalog: {
   buildMcpArtistDeeplink(artistId: string): string;

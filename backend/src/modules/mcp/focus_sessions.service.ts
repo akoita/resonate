@@ -7,7 +7,7 @@ import { hasSignal, readTasteMemoryPolicy, type TasteMemoryPolicy } from "../rec
 import { PlaybackIntentsService } from "../sessions/playback_intents.service";
 import { genreOrDescriptorMatchesRequest } from "../recommendations/genre_families";
 import type { McpErrorCode } from "./mcp.constants";
-import { CREDITED_RELEASE_SELECT, creditedArtist, type CreditedArtist } from "./mcp_artist_credit";
+import { artistHideKeys, CREDITED_RELEASE_SELECT, creditedArtist, type CreditedArtist } from "./mcp_artist_credit";
 
 /**
  * Focus sessions an assistant starts for a signed-in listener (#2824): "a
@@ -460,16 +460,7 @@ export class FocusSessionsService {
       artistId: credited.artistId,
       genre: row.release.genre ?? null,
       moods: row.release.moods ?? [],
-      artistKeys: [
-        ...(row.artist ?? "").split(","),
-        ...(credited.name ?? "").split(","),
-        row.release.primaryArtist,
-        row.release.artist?.displayName,
-        row.release.artistId,
-        ...row.release.artistCredits.flatMap((credit) => [credit.displayName, credit.artistId]),
-      ]
-        .map((key) => key?.trim() ?? "")
-        .filter(Boolean),
+      artistKeys: artistHideKeys(row.artist, row.release),
       durationSeconds: row.stems[0]?.durationSeconds ?? null,
       energyBand: row.descriptor?.energyBand ?? null,
       vocal: row.descriptor?.vocal ?? null,
