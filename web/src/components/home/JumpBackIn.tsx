@@ -8,12 +8,16 @@ import type { RecentPlayItem } from "../../lib/api";
 import {
   formatRecentAge,
   jumpBadgeLabel,
+  lookUpStemSongCover,
   mergeJumpBackIn,
+  stemViewsWithoutCover,
+  withStemCovers,
   type JumpBackInIcon,
   type JumpBackInItem,
 } from "../../lib/jumpBackIn";
 import { resolveJumpBackInPlay } from "./jumpBackInPlay";
 import { usePlayer } from "../../lib/playerContext";
+import { useZeroDev } from "../auth/ZeroDevProviderClient";
 import {
   readRecentClearedAt,
   readRecentViews,
@@ -182,6 +186,8 @@ export function JumpBackIn() {
   const signedIn = status === "authenticated" && Boolean(token) && Boolean(userId);
   const [plays, setPlays] = useState<PlaysState>({ status: "loading" });
   const [views, setViews] = useState<RecentView[]>([]);
+  const [stemCovers, setStemCovers] = useState<Record<string, string>>({});
+  const { chainId } = useZeroDev();
   const [clearedAt, setClearedAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -230,6 +236,21 @@ export function JumpBackIn() {
     };
   }, [sessionChecked, signedIn, token, userId, refreshLocal]);
 
+  // Stems opened before their song's cover was remembered get it here.
+  const coverless = stemViewsWithoutCover(views).filter((id) => !stemCovers[id]).join(",");
+  useEffect(() => {
+    if (!coverless || !chainId) return;
+    let cancelled = false;
+    for (const id of coverless.split(",")) {
+      void lookUpStemSongCover(chainId, id).then((cover) => {
+        if (cover && !cancelled) setStemCovers((current) => ({ ...current, [id]: cover }));
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [coverless, chainId]);
+
   const handlePlay = useCallback(
     async (item: JumpBackInItem) => {
       if (!item.play) return;
@@ -261,7 +282,7 @@ export function JumpBackIn() {
   }
   if (plays.status === "loading") return <JumpBackInSkeleton />;
 
-  const items = mergeJumpBackIn(plays.status === "ready" ? plays.items : [], views, { clearedAt });
+  const items = mergeJumpBackIn(plays.status === "ready" ? plays.items : [], withStemCovers(views, stemCovers), { clearedAt });
   if (items.length === 0) return null;
 
   return (

@@ -31,7 +31,7 @@ import {
 import { usePaymentAssets } from "../../../hooks/usePaymentAssets";
 import { findPaymentAssetForToken, ZERO_PAYMENT_TOKEN } from "../../../lib/payments";
 import { formatListingPrice, preferStablecoinListings } from "../../../lib/listingPricing";
-import { shortAddress, stemTypeTheme } from "../../../lib/stemPageTheme";
+import { orderArtworkSources, shortAddress, stemTypeTheme } from "../../../lib/stemPageTheme";
 import { isStemSource } from "../../../lib/stemSource";
 import { getChainExplorerAddressUrl } from "../../../lib/explorer";
 import {
@@ -405,7 +405,12 @@ export default function StemDetailPage() {
                 id: tokenIdStr,
                 title: displayTitle,
                 subtitle: [stemType, stemArtist].filter(Boolean).join(" · ") || undefined,
-                imageUrl: meta?.image ?? null,
+                // The song's cover when the stem has no picture of its own.
+                imageUrl:
+                    orderArtworkSources({
+                        tokenImageUrl: meta?.image,
+                        releaseArtworkUrl: releaseIdFromMeta ? getReleaseArtworkUrl(releaseIdFromMeta) : null,
+                    })[0] ?? null,
                 href: `/stem/${tokenIdStr}`,
             }
             : null,

@@ -57,6 +57,12 @@ appears as its Remix release.
   list as `pages`; the web app merges it into the browser's copy and sends back
   whatever only that browser had, so pages opened before sync existed, or
   offline, reach the other devices too.
+- **Covers:** a stem is remembered with its own picture, or its song's cover
+  when it has none (never the generic stem picture). Stems remembered before
+  this rule get the song's cover when Home shows them (one metadata read per
+  stem and page load). A cover that fails to load is asked for again by itself:
+  see `web/src/lib/imageRecovery.ts`, which does this for every picture in the
+  web app, so no page reload is needed.
 - **Permission:** the account keeps opened pages only while the listener lets
   Resonate remember their plays (the same `recording` rule). Otherwise they are
   never sent, not even after the listener later agrees (`localOnly` entries), and
