@@ -1,5 +1,6 @@
 import { hasFilters } from "./agentSessionRequest";
 import { getMyMixLocalContext } from "./agentMyMix";
+import { displayGenre } from "./catalogDisplay";
 import type { AgentNextPreferences, AgentRightNow, ListeningLaneContextKey } from "./api";
 import type { MessageKey, Translator } from "../i18n/translator";
 
@@ -32,7 +33,9 @@ export function rightNowPhrase(context: ListeningLaneContextKey, t: Translator<"
 export function rightNowReason(rightNow: AgentRightNow, hasSavedVibes: boolean, t: Translator<"Dj">): string {
   const when = rightNowPhrase(rightNow.context, t);
   if (rightNow.status === "ready") {
-    return t("rightNow.ready", { when, highlights: rightNow.highlights.join(", ") });
+    // One name per genre, as everywhere else ("Musiques du monde" reads "World").
+    const highlights = [...new Set(rightNow.highlights.map((label) => displayGenre(label) ?? label))];
+    return t("rightNow.ready", { when, highlights: highlights.join(", ") });
   }
   const why = rightNow.reason === "no_context_history" ? t("rightNow.noContext", { when }) : t("rightNow.noHistory");
   return `${why} ${t(hasSavedVibes ? "rightNow.fromVibes" : "rightNow.fromCatalog")}`;

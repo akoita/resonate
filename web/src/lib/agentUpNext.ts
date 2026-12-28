@@ -1,6 +1,6 @@
 import { creditedProfileId } from "./artistRoutes";
 import { chipsFromRequest } from "./agentSessionRequest";
-import type { AgentNextPickResponse, AgentNextPreferences, AgentSessionLicense } from "./api";
+import type { AgentNextPickResponse, AgentNextPreferences, AgentRequestCoverage, AgentSessionLicense } from "./api";
 import type { DjPickNote, DjSet } from "./agentDjSet";
 import type { LocalTrack } from "./localLibrary";
 import { presetNameLabel } from "./djPresetLabels";
@@ -128,6 +128,13 @@ function inSet(track: LocalTrack, set: DjSet): boolean {
     return set.trackIds.includes(track.id) || (!!track.catalogTrackId && set.trackIds.includes(track.catalogTrackId));
 }
 
+const GAP_CHIP_KIND: Record<AgentRequestCoverage["gaps"][number]["filter"], string> = {
+    genres: "genre",
+    moods: "mood",
+    energy: "energy",
+    bpm: "bpm",
+};
+
 /**
  * One sentence on why the session opened with this track (#3028). It names only
  * what the client knows: the moment or filters the pick matched, else the
@@ -138,12 +145,18 @@ export function openingLine(
     note: DjPickNote | undefined,
     preferences: AgentNextPreferences,
     t: Translator<"Dj">,
+    coverage?: AgentRequestCoverage | null,
 ): string {
     if (note?.matched) {
         if (preferences.sessionIntentName) {
             return t("opening.fits", { title, name: presetNameLabel(preferences.sessionIntentName, t) });
         }
-        const asked = chipsFromRequest(preferences.request, t).map((chip) => chip.label);
+        // A pick can belong to the request without meeting every filter (the genre
+        // fits, the energy does not). Name only the filters every pick met.
+        const missed = new Set((coverage?.gaps ?? []).map((gap) => GAP_CHIP_KIND[gap.filter]));
+        const asked = chipsFromRequest(preferences.request, t)
+            .filter((chip) => !missed.has(chip.kind))
+            .map((chip) => chip.label);
         if (asked.length > 0) return t("opening.matches", { title, asked: asked.join(", ") });
     }
     if (note?.reason) {
@@ -163,6 +176,7 @@ export function buildUpNext(
     set: DjSet | null,
     t: Translator<"Dj">,
     count: number = UP_NEXT_COUNT,
+    coverage?: AgentRequestCoverage | null,
 ): UpNextView {
     if (!set) return { now: null, upNext: [] };
     const current = currentIndex >= 0 ? queue[currentIndex] : undefined;
@@ -176,6 +190,8 @@ export function buildUpNext(
     return {
         now,
         upNext,
-        ...(opens ? { opening: openingLine(now.title, set.picks?.[now.id] ?? set.picks?.[current.id], set.preferences, t) } : {}),
+        ...(opens
+            ? { opening: openingLine(now.title, set.picks?.[now.id] ?? set.picks?.[current.id], set.preferences, t, coverage) }
+            : {}),
     };
 }

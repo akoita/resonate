@@ -2,7 +2,7 @@
  * The focus set builder (#2824): picks respect the vocals and energy choices,
  * put tracks like the seed first, spread artists, and stop at the asked length.
  */
-import { FOCUS_TRACKS_MAX, pickFocusSet, type FocusCandidate } from "../modules/mcp/focus_sessions.service";
+import { FOCUS_TRACKS_MAX, pickFocusSet, withoutHidden, type FocusCandidate } from "../modules/mcp/focus_sessions.service";
 
 function track(id: string, overrides: Partial<FocusCandidate> = {}): FocusCandidate {
   return {
@@ -112,5 +112,40 @@ describe("focus set builder (#2824)", () => {
 
   it("returns nothing when no track matches", () => {
     expect(pickFocusSet([track("v", { vocal: "vocal" })], { minutes: 30, vocals: false }, fixed)).toEqual([]);
+  });
+});
+
+describe("a focus set follows what the listener hid from their DJ", () => {
+  const hidden = (entries: Array<["genre" | "mood" | "artist", string]>) => {
+    const map = new Map<"genre" | "mood" | "artist", Set<string>>();
+    for (const [type, value] of entries) map.set(type, (map.get(type) ?? new Set()).add(value));
+    return map as Parameters<typeof withoutHidden>[1];
+  };
+
+  const tracks = [
+    track("jazz", { genre: "Jazz" }),
+    track("sad", { genre: "Pop", moods: ["Melancholic"] }),
+    track("named", { genre: "Pop", artistName: "Hidden Artist" }),
+    track("byId", { genre: "Pop", artistId: "artist_hidden" }),
+    track("kept", { genre: "Pop", moods: ["Calm"] }),
+  ];
+
+  it("returns every track when nothing is hidden", () => {
+    expect(withoutHidden(tracks, hidden([]))).toHaveLength(tracks.length);
+  });
+
+  it("drops a hidden genre, mood and artist (by name or id)", () => {
+    const kept = withoutHidden(
+      tracks,
+      hidden([["genre", "jazz"], ["mood", "melancholic"], ["artist", "hidden artist"], ["artist", "artist_hidden"]]),
+    );
+    expect(kept.map((t) => t.id)).toEqual(["kept"]);
+  });
+
+  it("lets a genre or mood asked for now win over an older hide of it", () => {
+    const rules = hidden([["genre", "jazz"], ["mood", "melancholic"]]);
+    expect(withoutHidden(tracks, rules, { genre: "jazz" }).map((t) => t.id)).toContain("jazz");
+    expect(withoutHidden(tracks, rules, { mood: "Melancholic" }).map((t) => t.id)).toContain("sad");
+    expect(withoutHidden(tracks, rules, { genre: "jazz" }).map((t) => t.id)).not.toContain("sad");
   });
 });

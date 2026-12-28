@@ -15,6 +15,7 @@ import {
     steerAgentSession,
     type AgentNextPickResponse,
     type AgentNextPreferences,
+    type AgentRequestCoverage,
     type AgentSessionSteer,
 } from "../../lib/api";
 import type { LocalTrack } from "../../lib/localLibrary";
@@ -46,6 +47,13 @@ function withSteer(preferences: AgentNextPreferences, steer: AgentSessionSteer |
     return steer ? { ...next, steer } : next;
 }
 
+/** Whether a queued track is by an artist the steer dropped ("no more Fabolous"). */
+function isByDroppedArtist(track: LocalTrack | undefined, names: readonly string[] | undefined): boolean {
+    if (!track || !names?.length) return false;
+    const dropped = new Set(names.map((name) => name.trim().toLowerCase()));
+    return [track.artist, track.creditedArtistName].some((name) => !!name && dropped.has(name.trim().toLowerCase()));
+}
+
 function failureNotice(error: unknown, t: Translator<"Dj">): string {
     return t(error instanceof ApiRequestError && error.status === 429 ? "upNext.rateLimited" : "upNext.failed");
 }
@@ -66,6 +74,8 @@ type Options = {
     steer?: AgentSessionSteer | null;
     /** #2772: the host stores the new steer; null removes it. */
     onSteerChange?: (steer: AgentSessionSteer | null) => void;
+    /** How well the latest picks matched the filters; keeps the opening sentence true. */
+    coverage?: AgentRequestCoverage | null;
 };
 
 type SteerUndo = {
@@ -91,6 +101,7 @@ export function useDjUpNext({
     onPicks,
     steer = null,
     onSteerChange,
+    coverage = null,
 }: Options) {
     const t = useTranslations("Dj");
     const player = usePlayer();
@@ -111,8 +122,8 @@ export function useDjUpNext({
     steerRef.current = steer;
 
     const view = useMemo(
-        () => buildUpNext(player.queue, player.currentIndex, sessionId && set?.sessionId === sessionId ? set : null, t),
-        [player.queue, player.currentIndex, set, sessionId, t],
+        () => buildUpNext(player.queue, player.currentIndex, sessionId && set?.sessionId === sessionId ? set : null, t, undefined, coverage),
+        [player.queue, player.currentIndex, set, sessionId, t, coverage],
     );
 
     const record = useCallback(
@@ -188,6 +199,8 @@ export function useDjUpNext({
             busyRef.current = true;
             setBusy({ action, id });
             setNotice(null);
+            // What the last steer did is old news once the listener acts again.
+            if (action !== "steer") setSteerMessage(null);
             try {
                 await work();
             } catch (error) {
@@ -353,6 +366,24 @@ export function useDjUpNext({
                 if (picked.result.status === "session_inactive") return;
                 const kinds = response.kinds ?? response.steer.kinds;
                 if (picked.tracks.length === 0) {
+                    // "No more Fabolous" with nothing new to add (a small catalog): the
+                    // artist's upcoming picks still leave, and refills follow the steer.
+                    const current = playerRef.current;
+                    const dropped = upcomingDjIndices(current.queue, current.currentIndex, live.trackIds).filter((index) =>
+                        isByDroppedArtist(current.queue[index], response.steer?.excludeArtistNames),
+                    );
+                    if (dropped.length > 0) {
+                        const removedTracks = [...dropped].reverse().map((index) => current.queue[index]);
+                        const removed = trackIdsAt(current.queue, dropped);
+                        for (const index of dropped) current.removeFromQueue(index);
+                        replaceDjSetTracks(Array.from(removed), []);
+                        undoRef.current = { steer: steerRef.current, removed: removedTracks, added: [] };
+                        setCanUndo(true);
+                        storeSteer(response.steer);
+                        setSteerMessage([t("steer.removedOnly", { count: dropped.length }), notes].filter(Boolean).join(" "));
+                        record("steer", view.now?.id ?? "", { added: 0, removed: dropped.length, steerKinds: kinds, steerStatus: "removed_only" });
+                        return;
+                    }
                     setSteerMessage([t("steer.nothingFits"), notes].filter(Boolean).join(" "));
                     record("steer", view.now?.id ?? "", { added: 0, steerKinds: kinds, steerStatus: "nothing_fits" });
                     return;

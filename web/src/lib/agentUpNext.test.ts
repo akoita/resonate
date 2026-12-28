@@ -87,6 +87,16 @@ describe("openingLine (#3028)", () => {
             .toBe("Your DJ opened with \u201cReturn\u201d because it matches what you asked for: House, Warm mood.");
     });
 
+    it("leaves out a filter the picks did not all meet", () => {
+        const preferences = { request: { genres: ["African"], moods: [], energy: "low" as const, bpm: null } };
+        const coverage = { picks: 1, gaps: [{ filter: "energy" as const, matched: 0 }] };
+        expect(openingLine("Taama", { matched: true }, preferences, t, coverage))
+            .toBe("Your DJ opened with \u201cTaama\u201d because it matches what you asked for: African.");
+        const nothingMet = { picks: 1, gaps: [{ filter: "energy" as const, matched: 0 }, { filter: "genres" as const, matched: 0 }] };
+        expect(openingLine("Taama", { matched: true, reason: "Nearby vibe match" }, preferences, t, nothingMet))
+            .not.toContain("matches what you asked for");
+    });
+
     it("never claims a match the server did not report", () => {
         expect(openingLine("Return", { matched: false, reason: "Sounds close to your taste" }, { sessionIntentName: "Focus" }, t))
             .toBe("Your DJ opened with \u201cReturn\u201d: sounds close to your taste.");

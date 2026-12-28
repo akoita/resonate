@@ -188,7 +188,7 @@ describe("coverageLine", () => {
     it("keeps the filter gaps and adds the short set after them", () => {
       expect(
         coverageLine({ picks: 5, gaps: [{ filter: "bpm", matched: 1 }], shortfallReason: "catalog_short" }, request, t)?.text,
-      ).toBe("Only 1 of 5 picks matched 120–125 BPM \u00B7 5 new tracks match your request");
+      ).toBe("Only 1 of 5 picks matched 120–125 BPM \u00B7 only 5 tracks found");
     });
 
     it("names the artist the DJ let repeat because nothing else matched", () => {
