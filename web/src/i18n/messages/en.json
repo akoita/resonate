@@ -3221,6 +3221,8 @@
     "personalHidden": "{count, plural, one {1 personal file from the owner's device is not shown.} other {# personal files from the owner's device are not shown.}}",
     "localPrivate": "Files from your own devices stay private. Other listeners see only the Resonate tracks in this playlist.",
     "noTracks": "This playlist has no tracks yet.",
+    "restrictedHidden": "{count, plural, one {1 track is open to approved testers only and is not shown.} other {# tracks are open to approved testers only and are not shown.}}",
+    "restrictedAll": "{count, plural, one {The track in this playlist is open to approved testers only.} other {The # tracks in this playlist are open to approved testers only.}}",
     "optionsFor": "Options for {title}",
     "browseCatalog": "Browse the catalog"
   },

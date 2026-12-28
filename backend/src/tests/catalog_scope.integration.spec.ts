@@ -111,11 +111,37 @@ describe("catalog scope (integration)", () => {
       const service = new PlaylistService();
       const full = await service.getPublicPlaylist(playlist.id);
       expect(full.tracks.map((t) => t.title)).toEqual(["Hidden title", "Open title"]);
+      expect(full.restrictedTrackCount).toBe(0);
       await runInCatalogScope(restrictedVisitor, async () => {
         const view = await service.getPublicPlaylist(playlist.id);
         expect(view.tracks.map((t) => t.title)).toEqual(["Open title"]);
+        // The page says how many are held back, without naming them.
+        expect(view.restrictedTrackCount).toBe(1);
+        expect(JSON.stringify(view)).not.toContain("Hidden title");
         const listed = (await service.listPublicPlaylists({ limit: 50 })).find((p) => p.id === playlist.id);
         expect(listed?.trackCount ?? 1).toBe(1);
+      });
+    } finally {
+      await prisma.libraryTrack.deleteMany({ where: { id: { startsWith: P } } });
+      await prisma.playlist.deleteMany({ where: { id: playlist.id } });
+    }
+  });
+
+  it("does not count a deleted track as held back", async () => {
+    const playlist = await prisma.playlist.create({
+      data: { userId: ids.owner, name: `${P}gone`, visibility: "public", trackIds: [`${P}deleted_track`, ids.openTrack] },
+    });
+    await prisma.libraryTrack.createMany({
+      data: [
+        { id: `${P}lt_deleted`, userId: ids.owner, title: "Deleted title", catalogTrackId: `${P}deleted_track`, source: "remote" },
+        { id: `${P}lt_open2`, userId: ids.owner, title: "Open title", catalogTrackId: ids.openTrack, source: "remote" },
+      ],
+    });
+    try {
+      await runInCatalogScope(restrictedVisitor, async () => {
+        const view = await new PlaylistService().getPublicPlaylist(playlist.id);
+        expect(view.tracks.map((t) => t.title)).toEqual(["Open title"]);
+        expect(view.restrictedTrackCount).toBe(0);
       });
     } finally {
       await prisma.libraryTrack.deleteMany({ where: { id: { startsWith: P } } });
