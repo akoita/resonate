@@ -202,7 +202,7 @@ Claude account must be a test user of the OAuth app).
 - `backend/src/tests/assistant_oauth.integration.spec.ts` runs the whole flow
   against the real authorization server and database: registration, PKCE,
   consent, token, scoped call, a forwarded consent link that grants nothing, `403` without the scope, refresh rotation and
-  reuse detection, Disconnect then `401`, Cancel then `access_denied`, audit.
+  reuse detection with its 30-second window in which simultaneous refreshes share one replacement token (#3170), Disconnect then `401`, Cancel then `access_denied`, audit.
   It also drives every listener tool: save, follow, create a playlist, add
   tracks (a non-public track or someone else's playlist changes nothing),
   `playback.play` with no player (`NO_ACTIVE_DEVICE`) and with one (confirmation

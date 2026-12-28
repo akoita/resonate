@@ -4787,6 +4787,9 @@ model AssistantOAuthRecord {
   uid        String?
   expiresAt  DateTime?
   consumedAt DateTime?
+  // #3170. On a spent refresh token: the refresh token that replaced it, so a
+  // repeat of the same refresh inside the reuse window is handed that one.
+  successorId String?
   createdAt  DateTime  @default(now())
 
   @@id([kind, id])
