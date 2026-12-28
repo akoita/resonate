@@ -32,8 +32,8 @@ const chipStyle: CSSProperties = {
 };
 const pressedStyle: CSSProperties = {
   color: "#fff",
-  background: "var(--r-primary, #7c5cff)",
-  border: "1px solid var(--r-primary, #7c5cff)",
+  background: "var(--r-primary)",
+  border: "1px solid var(--r-primary)",
 };
 
 /**

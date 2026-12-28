@@ -5011,6 +5011,8 @@ export type AdminAuditAction =
   | "catalog_visibility.viewed"
   | "catalog_visibility.artist_set"
   | "catalog_visibility.all_set"
+  | "catalog_visibility.releases_viewed"
+  | "catalog_visibility.release_set"
   | "assistant_client.revoked"
   | "personal_uploads.viewed"
   | "personal_uploads.block_set"
