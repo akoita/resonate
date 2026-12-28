@@ -127,11 +127,22 @@ import {
   withAudioRevision,
 } from "../../../lib/audioReplacement";
 import "../../../styles/license-badges.css";
+
 import { ReleaseCompositionSection } from "../../../components/catalog/ReleaseCompositionSection";
 import { CollectionPlayButton } from "../../../components/player/CollectionPlayButton";
 import type { Translator } from "../../../i18n/translator";
 import { useKnownText } from "../../../i18n/CatalogProvider";
 import { useLabels } from "../../../i18n/useLabels";
+
+/** The pencil on the release page's edit-in-place buttons. */
+function EditPencilIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
 
 // Helper to get duration from track's first stem
 const getTrackDuration = (track: { stems?: Array<{ durationSeconds?: number | null }> }): number => {
@@ -2085,7 +2096,7 @@ function ReleaseDetailsContent() {
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <h1 className="release-title-lg text-gradient">{release.title}</h1>
-              {canEditTitle && <button type="button" aria-label={tReleasePage("edit.editTitle")} title={tReleasePage("edit.editTitle")} onClick={() => { setTitleDraft(release.title); setIsEditingTitle(true); }}>✎</button>}
+              {canEditTitle && <button type="button" aria-label={tReleasePage("edit.editTitle")} title={tReleasePage("edit.editTitle")} onClick={() => { setTitleDraft(release.title); setIsEditingTitle(true); }} className="inline-edit-btn"><EditPencilIcon /></button>}
             </div>
           )}
           <AiDisclosureBadge disclosure={release.aiDisclosure} showHumanMade />
@@ -2164,25 +2175,10 @@ function ReleaseDetailsContent() {
                         setCreditedArtistDraft(release.primaryArtist || "");
                         setIsEditingCreditedArtist(true);
                       }}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        background: "rgba(255,255,255,0.08)",
-                        border: "1px solid rgba(255,255,255,0.18)",
-                        borderRadius: 999,
-                        color: "inherit",
-                        cursor: "pointer",
-                        width: 26,
-                        height: 26,
-                        marginLeft: 6,
-                        opacity: 0.8,
-                      }}
+                      className="inline-edit-btn"
+                      style={{ marginLeft: 6 }}
                     >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                      </svg>
+                      <EditPencilIcon />
                     </button>
                   )}
                 </>
@@ -2904,8 +2900,10 @@ function ReleaseDetailsContent() {
                           {canEditTrackMetadata && <button
                             type="button"
                             aria-label={tReleasePage("edit.editTrack", { title: track.title })}
+                            title={tReleasePage("edit.editTrack", { title: track.title })}
+                            className="inline-edit-btn"
                             onClick={(event) => { event.stopPropagation(); setEditingTrackId(track.id); setTrackTitleDraft(track.title); setTrackExplicitDraft(track.explicit); }}
-                          >✎</button>}
+                          ><EditPencilIcon /></button>}
                         </div>
                       )}
 
