@@ -265,14 +265,15 @@ export function TrackDescriptorEditor({ trackTitle, descriptor, canEdit, vocabul
   return (
     <>
       <TrackDescriptorTags descriptor={descriptor} />
-      <button
-        type="button"
-        aria-label={t("editOrAdd", { isDescriptor: (descriptor) ? "yes" : "no", trackTitle })}
-        style={{ marginTop: 4, fontSize: 11 }}
-        onClick={(event) => { event.stopPropagation(); setEditing(true); }}
-      >
-        {descriptor ? t("edit") : t("addTags")}
-      </button>
+      <div className="track-note__actions" style={{ marginTop: 4 }}>
+        <button
+          type="button"
+          aria-label={t("editOrAdd", { isDescriptor: (descriptor) ? "yes" : "no", trackTitle })}
+          onClick={(event) => { event.stopPropagation(); setEditing(true); }}
+        >
+          {descriptor ? t("edit") : t("addTags")}
+        </button>
+      </div>
     </>
   );
 }
