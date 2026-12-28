@@ -7,7 +7,7 @@ import {
   NotFoundException,
   Optional,
 } from "@nestjs/common";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { ResourceTemplate, type McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { prisma } from "../../db/prisma";
 import { CatalogService } from "../catalog/catalog.service";
@@ -64,7 +64,7 @@ import {
   TRACK_ABOUT_OUTPUT,
 } from "./mcp_output_schemas";
 import { playlistEntries } from "./mcp_playlist_tracks";
-import { MCP_APP_MIME_TYPE, MCP_CARD_RESOURCE_URI, cardHtml, cardText, type McpCard, type McpCardLoop } from "./mcp-card";
+import { MCP_APP_MIME_TYPE, MCP_CARD_RESOURCE_TEMPLATE, MCP_CARD_RESOURCE_URI, cardHtml, cardText, type McpCard, type McpCardLoop } from "./mcp-card";
 import { CREDITED_RELEASE_SELECT, catalogArtistLinks, creditedArtist, creditedArtistUrl, type CreditedArtist, type CreditedReleaseFields } from "./mcp_artist_credit";
 
 /** Input bounds for the listener tools. */
@@ -315,6 +315,23 @@ export class McpListenerToolsService {
    * Public; its Play and Save buttons call the signed-in tools.
    */
   registerCard(server: McpServer) {
+    // One answer for the card at its current address and at any earlier one.
+    const readCard = async (uri: URL) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: MCP_APP_MIME_TYPE,
+          text: cardHtml(),
+          _meta: {
+            ui: {
+              // Images only, from the Resonate API; no scripts, fetches or frames from anywhere else.
+              csp: { resourceDomains: [this.catalogService.mcpApiOrigin()] },
+              prefersBorder: true,
+            },
+          },
+        },
+      ],
+    });
     server.registerResource(
       "resonate-card",
       MCP_CARD_RESOURCE_URI,
@@ -323,22 +340,21 @@ export class McpListenerToolsService {
         description: "A track or release card with Play, Save and Support this artist.",
         mimeType: MCP_APP_MIME_TYPE,
       },
-      async (uri) => ({
-        contents: [
-          {
-            uri: uri.href,
-            mimeType: MCP_APP_MIME_TYPE,
-            text: cardHtml(),
-            _meta: {
-              ui: {
-                // Images only, from the Resonate API; no scripts, fetches or frames from anywhere else.
-                csp: { resourceDomains: [this.catalogService.mcpApiOrigin()] },
-                prefersBorder: true,
-              },
-            },
-          },
-        ],
-      }),
+      readCard,
+    );
+    // The card's address changes whenever the card does. An assistant that
+    // listed the tools before a release still asks for the address it was
+    // given, so every earlier address answers with today's card (#3166).
+    // Not listed: `list: undefined` keeps resources/list to the current one.
+    server.registerResource(
+      "resonate-card-earlier",
+      new ResourceTemplate(MCP_CARD_RESOURCE_TEMPLATE, { list: undefined }),
+      {
+        title: "Resonate card",
+        description: "The Resonate card at an address from an earlier version.",
+        mimeType: MCP_APP_MIME_TYPE,
+      },
+      readCard,
     );
 
     server.registerTool(

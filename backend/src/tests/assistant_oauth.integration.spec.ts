@@ -811,6 +811,23 @@ describe("assistant sign-in (integration)", () => {
       expect(content.mimeType).toBe("text/html;profile=mcp-app");
       expect(content.text).toContain("Support this artist");
       expect(content._meta.ui.csp).toEqual({ resourceDomains: ["http://localhost:3000"] });
+
+      // An assistant that listed the tools before a release asks for the
+      // address it was given then: it gets today's card, not an error.
+      const earlier = await rpc(sessionId, "resources/read", { uri: "ui://resonate/card-000000000000.html" });
+      expect(earlier.body.error).toBeUndefined();
+      expect(earlier.body.result.contents[0]).toMatchObject({
+        uri: "ui://resonate/card-000000000000.html",
+        mimeType: "text/html;profile=mcp-app",
+      });
+      expect(earlier.body.result.contents[0].text).toBe(content.text);
+      expect(earlier.body.result.contents[0]._meta.ui.csp).toEqual({ resourceDomains: ["http://localhost:3000"] });
+      // Only the current address is listed, and nothing else on the server answers by pattern.
+      const listed = await rpc(sessionId, "resources/list", {});
+      const cards = listed.body.result.resources.filter((r: { uri: string }) => r.uri.startsWith("ui://resonate/card-"));
+      expect(cards.map((r: { uri: string }) => r.uri)).toEqual([MCP_CARD_RESOURCE_URI]);
+      const other = await rpc(sessionId, "resources/read", { uri: "ui://resonate/other.html" });
+      expect(other.body.error).toBeDefined();
     });
 
     it("returns a track card and a release card, with plain text for other hosts", async () => {
