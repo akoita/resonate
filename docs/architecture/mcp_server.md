@@ -209,7 +209,15 @@ revocable, following the MCP authorization specification:
    started therefore grants nothing.
 4. The client swaps the code at `/oauth/token` for a 15-minute ES256 JWT access
    token (audience: the MCP URL) and a refresh token that rotates on every use.
-   Reusing a spent refresh token revokes the whole grant.
+   Reusing a spent refresh token revokes the whole grant, except during the 30
+   seconds after its first use (#3170): an assistant that refreshes from two
+   requests at once presents the same token twice, so a repeat inside that
+   window is answered with its own fresh tokens and logged
+   (`assistant_auth.refresh_reused_in_window`). The first use fixes the window;
+   repeats do not extend it. The cost is that a copy of a refresh token replayed
+   inside the window is not noticed by reuse, and keeps working alongside the
+   real client until the person disconnects the assistant or the grant expires.
+   Authorization codes stay single use.
 5. Calls carry `Authorization: Bearer <token>`. A call lacking the tool's scope
    answers `403` with `error="insufficient_scope"`.
 
