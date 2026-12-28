@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslations } from "next-intl";
 import { loadCoverPalette } from "../../lib/coverColours";
 import { usePlayer } from "../../lib/playerContext";
-import { createPlaybackClock, type SongParts } from "../../lib/songParts";
+import { createPlaybackClock, levelAt, type SongParts } from "../../lib/songParts";
 import { drawStage } from "./songStageDraw";
 import styles from "./SongStage.module.css";
 
@@ -78,6 +78,16 @@ export function SongStage({ song, artworkUrl }: { song: SongParts; artworkUrl: s
   // Leaving the view, or the song, brings the whole song back.
   useEffect(() => () => soloRef.current(null), [song]);
 
+  // A part that never sounds in this song has nothing to hear alone.
+  const absent = useMemo(() => song.parts.map((part) => part.levels.every((level) => level === 0)), [song]);
+  /** What the lane says beside the name of the part being heard. */
+  const note = (index: number): string | null => {
+    if (solo !== index) return null;
+    if (soloState === "loading") return t("loading");
+    // Silence is the right answer here; say so, or it reads as a fault.
+    return soloState === "playing" && levelAt(song.parts[index].levels, song.hz, currentTime) === 0 ? t("quiet") : null;
+  };
+
   const hear = (index: number | null) => {
     setSolo(index);
     soloStems(index === null ? null : song.parts[index].stems);
@@ -89,16 +99,17 @@ export function SongStage({ song, artworkUrl }: { song: SongParts; artworkUrl: s
       {still ? <span className={styles.playhead} style={{ left: `${Math.min(100, (currentTime / song.seconds) * 100)}%` }} aria-hidden="true" /> : null}
       <div className={styles.lanes} role="group" aria-label={t("label")}>
         {song.parts.map((part, index) =>
-          part.stems.length > 0 ? (
-            <PartButton key={part.kind} name={t(`parts.${part.kind}`)} colour={colours[index]} on={solo === index} wait={solo === index && soloState === "loading" ? t("loading") : null} onHear={(on) => hear(on ? index : null)} />
+          part.stems.length > 0 && !absent[index] ? (
+            <PartButton key={part.kind} name={t(`parts.${part.kind}`)} colour={colours[index]} on={solo === index} wait={note(index)} onHear={(on) => hear(on ? index : null)} />
           ) : (
             <div key={part.kind} className={styles.lane}>
               <span className={styles.name}>{t(`parts.${part.kind}`)}</span>
+              {absent[index] ? <span className={styles.wait}>{t("absent")}</span> : null}
             </div>
           ),
         )}
       </div>
-      {song.parts.some((part) => part.stems.length > 0) ? (
+      {song.parts.some((part, index) => part.stems.length > 0 && !absent[index]) ? (
         <p className={styles.hint} role="status">{t(soloState === "failed" ? "unavailable" : "hint")}</p>
       ) : null}
     </div>

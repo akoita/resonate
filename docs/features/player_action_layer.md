@@ -159,6 +159,12 @@ colours taken from the cover.
   for again after 1.5 s and 3 s; then the solo ends, the song stays whole and
   the hint says the part can't be played alone right now (`soloState` in
   `playerContext.tsx`).
+- **Silence that is right.** A held part with no level where the song is says
+  "Silent right now"; a part whose curve is empty for the whole song is not a
+  button and says "Not in this song". Silence is then never read as a fault.
+- **Opening by link.** `/player?trackId=` builds its queue with
+  `mapReleaseToLocalTracks`, like the catalog, so parts come from their public
+  previews there too.
 - **Less motion.** With reduced motion, the whole song stands still at once and
   only a thin line marks the place.
 

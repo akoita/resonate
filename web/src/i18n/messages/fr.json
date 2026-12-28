@@ -1239,6 +1239,8 @@
     "hint": "Maintenez une partie pour l’entendre seule. Touchez-la pour la garder.",
     "loading": "Chargement…",
     "unavailable": "Cette partie ne peut pas être écoutée seule pour l’instant. Réessayez dans un instant.",
+    "quiet": "Silencieuse en ce moment",
+    "absent": "Absente de ce morceau",
     "parts": {
       "voice": "Voix",
       "drums": "Batterie",

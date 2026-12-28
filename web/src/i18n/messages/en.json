@@ -1239,6 +1239,8 @@
     "hint": "Hold a part to hear it alone. Tap to keep it.",
     "loading": "Loading…",
     "unavailable": "This part can't be played alone right now. Try again in a moment.",
+    "quiet": "Silent right now",
+    "absent": "Not in this song",
     "parts": {
       "voice": "Voice",
       "drums": "Drums",

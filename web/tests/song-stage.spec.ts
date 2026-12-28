@@ -248,3 +248,20 @@ test("a song without parts has no view to pick", async ({ page }) => {
   await expect(page.locator(".player-master-stage.is-immersive")).toBeVisible();
   await expect(console_(page).getByRole("group", { name: "Full screen shows" })).toHaveCount(0);
 });
+
+test("a part with no sound where the song is says so, and one that never sounds can't be held", async ({ page }) => {
+  await openStage(page, { ...PARTS, bass: level(() => 0) });
+  const play = console_(page).getByRole("button", { name: "Play", exact: true });
+  if (await play.isVisible()) await play.click();
+  // The voice comes in at 10 s.
+  const voice = page.getByRole("button", { name: "Voice" });
+  await voice.click({ position: { x: 200, y: 20 } });
+  await expect(voice.getByText("Silent right now")).toBeVisible();
+  const drums = page.getByRole("button", { name: "Drums" });
+  await drums.click({ position: { x: 200, y: 20 } });
+  await expect.poll(() => heard(page)).toEqual(["s-drums"]);
+  await expect(page.getByText("Silent right now")).toHaveCount(0);
+  const stage = page.getByTestId("song-stage");
+  await expect(stage.getByRole("button", { name: "Bass" })).toHaveCount(0);
+  await expect(stage.getByText("Not in this song")).toBeVisible();
+});

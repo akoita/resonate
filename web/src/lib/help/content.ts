@@ -1736,6 +1736,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               { term: "Hold a shape", description: "Hear that part alone. Let go and the song comes back. On a keyboard, hold Space or Enter." },
               { term: "Tap a shape", description: "Keep it alone until you tap again." },
+              { term: "Hearing nothing?", description: "A part can be silent for a while: its row is flat and says Silent right now. A part the song doesn't have says Not in this song." },
               { term: "Song parts or Cover", description: "Prefer the big cover? Choose Cover in the player panel. Your choice is kept on this device." },
               { term: "Stay still", description: "The controls step aside after a few seconds. Move, tap or press a key to bring them back, and Escape to leave." },
             ],
