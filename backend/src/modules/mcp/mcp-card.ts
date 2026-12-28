@@ -65,11 +65,16 @@ export type McpCardLoop = {
 export function cardText(card: McpCard): string {
   const lines = [card.summary];
   if (card.artist?.url) lines.push(`Artist: ${card.artist.url}`);
-  if (card.playHereUrl) lines.push(`Play here: ${card.playHereUrl}`);
-  lines.push(`Open in Resonate: ${card.deeplink}`);
   if (card.playTrackIds.length > 0) {
-    lines.push("Ask me to play it on your open Resonate, or to save it to your library.");
+    // The card is the answer to "play it": an assistant that reads this text
+    // must not hand the listener a link in its place.
+    lines.push(
+      "A Resonate player card for this is shown in the chat: the listener presses Play on it to listen here. "
+      + "No link is needed, and playback.play is only for a device the listener names.",
+    );
   }
+  lines.push(`Open in Resonate: ${card.deeplink}`);
+  if (card.playHereUrl) lines.push(`Only if this chat cannot show cards, a link that plays it in the browser: ${card.playHereUrl}`);
   return lines.join("\n");
 }
 
@@ -152,8 +157,11 @@ const CARD_SCRIPT = `
   function setStatus(text) { $("status").textContent = text || ""; }
   function isWebUrl(value) { return typeof value === "string" && /^https?:\\/\\//i.test(value); }
   function reportSize() {
+    // The body's own height: the document's is never less than the frame's, so
+    // a host that opens the frame tall would keep an empty area under the card.
     var el = document.documentElement;
-    notify("ui/notifications/size-changed", { width: el.scrollWidth, height: el.scrollHeight });
+    var height = Math.ceil(document.body.getBoundingClientRect().height) || el.scrollHeight;
+    notify("ui/notifications/size-changed", { width: el.scrollWidth, height: height });
   }
 
   var AI_LABELS = { NONE: "No AI used, says the artist", PARTLY: "Made partly with AI, says the artist",

@@ -385,7 +385,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: "Search Catalog",
         description:
-          "Search public Resonate releases by title, artist, genre, mood or track title, in the listener's own words. When nothing matches, a word for the feel (calm, upbeat, for the gym) is answered with tracks measured at that energy, and each result says so. Each release lists its public tracks with their ids.",
+          "Search public Resonate releases by title, artist, genre, mood or track title, in the listener's own words. When nothing matches, a word for the feel (calm, upbeat, for the gym) is answered with tracks measured at that energy, and each result says so. Each release lists its public tracks with their ids. To play a result, call catalog.card with its release or track id: it plays in the chat.",
         inputSchema: {
           query: z
             .string()
@@ -692,7 +692,10 @@ export class McpService implements OnModuleDestroy {
       // The listener endpoint points at listening actions only, never at paid
       // stems (#2821).
       return {
-        summary,
+        // A request to play something ends on the card, not on this list.
+        summary: result.items.length === 0
+          ? summary
+          : `${summary} To play one, call catalog.card with its release id: it plays in the chat.`,
         availableActions: [
           {
             action: "open_release",
@@ -700,7 +703,7 @@ export class McpService implements OnModuleDestroy {
           },
           {
             action: "show_card",
-            description: "Show a release as a card the listener can play or save.",
+            description: "Play a release in the chat: show it as a player card. The default when the listener asks to play something.",
             tool: "catalog.card",
           },
         ],
