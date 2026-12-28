@@ -389,14 +389,14 @@ select:focus-visible {
 /*
  * A button nobody styled still belongs to the app. Without this a bare
  * <button> is drawn by the browser: a white box with black text on the dark
- * canvas. The selector matches buttons with no class of their own (styled-jsx
- * adds only its scope class) and no inline style, since a button that styles
- * itself inline is left exactly as it was. :where() keeps it at zero
+ * canvas. The selector matches buttons with no class and no inline style: a
+ * button that styles itself inline is left exactly as it was, and a button in
+ * a styled-jsx file carries that file's scope class, so it is styled there. :where() keeps it at zero
  * specificity, so any rule that styles a button still wins. It sets no
  * display or font size, which callers already rely on. New buttons should
  * still use <Button> or a class of their own: this is the floor, not the look.
  */
-:where(button:not([class], [style]), button[class^="jsx-"]:not([class*=" "], [style])) {
+:where(button:not([class]):not([style])) {
   appearance: none;
   padding: 4px 11px;
   border: 1px solid var(--r-outline);
@@ -408,12 +408,12 @@ select:focus-visible {
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-:where(button:not([class], [style]), button[class^="jsx-"]:not([class*=" "], [style])):hover:not(:disabled) {
+:where(button:not([class]):not([style])):hover:not(:disabled) {
   background: var(--r-surface-highest);
   border-color: var(--r-on-surface-muted);
 }
 
-:where(button:not([class], [style]), button[class^="jsx-"]:not([class*=" "], [style])):disabled {
+:where(button:not([class]):not([style])):disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }

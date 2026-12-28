@@ -3938,6 +3938,25 @@ function ReleaseDetailsContent() {
           border-radius: 6px;
         }
 
+        .track-metadata-editor button {
+          padding: 4px 11px;
+          border: 1px solid var(--r-outline);
+          border-radius: 999px;
+          background: var(--r-surface-high);
+          color: var(--r-on-surface);
+          font: inherit;
+          cursor: pointer;
+        }
+
+        .track-metadata-editor button:hover:not(:disabled) {
+          background: var(--r-surface-highest);
+        }
+
+        .track-metadata-editor button:disabled {
+          opacity: 0.55;
+          cursor: not-allowed;
+        }
+
         .track-metadata-editor label {
           display: inline-flex;
           align-items: center;
