@@ -1,3 +1,4 @@
+import { writeStructuredLog } from "../shared/structured_logging";
 import {
   Injectable,
   Logger,
@@ -32,6 +33,9 @@ import {
 } from "./assistant_scopes";
 
 /** Lifetimes, in seconds. Access tokens are short; refresh tokens rotate on use. */
+/** Where the refresh grant leaves the successor token for the response (#3170). */
+const REFRESH_SUCCESSOR_STATE = "resonateRefreshSuccessor";
+
 export const ASSISTANT_TOKEN_TTL = {
   accessToken: 15 * 60,
   authorizationCode: 60,
@@ -78,6 +82,7 @@ type OidcProvider = {
   proxy: boolean;
   callback(): (req: Request, res: Response) => void;
   on(event: string, listener: (...args: any[]) => void): void;
+  use(middleware: (ctx: any, next: () => Promise<void>) => Promise<void>): void;
   Interaction: { find(uid: string): Promise<OidcInteraction | undefined> };
   Client: { find(id: string): Promise<OidcClient | undefined> };
   Grant: new (input: { accountId: string; clientId: string }) => OidcGrant;
@@ -397,7 +402,27 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
         token.grantId ? { gid: token.grantId } : undefined,
       issueRefreshToken: (_ctx: unknown, client: { grantTypeAllowed(type: string): boolean }) =>
         client.grantTypeAllowed("refresh_token"),
-      rotateRefreshToken: true,
+      // #3170: a refresh token is replaced on every use. A repeat of a refresh
+      // inside the reuse window is not given a replacement of its own: it gets
+      // the one the first request received (set on the response below), so no
+      // second chain of tokens starts.
+      rotateRefreshToken: async (ctx: {
+        oidc: { entities: { RefreshToken?: { jti: string } } };
+        state: Record<string, unknown>;
+      }) => {
+        const presented = ctx.oidc.entities.RefreshToken;
+        if (!presented) return true;
+        const { won, successorId } = await AssistantOAuthAdapter.claimRefreshToken(presented.jti);
+        if (won) return true;
+        if (!successorId) throw new (this.providerErrors!.InvalidGrant)("refresh in progress, retry");
+        writeStructuredLog({
+          level: "info",
+          event: "assistant_auth.refresh_reused_in_window",
+          message: "A spent refresh token was presented again inside the reuse window and got the replacement already issued",
+        });
+        ctx.state[REFRESH_SUCCESSOR_STATE] = successorId;
+        return false;
+      },
       ttl: {
         AccessToken: ASSISTANT_TOKEN_TTL.accessToken,
         AuthorizationCode: ASSISTANT_TOKEN_TTL.authorizationCode,
@@ -427,6 +452,28 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
       },
     }));
     provider.proxy = true;
+
+    // #3170: hand a repeated refresh the token that replaced the spent one.
+    provider.use(async (
+      ctx: {
+        state: Record<string, unknown>;
+        body?: unknown;
+        oidc?: { entities: { RotatedRefreshToken?: { jti: string }; RefreshToken?: { jti: string } } };
+      },
+      next: () => Promise<void>,
+    ) => {
+      await next();
+      const rotated = ctx.oidc?.entities.RotatedRefreshToken;
+      const replacement = ctx.oidc?.entities.RefreshToken;
+      if (rotated && replacement && rotated.jti !== replacement.jti) {
+        await AssistantOAuthAdapter.linkRefreshSuccessor(rotated.jti, replacement.jti);
+      }
+      const successorId = ctx.state[REFRESH_SUCCESSOR_STATE];
+      const body = ctx.body as { refresh_token?: unknown } | undefined;
+      if (typeof successorId === "string" && body && typeof body === "object" && typeof body.refresh_token === "string") {
+        body.refresh_token = successorId;
+      }
+    });
 
     provider.on("grant.success", (ctx: any) => {
       void this.recordTokenGrant(ctx).catch((error) =>

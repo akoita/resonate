@@ -211,12 +211,16 @@ revocable, following the MCP authorization specification:
    token (audience: the MCP URL) and a refresh token that rotates on every use.
    Reusing a spent refresh token revokes the whole grant, except during the 30
    seconds after its first use (#3170): an assistant that refreshes from two
-   requests at once presents the same token twice, so a repeat inside that
-   window is answered with its own fresh tokens and logged
-   (`assistant_auth.refresh_reused_in_window`). The first use fixes the window;
-   repeats do not extend it. The cost is that a copy of a refresh token replayed
-   inside the window is not noticed by reuse, and keeps working alongside the
-   real client until the person disconnects the assistant or the grant expires.
+   requests at once presents the same token twice. One request spends the token
+   and issues its replacement; a repeat inside the window receives that same
+   replacement refresh token (recorded as `successorId` on the spent one), with
+   an access token of its own, and is logged
+   (`assistant_auth.refresh_reused_in_window`). No second chain of tokens
+   starts. The first use fixes the window; repeats do not extend it. A copy of a
+   refresh token replayed inside the window therefore shares the real client's
+   chain: it gets up to one access token's lifetime, and the next use of the
+   shared replacement by the other holder, outside a window, is reuse and
+   revokes the grant as usual.
    Authorization codes stay single use.
 5. Calls carry `Authorization: Bearer <token>`. A call lacking the tool's scope
    answers `403` with `error="insufficient_scope"`.

@@ -1,6 +1,5 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
-import { writeStructuredLog } from "../shared/structured_logging";
 
 /**
  * Storage for the OAuth authorization server (#2807), in the shape
@@ -16,11 +15,14 @@ import { writeStructuredLog } from "../shared/structured_logging";
  * rotate, and presenting a spent one ends the whole connection, which is how a
  * stolen token is noticed. An assistant that refreshes from two requests at
  * the same moment presents the same token twice without any theft, and lost
- * its connection each time. Within this window the second request is answered
- * like the first; after it, reuse ends the connection as before.
+ * its connection each time.
  *
- * The cost: a copy of a refresh token replayed within the window of its real
- * use is not noticed by reuse alone. Keep the window short.
+ * Within this window a repeat is not treated as theft, and it does not start a
+ * second chain of tokens either: it is handed the refresh token that already
+ * replaced the spent one (`successorId`). Everyone who presented the spent
+ * token then holds the same successor, so if one of them is a thief, the next
+ * use of that successor by the other, outside a window, ends the connection as
+ * before. After the window, reuse ends the connection at once.
  */
 export const REFRESH_REUSE_WINDOW_SECONDS = 30;
 const REFRESH_TOKEN_KIND = "RefreshToken";
@@ -58,6 +60,37 @@ export class AssistantOAuthAdapter {
       where: { kind_id: { kind: this.kind, id } },
       create: { kind: this.kind, id, ...data },
       update: data,
+    });
+  }
+
+  /**
+   * For the refresh grant (#3170). Spends this refresh token if nobody has
+   * yet: exactly one of several simultaneous requests wins and goes on to
+   * issue the replacement. The others get the replacement the winner stored,
+   * waiting briefly for it.
+   */
+  static async claimRefreshToken(id: string, waitMs = 2_000): Promise<{ won: boolean; successorId: string | null }> {
+    const claimed = await prisma.assistantOAuthRecord.updateMany({
+      where: { kind: REFRESH_TOKEN_KIND, id, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+    if (claimed.count === 1) return { won: true, successorId: null };
+    const deadline = Date.now() + waitMs;
+    for (;;) {
+      const row = await prisma.assistantOAuthRecord.findUnique({
+        where: { kind_id: { kind: REFRESH_TOKEN_KIND, id } },
+        select: { successorId: true },
+      });
+      if (row?.successorId || Date.now() >= deadline) return { won: false, successorId: row?.successorId ?? null };
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
+  /** Records on a spent refresh token the one that replaced it. */
+  static async linkRefreshSuccessor(spentId: string, successorId: string): Promise<void> {
+    await prisma.assistantOAuthRecord.updateMany({
+      where: { kind: REFRESH_TOKEN_KIND, id: spentId, successorId: null },
+      data: { successorId },
     });
   }
 
@@ -135,16 +168,9 @@ export class AssistantOAuthAdapter {
     // Absolute, so a small clock difference between two instances cannot make a
     // just-spent token look like one spent in the future and end the connection.
     const spentForMs = now - row.consumedAt.getTime();
-    if (this.kind === REFRESH_TOKEN_KIND && Math.abs(spentForMs) < REFRESH_REUSE_WINDOW_SECONDS * 1000) {
-      writeStructuredLog({
-        level: "info",
-        event: "assistant_auth.refresh_reused_in_window",
-        message: "A spent refresh token was read again inside the reuse window",
-        grantId: payload.grantId ?? null,
-        spentForMs,
-      });
-      return payload;
-    }
+    // Inside the window the refresh grant decides (it hands out the replacement
+    // already issued); see `claimRefreshToken`.
+    if (this.kind === REFRESH_TOKEN_KIND && Math.abs(spentForMs) < REFRESH_REUSE_WINDOW_SECONDS * 1000) return payload;
     payload.consumed = Math.floor(row.consumedAt.getTime() / 1000);
     return payload;
   }

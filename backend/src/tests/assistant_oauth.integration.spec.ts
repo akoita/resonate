@@ -542,15 +542,58 @@ describe("assistant sign-in (integration)", () => {
       const results = await Promise.all([1, 2, 3].map(() => refresh(clientId, token.refresh_token)));
       expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
       expect(await connected("Parallel Assistant")).toBe(true);
-      // Every answer carries tokens that work, and each its own refresh token.
-      expect(new Set(results.map((r) => r.body.refresh_token)).size).toBe(3);
+      // One chain, not three: every answer carries the same new refresh token,
+      // whichever answer the assistant keeps.
+      const successors = new Set(results.map((r) => r.body.refresh_token));
+      expect(successors.size).toBe(1);
+      expect(successors.has(token.refresh_token)).toBe(false);
       for (const result of results) {
         const sessionId = await mcpSession(result.body.access_token);
         await callTool(sessionId, "library.playlists", result.body.access_token).expect(200);
       }
-      // One more, a moment later and still inside the window.
-      await refresh(clientId, token.refresh_token).expect(200);
+      // One more, a moment later and still inside the window: the same successor again.
+      const later = await refresh(clientId, token.refresh_token).expect(200);
+      expect(successors.has(later.body.refresh_token)).toBe(true);
+      // The grant holds one live refresh token.
+      const live = await prisma.assistantOAuthRecord.count({
+        where: { kind: "RefreshToken", accountId: USER_ID, consumedAt: null, payload: { path: ["clientId"], equals: clientId } },
+      });
+      expect(live).toBe(1);
+      // The shared successor refreshes normally.
+      await refresh(clientId, later.body.refresh_token).expect(200);
       expect(await connected("Parallel Assistant")).toBe(true);
+    });
+
+    it("still catches a copied token replayed inside the window, at the next refresh", async () => {
+      const clientId = await registerClient("Copied Assistant");
+      const { token } = await signIn(clientId, "library:read offline_access");
+      // The assistant refreshes; a thief replays the same token seconds later.
+      const assistant = await refresh(clientId, token.refresh_token).expect(200);
+      const thief = await refresh(clientId, token.refresh_token).expect(200);
+      // The thief gets no chain of its own: only the assistant's successor.
+      expect(thief.body.refresh_token).toBe(assistant.body.refresh_token);
+      // Later the assistant refreshes with that successor, as usual.
+      const next = await refresh(clientId, assistant.body.refresh_token).expect(200);
+      expect(next.body.refresh_token).not.toBe(assistant.body.refresh_token);
+      // The thief uses its copy after the window: that is reuse, and it ends everything.
+      await ageSpentRefreshTokens(REFRESH_REUSE_WINDOW_SECONDS + 1);
+      await refresh(clientId, thief.body.refresh_token).expect(400);
+      expect(await connected("Copied Assistant")).toBe(false);
+      await refresh(clientId, next.body.refresh_token).expect(400);
+      const sessionId = await mcpSession();
+      await callTool(sessionId, "library.playlists", thief.body.access_token).expect(401);
+    });
+
+    it("ends the connection when the thief uses the shared token first", async () => {
+      const clientId = await registerClient("Raced Assistant");
+      const { token } = await signIn(clientId, "library:read offline_access");
+      const assistant = await refresh(clientId, token.refresh_token).expect(200);
+      const thief = await refresh(clientId, token.refresh_token).expect(200);
+      await refresh(clientId, thief.body.refresh_token).expect(200);
+      await ageSpentRefreshTokens(REFRESH_REUSE_WINDOW_SECONDS + 1);
+      // The assistant's own next refresh is now the reuse, so the person is asked to connect again.
+      await refresh(clientId, assistant.body.refresh_token).expect(400);
+      expect(await connected("Raced Assistant")).toBe(false);
     });
 
     it("ends the connection when a spent refresh token comes back after the window", async () => {
