@@ -362,6 +362,24 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         if (openSessionId && steerState && steerState.sessionId !== openSessionId) setSteerState(null);
     }, [openSessionId, steerState]);
 
+    // How well the latest picks matched the filters: the newest of this panel's own
+    // pick response and the event stream's newest decision for the open session.
+    const coverage = useMemo((): AgentRequestCoverage | null => {
+        const event = openSessionId
+            ? events.find(
+                  (candidate) =>
+                      candidate.type === "agent.decision_made" &&
+                      candidate.sessionId === openSessionId &&
+                      candidate.coverage,
+              )
+            : undefined;
+        const eventAt = event ? Date.parse(event.timestamp) : Number.NaN;
+        if (event?.coverage && (!pickCoverage || (!Number.isNaN(eventAt) && eventAt > pickCoverage.at))) {
+            return event.coverage;
+        }
+        return pickCoverage?.coverage ?? null;
+    }, [events, openSessionId, pickCoverage]);
+
     // Now & Up next: the playing DJ track, the next picks, and the actions that steer them (#2243).
     const upNext = useDjUpNext({
         token,
@@ -380,25 +398,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         steer: steerState && steerState.sessionId === openSessionId ? steerState.steer : null,
         onSteerChange: (next) =>
             setSteerState(next && openSessionId ? { sessionId: openSessionId, steer: next } : null),
+        coverage,
     });
-
-    // How well the latest picks matched the filters: the newest of this panel's own
-    // pick response and the event stream's newest decision for the open session.
-    const coverage = useMemo((): AgentRequestCoverage | null => {
-        const event = openSessionId
-            ? events.find(
-                  (candidate) =>
-                      candidate.type === "agent.decision_made" &&
-                      candidate.sessionId === openSessionId &&
-                      candidate.coverage,
-              )
-            : undefined;
-        const eventAt = event ? Date.parse(event.timestamp) : Number.NaN;
-        if (event?.coverage && (!pickCoverage || (!Number.isNaN(eventAt) && eventAt > pickCoverage.at))) {
-            return event.coverage;
-        }
-        return pickCoverage?.coverage ?? null;
-    }, [events, openSessionId, pickCoverage]);
 
     /**
      * Re-plan the DJ's upcoming picks after the filters changed: ask for picks that

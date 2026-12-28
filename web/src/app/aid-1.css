@@ -499,6 +499,14 @@ a.aid-un-artist:focus-visible { outline: 2px solid var(--r-secondary-soft); outl
 .aid-un-steer-remove:hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); }
 .aid-un-steer-remove:focus-visible { outline: 2px solid var(--r-secondary-soft); outline-offset: 1px; }
 .aid-un-steer-message { margin: 0; font-size: 0.8rem; color: #F5F5F5; }
+/* In the page's side column the card is narrow on any screen: the actions go
+   under the track so the artist and title keep their room ("F." for Fabolous). */
+.aid-un-list { container-type: inline-size; }
+@container (max-width: 460px) {
+  .aid-un-row { grid-template-columns: 56px minmax(0, 1fr); }
+  .aid-un-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
 @media (max-width: 640px) {
   .aid-un-row { grid-template-columns: 48px minmax(0, 1fr); }
   .aid-un-art { width: 48px; height: 48px; }

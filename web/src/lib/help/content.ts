@@ -8559,6 +8559,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Picks are measured, not guessed: no vocals keeps only instrumental tracks. Each pick says why it is there, and one artist never fills the set.",
+              "The set follows your AI DJ's choices: no fully AI-generated tracks, explicit tracks only if you turned on Include explicit tracks, and nothing you hid from your taste.",
               "When it ends, the assistant can list the artists you heard and, with Edit your library, save the set as a playlist.",
             ],
           },

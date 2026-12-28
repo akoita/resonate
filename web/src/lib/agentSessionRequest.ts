@@ -280,12 +280,15 @@ export function coverageLine(
   t: Translator<"Dj">,
 ): CoverageLine | null {
   if (!coverage || coverage.picks <= 0) return null;
-  const shortSet = coverage.shortfallReason === "catalog_short" ? t("coverage.short", { picks: coverage.picks }) : null;
+  const isShort = coverage.shortfallReason === "catalog_short";
+  const shortSet = isShort ? t("coverage.short", { picks: coverage.picks }) : null;
+  // After a gap ("None of the 1 picks matched low energy") the note cannot say the track matches.
+  const shortFound = isShort ? t("coverage.shortFound", { picks: coverage.picks }) : null;
   const capNote = capRelaxedText(coverage.capRelaxed, t);
   if (!hasFilters(request) && !shortSet && !capNote) return null;
   const heldBack = heldBackText(coverage.heldBack, t);
   const withNotes = (text: string, { leadsWithShortSet = false } = {}) =>
-    [leadsWithShortSet && shortSet ? shortSet : text, ...(!leadsWithShortSet && shortSet ? [shortSet] : []), ...(capNote ? [capNote] : []), ...(heldBack ? [heldBack] : [])].join(" \u00B7 ");
+    [leadsWithShortSet && shortSet ? shortSet : text, ...(!leadsWithShortSet && shortFound ? [shortFound] : []), ...(capNote ? [capNote] : []), ...(heldBack ? [heldBack] : [])].join(" \u00B7 ");
   const gaps = coverage.gaps.flatMap((gap) => {
     if (gap.matched >= coverage.picks) return [];
     const subject = coverageSubject(gap.filter, request, t);

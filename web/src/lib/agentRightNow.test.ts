@@ -22,6 +22,15 @@ describe("Right now reason", () => {
     expect(rightNowPhrase("night:weekday", t)).toBe("weekday-night");
   });
 
+  it("shows one name per genre, whatever label the releases carry", () => {
+    const ready: AgentRightNow = {
+      status: "ready",
+      context: "afternoon:weekday",
+      highlights: ["Pop", "Musiques du monde", "World"],
+    };
+    expect(rightNowReason(ready, true, t)).toBe("Your usual weekday-afternoon mix: Pop, World.");
+  });
+
   it("says so on a cold start and names the fallback", () => {
     expect(rightNowReason({ status: "cold_start", context: "evening:weekday", reason: "no_history" }, true, t)).toBe(
       "Not enough listening history yet. Your DJ will start from your saved vibes.",

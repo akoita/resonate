@@ -379,6 +379,21 @@ describe("useDjUpNext (#2243)", () => {
       expect(onSteerChange).not.toHaveBeenCalled();
     });
 
+    it("takes a dropped artist's upcoming picks out even when nothing new can be added", async () => {
+      const noFab: AgentSessionSteer = { kinds: ["drop_artist"], excludeArtistKeys: ["fab"], excludeArtistNames: ["Fabolous"] };
+      player.queue = player.queue.map((entry) => (entry.id === "n1" || entry.id === "n3" ? { ...entry, artist: "fabolous " } : entry));
+      steerAgentSession.mockResolvedValue({ status: "ok", steer: noFab, label: "No Fabolous", notes: [] });
+      // The catalog has nothing new: the server answers with picks already queued.
+      getAgentNextPick.mockResolvedValue(okPick(["n2"]));
+      const hook = mount();
+      await hook.steerWith("no more Fabolous");
+      expect(queueIds()).toEqual(["played", "now", "n2"]);
+      expect(currentSet?.trackIds).toEqual(["played", "now", "n2"]);
+      expect(onSteerChange).toHaveBeenCalledWith(noFab);
+      hook.undoSteer();
+      expect(queueIds().sort()).toEqual(["n1", "n2", "n3", "now", "played"]);
+    });
+
     it("sends the steer in force with a new sentence, and removing the chip drops it", async () => {
       steerAgentSession.mockResolvedValue({ status: "not_applied", steer: slower, notes: ["I couldn't find it."] });
       const hook = mount("s-1", slower);
