@@ -272,3 +272,22 @@ aside.player-floating-console > .queue-section:has(> details.listening-controls[
   line-height: 1.35;
   color: var(--r-on-surface-muted);
 }
+
+/* ---- Phone: the queue gets most of a screen ------------------------------
+ * Stacked under the cover, the console is as tall as its content and the page
+ * scrolls, so the "share the leftover room" sizing above left the list its
+ * minimum: one or two rows. Here the list is as tall as its tracks, up to
+ * about one screen (less the top bar and the player bar), and scrolls inside
+ * past that. */
+.player-master-stage[data-console-dock="stacked"] aside.player-floating-console:not(.is-minimized) > .queue-section,
+.player-master-stage[data-console-dock="stacked"] aside.player-floating-console:not(.is-minimized) > .queue-section:has(> details.listening-controls[open]) {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.player-master-stage[data-console-dock="stacked"] aside.player-floating-console .queue-list,
+.player-master-stage[data-console-dock="stacked"] aside.player-floating-console > .queue-section:has(> details.listening-controls[open]) .queue-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: max(320px, calc(100svh - 300px));
+}
