@@ -35,6 +35,10 @@ resolves those ids into a **denormalized, streamable track list**:
   Their titles, tags and ids are the owner's private data and nobody else can
   play them. The owner still sees them, marked `playable: false`. Discovery
   cards do not count them either.
+- Catalog tracks outside the viewer's catalog scope ([#2836](https://github.com/akoita/resonate/issues/2836))
+  are **left out and only counted** in `restrictedTrackCount`, never named. The
+  page says how many are held back and shows the catalog access notice (sign
+  in, or request access), instead of an unexplained shorter or empty list.
 
 Resolution matches the owner's rows by **`LibraryTrack.id`, `clientKey` _or_ `catalogTrackId`**,
 scoped to the owner. Catalog tracks are added to playlists by their catalog track

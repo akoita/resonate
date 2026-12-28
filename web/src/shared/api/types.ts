@@ -364,6 +364,11 @@ export type PublicPlaylistView = {
    * older responses.
    */
   privateTrackCount?: number;
+  /**
+   * Catalog tracks left out because this viewer sees only the open catalog
+   * (#2836). Never named, only counted. Optional for older responses.
+   */
+  restrictedTrackCount?: number;
   tracks: PublicPlaylistTrack[];
   createdAt: string;
   updatedAt: string;

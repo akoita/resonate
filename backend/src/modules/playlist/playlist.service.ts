@@ -108,6 +108,13 @@ export interface PublicPlaylistView {
      * details stay private; only the count is shared. Always 0 for the owner.
      */
     privateTrackCount: number;
+    /**
+     * Catalog tracks left out of `tracks` because this viewer's catalog scope
+     * is restricted (#2836). They are never named; only the count is shared,
+     * so the page can say why the list is shorter. 0 for a viewer who sees
+     * the whole catalog.
+     */
+    restrictedTrackCount: number;
     tracks: PublicPlaylistTrack[];
     createdAt: Date;
     updatedAt: Date;
@@ -468,7 +475,7 @@ export class PlaylistService {
             throw new NotFoundException("Playlist not found");
         }
 
-        const { tracks, privateTrackCount } = await this.resolvePublicTracks(playlist.userId, playlist.trackIds, {
+        const { tracks, privateTrackCount, restrictedTrackCount } = await this.resolvePublicTracks(playlist.userId, playlist.trackIds, {
             includeLocalFiles: isOwner,
         });
 
@@ -492,6 +499,7 @@ export class PlaylistService {
             trackCount: tracks.length,
             playableTrackCount: tracks.filter((t) => t.playable).length,
             privateTrackCount,
+            restrictedTrackCount,
             tracks,
             createdAt: playlist.createdAt,
             updatedAt: playlist.updatedAt,
@@ -510,8 +518,8 @@ export class PlaylistService {
         ownerUserId: string,
         trackIds: string[],
         options: { includeLocalFiles: boolean },
-    ): Promise<{ tracks: PublicPlaylistTrack[]; privateTrackCount: number }> {
-        if (trackIds.length === 0) return { tracks: [], privateTrackCount: 0 };
+    ): Promise<{ tracks: PublicPlaylistTrack[]; privateTrackCount: number; restrictedTrackCount: number }> {
+        if (trackIds.length === 0) return { tracks: [], privateTrackCount: 0, restrictedTrackCount: 0 };
         // A playlist stores the frontend track id, which for catalog tracks is the
         // catalog track id, not the per-user LibraryTrack uuid. Resolve the owner's
         // rows by either, scoped to the owner so another user's row never matches.
@@ -549,6 +557,7 @@ export class PlaylistService {
         const resolved: PublicPlaylistTrack[] = [];
         const seenRecordIds = new Set<string>();
         let privateTrackCount = 0;
+        let restrictedTrackCount = 0;
         for (const trackId of trackIds) {
             const record = byKey.get(trackId);
             if (!record) continue; // track removed from owner's library; skip silently
@@ -562,7 +571,10 @@ export class PlaylistService {
             const { streamPath, artworkPath } = catalogPathsFor(refs);
             const catalogTrackId = refs.trackId ?? record.catalogTrackId ?? null;
             const availability = availabilityFor(catalogTrackId, availabilityByCatalogId);
-            if (hiddenFromViewer(catalogTrackId, availability)) continue;
+            if (hiddenFromViewer(catalogTrackId, availability)) {
+                restrictedTrackCount += 1;
+                continue;
+            }
             resolved.push({
                 id: record.clientKey ?? record.id,
                 title: record.title,
@@ -578,7 +590,7 @@ export class PlaylistService {
                 availability,
             });
         }
-        return { tracks: resolved, privateTrackCount };
+        return { tracks: resolved, privateTrackCount, restrictedTrackCount };
     }
 
     /**
@@ -809,6 +821,7 @@ export class PlaylistService {
                     trackCount: 0,
                     playableTrackCount: 0,
                     privateTrackCount: 0,
+                    restrictedTrackCount: 0,
                     tracks: [],
                     createdAt: entry.createdAt,
                     updatedAt: entry.createdAt,

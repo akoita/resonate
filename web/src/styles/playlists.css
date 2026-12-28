@@ -218,6 +218,7 @@
   border-radius: 999px;
   padding: 0.05rem 0.4rem;
 }
+.pl-public-access { margin: 1rem 0 0; }
 .pl-public-empty-list { padding: 2.5rem 1rem; text-align: center; color: var(--r-on-surface-muted); }
 .pl-public-empty {
   text-align: center;

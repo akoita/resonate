@@ -10,7 +10,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { PublicPlaylistTrackRow } from "./PublicPlaylistView";
+import { PublicPlaylistEmptyList, PublicPlaylistTrackRow } from "./PublicPlaylistView";
 import { queueableTracks } from "./trackAvailability";
 import type { PublicPlaylistTrack } from "../../lib/api";
 
@@ -103,5 +103,26 @@ describe("public playlist track row (#1793)", () => {
     expect(rendered.match(/pl-track-number/g) ?? []).toHaveLength(3);
     // …two tracks in the queue.
     expect(queueableTracks(tracks).map((t) => t.id)).toEqual(["a", "c"]);
+  });
+});
+
+describe("public playlist with nothing to list (#2836)", () => {
+  it("says the tracks are held back, not that the playlist is empty", () => {
+    const html = renderToStaticMarkup(<PublicPlaylistEmptyList restrictedTrackCount={19} />);
+
+    expect(html).toContain("The 19 tracks in this playlist are open to approved testers only.");
+    expect(html).not.toContain("no tracks yet");
+  });
+
+  it("uses the singular for one track", () => {
+    const html = renderToStaticMarkup(<PublicPlaylistEmptyList restrictedTrackCount={1} />);
+
+    expect(html).toContain("The track in this playlist is open to approved testers only.");
+  });
+
+  it("still says so when the playlist really is empty", () => {
+    const html = renderToStaticMarkup(<PublicPlaylistEmptyList restrictedTrackCount={0} />);
+
+    expect(html).toContain("This playlist has no tracks yet.");
   });
 });

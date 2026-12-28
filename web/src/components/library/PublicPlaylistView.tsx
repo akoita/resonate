@@ -28,6 +28,7 @@ import { notifySavedPlaylistsChanged } from "../../lib/savedPlaylistsEvents";
 import { catalogArtistHref, playerReleaseHref } from "../../lib/artistRoutes";
 import { useRecordRecentView } from "../home/RecordRecentView";
 import { publicPlaylistCoverUrls } from "../catalog/CatalogPlaylistCard";
+import { CatalogAccessNotice } from "../catalog/CatalogAccessNotice";
 import { TrackCredits } from "../content/TrackCredits";
 import {
   TrackUnavailableNote,
@@ -47,6 +48,16 @@ interface PublicPlaylistViewProps {
    * shared link opens.
    */
   onBack?: () => void;
+}
+
+/** An empty list says why it is empty: nothing added yet, or nothing this viewer may see (#2836). */
+export function PublicPlaylistEmptyList({ restrictedTrackCount }: { restrictedTrackCount: number }) {
+  const t = useTranslations("PublicPlaylist");
+  return (
+    <div className="pl-public-empty-list">
+      {restrictedTrackCount > 0 ? t("restrictedAll", { count: restrictedTrackCount }) : t("noTracks")}
+    </div>
+  );
 }
 
 /**
@@ -313,6 +324,7 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
   }
 
   const totalDuration = playlist.tracks.reduce((acc, t) => acc + (t.duration || 0), 0);
+  const restrictedTrackCount = playlist.restrictedTrackCount ?? 0;
   const heroArt = playlist.tracks.find((t) => t.artworkPath)?.artworkPath;
   const heroArtUrl = heroArt ? `${API_BASE}${heroArt}` : null;
 
@@ -388,6 +400,11 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
                 {tPublicPlaylist("personalHidden", { count: playlist.privateTrackCount ?? 0 })}
               </div>
             )}
+            {restrictedTrackCount > 0 && playlist.tracks.length > 0 && (
+              <div className="pl-public-note">
+                {tPublicPlaylist("restrictedHidden", { count: restrictedTrackCount })}
+              </div>
+            )}
             {playlist.isOwner && playlist.visibility === "public" && playlist.tracks.some((track) => !track.catalogTrackId && !track.streamPath) && (
               <div className="pl-public-note">
                 {tPublicPlaylist("localPrivate")}
@@ -397,9 +414,12 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
         }
       />
 
+      {/* Says why the list is shorter, and offers the way to see the rest (#2836). */}
+      {restrictedTrackCount > 0 && <CatalogAccessNotice className="pl-public-access" />}
+
       <div className="pl-public-tracks">
         {playlist.tracks.length === 0 ? (
-          <div className="pl-public-empty-list">{tPublicPlaylist("noTracks")}</div>
+          <PublicPlaylistEmptyList restrictedTrackCount={restrictedTrackCount} />
         ) : (
           <div className="library-list">
             {playlist.tracks.map((track, index) => (

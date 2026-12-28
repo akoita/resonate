@@ -111,9 +111,13 @@ describe("catalog scope (integration)", () => {
       const service = new PlaylistService();
       const full = await service.getPublicPlaylist(playlist.id);
       expect(full.tracks.map((t) => t.title)).toEqual(["Hidden title", "Open title"]);
+      expect(full.restrictedTrackCount).toBe(0);
       await runInCatalogScope(restrictedVisitor, async () => {
         const view = await service.getPublicPlaylist(playlist.id);
         expect(view.tracks.map((t) => t.title)).toEqual(["Open title"]);
+        // The page says how many are left out, without naming them.
+        expect(view.restrictedTrackCount).toBe(1);
+        expect(JSON.stringify(view)).not.toContain("Hidden title");
         const listed = (await service.listPublicPlaylists({ limit: 50 })).find((p) => p.id === playlist.id);
         expect(listed?.trackCount ?? 1).toBe(1);
       });
