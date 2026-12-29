@@ -13,8 +13,12 @@ import { isFileSystemAccessSupported } from "../../lib/librarySettings";
 /**
  * Files in the account that this device cannot reach. They are hidden by
  * default; this notice says how many there are, lets the listener show them
- * greyed out, and offers to add each folder here so they play on this device
- * too (the scan links them by their path inside the folder and size).
+ * greyed out, and lists the ways to hear them here: put them online from the
+ * device that has them, or add their folder on this device (the scan links
+ * them by their path inside the folder and size).
+ *
+ * The rows themselves only carry a short "On another device" mark, so this is
+ * the one place that says what to do. Keep each way on its own line.
  */
 export function OtherDeviceFilesNotice({
     folders,
@@ -22,7 +26,7 @@ export function OtherDeviceFilesNotice({
     onToggleShowing,
     onLinked,
     showToggle = true,
-    putOnlineHint,
+    canPutOnline = false,
 }: {
     folders: OtherDeviceFolder[];
     showing: boolean;
@@ -30,8 +34,8 @@ export function OtherDeviceFilesNotice({
     /** Called after a folder was added and scanned, to reload the library. */
     onLinked?: () => void | Promise<void>;
     showToggle?: boolean;
-    /** How to hear them here without the folder, where the listener can put files online (#3081). */
-    putOnlineHint?: string;
+    /** The listener can put files online, so they play here without the folder (#3081). */
+    canPutOnline?: boolean;
 }) {
     const t = useTranslations("OtherDevice");
     const { addToast } = useToast();
@@ -81,12 +85,21 @@ export function OtherDeviceFilesNotice({
                     </>
                 ) : (
                     t("addedElsewhere")
-                )}{" "}
-                {putOnlineHint ? `${putOnlineHint} ` : null}
-                {canAddFolders
-                    ? t("addHere")
-                    : putOnlineHint ? null : t("useOther")}
+                )}
             </p>
+            {canPutOnline && canAddFolders ? (
+                <div className="other-device-files__how">
+                    <p className="other-device-files__how-title">{t("howTitle")}</p>
+                    <ul className="other-device-files__ways">
+                        <li>{t("wayOnline")}</li>
+                        <li>{t("wayFolder")}</li>
+                    </ul>
+                </div>
+            ) : (
+                <p className="other-device-files__how">
+                    {canPutOnline ? t("onlineOnly") : canAddFolders ? t("addHere") : t("useOther")}
+                </p>
+            )}
             <div className="other-device-files__actions">
                 {canAddFolders ? (
                     <button

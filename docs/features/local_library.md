@@ -50,7 +50,12 @@ for others stays an artist operation (release upload).
   They are **hidden by default**; *Show them greyed out* (in the library
   notice, and *Show files that are not on this device* in Settings › Library,
   stored per device as `showUnreachableFiles`) shows them greyed out as
-  **On another device**. The older `showOtherDeviceTracks` setting, which
+  **On another device**. A Library row carries only that short mark (the
+  sentence is its hover text and is read by screen readers), and the mark is
+  never the part of the row that gets cut off; the notice above the list is
+  the one place that says what to do, one way per line: put the files online
+  from the device that has them (see `personal_uploads.md`), or add their
+  folder here. The older `showOtherDeviceTracks` setting, which
   defaulted to on, is retired so every device starts hidden.
 - **Which folder to add.** Each row records `sourceFolder`, the name of the
   library folder it was found in (a name only: browsers never reveal where a

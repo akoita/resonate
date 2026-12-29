@@ -470,6 +470,47 @@
   font-weight: 600;
 }
 
+/* A long name gives way before the marks beside it do: "My file" and
+ * "On another device" say something the name cannot, so they are never the
+ * part that gets cut off. Only rows that wrap their name opt in; without
+ * :has() a row keeps the plain one-line ellipsis from globals.css. */
+.library-v3 .library-list .library-item-title:has(> .library-item-title__name) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.library-v3 .library-list .library-item-title > * {
+  flex: 0 0 auto;
+}
+
+.library-v3 .library-list .library-item-title > .library-item-title__name {
+  flex: 0 1 auto;
+  min-width: 3ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A phone row has room for little more than the name. There the mark gives
+ * way first, down to its first word or so, and only then the name. */
+@media (max-width: 767px) {
+  .library-v3 .library-list .library-item-title > .track-unavailable-note {
+    flex: 0 1000 auto;
+    min-width: 9ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .library-v3 .library-list .track-unavailable-note .pl-public-unplayable-tag {
+    margin-left: 0.35rem;
+    padding-inline: 0.35rem;
+    font-size: 0.62rem;
+    letter-spacing: 0;
+  }
+}
+
 .library-v3 .library-item-artist,
 .library-v3 .library-item-album {
   font-size: 13px;
@@ -763,13 +804,12 @@
 /* ---------- Your files on another device ---------------------------------- */
 
 .other-device-files {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 20px;
   margin: 0 0 14px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.03);
@@ -778,9 +818,35 @@
 }
 
 .other-device-files__text {
-  flex: 1 1 320px;
+  grid-column: 1;
   margin: 0;
   line-height: 1.45;
+}
+
+/* What to do about it: one way per line, never a run-on paragraph. */
+.other-device-files__how {
+  grid-column: 1;
+  margin: 0;
+  max-width: 72ch;
+  line-height: 1.45;
+}
+
+.other-device-files__how-title {
+  margin: 0;
+}
+
+.other-device-files__ways {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+  list-style: disc;
+}
+
+.other-device-files__ways li + li {
+  margin-top: 2px;
+}
+
+.other-device-files__ways li::marker {
+  color: var(--r-on-surface-muted, rgba(255, 255, 255, 0.45));
 }
 
 .other-device-files__text strong {
@@ -793,10 +859,27 @@
 }
 
 .other-device-files__actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .other-device-files {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .other-device-files__actions {
+    grid-column: 1;
+    grid-row: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 4px;
+  }
 }
 
 .other-device-files__add {

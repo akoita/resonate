@@ -950,7 +950,7 @@ function LibraryPageContent() {
                         <div className="library-item-title">
                             {track.stemType && track.tokenId ? (
                                 <span
-                                    className="clickable hover:underline"
+                                    className="library-item-title__name clickable hover:underline"
                                     title={tLibraryPage("openStem")}
                                     role="link"
                                     tabIndex={0}
@@ -969,7 +969,7 @@ function LibraryPageContent() {
                                     {track.title}
                                 </span>
                             ) : (
-                                track.title
+                                <span className="library-item-title__name">{track.title}</span>
                             )}
                             {track.stemType && (
                                 <span style={{ 
@@ -1020,7 +1020,7 @@ function LibraryPageContent() {
                                 </>
                             )}
                             {isOwnFileTrack(track) && <OwnFileBadge track={track} />}
-                            <TrackUnavailableNote availability={availability} />
+                            <TrackUnavailableNote availability={availability} detail="hint" />
                         </div>
                         <div
                             className="library-item-artist clickable hover:underline"
@@ -1517,7 +1517,7 @@ function LibraryPageContent() {
 
                     {(activeTab === "tracks" || activeTab === "artists" || activeTab === "albums") && (
                         <OtherDeviceFilesNotice
-                            putOnlineHint={canAddMusic ? tOwn("otherDevicesHint") : undefined}
+                            canPutOnline={canAddMusic}
                             folders={otherDeviceFolders}
                             showing={showOtherDeviceTracks}
                             onToggleShowing={handleToggleOtherDeviceTracks}

@@ -3498,7 +3498,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Your list of files follows your account; the audio stays on disk. To hear a song elsewhere, choose Play on all my devices in its menu, or add the same folder on the other device.",
-              "On a device without the folder, those files are hidden. A note above your tracks says how many and which folder; choose Add folder there to play them.",
+              "On a device without the folder, those files are hidden. A note above your tracks says how many, which folder, and the two ways to hear them there.",
               "To see them anyway, turn on Show them greyed out (or Show files that are not on this device in Settings › Library). They show greyed out, marked On another device.",
               "Playlists always keep them in place, greyed out, so nothing goes missing.",
               "Moved, renamed or deleted a file? Rescan the folder in Settings › Library.",
