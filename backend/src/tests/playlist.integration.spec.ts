@@ -98,6 +98,21 @@ describe('PlaylistService (integration)', () => {
 
   // ===== Folders =====
 
+  it('tells the owner\'s other devices when a folder is made, renamed or removed', async () => {
+    const told: ResonateEvent[] = [];
+    const subscription = eventBus.subscribe('account.changed', (event) => told.push(event));
+    try {
+      const folder = await service.createFolder(userId, 'Announced');
+      await service.updateFolder(userId, folder.id, 'Announced again');
+      await service.deleteFolder(userId, folder.id);
+      await expect(service.updateFolder(userId, folder.id, 'Gone')).rejects.toThrow();
+    } finally {
+      subscription.unsubscribe();
+    }
+    expect(told).toHaveLength(3);
+    for (const event of told) expect(event).toMatchObject({ userId, area: 'playlists' });
+  });
+
   it('creates a folder in real DB', async () => {
     const folder = await service.createFolder(userId, 'My Beats');
     expect(folder.id).toBeDefined();

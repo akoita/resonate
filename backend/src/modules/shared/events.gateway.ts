@@ -19,6 +19,7 @@ import {
     type AgentDecisionMadeEvent, type AgentPicksRecordedEvent, type ContractStemListedEvent, type ContractStemSoldEvent,
     type ContractListingCancelledEvent, type NotificationCreatedEvent, type ReleaseRightsRequestUpdatedEvent,
     type ContractDisputeFiledEvent, type ContractDisputeResolvedEvent, type ContractDisputeAppealedEvent,
+    type AccountChangedEvent, type AccountChangeArea, type ResonateEvent,
 } from '../../events/event_types';
 import {
     LYRIA_REALTIME_RETIRED_MESSAGE,
@@ -42,6 +43,22 @@ interface RealtimeStartPayload {
 interface RealtimeSessionPayload {
     sessionId?: unknown;
 }
+
+/**
+ * Playlist events that change what their owner sees in their own lists. Adding
+ * a catalog track to a playlist also keeps it in the library, so those two
+ * touch both areas.
+ */
+const PLAYLIST_CHANGES: ReadonlyArray<readonly [ResonateEvent['eventName'], readonly AccountChangeArea[]]> = [
+    ['playlist.created', ['playlists', 'library']],
+    ['playlist.track_added', ['playlists', 'library']],
+    ['playlist.track_removed', ['playlists']],
+    ['playlist.updated', ['playlists']],
+    ['playlist.visibility_changed', ['playlists']],
+    ['playlist.deleted', ['playlists']],
+    ['playlist.saved_to_library', ['playlists']],
+    ['playlist.removed_from_library', ['playlists']],
+];
 
 /** Upper bound on cached sessionId → owner entries used to route agent events. */
 const MAX_AGENT_SESSION_OWNERS = 5000;
@@ -385,6 +402,22 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
             }
         }));
 
+        // ---- A person's own library and playlists → 'account.changed', to their user room only ----
+        // Their other open devices read the list again, so nobody has to reload
+        // a page to see what they did elsewhere. The message names an area and
+        // nothing else: no title, no id.
+
+        this.subscriptions.push(this.eventBus.subscribe('account.changed', (event: AccountChangedEvent) => {
+            this.emitAccountChanged(event.userId, event.area);
+        }));
+
+        for (const [eventName, areas] of PLAYLIST_CHANGES) {
+            this.subscriptions.push(this.eventBus.subscribe(eventName, (event: ResonateEvent) => {
+                const userId = (event as { userId?: unknown }).userId;
+                for (const area of areas) this.emitAccountChanged(userId, area);
+            }));
+        }
+
         // ---- Generation events → broadcast real-time generation status ----
 
         this.subscriptions.push(this.eventBus.subscribe('generation.started', (event: GenerationStartedEvent) => {
@@ -452,6 +485,11 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
             }
             this.sessionClients.delete(event.sessionId);
         }));
+    }
+
+    private emitAccountChanged(userId: unknown, area: AccountChangeArea): void {
+        if (!this.server || !this.isValidRealtimeString(userId)) return;
+        this.server.to(`user:${userId}`).emit('account.changed', { area });
     }
 
     private rememberAgentSessionOwner(sessionId: string, userId: unknown): void {

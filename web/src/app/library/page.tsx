@@ -82,6 +82,7 @@ import { AlsoOnResonate } from "../../components/library/AlsoOnResonate";
 import { AddMusicDialog, OwnFileBadge, PersonalUploadsPanel, usePersonalUploads } from "../../components/library/OwnMusic";
 import { canPutOnline, refreshPersonalUploads, removeOnlineCopies } from "../../lib/personalUploads";
 import { subscribeLibraryTracksChanged } from "../../lib/libraryTracksEvents";
+import { subscribeAccountChangedElsewhere } from "../../lib/accountChanges";
 import { OtherDeviceFilesNotice } from "../../components/library/OtherDeviceFilesNotice";
 import { summarizeOtherDeviceFolders } from "../../lib/otherDeviceFolders";
 import { PlaylistDetail } from "../../components/library/PlaylistDetail";
@@ -452,9 +453,13 @@ function LibraryPageContent() {
         };
     }, []);
 
-    // Refresh playlist count when switching tabs (catches creates/deletes)
+    // Refresh playlist count when switching tabs (catches creates/deletes),
+    // and when a playlist is made or removed on another device.
     useEffect(() => {
         void listPlaylists().then(p => setPlaylistCount(p.length));
+        return subscribeAccountChangedElsewhere("playlists", () => {
+            void listPlaylists().then(p => setPlaylistCount(p.length));
+        });
     }, [activeTab]);
 
     useEffect(() => {

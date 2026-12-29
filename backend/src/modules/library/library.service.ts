@@ -1,5 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, Optional, NotFoundException } from "@nestjs/common";
 import { createPrismaClient } from "../../db/prisma_client";
+import { accountChanged } from "../../events/event_types";
+import { EventBus } from "../shared/event_bus";
 import {
     LOCAL_FILE_AVAILABILITY,
     REMOVED_AVAILABILITY,
@@ -337,8 +339,17 @@ async function holdingsForRows(userId: string, tracks: Array<Parameters<typeof l
 
 @Injectable()
 export class LibraryService {
+    constructor(@Optional() private readonly eventBus?: EventBus) {}
+
+    /** The listener's other open devices read their library again. */
+    private announce(userId: string): void {
+        this.eventBus?.publish(accountChanged(userId, "library"));
+    }
+
     async saveTrack(userId: string, data: SaveTrackInput) {
-        return presentLibraryTrack(await this.writeTrack(userId, data));
+        const saved = presentLibraryTrack(await this.writeTrack(userId, data));
+        this.announce(userId);
+        return saved;
     }
 
     private async writeTrack(userId: string, data: SaveTrackInput) {
@@ -445,8 +456,9 @@ export class LibraryService {
     async saveTracks(userId: string, tracks: SaveTrackInput[]) {
         const results = [];
         for (const track of tracks) {
-            results.push(await this.saveTrack(userId, track));
+            results.push(presentLibraryTrack(await this.writeTrack(userId, track)));
         }
+        if (results.length > 0) this.announce(userId);
         return results;
     }
 
@@ -607,13 +619,17 @@ export class LibraryService {
         if (!track) {
             throw new NotFoundException("Library track not found");
         }
-        return presentLibraryTrack(await prisma.libraryTrack.delete({ where: { id: track.id } }));
+        const removed = presentLibraryTrack(await prisma.libraryTrack.delete({ where: { id: track.id } }));
+        this.announce(userId);
+        return removed;
     }
 
     async deleteTracks(userId: string, ids: string[]) {
-        return prisma.libraryTrack.deleteMany({
+        const removed = await prisma.libraryTrack.deleteMany({
             where: { userId, OR: [{ id: { in: ids } }, { clientKey: { in: ids } }] },
         });
+        if (removed.count > 0) this.announce(userId);
+        return removed;
     }
 
     /**
@@ -622,13 +638,15 @@ export class LibraryService {
      * goes only when they remove it by name.
      */
     async clearLocalTracks(userId: string) {
-        return prisma.libraryTrack.deleteMany({
+        const removed = await prisma.libraryTrack.deleteMany({
             where: {
                 userId,
                 source: "local",
                 OR: [{ personalUpload: null }, { personalUpload: { status: "failed" } }],
             },
         });
+        if (removed.count > 0) this.announce(userId);
+        return removed;
     }
 }
 

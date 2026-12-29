@@ -5,6 +5,7 @@
  * catalog artist is never changed.
  */
 import { useCallback, useEffect, useState } from "react";
+import { subscribeAccountChangedElsewhere } from "./accountChanges";
 import { API_BASE } from "./api";
 import { makeArtworkThumbnail, updateLocalTracks, type LocalTrack } from "./localLibrary";
 import { isLocalFileTrack } from "./trackIdentity";
@@ -78,6 +79,8 @@ export function useArtistPictures(token: string | null): { pictures: ArtistPictu
     }, [token]);
     useEffect(() => {
         void Promise.resolve().then(reload);
+        // A picture chosen on another device shows here too.
+        return subscribeAccountChangedElsewhere("library", () => void reload());
     }, [reload]);
     return { pictures, reload };
 }
