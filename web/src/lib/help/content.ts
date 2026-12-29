@@ -3373,7 +3373,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Save tracks to your library, find the stems you bought, organize them into playlists, and share a playlist publicly — by link or in the global catalog.",
     category: "library",
     audiences: ["listener", "producer"],
-    keywords: ["library", "playlist", "save", "remove", "bulk remove", "collection", "share", "public playlist", "folders", "favorites", "discover", "catalog", "stems", "my stems", "purchased stems", "my purchases", "license", "remix-ready", "upgrade", "local files", "my music folder", "another device", "on another device", "other devices", "all my devices", "upload my music", "add music", "my mp3", "phone", "import", "sync", "add folder here", "my file", "edit album", "look up details", "musicbrainz", "album art", "cover", "file location"],
+    keywords: ["library", "playlist", "save", "remove", "bulk remove", "collection", "share", "public playlist", "folders", "favorites", "discover", "catalog", "stems", "my stems", "purchased stems", "my purchases", "license", "remix-ready", "upgrade", "local files", "my music folder", "another device", "on another device", "other devices", "all my devices", "upload my music", "add music", "my mp3", "phone", "import", "sync", "add folder here", "my file", "edit album", "look up details", "musicbrainz", "album art", "cover", "file location", "artist version", "switch", "replace my file", "same recording", "also on resonate", "use my file"],
     sections: [
       {
         id: "library",
@@ -3464,10 +3464,62 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Keep your original files. Resonate stores a copy for listening, not a backup, and you can't download it.",
               "Removing a song from your library deletes its online copy too.",
-              "When an artist has released one of your songs here, your Library says so. Choose See them, then Save to library: playing their version counts for them. Your own file stays.",
+              "When an artist has released one of your songs here, you can play their version instead. See Play the artist’s version of your songs.",
               "Files can be MP3, M4A, AAC, FLAC, WAV, AIFF, OGG, Opus or WMA, up to 200 MB and 3 hours each. Files protected against copying can't be added.",
               "Lost the connection? Sending continues when it is back. If you closed the tab, add the same file again within a day and it picks up where it stopped.",
             ],
+          },
+        ],
+      },
+      {
+        id: "artist-versions",
+        heading: "Play the artist’s version of your songs",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Plays of your own files are not counted. When the artist of one of your songs has released it on Resonate, your Library offers to play their version in its place, so your plays count for them.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "In your Library, choose Review on the line that says some of your songs are on Resonate.",
+              "The songs are grouped by release and already ticked. Untick any you want to keep as your own file.",
+              "Choose Switch songs.",
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/library-artist-versions.png`,
+              alt: "The Play the artists’ versions window: five songs ticked under two releases, one marked as the same recording by its sound, and a Switch 5 songs button.",
+              caption: "Songs Resonate is sure of are ticked for you. One button switches them all.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Same recording, by its sound", description: "Resonate recognised the music itself, so the song is found even when your file has another name or no name at all." },
+              { term: "Have a look first", description: "Songs that may be another version, such as a live take. They are never ticked for you. Choose Listen to compare, or Not the same song to stop the suggestion." },
+              { term: "Undo", description: "Right after switching, brings your files back." },
+              { term: "Manage", description: "On the line that counts your switched songs. Use my file brings one song back, Use my files for all brings back every one." },
+            ],
+          },
+          { kind: "subheading", text: "What changes" },
+          {
+            kind: "list",
+            items: [
+              "The artist’s version takes the same place in your library, albums, playlists and queue.",
+              "Your file is kept, with its online copy. It is only hidden while the artist’s version plays.",
+              "If the artist removes the song, or you remove their version from your library, your file returns by itself.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            text: "This stays between you and Resonate. Artists are not told who has their songs, and nothing switches until you say so. Sound is compared only for songs you made available on all your devices.",
           },
         ],
       },

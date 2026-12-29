@@ -7,8 +7,8 @@ owner: "@akoita"
 # Your own music on every device
 
 **Status:** `partial` ([#3081](https://github.com/akoita/resonate/issues/3081)).
-Sending, playing, the "Also on Resonate" suggestion and the operator view all
-work on the web. The mobile app is not built, and a larger allowance waits for
+Sending, playing, swapping a file for the artist's release and the operator
+view all work on the web. The mobile app is not built, and a larger allowance waits for
 a listener membership (both tracked on
 [#3081](https://github.com/akoita/resonate/issues/3081)).
 
@@ -104,29 +104,88 @@ uploads refused.
 - With the switch off, *Add music* and *Play on all my devices* are hidden;
   copies already online still play and can be removed.
 
-## Also on Resonate
+## Also on Resonate: the artist's version in place of the file
 
-When the artist of one of the listener's songs released it on Resonate, the
-Library shows one line and offers to save the artist's version, whose plays
-count for the artist (`GET /library/tracks/catalog-matches`).
+Plays of a listener's own file are never counted. When the artist of one of
+those songs released it on Resonate, the Library offers to play the artist's
+version in its place, whose plays count for the artist
+([#3180](https://github.com/akoita/resonate/issues/3180)). Nothing changes
+before the listener says yes, and nothing is deleted.
 
-- A song matches by ISRC, however it was typed, or else by artist and full
-  title, whatever the case, accents or apostrophes. "Live" or "Remix" in the
-  title makes it another song. A song released by several artists matches any
-  one of them, or all of them together.
-- Only releases that play now, that are not fully AI-generated, and whose rights
-  route is `STANDARD_ESCROW` or `TRUSTED_FAST_PATH` are suggested. Anyone can
-  type a known name on a new upload, and a suggestion must not reward that.
-  Remixes and music made with Resonate's own tools are never suggested: they
-  get that route whoever made them.
-- A song that is on a single and on an album is suggested once, and not at all
-  once the listener saved either.
-- Two expression indexes on `Track` (lowercase title, normalized ISRC) keep the
-  lookup off a full scan.
-- The answer goes only to the listener. Nothing is stored, and artists are not
-  told who has their songs.
-- The listener's own file is never replaced. *Not now* hides the line on this
-  browser until another song matches.
+### Finding the same song
+
+The files rarely carry the names the artist used, so three proofs are tried, in
+this order (`GET /library/tracks/catalog-matches`):
+
+| Proof | `reason` | How |
+| --- | --- | --- |
+| Recording code | `code` | Same ISRC, however it was typed |
+| Sound | `sound` | The file's Chromaprint fingerprint against the releases' (`AudioFingerprint`), for songs with an online copy. Works with wrong names, or none |
+| Names | `names` | Title, artist, album and length read tolerantly: case, accents, track numbers, file extensions, "feat." and bracketed notes, small typing mistakes |
+
+Each match carries a `confidence`:
+
+| Confidence | Meaning | In the review |
+| --- | --- | --- |
+| `sure` | Same code, same sound, or the same names and length | Ticked |
+| `likely` | Names differ slightly and nothing contradicts them | Ticked |
+| `check` | May be another version | Apart, never ticked |
+
+Rules that keep two different songs from being taken for one:
+
+- Words are compared one by one. A number or a roman numeral must be the same
+  ("Part 2" is not "Part 3"), a mistyped word is accepted only when it is long
+  enough, and only small words may be missing.
+- "Live", "Remix", "Acoustic" and the like make it another song unless both
+  sides say so.
+- A length that differs by more than 4 seconds or 3% lowers the confidence.
+- When the sound of both is known and differs, names alone are not enough: the
+  match is dropped, or kept as `check` when the names were identical.
+- Several songs of one album agreeing on one release raise the doubtful ones
+  of that album to `likely`.
+- Only releases that play now, that are not fully AI-generated, and whose
+  rights route is `STANDARD_ESCROW` or `TRUSTED_FAST_PATH` are suggested.
+  Remixes and music made with Resonate's own tools never are: anyone can type
+  a known name on a new upload, and a suggestion must not reward that.
+
+Sound is compared by the upload sweep, a few files at a time, against releases
+of about the same length that it has not compared yet. The fingerprint is
+computed with ffmpeg when the online copy is prepared (and later for older
+copies), is stored with the copy, is deleted with it, and is used for nothing
+else. A file that only lives in a folder on a device has no fingerprint and is
+matched by code or names.
+
+An optional model reading (`LIBRARY_MATCH_STRATEGY=model-assisted`,
+[environment](../deployment/environment.md#listeners-own-music)) looks only at
+`check` pairs. It can raise one to `likely` or drop it, never create a match,
+and never touches a pair the sound has settled. Off by default.
+
+### The swap
+
+| Rule | How |
+| --- | --- |
+| One row per file | `LibraryCatalogLink` on the listener's `local` library row: `swapped` or `declined` |
+| Nothing is deleted | The file, its online copy and its place in playlists stay. Playlists keep the file's id |
+| Everything follows | `replacedBy` on the row in `GET /library/tracks`; the web leaves the row out of lists and answers the file's id with the release (`getTrack`), so the Library, albums, playlists and the queue play the artist's version |
+| A swapped file is still a file | It stays `source: "local"`. Only `isReplacedByArtistVersion` (`web/src/lib/catalogSwaps.ts`) says a release stands in for it |
+| It ends by itself | A swap is in force only while the release plays and is in the listener's library. Otherwise the server leaves it out and the file is back |
+| One click back | `POST /library/tracks/catalog-swaps/restore`; the release leaves the library again if the swap had added it and nothing else needs it |
+| "Not the same song" | `POST /library/tracks/catalog-matches/decline`: that pair is not suggested again |
+
+Routes: `GET`/`POST /library/tracks/catalog-swaps`, `POST
+/library/tracks/catalog-swaps/restore`, `POST
+/library/tracks/catalog-matches/decline`. A request can only name the caller's
+own files and releases that could be suggested to them.
+
+The answer goes only to the listener. Artists are not told who has their
+songs. Swaps are part of the account's export and are erased with it.
+
+### Not covered yet
+
+- Files that live only in a folder on a device are not matched by sound.
+- A public playlist that holds one of the listener's files shows other people
+  that entry as unavailable, as before; the swap is the owner's view.
+- The mobile app.
 
 ## Code
 
@@ -137,7 +196,9 @@ count for the artist (`GET /library/tracks/catalog-matches`).
 | Check and conversion | `personal_upload_audio.ts` |
 | Signed links | `personal_upload_link.service.ts` |
 | Table | `PersonalUpload` in `backend/prisma/schema.prisma` |
-| Artist's own releases | `backend/src/modules/library/catalog_matches.service.ts`, `web/src/components/library/AlsoOnResonate.tsx` |
+| Finding the artist's release | `backend/src/modules/library/catalog_matches.service.ts`, `catalog_match_text.ts` (names), `catalog_sound_match.ts` (sound), `catalog_match_reader.ts` (optional model) |
+| Swap on the web | `web/src/lib/catalogSwaps.ts`, `catalogSwapReview.ts`, `queueSwaps.ts`, `web/src/components/library/AlsoOnResonate.tsx` |
+| Swap table | `LibraryCatalogLink` in `backend/prisma/schema.prisma` |
 | Sending queue | `web/src/lib/personalUploads.ts` |
 | Playable links | `web/src/lib/onlineCopyLinks.ts` |
 | Add music, progress, badge | `web/src/components/library/OwnMusic.tsx` |
@@ -147,7 +208,13 @@ count for the artist (`GET /library/tracks/catalog-matches`).
 - `backend/src/tests/personal_upload.integration.spec.ts` (real database,
   storage on disk and ffmpeg)
 - `backend/src/tests/personal_upload_link.spec.ts`
-- `backend/src/tests/catalog_matches.integration.spec.ts`
+- `backend/src/tests/catalog_matches.integration.spec.ts` (every proof, swap,
+  undo, decline, the release going away, another listener's file)
+- `backend/src/tests/catalog_match_text.spec.ts` (titles that must and must
+  not be taken for one another), `catalog_match_reader.spec.ts`
+- `web/src/lib/catalogSwaps.test.ts` (a swapped file is never confused with
+  another kind of track), `catalogSwapReview.test.ts`, `queueSwaps.test.ts`,
+  `web/src/components/library/AlsoOnResonate.test.tsx`
 - `web/src/lib/personalUploads.test.ts`, `localLibraryDevice.test.ts`
 
 ## Business model

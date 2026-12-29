@@ -379,7 +379,7 @@ a.swap-review__title:hover {
 .swap-review__pick {
   display: flex;
   align-items: center;
-  flex: 1 1 240px;
+  flex: 1 1 160px;
   gap: 10px;
   min-width: 0;
   cursor: pointer;
