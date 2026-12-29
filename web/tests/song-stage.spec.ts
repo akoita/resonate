@@ -253,7 +253,11 @@ test("a part that isn't ready is asked for again, and plays", async ({ page }) =
 test("a part that can't be loaded gives the song back and says so", async ({ page }) => {
   test.slow();
   await openStage(page);
+  // The parts load when the view opens, so the refusal has to be there before it does.
   await page.route("**/catalog/stems/s-drums/preview", (route) => route.fulfill({ status: 503, json: { code: "rendition_not_ready" } }));
+  await page.reload();
+  await page.getByRole("button", { name: "Full screen", exact: true }).click();
+  await expect(page.getByTestId("song-stage")).toBeVisible();
   const play = console_(page).getByRole("button", { name: "Play", exact: true });
   if (await play.isVisible()) await play.click();
   const drums = page.getByRole("button", { name: "Drums" });
