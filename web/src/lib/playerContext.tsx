@@ -103,6 +103,7 @@ import { isProductAnalyticsAllowed, noteServerRefusal } from "./analyticsConsent
 import { useMediaSession, type MediaSessionHandlers } from "./mediaSession";
 import { forgetOnlineCopyUrl, isOnlineCopyUrl } from "./onlineCopyLinks";
 import { LocalTrack, resolveTrackPlayback, getArtworkUrl, getTrack, isLocalFileTrack, savePlayerState, loadPlayerState, type TrackPlayback } from "./localLibrary";
+import { subscribeAccountChangedElsewhere } from "./accountChanges";
 import { listCatalogSwaps, subscribeCatalogSwapsChanged } from "./catalogSwaps";
 import { replaceQueueTracks } from "./queueSwaps";
 import {
@@ -1960,9 +1961,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         const unsubscribe = subscribeCatalogSwapsChanged((change) => {
             void follow(new Map(change.swapped.map((swap) => [swap.trackId, swap.catalogTrackId]))).catch(() => undefined);
         });
+        // The same swap made on another of the listener's devices.
+        const unsubscribeElsewhere = subscribeAccountChangedElsewhere("library", () => {
+            void listCatalogSwaps().then(follow).catch(() => undefined);
+        });
         return () => {
             current = false;
             unsubscribe();
+            unsubscribeElsewhere();
         };
     }, [isHydrated, applyQueueOrder]);
 

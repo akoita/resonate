@@ -1,4 +1,6 @@
 import { prisma } from "../db/prisma";
+import type { AccountChangedEvent } from "../events/event_types";
+import { EventBus } from "../modules/shared/event_bus";
 import { CatalogMatchReader } from "../modules/library/catalog_match_reader";
 import { CatalogMatchesService, normalizeIsrc } from "../modules/library/catalog_matches.service";
 import { checkUploadSounds } from "../modules/library/catalog_sound_match";
@@ -319,6 +321,25 @@ describe("songs also on Resonate", () => {
       // Asking twice changes nothing.
       expect(await service.swap(LISTENER, [pair("a", "one")])).toEqual({ swapped: [`${P}a`] });
       expect(await rows()).toHaveLength(3);
+    });
+
+    it("tells the listener's other devices about a swap and its undo, and about nothing else", async () => {
+      const bus = new EventBus();
+      const told: Array<{ userId: string; area: string }> = [];
+      bus.subscribe<AccountChangedEvent>("account.changed", (event) => told.push({ userId: event.userId, area: event.area }));
+      const announcing = new CatalogMatchesService(bus);
+      const mine = { userId: LISTENER, area: "library" };
+      await announcing.list(LISTENER);
+      await announcing.swaps(LISTENER);
+      // Refused: another listener's file.
+      await announcing.swap(OTHER, [pair("a", "one")]);
+      expect(told).toEqual([]);
+      await announcing.swap(LISTENER, [pair("a", "one")]);
+      expect(told).toEqual([mine]);
+      await announcing.restore(LISTENER, [`${P}nothing`]);
+      expect(told).toEqual([mine]);
+      await announcing.restore(LISTENER, [`${P}a`]);
+      expect(told).toEqual([mine, mine]);
     });
 
     it("brings the file back, and takes away only the version the swap added", async () => {

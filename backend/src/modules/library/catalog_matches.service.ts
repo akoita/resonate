@@ -1,8 +1,10 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { AI_PROMOTIONAL_ELIGIBILITY_WHERE } from "../catalog/ai-disclosure.policy";
 import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
+import { accountChanged } from "../../events/event_types";
+import { EventBus } from "../shared/event_bus";
 import { resolveCreditedArtistNames } from "../shared/artist_attribution";
 import { CatalogMatchReader, type DoubtfulPair } from "./catalog_match_reader";
 import {
@@ -143,6 +145,13 @@ export class CatalogMatchesService {
 
   private reader = new CatalogMatchReader();
 
+  constructor(@Optional() private readonly eventBus?: EventBus) {}
+
+  /** The listener's other open devices read their library again. */
+  private announce(userId: string): void {
+    this.eventBus?.publish(accountChanged(userId, "library"));
+  }
+
   /** Seam for tests: the model reader is off unless the deployment turns it on. */
   useReader(reader: CatalogMatchReader): void {
     this.reader = reader;
@@ -271,6 +280,7 @@ export class CatalogMatchesService {
         swapped.push(pair.trackId);
       }
     }, { timeout: 60_000 });
+    if (swapped.length > 0) this.announce(userId);
     return { swapped };
   }
 
@@ -303,6 +313,7 @@ export class CatalogMatchesService {
       });
     });
     const byRow = new Map(rows.map((row) => [row.id, row.clientKey ?? row.id]));
+    this.announce(userId);
     return { restored: links.map((link) => byRow.get(link.libraryTrackId)!) };
   }
 
