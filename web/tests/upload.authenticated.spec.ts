@@ -171,6 +171,56 @@ test.describe("Authenticated upload", () => {
     await expect(page.getByTestId("upload-done")).toBeVisible({ timeout: DONE_MS });
   });
 
+  // An artist who has the song's real parts adds them with the song.
+  test("offers the artist's own parts with the song, sends them after it and says what became of them", async ({ authenticatedPage: page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await answerFeeBalance(page, "0x11c37937e08000");
+    await acceptUpload(page);
+    await page.route((url) => url.pathname.endsWith("/releases/rel_paper_moons"), (route) =>
+      route.fulfill({ json: { id: "rel_paper_moons", title: "Paper Moons", status: "processing", rightsEvaluatedAt: "2026-12-29T10:00:00.000Z", tracks: [{ id: "trk_1", position: 1, title: "Paper Moons" }] } }),
+    );
+    const sent: string[] = [];
+    await page.route((url) => url.pathname === "/ingestion/releases/rel_paper_moons/tracks/trk_1/official-stems", async (route) => {
+      const body = route.request().postData() ?? "";
+      for (const part of ["vocals", "drums", "bass", "guitar", "piano", "other"]) if (body.includes(`name="${part}"`)) sent.push(part);
+      await route.fulfill({
+        status: 201,
+        json: { releaseId: "rel_paper_moons", trackId: "trk_1", replaced: 0, held: true, stems: sent.map((type) => ({ id: type, type, source: "official", mimeType: "audio/wav", durationSeconds: 1 })) },
+      });
+    });
+
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByRole("radio", { name: /Human-made/ }).check();
+
+    // Closed and optional until the artist opens it.
+    const fold = page.locator("summary").filter({ hasText: "Your own parts" });
+    await expect(fold).toContainText("Optional. Without them, we separate the song for you.");
+    await expect(page.getByTestId("upload-track-parts")).toBeHidden();
+    await fold.click();
+
+    const wav = (name: string) => ({ name, mimeType: "audio/wav", buffer: Buffer.from("RIFF") });
+    await page.getByTestId("upload-track-parts").locator("input[multiple]").setInputFiles([wav("Paper Moons vocals.wav"), wav("take 3.wav"), wav("bass.wav")]);
+    await expect(page.getByTestId("upload-track-parts").getByRole("status")).toContainText("We could not tell which part this is: take 3.wav.");
+    await page.getByLabel("Drums file (WAV or FLAC)").setInputFiles(wav("take 3.wav"));
+    await page.getByLabel("Piano file (WAV or FLAC)").setInputFiles({ name: "piano.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("x") });
+    await expect(page.getByText("piano.mp3 is not a WAV or FLAC file. Your own parts must be lossless.")).toBeVisible();
+    await expect(fold).toContainText("Vocals, Drums, and Bass: sent with the song, then checked against it.");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+    // They are kept with the unfinished release.
+    await expect(page.getByText("Saved on this device. You can leave and finish later.")).toBeVisible();
+    await page.reload();
+    await page.getByRole("region", { name: "Unfinished releases" }).getByRole("button", { name: "Continue Paper Moons" }).click();
+    await expect(page.locator("summary").filter({ hasText: "Your own parts" })).toContainText("Vocals, Drums, and Bass");
+
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.getByTestId("upload-done")).toBeVisible({ timeout: DONE_MS });
+    expect(sent).toEqual(["vocals", "drums", "bass"]);
+    await expect(page.getByTestId("upload-parts-added")).toContainText("Paper Moons: Vocals, Drums, and Bass");
+    await expect(page.getByTestId("upload-parts-added")).toContainText("once your song has passed its audio check");
+  });
+
   // Leaving the page used to lose everything that was filled in.
   test("keeps an unfinished release and opens it again where it was left", async ({ authenticatedPage: page }) => {
     await page.setViewportSize({ width: 360, height: 740 });

@@ -89,11 +89,11 @@ See [`workers/demucs/README.md`](../../workers/demucs/README.md) for full setup 
    never rewritten.
 2. **Check and publish.** Cover, title, artist and genre are on one screen, with
    each track's AI answer, which is required and never filled in. "More
-   details", "Track details" and, only while a selling surface is on, "Selling"
-   are folded behind one line that says what they hold. A deposit and the upload
+   details", "Track details", "Your own parts" and, only while a selling surface
+   is on, "Selling" are folded behind one line that says what they hold. A deposit and the upload
    limits appear only when they apply.
 3. **Progress.** Files sent (the real share, from `lib/uploadWithProgress.ts`),
-   files received. The on-chain record is written in the background and never
+   files received, then the artist's own parts when there are some. The on-chain record is written in the background and never
    holds the release back; a step before the files appears only when a deposit
    is due (see [Publishing Without a Deposit, With Upload
    Limits](publish_deposit_and_upload_limits.md#the-record-never-holds-a-release-back)). The browser warns before the
@@ -137,8 +137,10 @@ Publishing can run with no Content Protection deposit (`PUBLISH_DEPOSIT_MODE=non
 ## Official stems (#1976)
 
 Stems separated by the ingestion worker are recorded as `separated` (with the
-model) and shown as "Separated (AI)". After a release is ready, the artist can
-upload their own lossless WAV or FLAC parts for a track from the release page
-("Official stems"); they are checked against the published mix, stored encrypted
-and delivered lossless, and shown as "Official". See
-[Official stems](official_stems.md).
+model) and shown as "Separated (AI)". The artist's own lossless WAV or FLAC
+parts are the real thing and are shown as "Official": they are checked against
+the mix, stored encrypted and delivered lossless. They can be added with the
+song, in "Your own parts" on each track of the upload page, or later from the
+release page ("Official stems"). Separation still runs for every track, so the
+parts the artist does not add come from it. See
+[Official stems](official_stems.md#with-the-song).

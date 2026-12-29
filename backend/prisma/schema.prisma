@@ -1727,6 +1727,10 @@ model Stem {
   // separated stem (for example `demucs-htdemucs-6s`); null otherwise.
   source             StemSource?
   separationModel    String?
+  /// An artist's own part sent while the release still waits for its audio
+  /// check: stored with `isCurrent = false`, so nothing offers it, and made
+  /// current once the release's rights route takes stems. Null otherwise.
+  heldForAudioCheckAt DateTime?
   // Measured musical features (tempo/key/beats/energy) extracted by the
   // demucs worker (#1184). The JSON carries its own schemaVersion.
   audioFeatures      Json?

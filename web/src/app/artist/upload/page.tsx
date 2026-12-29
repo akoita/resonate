@@ -34,7 +34,9 @@ import {
   getArtistMe,
   getMyUploadLimits,
   submitReleaseRightsUpgradeRequest,
+  uploadOfficialStems,
   uploadStems,
+  getRelease,
   waitForReleaseAvailability,
   type AiDisclosureLevel,
   type ArtistProfile,
@@ -48,6 +50,7 @@ import { ensureFeeMoney } from "../../../lib/feeMoney";
 import { FeeMoneyMissingError, type FeeMoneyGap } from "../../../lib/feeMoneyError";
 import { signedInWithEmail } from "../../../lib/hostedKernelAccount";
 import { extractMetadata } from "../../../lib/metadataExtractor";
+import { chosenPartTypes, sendPartsWithRelease, waitUntilReleaseTakesParts, type OfficialParts, type TrackPartsOutcome } from "../../../lib/officialStems";
 import { recordProductAnalytics, type ProductAnalyticsPayload } from "../../../lib/productAnalytics";
 import { CoverError, prepareReleaseCover, type CoverProblem } from "../../../lib/releaseCover";
 import {
@@ -70,7 +73,7 @@ import {
   type UploadTrack,
 } from "../../../lib/releaseUpload";
 import { ConfirmationClosedError, passkeyPromptClosed } from "../../../lib/signedInAccount";
-import { deleteUploadDraft, holdDraftForPublishing, markDraftPublished, openUploadDraft } from "../../../lib/uploadDrafts";
+import { deleteUploadDraft, holdDraftForPublishing, markDraftPublished, openUploadDraft, rememberDraftPublished } from "../../../lib/uploadDrafts";
 import {
   EMPTY_UPLOAD_RIGHTS_EVIDENCE,
   hasUploadRightsEvidence,
@@ -145,7 +148,7 @@ function UploadStudio() {
   /** The on-chain record being written in the background, if one is. */
   const recording = useRef<Promise<void> | null>(null);
   const [failure, setFailure] = useState<{ text: string; funding?: string; feeMoney?: FeeMoneyGap } | null>(null);
-  const [done, setDone] = useState<{ releaseId: string; title: string } | null>(null);
+  const [done, setDone] = useState<{ releaseId: string; title: string; parts: TrackPartsOutcome[] } | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const failureRef = useRef<HTMLDivElement>(null);
@@ -264,6 +267,9 @@ function UploadStudio() {
 
   const patchTrack = (id: string, patch: Partial<UploadTrack["metadata"]>) =>
     setTracks((prev) => prev.map((track) => (track.id === id ? { ...track, metadata: { ...track.metadata, ...patch } } : track)));
+
+  const setTrackParts = (id: string, parts: OfficialParts) =>
+    setTracks((prev) => prev.map((track) => (track.id === id ? { ...track, parts } : track)));
 
   /** A single keeps one title: its track follows until it is given another. */
   const renameRelease = (releaseTitle: string) => {
@@ -633,8 +639,32 @@ function UploadStudio() {
         buildReleaseUpload(artist.id, release, tracks, selectedPrimaryArtist),
         (sent) => setStage(sent < 1 ? { step: "send", sent } : { step: "receive" }),
       );
-      // The files are in. A record that is nearly written gets a moment to
-      // finish before the page says it can be left; it is never waited for longer.
+      // The release is in: nothing below can undo that, and no tab sends it twice.
+      rememberDraftPublished(saved.id);
+
+      // The artist's own parts go right after their songs, which they are
+      // checked against. A part that is refused never holds the release back.
+      const withParts = tracks.flatMap((track, index) => (chosenPartTypes(track.parts).length > 0 ? [{ track, index }] : []));
+      let partsOutcome: TrackPartsOutcome[] = [];
+      if (withParts.length > 0) {
+        const titleOf = (track: UploadTrack) => track.metadata.title.trim() || track.name;
+        const showTrack = (at: number) =>
+          setStage({ step: "parts", track: at, total: withParts.length, title: titleOf(withParts[at].track) });
+        showTrack(0);
+        const inOrder = await waitUntilReleaseTakesParts({ read: () => getRelease(result.releaseId, token) });
+        partsOutcome = await sendPartsWithRelease({
+          tracks: withParts.map(({ track, index }) => ({
+            trackId: inOrder[index],
+            trackTitle: titleOf(track),
+            parts: track.parts ?? {},
+          })),
+          send: (trackId, parts) => uploadOfficialStems(token, result.releaseId, trackId, parts),
+          onTrack: showTrack,
+        });
+      }
+
+      // A record that is nearly written gets a moment to finish before the
+      // page says it can be left; it is never waited for longer.
       if (record) await Promise.race([record, new Promise((resolve) => setTimeout(resolve, RECORD_GRACE_MS))]);
       step(
         { step: "publish", trackCount: tracks.length, hasRightsEvidence: hasEvidence, stakeRequired },
@@ -644,13 +674,13 @@ function UploadStudio() {
       markDraftPublished(saved.id).catch(() => undefined);
 
       if (mounted.current) {
-        setDone({ releaseId: result.releaseId, title: release.releaseTitle.trim() });
+        setDone({ releaseId: result.releaseId, title: release.releaseTitle.trim(), parts: partsOutcome });
       } else {
         // The artist went to another page while the files were on their way.
         addToast({
           type: "success",
           title: t("doneTitle", { title: release.releaseTitle.trim() }),
-          message: t("nextNotice"),
+          message: partsOutcome.some((outcome) => outcome.added.length === 0) ? t("parts.refusedNotice") : t("nextNotice"),
           duration: 10000,
           onClick: () => router.push(`/release/${result.releaseId}?pending=1`),
         });
@@ -676,7 +706,7 @@ function UploadStudio() {
   if (done) {
     return (
       <div className={styles.page}>
-        <UploadDone title={done.title} releaseId={done.releaseId} cover={coverUrl} onAnother={startAgain} />
+        <UploadDone title={done.title} releaseId={done.releaseId} cover={coverUrl} parts={done.parts} onAnother={startAgain} />
         <EmailPromptCard context="artist_upload" />
       </div>
     );
@@ -684,7 +714,7 @@ function UploadStudio() {
   if (stage) {
     return (
       <div className={styles.page}>
-        <UploadProgress title={release.releaseTitle.trim()} stage={stage} totalBytes={totalBytes} deposit={deposit.stakeRequired} byEmail={byEmail} />
+        <UploadProgress title={release.releaseTitle.trim()} stage={stage} totalBytes={totalBytes} deposit={deposit.stakeRequired} parts={tracks.some((track) => chosenPartTypes(track.parts).length > 0)} byEmail={byEmail} />
       </div>
     );
   }
@@ -857,6 +887,7 @@ function UploadStudio() {
               onTogglePlay={() => toggleListening(track)}
               onRemove={() => removeTrack(track.id)}
               onChange={(patch) => patchTrack(track.id, patch)}
+              onPartsChange={(parts) => setTrackParts(track.id, parts)}
               onCopyComposition={() => copyComposition(track)}
             />
           ))}

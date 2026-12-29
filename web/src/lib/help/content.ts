@@ -4095,7 +4095,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Resonate separates every stem from your published track with an AI model, and shows those as Separated (AI). If you have the real parts, upload them as official stems on your release page.",
+            text: "Resonate separates every stem from your published track with an AI model, and shows those as Separated (AI). If you have the real parts, add them as official stems: with the song on the Upload page (Your own parts), or later on your release page.",
           },
           {
             kind: "table",
@@ -5672,7 +5672,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "artists",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["upload", "publish", "release", "stems", "separation", "credits", "featured artist", "mood tags", "metadata", "demucs", "ai-assisted", "ai-generated", "ai disclosure", "human-made", "contribution", "suggested tags", "genre tags", "descriptor", "edit tags", "correct tags", "track note", "artist note", "liner notes", "intro", "voice intro", "record intro", "suggest a draft", "drafting assistant", "suggested mood tags", "microphone", "genre families", "styles", "deposit", "no deposit", "upload limit", "upload limits", "limit reached", "draft", "drafts", "unfinished release", "save and close", "continue later"],
+    keywords: ["upload", "publish", "release", "stems", "separation", "own parts", "real parts", "official stems", "master parts", "session stems", "multitrack", "wav", "flac", "credits", "featured artist", "mood tags", "metadata", "demucs", "ai-assisted", "ai-generated", "ai disclosure", "human-made", "contribution", "suggested tags", "genre tags", "descriptor", "edit tags", "correct tags", "track note", "artist note", "liner notes", "intro", "voice intro", "record intro", "suggest a draft", "drafting assistant", "suggested mood tags", "microphone", "genre families", "styles", "deposit", "no deposit", "upload limit", "upload limits", "limit reached", "draft", "drafts", "unfinished release", "save and close", "continue later"],
     sections: [
       {
         id: "upload",
@@ -5707,6 +5707,38 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "More details holds the release type, date, label and moods.",
               "Track details holds featured artists, ISRC, the explicit flag, and writers and publisher.",
+            ],
+          },
+          { kind: "subheading", text: "Add your own parts (optional)" },
+          {
+            kind: "paragraph",
+            text: "Have the song's separate parts from your session, such as the vocals or the drums? Add them with the song. They are the real thing and show as Official; Resonate separates the parts you don't add.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "On a track, open Your own parts.",
+              "Choose several files to place them by their names, like vocals.wav, or choose one per row. Use WAV or FLAC.",
+              "Export each part from the same start as the song, at its full length. One part is enough.",
+              "Choose Publish. Your parts go right after the song and are checked against it. Keep the tab open until the page says they are in.",
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/upload-own-parts.png`,
+              alt: "Your own parts, open on a track of the Upload page: a Choose several files button, then one row each for Vocals, Drums, Bass, Guitar, Piano and Other. Vocals, Drums and Bass each show a chosen WAV file with its size, a Change button and a remove button; the other rows say WAV or FLAC, up to 300 MB each, with a Choose file button.",
+              caption: "Your own parts on a track: three files placed by their names, three rows left empty. Sample files.",
+              width: 735,
+              height: 540,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "list",
+            items: [
+              "A part that fails a check is named with its reason. Your release is published all the same, and you can add the part again on its page.",
+              "On your first releases, your parts show once the song has passed its audio check, a few minutes later. You have nothing to do.",
             ],
           },
           { kind: "subheading", text: "Finish a release later" },

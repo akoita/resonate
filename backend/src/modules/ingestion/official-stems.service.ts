@@ -17,11 +17,7 @@ import { ArtistService } from "../artist/artist.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { EncryptionService } from "../encryption/encryption.service";
 import { hasReleaseManagementAccess } from "../management/management-access";
-import {
-  compareRouteSeverity,
-  getUploadRightsActions,
-  type UploadRightsRoute,
-} from "../rights/upload-rights-policy";
+import { officialStemsRightsGate, setHeldOfficialStemsStorage } from "../rights/held-official-stems";
 import { stemFileExtension } from "../shared/stem-media";
 import { StorageProvider } from "../storage/storage_provider";
 import { readIngestionUploadBuffer } from "./ingestion-upload-buffer";
@@ -38,6 +34,7 @@ import {
   isCompleteOfficialSet,
   isOfficialStemType,
   officialStemContainer,
+  OFFICIAL_STEM_TYPES,
   summarizeOfficialStemIssues,
   validatePartAlignment,
   validateOfficialStemFiles,
@@ -68,6 +65,30 @@ const logger = new Logger("OfficialStemsService");
 /** Release statuses that accept official stems: the track is published or ready to publish. */
 const ACCEPTING_RELEASE_STATUSES = new Set(["ready", "published"]);
 
+/**
+ * Whether a release takes official stems now. A release that is still being
+ * separated takes them too, so an artist can send their parts with the song
+ * itself: its mix is already stored, and its rights route must already be
+ * decided, so the rights gate above never runs on a release nobody has judged.
+ */
+export function releaseAcceptsOfficialStems(release: {
+  status: string;
+  rightsEvaluatedAt: Date | null;
+}): boolean {
+  if (ACCEPTING_RELEASE_STATUSES.has(release.status)) return true;
+  return release.status === "processing" && release.rightsEvaluatedAt !== null;
+}
+
+const RIGHTS_ROUTE_REFUSAL = {
+  code: "official_stems_rights_route",
+  message: "This release is under rights review, so new stems cannot be added until the review is resolved",
+};
+
+const RELEASE_NOT_READY = {
+  code: "official_stems_release_not_ready",
+  message: "Official stems can be added once the release has been received and is not withdrawn",
+};
+
 export type OfficialStemUploadResult = {
   releaseId: string;
   trackId: string;
@@ -88,6 +109,12 @@ export type OfficialStemUploadResult = {
    * is null and each part was checked on its own.
    */
   complete: boolean;
+  /**
+   * True when the release still waits for its audio check: the parts are
+   * stored and go on the release by themselves once the check has passed.
+   * `replaced` and `kept` then count the parts that were already waiting.
+   */
+  held: boolean;
   /** Stem types of the track's earlier official package that this one left untouched. */
   kept: string[];
   summedLevel: { differenceDb: number; envelopeCorrelation: number | null } | null;
@@ -110,7 +137,10 @@ export class OfficialStemsService {
     private readonly encryptionService: EncryptionService,
     private readonly artistService: ArtistService,
     private readonly catalogService: CatalogService,
-  ) {}
+  ) {
+    // Held parts that are dropped later lose their files too.
+    setHeldOfficialStemsStorage(this.storageProvider);
+  }
 
   /**
    * Validates and stores an official stem package for one track.
@@ -135,29 +165,25 @@ export class OfficialStemsService {
 
     const release = await prisma.release.findUnique({
       where: { id: releaseId },
-      select: { id: true, artistId: true, status: true, rightsRoute: true },
+      select: { id: true, artistId: true, status: true, rightsRoute: true, rightsFlags: true, rightsEvaluatedAt: true },
     });
     if (!release) throw new NotFoundException("Release not found");
     const track = await prisma.track.findUnique({
       where: { id: trackId, releaseId },
-      select: { id: true, rightsRoute: true, activeAudioRevision: true, pendingAudioRevision: true },
+      select: { id: true, rightsRoute: true, rightsFlags: true, activeAudioRevision: true, pendingAudioRevision: true },
     });
     if (!track) throw new NotFoundException("Track not found in this release");
 
     // 2. The release's rights route (ADR-BM-5): a blocked or quarantined
-    //    release takes no new stems.
-    const route = strictestRoute(release.rightsRoute, track.rightsRoute);
-    if (route && !getUploadRightsActions(route).stemGenerationAllowed) {
-      throw new ForbiddenException({
-        code: "official_stems_rights_route",
-        message: "This release is under rights review, so new stems cannot be added until the review is resolved",
-      });
+    //    release takes no new stems. One that only waits for its audio check
+    //    has the parts of its first audio held until that check has passed
+    //    (step 6).
+    const gate = officialStemsRightsGate(release, track);
+    if (gate === "refuse" || (gate === "hold" && track.activeAudioRevision)) {
+      throw new ForbiddenException(RIGHTS_ROUTE_REFUSAL);
     }
-    if (!ACCEPTING_RELEASE_STATUSES.has(release.status)) {
-      throw new ConflictException({
-        code: "official_stems_release_not_ready",
-        message: "Official stems can be added once the release has finished processing and is not withdrawn",
-      });
+    if (!releaseAcceptsOfficialStems(release)) {
+      throw new ConflictException(RELEASE_NOT_READY);
     }
     if (track.pendingAudioRevision) {
       throw new ConflictException({
@@ -203,7 +229,7 @@ export class OfficialStemsService {
         message: "The published mix could not be read to check the stems. Try again later",
       });
     }
-    const expectedTypes = await this.expectedPartTypes(trackId);
+    const expectedTypes = await this.expectedPartTypes(trackId, release.status);
     const complete = isCompleteOfficialSet(
       candidates.map((candidate) => candidate.type),
       expectedTypes,
@@ -286,17 +312,14 @@ export class OfficialStemsService {
       }
 
       // 6. Record: retire the previous official package, create the new rows.
-      const { replaced, kept } = await prisma.$transaction(async (tx) => {
+      const { replaced, kept, held, superseded } = await prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT "id" FROM "Release" WHERE "id" = ${releaseId} FOR UPDATE`;
         const current = await tx.release.findUnique({
           where: { id: releaseId },
-          select: { status: true },
+          select: { status: true, rightsEvaluatedAt: true, rightsRoute: true, rightsFlags: true },
         });
-        if (!current || !ACCEPTING_RELEASE_STATUSES.has(current.status)) {
-          throw new ConflictException({
-            code: "official_stems_release_not_ready",
-            message: "Official stems can be added once the release has finished processing and is not withdrawn",
-          });
+        if (!current || !releaseAcceptsOfficialStems(current)) {
+          throw new ConflictException(RELEASE_NOT_READY);
         }
         if (!(await hasReleaseManagementAccess(userId, releaseId, "track_audio", tx))) {
           throw new ForbiddenException({
@@ -306,13 +329,58 @@ export class OfficialStemsService {
         }
         const currentTrack = await tx.track.findUnique({
           where: { id: trackId, releaseId },
-          select: { activeAudioRevision: true, pendingAudioRevision: true },
+          select: { activeAudioRevision: true, pendingAudioRevision: true, rightsRoute: true, rightsFlags: true },
         });
         if (!currentTrack || currentTrack.pendingAudioRevision) {
           throw new ConflictException({
             code: "official_stems_audio_replacing",
             message: "This track's audio is being replaced. Add official stems after the replacement finishes",
           });
+        }
+        // The route as it is now, under the release lock: the audio check may
+        // have passed, or a review may have started, while the files were read.
+        const gate = officialStemsRightsGate(current, currentTrack);
+        if (gate === "refuse" || (gate === "hold" && currentTrack.activeAudioRevision)) {
+          throw new ForbiddenException(RIGHTS_ROUTE_REFUSAL);
+        }
+        if (gate === "hold") {
+          // Kept off the release until its audio check has passed. Parts that
+          // were already waiting for the same types give way to these.
+          const waiting = await tx.stem.findMany({
+            where: { trackId, source: "official", heldForAudioCheckAt: { not: null }, type: { in: stored.map((stem) => stem.type) } },
+            select: { id: true, uri: true },
+          });
+          await tx.stem.deleteMany({ where: { id: { in: waiting.map((stem) => stem.id) } } });
+          const stillWaiting = await tx.stem.findMany({
+            where: { trackId, source: "official", heldForAudioCheckAt: { not: null } },
+            select: { type: true },
+          });
+          const heldAt = new Date();
+          for (const stem of stored) {
+            await tx.stem.create({
+              data: {
+                id: stem.id,
+                trackId,
+                type: stem.type,
+                uri: stem.uri,
+                storageProvider: stem.storageProvider,
+                mimeType: stem.mimeType,
+                durationSeconds: stem.durationSeconds,
+                isEncrypted: stem.isEncrypted,
+                encryptionMetadata: stem.encryptionMetadata,
+                source: "official",
+                separationModel: null,
+                isCurrent: false,
+                heldForAudioCheckAt: heldAt,
+              },
+            });
+          }
+          return {
+            replaced: waiting.length,
+            kept: [...new Set(stillWaiting.map((stem) => stem.type))].sort(),
+            held: true,
+            superseded: waiting.map((stem) => stem.uri),
+          };
         }
 
         // A package retires only the official stems of the types it supplies
@@ -377,12 +445,19 @@ export class OfficialStemsService {
             });
           }
         }
-        return { replaced: previous.length, kept: [...new Set(untouched.map((stem) => stem.type))].sort() };
+        return {
+          replaced: previous.length,
+          kept: [...new Set(untouched.map((stem) => stem.type))].sort(),
+          held: false,
+          superseded: [] as string[],
+        };
       }, { timeout: 15_000 });
+      // Files of waiting parts that these replaced: never offered, so nobody needs them.
+      await Promise.all(superseded.map((uri) => this.storageProvider.delete(uri).catch(() => undefined)));
 
       this.catalogService.invalidateCache();
       logger.log(
-        `Official stems stored for track ${trackId} of release ${releaseId}: ${stored.map((stem) => stem.type).join(", ")}`,
+        `Official stems ${held ? "held for the audio check" : "stored"} for track ${trackId} of release ${releaseId}: ${stored.map((stem) => stem.type).join(", ")}`,
       );
       return {
         releaseId,
@@ -399,6 +474,7 @@ export class OfficialStemsService {
         replaced,
         complete,
         kept,
+        held,
         summedLevel,
       };
     } catch (error) {
@@ -492,9 +568,10 @@ export class OfficialStemsService {
    * the full mix. A package that supplies all of them is expected to add up to
    * the mix. Official stems do not count (a partial package would otherwise
    * define its own completeness), and a track with no separated stems has no
-   * expectation.
+   * expectation. A track that is still being separated is expected to get
+   * every part type, so a full package sent with the song is held to the mix.
    */
-  private async expectedPartTypes(trackId: string): Promise<string[]> {
+  private async expectedPartTypes(trackId: string, releaseStatus: string): Promise<string[]> {
     const rows = await prisma.stem.findMany({
       where: { trackId, isCurrent: true, NOT: { source: "official" } },
       select: { type: true },
@@ -504,6 +581,7 @@ export class OfficialStemsService {
       const type = row.type.toLowerCase();
       if (isOfficialStemType(type)) types.add(type);
     }
+    if (types.size === 0 && releaseStatus === "processing") return [...OFFICIAL_STEM_TYPES].sort();
     return [...types].sort();
   }
 
@@ -603,14 +681,4 @@ export class OfficialStemsService {
       await rm(directory, { recursive: true, force: true }).catch(() => undefined);
     }
   }
-}
-
-function strictestRoute(...routes: Array<string | null | undefined>): UploadRightsRoute | null {
-  let strictest: UploadRightsRoute | null = null;
-  for (const raw of routes) {
-    if (!raw) continue;
-    const route = raw as UploadRightsRoute;
-    if (!strictest || compareRouteSeverity(route, strictest) > 0) strictest = route;
-  }
-  return strictest;
 }

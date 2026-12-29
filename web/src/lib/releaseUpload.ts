@@ -1,4 +1,5 @@
 import { toCompositionInput, type CompositionDraft } from "./composition";
+import type { OfficialParts } from "./officialStems";
 import { getAiDisclosureValidationIssue, type AiDisclosure, type ArtistSearchResult } from "./api";
 
 /** One track waiting to be published. */
@@ -11,6 +12,8 @@ export type UploadTrack = {
   file: File;
   /** The cover embedded in the file, ready to upload. */
   artworkBlob?: Blob;
+  /** The artist's own lossless parts of this track, sent right after the song. */
+  parts?: OfficialParts;
   metadata: {
     title: string;
     artist: string;

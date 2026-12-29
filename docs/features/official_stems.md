@@ -72,8 +72,9 @@ Who may upload (ADR-BM-5, same verification as the release):
   generation, else **403** `official_stems_rights_route` (a blocked or
   quarantined release takes no new stems; marketplace and payout gates are the
   release's, exactly as for separated stems);
-- the release must be `ready` or `published` and not have an audio replacement
-  pending (409).
+- the release must be `ready` or `published`, or still `processing` with its
+  first rights decision made (see [With the song](#with-the-song)), and not
+  have an audio replacement pending (409).
 
 A package is **any non-empty subset** of the six stem types (#2379): an artist who
 has only the vocals and the bass uploads those two. Each part is judged on its
@@ -140,6 +141,65 @@ has been minted cannot be replaced (409 `official_stems_already_minted`), but a
 minted part does not block replacing another part: leave it out of the package.
 A track audio replacement makes every current stem, official ones included,
 historical, because the parts no longer match the mix.
+
+## With the song
+
+An artist who has the real parts adds them while uploading the song, in **Your
+own parts** on each track of `/artist/upload`
+(`web/src/components/upload/UploadTrackParts.tsx`). The section is optional and
+closed; a track without parts is separated exactly as before.
+
+**In the browser.** One picker per part type, or several files at once placed
+on their rows by their names (`guessPartType` in `web/src/lib/officialStems.ts`:
+whole words such as "vocals", "vox", "batterie", "basse", never part of a word,
+never two parts in one name). The placement is a suggestion the artist sees and
+can change; the server still never guesses a part from a name. The files are
+kept with the unfinished release (`lib/uploadDrafts.ts`), so a draft reopens
+with them.
+
+**When Publish is pressed.** The song goes first, by the usual upload request.
+The parts follow, one request per track to the route above
+(`sendPartsWithRelease`), with a step of their own on the progress screen. The
+release is published once the songs are in: a refused part, a lost connection
+or a closed tab never undoes it. The page then lists the parts that were added
+and, for a refused one, the server's reason; the artist can add it again on the
+release page.
+
+**On the server.** The route takes a package for a release that is still
+`processing`, because the mix the parts are checked against is stored when the
+song arrives. Three things differ from a ready release:
+
+- Nothing is taken before the release's first rights decision
+  (`rightsEvaluatedAt`, written moments after the upload): 409
+  `official_stems_release_not_ready`, which the page asks again a few times.
+- No part has been separated yet, so a track is expected to get all six types:
+  a package of all six is a complete one and its sum is held to the mix.
+- **Parts wait for the audio check.** A release from an uploader who is not
+  verified yet is held from the public until its audio has been checked
+  (route `QUARANTINED_REVIEW` with the flag `AWAITING_AUDIO_CHECK`). Its parts
+  are checked against the mix at once, so the artist hears of a problem while
+  they are still there, then stored encrypted with `Stem.isCurrent = false` and
+  `Stem.heldForAudioCheckAt` set (response `held: true`). Nothing offers,
+  lists, prices or delivers a held part. When the route starts taking stems,
+  because the check passed or a reviewer cleared the release,
+  `releaseHeldOfficialStems` (`modules/rights/held-official-stems.ts`) makes
+  them current. A release under any other review or block refuses parts as
+  before (403 `official_stems_rights_route`), and held parts of a release that
+  ends up under a human review stay held until it is decided. Parts sent again
+  while waiting replace the waiting ones of the same type. Held parts that can
+  no longer go on the release are removed with their stored files: the release
+  is blocked, the track's audio was replaced since, or a part of the same type
+  was added by hand meanwhile. The rights decision and the upload of parts take
+  the same release row lock, so a part is never judged against a half-written
+  decision.
+
+The rights rule is one function, `officialStemsRightsGate` (`take`, `hold` or
+`refuse`), used by the upload and by the release of held parts. Migration
+`20261229170000_official_stems_held_for_audio_check` adds the column.
+
+The uploaded song is always recorded as the track's mix (`ORIGINAL`). Its type
+used to be read from its file name, so a song called "Bass Culture.flac" was
+recorded as a bass part and had no mix to check parts against.
 
 ## Withdrawing a part
 
@@ -283,6 +343,13 @@ backend image already installs.
 
 ## Known limits
 
+- Parts added with the song are sent by the browser after the song. A tab
+  closed in between leaves the release without them; they are not sent later
+  from another device. The artist adds them on the release page.
+- A held part is not listed anywhere yet: the release page does not show
+  "waiting for the audio check", and a held part cannot be withdrawn, only
+  replaced by sending it again.
+
 - Withdrawing takes a part off sale; it does not delete the stored file, which
   earlier buyers still need. There is no artist-facing erasure of an official
   part.
@@ -323,7 +390,10 @@ backend image already installs.
   `StemDetailSections.test.tsx`, `ownedStems.test.ts`.
 - Integration (Postgres, ffmpeg, AES encryption, local storage):
   `official_stems.integration.spec.ts` (partial packages, retire-only-supplied,
-  minted part, complete package, real FLAC part, withdrawing a part), `crate_quote.integration.spec.ts`
+  minted part, complete package, real FLAC part, withdrawing a part, and parts
+  sent with the song: nothing before the rights decision, refused under review,
+  held for the audio check and released after it, a full set held to the mix,
+  kept when the separated parts arrive), `crate_quote.integration.spec.ts`
   (the same stem type sold as Official and as Separated (AI): the quote follows
   the crate's `stemSource` filter and never counts both),
   `crate_export.integration.spec.ts`, `metadata.controller.integration.spec.ts`,
@@ -331,7 +401,9 @@ backend image already installs.
 - Web: `stemSource.test.ts`, `marketplaceListingsQuery.test.ts` (the Browse stems
   `?source=` query), the listings proxy `route.test.ts`, `officialStems.test.ts`,
   `StemSourceBadge.test.tsx`, `OfficialStemsPanel.test.tsx`, `api.test.ts`,
-  `crates.test.ts`.
+  `crates.test.ts`; for parts added with the song, `officialStems.test.ts`,
+  `uploadDrafts.test.ts`, `UploadTrackParts.test.tsx` and the browser test in
+  `tests/upload.authenticated.spec.ts`.
 - User Guide figures `official-stems-panel.png` and `stem-source-badges.png`:
   `CAPTURE_OFFICIAL_STEMS=true` pass of `web/scripts/capture-help-screenshots.mjs`
   against the mocked data in `web/tests/fixtures/official-stems-mock.mjs`.

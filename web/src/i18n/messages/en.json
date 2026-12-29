@@ -1123,7 +1123,30 @@
       "other": "Something went wrong. Please try again."
     },
     "passkeyCancelled": "The passkey confirmation didn’t finish. Try again and approve it.",
-    "byte": "B"
+    "byte": "B",
+    "stepParts": "Send and check your own parts",
+    "stepPartsTrack": "Track {position} of {total}: {title}",
+    "keepOpenParts": "Your release is in. Keep this tab open while your own parts are sent and checked.",
+    "parts": {
+      "title": "Your own parts",
+      "none": "Optional. Without them, we separate the song for you.",
+      "some": "{list}: sent with the song, then checked against it.",
+      "help": "Have the song’s separate parts, such as the vocals or the drums? Add the ones you have as WAV or FLAC. They are the real thing, shown as Official in full quality. We still separate the parts you don’t add. Export each part from the same start as the song, at its full length.",
+      "chooseMany": "Choose several files",
+      "chooseManyHelp": "Each file goes to its row by its name, like “vocals.wav”. Check them before you publish.",
+      "notLossless": "{name} is not a WAV or FLAC file. Your own parts must be lossless.",
+      "empty": "{name} is empty.",
+      "tooBig": "{name} is over {max} MB.",
+      "unplaced": "{count, plural, one {We could not tell which part this is} other {We could not tell which parts these are}}: {names}. Choose {count, plural, one {it} other {each}} on its row.",
+      "addedTitle": "Your own parts are in",
+      "addedTrack": "{title}: {list}",
+      "addedHelp": "They show as Official on the release.",
+      "refusedTitle": "Some of your own parts were not added",
+      "unsent": "{count, plural, one {The parts of {titles} could not be sent.} other {The parts of these tracks could not be sent: {titles}.}}",
+      "refusedHelp": "Your release is published all the same, and we separate its parts for you. Once it is ready, you can add your own parts on its page, under Official stems.",
+      "refusedNotice": "Some of your own parts were not added. You can add them on the release page.",
+      "addedWaiting": "They show as Official on the release once your song has passed its audio check. That usually takes a few minutes, and you have nothing to do."
+    }
   },
   "Release": {
     "play": "Play",
@@ -2612,7 +2635,8 @@
     "done": {
       "added": "Added {list}. Buyers see {count, plural, one {it} other {them}} as Official, in lossless quality.",
       "replaced": "{count, plural, one {It replaces} other {They replace}} the earlier official {count, plural, one {part} other {parts}} of the same type.",
-      "kept": "Your official {list} {count, plural, one {stays} other {stay}} on sale."
+      "kept": "Your official {list} {count, plural, one {stays} other {stay}} on sale.",
+      "held": "{count, plural, one {Your {list} part passed its checks} other {Your parts passed their checks: {list}}}. {count, plural, one {It shows} other {They show}} as Official once this release has passed its audio check."
     },
     "withdrawBody": "Your official {type} part of \"{trackTitle}\" comes off sale. Buyers who already licensed it keep their files. A separated (AI) {type} stem, if the track has one, stays licensed for remix. You can upload a new official part at any time. A part that has been minted cannot be withdrawn."
   },

@@ -106,6 +106,29 @@ describe("unfinished releases", () => {
     expect(await opened?.tracks[1].file.text()).toBe("audio b");
   });
 
+  it("keep the artist's own parts with their track, and let them go with it", async () => {
+    const vocals = new File(["vocals"], "vocals.wav", { type: "audio/wav" });
+    const bass = new File(["bass"], "bass.flac", { type: "audio/flac" });
+    const withParts = { ...song("a"), parts: { vocals, bass } };
+    await saveUploadDraft("parts", "aya", content([withParts, song("b")]));
+    expect(files()).toHaveLength(4);
+
+    const opened = await openUploadDraft("parts", "aya");
+    expect(Object.keys(opened?.tracks[0].parts ?? {})).toEqual(["vocals", "bass"]);
+    expect(opened?.tracks[0].parts?.vocals?.name).toBe("vocals.wav");
+    expect(await opened?.tracks[0].parts?.bass?.text()).toBe("bass");
+    expect(opened?.tracks[1].parts).toBeUndefined();
+
+    // A part taken off is no longer kept; one that went missing is simply not offered again.
+    await saveUploadDraft("parts", "aya", content([{ ...opened!.tracks[0], parts: { bass: opened!.tracks[0].parts!.bass } }, opened!.tracks[1]]));
+    expect(files()).toHaveLength(3);
+    const stored = mocks.stores.drafts.get("parts") as { tracks: Array<{ parts?: Array<{ key: string }> }> };
+    mocks.stores.files.delete(stored.tracks[0].parts![0].key);
+    const again = await openUploadDraft("parts", "aya");
+    expect(again?.tracks).toHaveLength(2);
+    expect(again?.tracks[0].parts).toBeUndefined();
+  });
+
   it("write the audio once, however often the details change", async () => {
     const tracks = [song("a")];
     await saveUploadDraft("once", "aya", content(tracks));

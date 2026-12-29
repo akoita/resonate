@@ -18,6 +18,7 @@ import {
   type UploadRightsFlag,
   type UploadRightsRoute,
 } from "./upload-rights-policy";
+import { releaseHeldOfficialStems } from "./held-official-stems";
 import { TrustedSourceService } from "./trusted-source.service";
 
 @Injectable()
@@ -275,20 +276,30 @@ export class UploadRightsRoutingService {
   ) {
     const serialized = this.serializeReleaseDecision(decision);
 
-    await prisma.release.update({
-      where: { id: releaseId },
-      data: serialized,
+    // One step under the release lock: an upload of official parts, which
+    // takes the same lock, sees the release and its tracks before the decision
+    // or after it, never in between.
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Release" WHERE "id" = ${releaseId} FOR UPDATE`;
+      await tx.release.update({
+        where: { id: releaseId },
+        data: serialized,
+      });
+      await tx.track.updateMany({
+        where: { releaseId },
+        data: {
+          rightsRoute: decision.route,
+          rightsFlags: decision.flags as Prisma.InputJsonValue,
+          rightsReason: decision.reason,
+          rightsPolicyVersion: decision.policyVersion,
+          rightsEvaluatedAt: new Date(),
+        },
+      });
     });
-
-    await prisma.track.updateMany({
-      where: { releaseId },
-      data: {
-        rightsRoute: decision.route,
-        rightsFlags: decision.flags as Prisma.InputJsonValue,
-        rightsReason: decision.reason,
-        rightsPolicyVersion: decision.policyVersion,
-        rightsEvaluatedAt: new Date(),
-      },
+    // The artist's own parts that waited for the audio check go on the release
+    // as soon as its route takes stems; nothing happens while it does not.
+    await releaseHeldOfficialStems(releaseId).catch((error) => {
+      console.error(`[Rights] Held official stems of release ${releaseId} could not be released:`, error);
     });
   }
 
