@@ -1,4 +1,4 @@
-import { HttpException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import { HttpException, Injectable, Optional, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { Prisma, type PersonalUpload } from "@prisma/client";
 import { randomUUID } from "crypto";
 import type { Response } from "express";
@@ -8,6 +8,8 @@ import { join } from "path";
 import { shouldRunBackgroundLoop } from "../../config/runtime_mode";
 import { assertSurfaceEnabled, isSurfaceEnabled, SurfaceDisabledException } from "../../config/product_surfaces";
 import { prisma } from "../../db/prisma";
+import { accountChanged } from "../../events/event_types";
+import { EventBus } from "../shared/event_bus";
 import { validateArtworkUpload } from "../shared/artwork-validation";
 import { MP3_MIME_TYPE } from "../shared/stem-media";
 import { sendStoredAudio } from "../storage/send_stored_audio";
@@ -125,7 +127,13 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly storage: StorageProvider,
     private readonly links: PersonalUploadLinkService,
+    @Optional() private readonly eventBus?: EventBus,
   ) {}
+
+  /** The listener's other open devices read where their online copies stand. */
+  private announce(userId: string): void {
+    this.eventBus?.publish(accountChanged(userId, "library"));
+  }
 
   onModuleInit() {
     if (process.env.NODE_ENV === "test") return;
@@ -299,6 +307,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
         throw refusal("incomplete", { receivedParts: upload.partUris.length });
       }
       await prisma.personalUpload.updateMany({ where: { id, status: "uploading" }, data: { status: "processing" } });
+      this.announce(userId);
       this.kick();
     }
     return this.present(await this.owned(userId, id));
@@ -319,6 +328,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
       data: { artworkUri: stored.uri },
     });
     await this.discard(id, count === 1 ? upload.artworkUri : stored.uri);
+    if (count === 1) this.announce(userId);
     return this.present(await this.owned(userId, id));
   }
 
@@ -329,6 +339,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
       data: { libraryTrackId: null },
     });
     if (count === 0) throw new NotFoundException("Upload not found");
+    this.announce(userId);
     this.kick();
   }
 
@@ -338,7 +349,10 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
       where: { userId, libraryTrackId: { not: null } },
       data: { libraryTrackId: null },
     });
-    if (count > 0) this.kick();
+    if (count > 0) {
+      this.announce(userId);
+      this.kick();
+    }
     return count;
   }
 
@@ -558,7 +572,11 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
     }
     if (outcome !== "ready") await this.discard(upload.id, stored.uri);
     if (outcome === "over_limit") return "over_limit";
-    if (outcome === "ready") await this.deleteLeftovers({ ...upload, status: "ready", discardedUris: [] });
+    if (outcome === "ready") {
+      // Announced first: clearing the sent parts can take a while.
+      this.announce(upload.userId);
+      await this.deleteLeftovers({ ...upload, status: "ready", discardedUris: [] });
+    }
     return null;
   }
 
@@ -567,6 +585,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
       where: { id: upload.id, status: "processing" },
       data: { status: "failed", failureCode, leaseUntil: null },
     });
+    this.announce(upload.userId);
     await this.deleteLeftovers({ ...upload, status: "failed", discardedUris: [] });
   }
 

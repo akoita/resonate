@@ -8,6 +8,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import { EventBus } from "../shared/event_bus";
+import { accountChanged } from "../../events/event_types";
 import { toAiDisclosureRecord, type AiDisclosureRecord } from "../catalog/ai-disclosure.policy";
 import {
     LOCAL_FILE_AVAILABILITY,
@@ -157,12 +158,14 @@ export class PlaylistService {
     constructor(private readonly eventBus?: EventBus) {}
 
     async createFolder(userId: string, name: string) {
-        return prisma.folder.create({
+        const folder = await prisma.folder.create({
             data: {
                 userId,
                 name,
             },
         });
+        this.eventBus?.publish(accountChanged(userId, "playlists"));
+        return folder;
     }
 
     async listFolders(userId: string) {
@@ -177,10 +180,12 @@ export class PlaylistService {
         if (!folder || folder.userId !== userId) {
             throw new NotFoundException("Folder not found");
         }
-        return prisma.folder.update({
+        const renamed = await prisma.folder.update({
             where: { id },
             data: { name },
         });
+        this.eventBus?.publish(accountChanged(userId, "playlists"));
+        return renamed;
     }
 
     async deleteFolder(userId: string, id: string) {
@@ -200,7 +205,9 @@ export class PlaylistService {
             });
         }
 
-        return prisma.folder.delete({ where: { id } });
+        const removed = await prisma.folder.delete({ where: { id } });
+        this.eventBus?.publish(accountChanged(userId, "playlists"));
+        return removed;
     }
 
     /**

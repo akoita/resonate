@@ -1,8 +1,10 @@
-import { BadRequestException, HttpException, Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, HttpException, Injectable, Optional, Logger } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import type { Response } from "express";
 import { prisma } from "../../db/prisma";
 import { assertSurfaceEnabled, SurfaceDisabledException } from "../../config/product_surfaces";
+import { accountChanged } from "../../events/event_types";
+import { EventBus } from "../shared/event_bus";
 import { validateArtworkUpload } from "../shared/artwork-validation";
 import { StorageProvider } from "../storage/storage_provider";
 import { PERSONAL_UPLOAD_MAX_ARTWORK_BYTES } from "./personal_upload.config";
@@ -35,7 +37,13 @@ export class LibraryArtistPictureService {
   constructor(
     private readonly storage: StorageProvider,
     private readonly links: PersonalUploadLinkService,
+    @Optional() private readonly eventBus?: EventBus,
   ) {}
+
+  /** The listener's other open devices read their artist pictures again. */
+  private announce(userId: string): void {
+    this.eventBus?.publish(accountChanged(userId, "library"));
+  }
 
   async list(userId: string): Promise<LibraryArtistPictureView[]> {
     const rows = await prisma.libraryArtistPicture.findMany({ where: { userId }, orderBy: { nameKey: "asc" } });
@@ -60,6 +68,7 @@ export class LibraryArtistPictureService {
       create: { userId, nameKey, imageUri: stored.uri },
       update: { imageUri: stored.uri },
     });
+    this.announce(userId);
     if (existing && existing.imageUri !== stored.uri) await this.discard(existing.imageUri);
     return this.present(row);
   }
@@ -78,6 +87,7 @@ export class LibraryArtistPictureService {
       await tx.libraryArtistPicture.update({ where: { id: row.id }, data: { nameKey: toKey } });
       return taken?.imageUri ?? null;
     });
+    this.announce(userId);
     if (replaced) await this.discard(replaced);
     return this.present({ ...row, nameKey: toKey });
   }
@@ -87,6 +97,7 @@ export class LibraryArtistPictureService {
     const row = await prisma.libraryArtistPicture.findUnique({ where: { userId_nameKey: { userId, nameKey } } });
     if (!row) return;
     await prisma.libraryArtistPicture.delete({ where: { id: row.id } });
+    this.announce(userId);
     await this.discard(row.imageUri);
   }
 

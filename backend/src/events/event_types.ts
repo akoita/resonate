@@ -847,6 +847,24 @@ export interface PlaylistRemovedFromLibraryEvent extends BaseEvent {
   sourcePlaylistId: string;
 }
 
+/**
+ * Something a signed-in person keeps changed: their library (saved tracks,
+ * their own files and online copies, artist pictures) or their playlists and
+ * folders. Their other open devices read it again. Carries no titles or ids:
+ * it only says where to look.
+ */
+export type AccountChangeArea = "library" | "playlists";
+
+export interface AccountChangedEvent extends BaseEvent {
+  eventName: "account.changed";
+  userId: string;
+  area: AccountChangeArea;
+}
+
+export function accountChanged(userId: string, area: AccountChangeArea): AccountChangedEvent {
+  return { eventName: "account.changed", eventVersion: 1, occurredAt: new Date().toISOString(), userId, area };
+}
+
 export interface CuratorStakedEvent extends BaseEvent {
   eventName: "curator.staked";
   curatorId: string;
@@ -1800,4 +1818,5 @@ export type ResonateEvent =
   | RealtimeDisconnectedEvent
   | MarketplaceListingNotifyEvent
   | ReleaseRightsRequestUpdatedEvent
-  | NotificationCreatedEvent;
+  | NotificationCreatedEvent
+  | AccountChangedEvent;

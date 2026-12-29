@@ -1,4 +1,5 @@
 import { EventsGateway } from "./events.gateway";
+import { accountChanged } from "../../events/event_types";
 import { EventBus } from "./event_bus";
 import {
   LYRIA_REALTIME_RETIRED_MESSAGE,
@@ -540,6 +541,59 @@ describe("EventsGateway", () => {
     expect(handlers.length).toBeGreaterThan(0);
     expect(handlers.filter((message) => message.startsWith("marketplace"))).toEqual([]);
     gateway.onModuleDestroy();
+  });
+
+  describe("a person's own library and playlists", () => {
+    it("tells only that person's room that their library changed, with nothing but the area", () => {
+      const { gateway, eventBus, emit, to, roomEmit } = createGateway();
+
+      eventBus.publish(accountChanged("user-1", "library"));
+
+      expect(to).toHaveBeenCalledWith("user:user-1");
+      expect(roomEmit).toHaveBeenCalledWith("account.changed", { area: "library" });
+      expect(emit).not.toHaveBeenCalled();
+      gateway.onModuleDestroy();
+    });
+
+    it("follows playlist events, and a track added to a playlist also touches the library", () => {
+      const { gateway, eventBus, emit, to, roomEmit } = createGateway();
+
+      eventBus.publish({
+        eventName: "playlist.track_added",
+        eventVersion: 1,
+        occurredAt: "2026-12-29T12:00:00.000Z",
+        userId: "user-2",
+        playlistId: "playlist-1",
+        trackId: "track-1",
+      } as any);
+      eventBus.publish({
+        eventName: "playlist.deleted",
+        eventVersion: 1,
+        occurredAt: "2026-12-29T12:00:01.000Z",
+        userId: "user-2",
+        playlistId: "playlist-1",
+      } as any);
+
+      expect(to.mock.calls.every(([room]) => room === "user:user-2")).toBe(true);
+      expect(roomEmit.mock.calls).toEqual([
+        ["account.changed", { area: "playlists" }],
+        ["account.changed", { area: "library" }],
+        ["account.changed", { area: "playlists" }],
+      ]);
+      expect(emit).not.toHaveBeenCalled();
+      gateway.onModuleDestroy();
+    });
+
+    it("sends nothing when the event names no one", () => {
+      const { gateway, eventBus, emit, to } = createGateway();
+
+      eventBus.publish(accountChanged("", "library"));
+      eventBus.publish({ eventName: "playlist.updated", eventVersion: 1, occurredAt: "2026-12-29T12:00:00.000Z" } as any);
+
+      expect(to).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+      gateway.onModuleDestroy();
+    });
   });
 
   describe("AI DJ live feed", () => {
