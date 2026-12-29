@@ -296,6 +296,18 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 
   });
 }
 
+test("folded to its pill, the console still lets the listener pick the cover or the parts", async ({ page }) => {
+  await openStage(page);
+  await console_(page).getByRole("button", { name: "Minimize player console" }).click();
+  await expect(console_(page).getByRole("group", { name: "Full screen shows" })).toBeHidden();
+  await console_(page).getByRole("button", { name: "Show the cover" }).click();
+  await expect(page.getByTestId("song-stage")).toHaveCount(0);
+  await expect(page.locator(".player-art-master")).toBeVisible();
+  await console_(page).getByRole("button", { name: "Show the song parts" }).click();
+  await expect(page.getByTestId("song-stage")).toBeVisible();
+  await expect(console_(page).getByRole("button", { name: "Show the cover" })).toBeVisible();
+});
+
 test("a song without parts has no view to pick", async ({ page }) => {
   await openStage(page, null).catch(() => undefined);
   await expect(page.locator(".player-master-stage.is-immersive")).toBeVisible();

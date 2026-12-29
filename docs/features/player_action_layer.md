@@ -160,6 +160,8 @@ colours taken from the cover.
   full screen for a song that has parts, picks between this view and the large
   cover. The choice is kept on the device (`lib/playerStageView.ts`,
   `resonate.player.stageView.v1`); in the cover view no canvas is mounted.
+  With the console minimized to its pill, one button in the pill flips the
+  choice, since the switch itself is out of sight.
 - **A part that is slow or missing.** The full mix is silenced on the stem's
   `playing` event, never on `play`, so nothing goes quiet before the part is
   heard. A lane shows "Loading…" after 0.4 s. A stem that fails to load is asked

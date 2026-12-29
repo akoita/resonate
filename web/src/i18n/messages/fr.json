@@ -1252,7 +1252,9 @@
     "view": {
       "label": "Le plein écran affiche",
       "parts": "Parties du morceau",
-      "cover": "Pochette"
+      "cover": "Pochette",
+      "showCover": "Afficher la pochette",
+      "showParts": "Afficher les parties du morceau"
     }
   },
   "Download": {
