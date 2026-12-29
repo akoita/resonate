@@ -80,7 +80,7 @@ import { EditLocalDetailsDialog, FileLocationDialog, type EditMode } from "../..
 import { sortByAlbumPosition } from "../../lib/albumTrackOrder";
 import { AlsoOnResonate } from "../../components/library/AlsoOnResonate";
 import { AddMusicDialog, OwnFileBadge, PersonalUploadsPanel, usePersonalUploads } from "../../components/library/OwnMusic";
-import { canPutOnline, refreshPersonalUploads, removeOnlineCopies } from "../../lib/personalUploads";
+import { canKeepOnThisDeviceOnly, canPutOnline, hasFileToLocate, refreshPersonalUploads, removeOnlineCopies } from "../../lib/personalUploads";
 import { subscribeLibraryTracksChanged } from "../../lib/libraryTracksEvents";
 import { subscribeAccountChangedElsewhere } from "../../lib/accountChanges";
 import { OtherDeviceFilesNotice } from "../../components/library/OtherDeviceFilesNotice";
@@ -189,12 +189,12 @@ function LibraryPageContent() {
     const localFileActions = (track: LocalTrack) => isLocalFileTrack(track)
         ? [
             ...putOnlineActions([track], tOwn("action.putOnline")),
-            ...(track.onThisDevice && track.onlineCopy?.status === "ready"
+            ...(canKeepOnThisDeviceOnly(track)
                 ? [{ label: tOwn("action.takeOffline"), icon: <DeviceOnlyIcon />, onClick: () => setTakeOffline(track) }]
                 : []),
             { label: tLibraryPage("menu.editDetails"), icon: "✏️", onClick: () => setEditRequest({ tracks: [track], mode: "track" }) },
             // A song that only plays from its online copy has no file here to locate.
-            ...(track.onThisDevice || !track.onlineCopy
+            ...(hasFileToLocate(track)
                 ? [{ label: tLibraryPage("menu.fileLocation"), icon: "📁", onClick: () => setLocationTrack(track) }]
                 : []),
         ]

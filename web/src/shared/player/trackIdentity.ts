@@ -55,6 +55,41 @@ export function isOwnFileTrack(track: Pick<TrackIdentityFields, "source" | "blob
     return isLocalFileTrack(track) || (!track.source && Boolean(track.blobKey));
 }
 
+/**
+ * The situations a library track can be in. Exactly one holds at a time:
+ *
+ * - `catalog`: an artist's release on Resonate. Streams on every device, and
+ *   its plays count for the artist.
+ * - `stem`: a part of a release the listener bought or listed. Also Resonate's.
+ * - `device_file`: the listener's own file, read from a folder on a device. It
+ *   plays only where that folder is, is private, and is never counted.
+ * - `everywhere_file`: the listener's own file with a private online copy that
+ *   is ready. It plays on all their devices, is private, and is never counted.
+ *
+ * A file whose copy is still being sent or prepared, or failed, is a
+ * `device_file` until the copy is ready. Moving between the two own-file
+ * kinds never changes `source`, the id, or anything about counting.
+ */
+export type LibraryTrackKind = "catalog" | "stem" | "device_file" | "everywhere_file";
+
+/** The two kinds that are the listener's own music: private and never counted. */
+export const OWN_FILE_KINDS: ReadonlySet<LibraryTrackKind> = new Set(["device_file", "everywhere_file"]);
+
+type TrackKindFields = Pick<TrackIdentityFields, "source" | "blobKey"> & {
+    stemType?: string | null;
+    onlineCopy?: { status: string } | null;
+};
+
+/**
+ * Which situation a library track is in. Own file or not is decided first and
+ * by `source` alone, so no other field (a catalog id, a stream address, an
+ * online copy) can move a track across that line.
+ */
+export function libraryTrackKind(track: TrackKindFields): LibraryTrackKind {
+    if (isOwnFileTrack(track)) return track.onlineCopy?.status === "ready" ? "everywhere_file" : "device_file";
+    return track.stemType ? "stem" : "catalog";
+}
+
 /** The library's "where is it from" filter: everything, platform tracks, or the listener's own files. */
 export type LibraryOriginFilter = "all" | "catalog" | "local";
 

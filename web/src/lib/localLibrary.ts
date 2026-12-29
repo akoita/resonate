@@ -39,7 +39,7 @@ import {
 import type { LocalTrack, TrackPlayback } from "../shared/player/track";
 import { sanitizeStemUrl } from "./urlUtils";
 import { notifyLibraryTracksChanged } from "./libraryTracksEvents";
-import { catalogTrackIdOf, isLocalFileTrack } from "./trackIdentity";
+import { catalogTrackIdOf, isLocalFileTrack, isOwnFileTrack } from "./trackIdentity";
 import { onlineCopyUrl } from "./onlineCopyLinks";
 import { getUniqueLibrarySourceHandles } from "./librarySettings";
 
@@ -118,10 +118,12 @@ export { isLocalFileTrack };
 
 /**
  * A local file whose library row exists, but whose file lives on another
- * device. One that is online, or on its way there, is not lost to this device.
+ * device. One that is online, or on its way there, is not lost to this device;
+ * one whose copy failed is, like a file that never had one.
  */
 export function isOnOtherDevice(track: Pick<LocalTrack, "source" | "available" | "onlineCopy">): boolean {
-    return isLocalFileTrack(track) && track.available === false && !track.onlineCopy;
+    return isLocalFileTrack(track) && track.available === false
+        && (!track.onlineCopy || track.onlineCopy.status === "failed");
 }
 
 /** The track without what is only true now, on this device: never stored. */
@@ -1055,11 +1057,12 @@ export async function readLocalFile(track: LocalTrack): Promise<Blob | null> {
  * online copy; everything else streams from the platform.
  */
 export async function resolveTrackPlayback(track: LocalTrack): Promise<TrackPlayback> {
-    if (isLocalFileTrack(track)) return resolveLocalFileUrl(track);
+    // Own file or not is decided first and by one rule (rows cached before
+    // `source` was recorded included), so no address a row carries can make a
+    // listener's file stream as a release.
+    if (isOwnFileTrack(track)) return resolveLocalFileUrl(track);
     if (track.remoteUrl) return { url: sanitizeStemUrl(track.remoteUrl) || track.remoteUrl, problem: null };
     if (track.previewUrl) return { url: sanitizeStemUrl(track.previewUrl) || track.previewUrl, problem: null };
-    // Rows cached before `source` was recorded.
-    if (track.blobKey) return resolveLocalFileUrl(track);
     // A whole catalog track whose saved row lost its URL still streams from
     // the catalog: never tell the listener it has no audio.
     if (track.source === "remote" && !track.stemType && track.catalogTrackId && track.releaseId) {
