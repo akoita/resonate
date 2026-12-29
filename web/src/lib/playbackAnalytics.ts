@@ -219,7 +219,7 @@ export function buildPlaybackCompletedPayload(input: {
     ...(releaseId ? { releaseId } : {}),
     sessionId: input.sessionId,
     ...(input.playbackInstanceId ? { playbackInstanceId: input.playbackInstanceId } : {}),
-    source: input.track.source === "remote" ? "web_player" : "web_player_local",
+    source: playbackSourceOf(input.track),
     completionRatio,
     durationMs: durationSeconds ? Math.round(durationSeconds * 1000) : undefined,
     ...(input.playlistId ? { playlistId: input.playlistId } : {}),
@@ -272,7 +272,7 @@ export function buildPlaybackLifecyclePayload(input: {
     ...(releaseId ? { releaseId } : {}),
     sessionId: input.sessionId,
     playbackInstanceId: input.playbackInstanceId,
-    source: input.track.source === "remote" ? "web_player" : "web_player_local",
+    source: playbackSourceOf(input.track),
     positionMs: currentTimeSeconds !== undefined ? Math.round(currentTimeSeconds * 1000) : undefined,
     durationMs: durationSeconds ? Math.round(durationSeconds * 1000) : undefined,
     ...(input.reason ? { reason: input.reason } : {}),
@@ -309,6 +309,15 @@ export function getPlayerControlSubject(track: LocalTrack | null | undefined): {
     subjectId: trackId,
     payload: { trackId, artistId: track.artistId ?? undefined, releaseId: track.releaseId ?? undefined },
   };
+}
+
+/**
+ * The `source` a playback event carries. The server drops `web_player_local`
+ * events, so only a track known to be Resonate's is reported as a catalog
+ * play: a listener's own file never is, with or without an online copy.
+ */
+export function playbackSourceOf(track: Pick<LocalTrack, "source">): "web_player" | "web_player_local" {
+  return track.source === "remote" ? "web_player" : "web_player_local";
 }
 
 /** A device-local file never becomes a catalog play (#2507). */

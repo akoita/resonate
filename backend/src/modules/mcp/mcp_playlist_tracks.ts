@@ -26,10 +26,10 @@ export async function playlistEntries(
     ? await prisma.libraryTrack.findMany({
         // Only this listener's own rows.
         where: { userId, OR: [{ id: { in: rest } }, { clientKey: { in: rest } }] },
-        select: { id: true, clientKey: true, catalogTrackId: true, title: true },
+        select: { id: true, clientKey: true, source: true, catalogTrackId: true, title: true },
       })
     : [];
-  const byKey = new Map<string, { catalogTrackId: string | null; title: string }>();
+  const byKey = new Map<string, { source: string; catalogTrackId: string | null; title: string }>();
   for (const row of libraryRows) {
     byKey.set(row.id, row);
     if (row.clientKey) byKey.set(row.clientKey, row);
@@ -37,7 +37,8 @@ export async function playlistEntries(
   return entries.map((id) => {
     if (catalog.has(id)) return { catalogId: id, deviceTitle: null };
     const row = byKey.get(id);
-    if (row?.catalogTrackId) return { catalogId: row.catalogTrackId, deviceTitle: null };
+    // A listener's own file is never a catalog track, whatever its row carries (#2505).
+    if (row?.catalogTrackId && row.source !== "local") return { catalogId: row.catalogTrackId, deviceTitle: null };
     return { catalogId: null, deviceTitle: row?.title ?? null };
   });
 }

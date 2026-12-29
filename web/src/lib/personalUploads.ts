@@ -326,6 +326,19 @@ export function canPutOnline(track: LocalTrack): boolean {
         && (!track.onlineCopy || track.onlineCopy.status === "failed" || track.onlineCopy.status === "uploading");
 }
 
+/**
+ * Whether "Keep on this device only" may be offered: the online copy goes, so
+ * the file must be on this device, or the song would be left with no sound.
+ */
+export function canKeepOnThisDeviceOnly(track: LocalTrack): boolean {
+    return isLocalFileTrack(track) && track.onThisDevice === true && track.onlineCopy?.status === "ready";
+}
+
+/** Whether this device has a file to show the place of; a song that only plays from its online copy has none. */
+export function hasFileToLocate(track: LocalTrack): boolean {
+    return isLocalFileTrack(track) && (track.onThisDevice === true || !track.onlineCopy);
+}
+
 /** Put files this device already has in the library online, under the same confirmation. */
 export function addTracksOnline(tracks: readonly LocalTrack[]): void {
     enqueue(tracks.filter(canPutOnline).map((track) => ({

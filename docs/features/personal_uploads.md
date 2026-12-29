@@ -144,6 +144,10 @@ count for the artist (`GET /library/tracks/catalog-matches`).
 
 ## Tests
 
+- `web/src/lib/libraryTrackKinds.test.ts` and
+  `backend/src/tests/library_track_kinds.integration.spec.ts`: a file with an
+  online copy next to a file without one and a release, through every decision
+  ([the kinds of library track](local_library.md#the-kinds-of-library-track))
 - `backend/src/tests/personal_upload.integration.spec.ts` (real database,
   storage on disk and ffmpeg)
 - `backend/src/tests/personal_upload_link.spec.ts`

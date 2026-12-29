@@ -182,6 +182,38 @@ Outside the library:
 `isCatalogTrack`) is the single client-side answer to "is this a catalog
 track?". Use it for anything that leaves the device.
 
+## The kinds of library track
+
+Every library track is in exactly one situation (`libraryTrackKind` in
+`web/src/lib/trackIdentity.ts`):
+
+| Kind | What it is | Plays on | Counts for the artist |
+| --- | --- | --- | --- |
+| `catalog` | An artist's release | Every device | Yes |
+| `stem` | A part of a release the listener bought or listed | Every device | As today |
+| `device_file` | The listener's own file in a folder | Devices that have the folder | Never |
+| `everywhere_file` | The listener's own file with a ready [online copy](personal_uploads.md) | All their devices | Never |
+
+- Own file or not is decided first, by `source` alone. No other field (a
+  catalog id, a stream address, an online copy) moves a track across that line.
+- A file whose copy is being sent, prepared, or failed is a `device_file`
+  until the copy is ready.
+- Moving between the two own-file kinds (*Play on all my devices*, *Keep on
+  this device only*) changes where the song plays, never its row, its id or
+  anything about counting.
+
+Two tests hold the whole table, one track of each kind through every decision
+that depends on it. Add a situation or a decision there first:
+
+- `web/src/lib/libraryTrackKinds.test.ts`: twelve situations (each kind, on a
+  device with the file and on one without, at every stage of an online copy)
+  against playback, availability, the menu's moves, counted plays, listening
+  events and saved queues; rows that mix kinds; the moves step by step.
+- `backend/src/tests/library_track_kinds.integration.spec.ts`: one listener
+  with one song of each kind against the library, the writes that would turn
+  one kind into another, counted plays, other listeners, public playlists,
+  assistants, the moves and each kind's removal.
+
 ## Browser support
 
 Adding folders needs the File System Access API (Chrome, Edge, other
@@ -190,6 +222,9 @@ section of Settings explains this; the rest of Settings works.
 
 ## Tests
 
+- `web/src/lib/libraryTrackKinds.test.ts`,
+  `backend/src/tests/library_track_kinds.integration.spec.ts` — every kind of
+  library track through every decision (see above).
 - `web/src/lib/localLibraryDevice.test.ts` — handles, device availability,
   playback problems, legacy copies.
 - `web/src/lib/libraryScanner.test.ts`, `web/src/lib/trackIdentity.test.ts`.
