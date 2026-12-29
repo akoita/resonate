@@ -209,6 +209,12 @@ interface PlayerContextType {
     soloStems: (types: string[] | null) => void;
     /** True while `soloStems` is holding the song back. */
     soloing: boolean;
+    /**
+     * Have these stems loaded and waiting, silent, so hearing one alone starts at
+     * once (#3035). Null lets them go. Without it a stem starts loading only when
+     * asked for, and a short hold ends before any sound.
+     */
+    warmStems: (types: string[] | null) => void;
     /** Whether the asked part is heard yet: on its way, playing, or not playable right now. */
     soloState: SoloState;
     /** Where the song is right now, in seconds: finer than `currentTime`, for drawing. */
@@ -243,6 +249,8 @@ interface StemAudioProps {
     volume: number;
     mixerVolume: number;
     enabled: boolean;
+    /** Load the audio and keep it paused, ready to play the moment it is enabled. */
+    warm: boolean;
     onMount: (type: string, el: HTMLAudioElement) => void;
     onUnmount: (type: string) => void;
     onPlaybackStarted: (type: string) => void;
@@ -250,14 +258,19 @@ interface StemAudioProps {
     onLoadFailed: (type: string) => void;
 }
 
-const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolume, enabled, onMount, onUnmount, onPlaybackStarted, onLoadFailed }: StemAudioProps) => {
+const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolume, enabled, warm, onMount, onUnmount, onPlaybackStarted, onLoadFailed }: StemAudioProps) => {
     const audioRef = useRef<HTMLAudioElement | null>(null);
-    const retryRef = useRef<{ count: number; timer: ReturnType<typeof setTimeout> | null }>({ count: 0, timer: null });
+    const retryRef = useRef<{ count: number; timer: ReturnType<typeof setTimeout> | null; gaveUp: boolean }>({ count: 0, timer: null, gaveUp: false });
     const [streamUrl, setStreamUrl] = useState<string | null>(null);
     const [, setIsDecrypting] = useState(false);
     const { signMessage, address, token } = useAuth();
     const type = stem.type.toLowerCase();
-    const shouldLoad = enabled && mixerVolume > 0 && volume > 0;
+    const shouldLoad = warm || (enabled && mixerVolume > 0 && volume > 0);
+    // Read when the audio becomes playable, without loading it again when they change.
+    const levelRef = useRef({ enabled, level: mixerVolume * volume });
+    useEffect(() => {
+        levelRef.current = { enabled, level: mixerVolume * volume };
+    }, [enabled, mixerVolume, volume]);
 
     // 1. Handle Decryption and Object URLs
     useEffect(() => {
@@ -411,16 +424,14 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
         audio.load();
         const retry = retryRef.current;
         retry.count = 0;
+        retry.gaveUp = false;
 
-        // Set volume
-        const effectiveVolume = enabled ? mixerVolume * volume : 0;
-        audio.volume = effectiveVolume;
-        devLog(`[StemAudio:${type}] Volume set to ${effectiveVolume}`);
+        audio.volume = levelRef.current.enabled ? levelRef.current.level : 0;
 
         // Start playback when ready
         const playWhenReady = () => {
             // Check current playing state via ref
-            if (enabled && isPlayingRef.current) {
+            if (levelRef.current.enabled && isPlayingRef.current) {
                 devLog(`[StemAudio:${type}] canplay event - starting playback`);
                 // CRITICAL: Sync time with master audio BEFORE playing
                 if (masterAudio) {
@@ -448,7 +459,20 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
             if (retry.timer) clearTimeout(retry.timer);
             retry.timer = null;
         };
-    }, [streamUrl, type, mixerVolume, volume, masterAudio, enabled, onPlaybackStarted]); // Include volume deps for initial volume set
+        // Only a new address loads: a change of level or of mixer mode must not
+        // fetch the audio again, or a warmed stem would start over when asked for.
+    }, [streamUrl, type, masterAudio, onPlaybackStarted]);
+
+    // A stem that failed while it was only being warmed gets a fresh try when it is asked for.
+    const wanted = enabled && mixerVolume > 0;
+    useEffect(() => {
+        const retry = retryRef.current;
+        const audio = audioRef.current;
+        if (!wanted || !retry.gaveUp || !audio?.getAttribute("src")) return;
+        retry.gaveUp = false;
+        retry.count = 0;
+        audio.load();
+    }, [wanted]);
 
     // Update volume whenever mixerVolume or master volume changes
     useEffect(() => {
@@ -531,6 +555,7 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
                 if (!audio.getAttribute("src") || retry.timer) return;
                 const wait = STEM_RETRY_DELAYS_MS[retry.count];
                 if (wait === undefined) {
+                    retry.gaveUp = true;
                     onLoadFailed(type);
                     return;
                 }
@@ -574,6 +599,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const [soloProgress, setSoloProgress] = useState<"loading" | "playing">("loading");
     /** The song whose part could not be played alone, until another part is asked for. */
     const [soloFailedFor, setSoloFailedFor] = useState<string | null>(null);
+    const [warmTypes, setWarmTypes] = useState<string[] | null>(null);
+    const warmStems = useCallback((types: string[] | null) => setWarmTypes(types?.length ? types : null), []);
     const [mixerAudioActive, setMixerAudioActive] = useState(false);
     const [mixerVolumes, setMixerVolumesState] = useState<Record<string, number>>({
         vocals: 1,
@@ -2072,7 +2099,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         handlers: mediaSessionHandlers,
     });
 
-    const stemsToRender = mixerMode && currentTrack?.id
+    const stemsToRender = (mixerMode || warmTypes) && currentTrack?.id
         ? (currentTrack.stems?.filter(s => {
             const type = s.type.toUpperCase();
             return type !== 'ORIGINAL' && type !== 'MASTER';
@@ -2122,6 +2149,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         soloStems,
         soloing,
         soloState,
+        warmStems,
         getPlaybackTime,
         mixerVolumes,
         setMixerVolumes,
@@ -2138,7 +2166,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         prevTrack, togglePlay, toggleShuffle, toggleRepeatMode, seek, setVolume, toggleMute,
         stop, addToQueue, playNextInQueue, addTracksToQueue, playTracksNext, removeFromQueue,
         moveInQueue, insertTracksAt, continueAfterEnd, removeQueueTracks, restoreQueue, setRepeatModeTo, mixerMode, toggleMixerMode, mixerVolumes,
-        setMixerVolumes, soloStems, soloing, soloState, getPlaybackTime, djIntro, skipDjIntro, flowMode, setFlowMode, flowSeam,
+        setMixerVolumes, soloStems, soloing, soloState, warmStems, getPlaybackTime, djIntro, skipDjIntro, flowMode, setFlowMode, flowSeam,
     ]);
 
     return (
@@ -2155,6 +2183,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                             volume={volume}
                             mixerVolume={mixerVolumes[stem.type.toLowerCase()] ?? 1}
                             enabled={mixerMode}
+                            warm={warmTypes?.includes(stem.type.toLowerCase()) ?? false}
                             onMount={handleStemMount}
                             onUnmount={handleStemUnmount}
                             onPlaybackStarted={handleStemPlaybackStarted}

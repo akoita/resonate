@@ -22,7 +22,7 @@ const TAP_MS = 280;
  */
 export function SongStage({ song, artworkUrl }: { song: SongParts; artworkUrl: string | null }) {
   const t = useTranslations("SongStage");
-  const { isPlaying, getPlaybackTime, soloStems, soloState, currentTime } = usePlayer();
+  const { isPlaying, getPlaybackTime, soloStems, soloState, warmStems, currentTime } = usePlayer();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [asked, setSolo] = useState<number | null>(null);
   // A part that couldn't be loaded is not heard alone: the whole song is back.
@@ -80,6 +80,14 @@ export function SongStage({ song, artworkUrl }: { song: SongParts; artworkUrl: s
 
   // A part that never sounds in this song has nothing to hear alone.
   const absent = useMemo(() => song.parts.map((part) => part.levels.every((level) => level === 0)), [song]);
+  // The parts load as the view opens, so a hold is heard at once. Not where
+  // the listener asked their browser to save data: there a part loads when asked for.
+  useEffect(() => {
+    const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (saving) return;
+    warmStems(song.parts.flatMap((part, index) => (absent[index] ? [] : part.stems)));
+    return () => warmStems(null);
+  }, [song, absent, warmStems]);
   /** What the lane says beside the name of the part being heard. */
   const note = (index: number): string | null => {
     if (solo !== index) return null;
