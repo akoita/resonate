@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutReplacedFiles } from "../../../../lib/catalogSwaps";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -78,7 +79,7 @@ export default function LibraryArtistPage() {
 
     listTracks()
       .then(async (items) => {
-        const artistTracks = items.filter(
+        const artistTracks = withoutReplacedFiles(items).filter(
           (track) => (track.artist || "Unknown Artist") === artistName,
         );
 

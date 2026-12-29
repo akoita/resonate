@@ -2,6 +2,7 @@
  * Playlist Store - IndexedDB storage for user playlists and folders
  * Uses localforage for cross-browser IndexedDB abstraction
  */
+import { withoutReplacedFiles } from "./catalogSwaps";
 import localforage from "localforage";
 import type { LocalTrack } from "./localLibrary";
 import {
@@ -678,7 +679,8 @@ export async function addTracksByCriteria(
 
     // Import listTracks to get all library tracks
     const { listTracks } = await import("./localLibrary");
-    const allTracks = await listTracks();
+    // What the Library shows: a file an artist's release stands in for is not listed.
+    const allTracks = withoutReplacedFiles(await listTracks());
 
     const tracksToAdd = allTracks.filter(t => {
         if (criteria.album && t.album === criteria.album && t.artist === criteria.artist) return true;

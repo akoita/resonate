@@ -82,6 +82,7 @@ import { AlsoOnResonate } from "../../components/library/AlsoOnResonate";
 import { AddMusicDialog, OwnFileBadge, PersonalUploadsPanel, usePersonalUploads } from "../../components/library/OwnMusic";
 import { canPutOnline, refreshPersonalUploads, removeOnlineCopies } from "../../lib/personalUploads";
 import { subscribeLibraryTracksChanged } from "../../lib/libraryTracksEvents";
+import { isReplacedByArtistVersion, withoutReplacedFiles } from "../../lib/catalogSwaps";
 import { OtherDeviceFilesNotice } from "../../components/library/OtherDeviceFilesNotice";
 import { summarizeOtherDeviceFolders } from "../../lib/otherDeviceFolders";
 import { PlaylistDetail } from "../../components/library/PlaylistDetail";
@@ -142,6 +143,8 @@ function LibraryPageContent() {
     const queueActions = useQueueActions();
     const playSelectionNow = usePlayNow();
     const [tracks, setTracks] = useState<LocalTrack[]>([]);
+    /** The listener's own files that an artist's release plays in place of. */
+    const [replacedFiles, setReplacedFiles] = useState<LocalTrack[]>([]);
     const [loading, setLoading] = useState(true);
     const { addToast } = useToast();
     const autoScan = useAutoScan();
@@ -327,7 +330,10 @@ function LibraryPageContent() {
 
     const loadTracks = async () => {
         setLoading(true);
-        const items = await listTracks();
+        const everything = await listTracks();
+        // A file an artist's release stands in for is still the listener's, only not listed (#3180).
+        const items = withoutReplacedFiles(everything);
+        setReplacedFiles(everything.filter(isReplacedByArtistVersion));
         setTracks(items);
         setLoading(false);
 
@@ -1525,7 +1531,7 @@ function LibraryPageContent() {
                         />
                     )}
 
-                    {activeTab === "tracks" && <AlsoOnResonate ownSongs={ownFileCount} />}
+                    {activeTab === "tracks" && <AlsoOnResonate ownSongs={ownFileCount} replacedFiles={replacedFiles} />}
 
                     {/* Sidebar + Content Layout */}
                     <div className="library-layout">

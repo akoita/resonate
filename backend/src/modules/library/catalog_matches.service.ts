@@ -328,22 +328,32 @@ export class CatalogMatchesService {
    * The swaps in force: each of the listener's files whose place the artist's
    * release takes right now. A release that stopped playing is left out, so
    * the listener's own file is back without anyone doing anything, and the
-   * swap returns with the release.
+   * swap returns with the release. A listener who removed the artist's version
+   * from their library ended the swap: it is forgotten here.
    */
   async swaps(userId: string): Promise<{ swaps: SwapPair[] }> {
     const links = await prisma.libraryCatalogLink.findMany({
       where: { userId, status: "swapped" },
-      select: { catalogTrackId: true, libraryTrack: { select: { id: true, clientKey: true } } },
+      select: { id: true, catalogTrackId: true, libraryTrack: { select: { id: true, clientKey: true } } },
     });
     if (links.length === 0) return { swaps: [] };
-    const playing = await prisma.track.findMany({
-      where: { AND: [{ id: { in: unique(links.map((link) => link.catalogTrackId)) } }, PLAYABLE_TRACK_WHERE] },
-      select: { id: true },
-    });
+    const ids = unique(links.map((link) => link.catalogTrackId));
+    const [playing, kept] = await Promise.all([
+      prisma.track.findMany({ where: { AND: [{ id: { in: ids } }, PLAYABLE_TRACK_WHERE] }, select: { id: true } }),
+      prisma.libraryTrack.findMany({
+        where: { userId, source: "remote", catalogTrackId: { in: ids } },
+        select: { catalogTrackId: true },
+      }),
+    ]);
+    const inLibrary = new Set(kept.map((row) => row.catalogTrackId));
+    const ended = links.filter((link) => !inLibrary.has(link.catalogTrackId));
+    if (ended.length > 0) {
+      await prisma.libraryCatalogLink.deleteMany({ where: { id: { in: ended.map((link) => link.id) }, status: "swapped" } });
+    }
     const plays = new Set(playing.map((track) => track.id));
     return {
       swaps: links
-        .filter((link) => plays.has(link.catalogTrackId))
+        .filter((link) => inLibrary.has(link.catalogTrackId) && plays.has(link.catalogTrackId))
         .map((link) => ({
           trackId: link.libraryTrack.clientKey ?? link.libraryTrack.id,
           catalogTrackId: link.catalogTrackId,

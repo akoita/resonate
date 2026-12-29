@@ -39,6 +39,7 @@ import {
 import type { LocalTrack, TrackPlayback } from "../shared/player/track";
 import { sanitizeStemUrl } from "./urlUtils";
 import { notifyLibraryTracksChanged } from "./libraryTracksEvents";
+import { artistVersionIdFor } from "./catalogSwaps";
 import { catalogTrackIdOf, isLocalFileTrack } from "./trackIdentity";
 import { onlineCopyUrl } from "./onlineCopyLinks";
 import { getUniqueLibrarySourceHandles } from "./librarySettings";
@@ -126,7 +127,10 @@ export function isOnOtherDevice(track: Pick<LocalTrack, "source" | "available" |
 
 /** The track without what is only true now, on this device: never stored. */
 function storable(track: LocalTrack): LocalTrack {
-    const { available: _available, onThisDevice: _onThisDevice, onlineCopy: _onlineCopy, ...rest } = track;
+    const {
+        available: _available, onThisDevice: _onThisDevice, onlineCopy: _onlineCopy, replacedBy: _replacedBy, ...rest
+    } = track;
+    void _replacedBy;
     void _available;
     void _onThisDevice;
     void _onlineCopy;
@@ -158,6 +162,7 @@ function apiTrackToLocal(apiTrack: APILibraryTrack): LocalTrack {
             ? {
                 ...Object.fromEntries(LOCAL_TAG_FIELDS.map((field) => [field, apiTrack[field] ?? null])),
                 onlineCopy: apiTrack.onlineCopy ?? null,
+                ...(apiTrack.replacedBy?.catalogTrackId ? { replacedBy: { catalogTrackId: apiTrack.replacedBy.catalogTrackId } } : {}),
             }
             : {}),
         createdAt: apiTrack.createdAt,
@@ -732,9 +737,22 @@ export async function saveTracksMetadata(
 }
 
 /**
- * Get a track by ID
+ * Get a track by ID.
+ *
+ * For one of the listener's own files that an artist's release stands in for
+ * (#3180), this answers with the release: a playlist, the queue or an album
+ * that names the file plays the artist's version at the same place. When the
+ * release cannot be reached, the file itself is the answer. `ownFile: true`
+ * always answers with the file, for code that manages it (delete, restore).
  */
-export async function getTrack(id: string): Promise<LocalTrack | null> {
+export async function getTrack(id: string, options: { ownFile?: boolean } = {}): Promise<LocalTrack | null> {
+    if (!options.ownFile) {
+        const artistVersionId = await artistVersionIdFor(id);
+        if (artistVersionId) {
+            const artistVersion = await getTrack(artistVersionId, { ownFile: true });
+            if (artistVersion && !isLocalFileTrack(artistVersion)) return artistVersion;
+        }
+    }
     // Try IndexedDB first (fast, works offline)
     const localTrack = await trackStore.getItem<LocalTrack>(id);
     if (localTrack) {
@@ -1180,7 +1198,8 @@ async function pruneRemoteCacheNotInApi(apiTracks: LocalTrack[]): Promise<void> 
  * Delete a track from the library
  */
 export async function deleteTrack(id: string, knownTrack?: LocalTrack): Promise<void> {
-    const track = knownTrack ?? await getTrack(id);
+    // The file itself, never the release that may stand in for it.
+    const track = knownTrack ?? await getTrack(id, { ownFile: true });
     const token = getToken();
     if (token) {
         try {

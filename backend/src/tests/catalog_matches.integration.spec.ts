@@ -395,6 +395,16 @@ describe("songs also on Resonate", () => {
       expect((await listed()).a).toBe(`${P}t_one`);
     });
 
+    it("ends the swap when the listener removes the artist's version from their library", async () => {
+      await service.swap(LISTENER, [pair("a", "one"), pair("b", "two")]);
+      await prisma.libraryTrack.deleteMany({ where: { userId: LISTENER, catalogTrackId: `${P}t_one` } });
+      expect(await listed()).toEqual({ a: null, b: `${P}t_two`, [`${P}t_two`]: null });
+      // Saving it again later is only a save: the file stays the listener's until they swap again.
+      await prisma.libraryTrack.create({ data: { userId: LISTENER, source: "remote", title: "one", catalogTrackId: `${P}t_one` } });
+      expect((await listed()).a).toBeNull();
+      expect(await trackIds()).toEqual([`${P}a>${P}t_one`]);
+    });
+
     it("forgets the choice with the file", async () => {
       await service.swap(LISTENER, [pair("a", "one")]);
       await prisma.libraryTrack.deleteMany({ where: { userId: LISTENER, clientKey: `${P}a` } });
