@@ -53,6 +53,7 @@ import { PlaylistFlowFacts } from "./PlaylistFlowFacts";
 import { orderEntriesForFlow, usePlaylistFlow } from "./usePlaylistFlow";
 import { FLOW_MAX_TRACKS } from "../../lib/flow/flowFacts";
 import { useUIStore } from "../../lib/uiStore";
+import { subscribeAccountChangedElsewhere } from "../../lib/accountChanges";
 import { CollectionPlayButton } from "../player/CollectionPlayButton";
 import { useKnownText } from "../../i18n/CatalogProvider";
 
@@ -126,8 +127,9 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
     const tFlow = useTranslations("Flow.playlist");
     const [ordering, setOrdering] = useState(false);
 
-    const loadPlaylistData = useCallback(async () => {
-        setLoading(true);
+    const loadPlaylistData = useCallback(async ({ quiet = false }: { quiet?: boolean } = {}) => {
+        // A refresh nobody asked for keeps the list on screen while it reads.
+        if (!quiet) setLoading(true);
         const p = await getPlaylist(playlistId);
         if (p) {
             setPlaylist(p);
@@ -174,6 +176,8 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void loadPlaylistData();
+        // Edited on another device: the tracks here follow.
+        return subscribeAccountChangedElsewhere("playlists", () => void loadPlaylistData({ quiet: true }));
     }, [loadPlaylistData]);
 
     const handlePlayTrack = useCallback((track: LocalTrack) => {

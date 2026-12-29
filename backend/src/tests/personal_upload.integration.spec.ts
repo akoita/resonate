@@ -14,6 +14,8 @@ import { tmpdir } from "os";
 import { join } from "path";
 import request from "supertest";
 import { prisma } from "../db/prisma";
+import type { AccountChangedEvent } from "../events/event_types";
+import { EventBus } from "../modules/shared/event_bus";
 import { AnalyticsGovernanceService } from "../modules/analytics/analytics_governance.service";
 import { PersonalDataResolverService } from "../modules/identity/personal_data_resolver.service";
 import { AlbumLookupService } from "../modules/library/album_lookup.service";
@@ -97,6 +99,8 @@ describe("personal uploads", () => {
   }
 
   const row = (id: string) => prisma.personalUpload.findUnique({ where: { id } });
+  /** What the listener's other devices were told, as "user:area". */
+  const told: string[] = [];
 
   beforeAll(async () => {
     files = mkdtempSync(join(tmpdir(), "own-music-files-"));
@@ -115,9 +119,11 @@ describe("personal uploads", () => {
         { provide: AlbumLookupService, useValue: {} },
         CatalogMatchesService,
         { provide: StorageProvider, useValue: storage },
+        EventBus,
       ],
     );
     service = app.get(PersonalUploadService);
+    app.get(EventBus).subscribe<AccountChangedEvent>("account.changed", (event) => told.push(`${event.userId}:${event.area}`));
     await prisma.user.createMany({ data: [OWNER, OTHER].map((id) => ({ id, email: `${id}@test.resonate` })) });
     songWav = sound("song.wav", ["sine=frequency=440:duration=55:sample_rate=44100", "-ac", "2", "-metadata", "title=Secret tag"]);
     shortFlac = sound("short.flac", ["sine=frequency=330:duration=3"]);
@@ -267,6 +273,32 @@ describe("personal uploads", () => {
       expect((await row(theirs.id))?.libraryTrackId).not.toBeNull();
       expect(await prisma.libraryTrack.count({ where: { userId: OWNER } })).toBe(1);
     });
+  });
+
+  it("tells the listener's other devices when a copy starts being prepared, is ready, and is removed", async () => {
+    const trackId = await saveRow();
+    told.length = 0;
+    const { body: upload } = await start(trackId, shortFlac).expect(201);
+    await sendPart(upload.id, 0, shortFlac).expect(200);
+    // Parts on their way change nothing another device shows.
+    expect(told).toEqual([]);
+    await request(app.getHttpServer()).post(`/library/uploads/${upload.id}/complete`).set(as(OWNER)).expect(200);
+    expect(told).toEqual([`${OWNER}:library`]);
+    await service.runSweep();
+    expect((await row(upload.id))?.status).toBe("ready");
+    expect(told).toEqual([`${OWNER}:library`, `${OWNER}:library`]);
+    await request(app.getHttpServer()).delete(`/library/uploads/${upload.id}`).set(as(OWNER)).expect(204);
+    expect(told).toHaveLength(3);
+    expect(told.every((entry) => entry === `${OWNER}:library`)).toBe(true);
+  });
+
+  it("tells them too when a file turns out not to be music", async () => {
+    const trackId = await saveRow();
+    const id = await send(trackId, Buffer.from("this is not audio at all, only words".repeat(40)));
+    told.length = 0;
+    await service.runSweep();
+    expect((await row(id))?.status).toBe("failed");
+    expect(told).toEqual([`${OWNER}:library`]);
   });
 
   it("sends a file in parts, prepares it and plays it from a signed link", async () => {

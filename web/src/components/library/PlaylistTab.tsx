@@ -31,6 +31,7 @@ import {
 } from "../../lib/api";
 import { queueableTracks } from "./trackAvailability";
 import { notifySavedPlaylistsChanged, subscribeSavedPlaylistsChanged } from "../../lib/savedPlaylistsEvents";
+import { subscribeAccountChangedElsewhere } from "../../lib/accountChanges";
 import { offerQueueDrag } from "../../lib/queueDrag";
 import {
     COVER_TRACK_SAMPLE,
@@ -79,8 +80,9 @@ export function PlaylistTab({
     const { token } = useAuth();
     const router = useRouter();
 
-    const loadData = useCallback(async () => {
-        setLoading(true);
+    const loadData = useCallback(async ({ quiet = false }: { quiet?: boolean } = {}) => {
+        // A refresh nobody asked for keeps the list on screen while it reads.
+        if (!quiet) setLoading(true);
         const [allPlaylists, allFolders] = await Promise.all([
             listPlaylists(),
             listFolders(),
@@ -105,6 +107,8 @@ export function PlaylistTab({
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void loadData();
+        // Made, renamed or removed on another device: the list here follows.
+        return subscribeAccountChangedElsewhere("playlists", () => void loadData({ quiet: true }));
     }, [loadData]);
 
     useEffect(() => {

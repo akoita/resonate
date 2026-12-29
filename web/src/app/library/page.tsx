@@ -80,9 +80,10 @@ import { EditLocalDetailsDialog, FileLocationDialog, type EditMode } from "../..
 import { sortByAlbumPosition } from "../../lib/albumTrackOrder";
 import { AlsoOnResonate } from "../../components/library/AlsoOnResonate";
 import { AddMusicDialog, OwnFileBadge, PersonalUploadsPanel, usePersonalUploads } from "../../components/library/OwnMusic";
-import { canPutOnline, refreshPersonalUploads, removeOnlineCopies } from "../../lib/personalUploads";
+import { canKeepOnThisDeviceOnly, canPutOnline, hasFileToLocate, refreshPersonalUploads, removeOnlineCopies } from "../../lib/personalUploads";
 import { subscribeLibraryTracksChanged } from "../../lib/libraryTracksEvents";
 import { isReplacedByArtistVersion, withoutReplacedFiles } from "../../lib/catalogSwaps";
+import { subscribeAccountChangedElsewhere } from "../../lib/accountChanges";
 import { OtherDeviceFilesNotice } from "../../components/library/OtherDeviceFilesNotice";
 import { summarizeOtherDeviceFolders } from "../../lib/otherDeviceFolders";
 import { PlaylistDetail } from "../../components/library/PlaylistDetail";
@@ -191,12 +192,12 @@ function LibraryPageContent() {
     const localFileActions = (track: LocalTrack) => isLocalFileTrack(track)
         ? [
             ...putOnlineActions([track], tOwn("action.putOnline")),
-            ...(track.onThisDevice && track.onlineCopy?.status === "ready"
+            ...(canKeepOnThisDeviceOnly(track)
                 ? [{ label: tOwn("action.takeOffline"), icon: <DeviceOnlyIcon />, onClick: () => setTakeOffline(track) }]
                 : []),
             { label: tLibraryPage("menu.editDetails"), icon: "✏️", onClick: () => setEditRequest({ tracks: [track], mode: "track" }) },
             // A song that only plays from its online copy has no file here to locate.
-            ...(track.onThisDevice || !track.onlineCopy
+            ...(hasFileToLocate(track)
                 ? [{ label: tLibraryPage("menu.fileLocation"), icon: "📁", onClick: () => setLocationTrack(track) }]
                 : []),
         ]
@@ -458,9 +459,13 @@ function LibraryPageContent() {
         };
     }, []);
 
-    // Refresh playlist count when switching tabs (catches creates/deletes)
+    // Refresh playlist count when switching tabs (catches creates/deletes),
+    // and when a playlist is made or removed on another device.
     useEffect(() => {
         void listPlaylists().then(p => setPlaylistCount(p.length));
+        return subscribeAccountChangedElsewhere("playlists", () => {
+            void listPlaylists().then(p => setPlaylistCount(p.length));
+        });
     }, [activeTab]);
 
     useEffect(() => {

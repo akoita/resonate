@@ -101,6 +101,9 @@ uploads refused.
 - **States.** `available` means "plays here", `onThisDevice` means "the file is
   here". The badge says *My file*, *Getting ready*, *Not finished*, *Not online*
   or *On all my devices*.
+- **Other devices.** A copy that becomes ready, is refused or is removed shows
+  on the listener's other open devices by itself: see
+  [Your other devices follow](account_live_updates.md).
 - With the switch off, *Add music* and *Play on all my devices* are hidden;
   copies already online still play and can be removed.
 
@@ -205,6 +208,10 @@ songs. Swaps are part of the account's export and are erased with it.
 
 ## Tests
 
+- `web/src/lib/libraryTrackKinds.test.ts` and
+  `backend/src/tests/library_track_kinds.integration.spec.ts`: a file with an
+  online copy next to a file without one and a release, through every decision
+  ([the kinds of library track](local_library.md#the-kinds-of-library-track))
 - `backend/src/tests/personal_upload.integration.spec.ts` (real database,
   storage on disk and ffmpeg)
 - `backend/src/tests/personal_upload_link.spec.ts`
