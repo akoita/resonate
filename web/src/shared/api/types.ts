@@ -3212,6 +3212,11 @@ export type OfficialStemUploadResponse = {
   complete?: boolean;
   /** Stem types of the earlier official package that this one left on sale. */
   kept?: string[];
+  /**
+   * True when the release still waits for its audio check: the parts are kept
+   * and go on the release by themselves once the check has passed.
+   */
+  held?: boolean;
 };
 
 export type OfficialStemWithdrawResponse = {

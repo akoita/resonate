@@ -1123,7 +1123,30 @@
       "other": "Une erreur est survenue. Réessayez."
     },
     "passkeyCancelled": "La confirmation par clé d’accès n’a pas abouti. Réessayez et approuvez-la.",
-    "byte": "o"
+    "byte": "o",
+    "stepParts": "Envoi et vérification de vos propres parties",
+    "stepPartsTrack": "Titre {position} sur {total} : {title}",
+    "keepOpenParts": "Votre sortie est arrivée. Gardez cet onglet ouvert pendant l’envoi et la vérification de vos propres parties.",
+    "parts": {
+      "title": "Vos propres parties",
+      "none": "Facultatif. Sans elles, nous séparons le titre pour vous.",
+      "some": "{list} : envoyées avec le titre, puis comparées à lui.",
+      "help": "Vous avez les parties séparées du titre, comme la voix ou la batterie ? Ajoutez celles que vous avez en WAV ou FLAC. Ce sont les vraies, affichées comme Officielles en pleine qualité. Nous séparons toujours les parties que vous n’ajoutez pas. Exportez chaque partie depuis le même début que le titre, sur toute sa durée.",
+      "chooseMany": "Choisir plusieurs fichiers",
+      "chooseManyHelp": "Chaque fichier va sur sa ligne d’après son nom, comme « vocals.wav ». Vérifiez-les avant de publier.",
+      "notLossless": "{name} n’est pas un fichier WAV ou FLAC. Vos propres parties doivent être sans perte.",
+      "empty": "{name} est vide.",
+      "tooBig": "{name} dépasse {max} Mo.",
+      "unplaced": "{count, plural, one {Nous n’avons pas reconnu cette partie} other {Nous n’avons pas reconnu ces parties}} : {names}. Choisissez-{count, plural, one {la} other {les}} sur {count, plural, one {sa} other {leur}} ligne.",
+      "addedTitle": "Vos propres parties sont arrivées",
+      "addedTrack": "{title} : {list}",
+      "addedHelp": "Elles apparaissent comme Officielles sur la sortie.",
+      "refusedTitle": "Certaines de vos parties n’ont pas été ajoutées",
+      "unsent": "{count, plural, one {Les parties de {titles} n’ont pas pu être envoyées.} other {Les parties de ces titres n’ont pas pu être envoyées : {titles}.}}",
+      "refusedHelp": "Votre sortie est publiée malgré tout, et nous séparons ses parties pour vous. Une fois prête, vous pourrez ajouter vos propres parties sur sa page, dans Stems officiels.",
+      "refusedNotice": "Certaines de vos parties n’ont pas été ajoutées. Vous pouvez les ajouter sur la page de la sortie.",
+      "addedWaiting": "Elles apparaîtront comme Officielles sur la sortie dès que votre titre aura passé sa vérification audio. Cela prend en général quelques minutes, et vous n’avez rien à faire."
+    }
   },
   "Release": {
     "play": "Écouter",
@@ -2612,7 +2635,8 @@
     "done": {
       "added": "Ajouté : {list}. Les acheteurs {count, plural, one {la voient} other {les voient}} comme Officiel, en qualité sans perte.",
       "replaced": "{count, plural, one {Elle remplace l’ancienne partie officielle} other {Elles remplacent les anciennes parties officielles}} du même type.",
-      "kept": "{count, plural, one {Votre partie officielle {list} reste} other {Vos parties officielles {list} restent}} en vente."
+      "kept": "{count, plural, one {Votre partie officielle {list} reste} other {Vos parties officielles {list} restent}} en vente.",
+      "held": "{count, plural, one {Votre partie {list} a passé ses vérifications} other {Vos parties ont passé leurs vérifications : {list}}}. {count, plural, one {Elle apparaîtra} other {Elles apparaîtront}} comme {count, plural, one {Officielle} other {Officielles}} dès que cette sortie aura passé sa vérification audio."
     },
     "withdrawBody": "Votre partie officielle {type} de « {trackTitle} » n’est plus en vente. Les acheteurs qui ont déjà une licence gardent leurs fichiers. Le stem {type} séparé (IA), si le titre en a un, reste proposé en licence remix. Vous pouvez importer une nouvelle partie officielle à tout moment. Une partie déjà créée en NFT ne peut pas être retirée."
   },

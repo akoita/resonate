@@ -7,7 +7,8 @@
  * hundreds of megabytes of audio.
  */
 import localforage from "localforage";
-import type { ArtistSearchResult } from "./api";
+import { OFFICIAL_STEM_TYPES, type ArtistSearchResult, type OfficialStemType } from "./api";
+import type { OfficialParts } from "./officialStems";
 import type { ReleaseDraft, UploadTrack } from "./releaseUpload";
 import type { UploadRightsEvidence } from "./uploadRightsEvidence";
 
@@ -22,7 +23,14 @@ export type UploadDraftContent = {
   tracks: UploadTrack[];
 };
 
-type StoredTrack = Pick<UploadTrack, "id" | "name" | "status" | "metadata"> & { type: string; fileKey: string; artworkKey?: string };
+type StoredPart = { part: OfficialStemType; name: string; type: string; key: string };
+type StoredTrack = Pick<UploadTrack, "id" | "name" | "status" | "metadata"> & {
+  type: string;
+  fileKey: string;
+  artworkKey?: string;
+  /** The artist's own parts of the track. Absent in drafts saved before parts could be added. */
+  parts?: StoredPart[];
+};
 
 type StoredDraft = {
   id: string;
@@ -107,7 +115,7 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
 }
 
 function fileKeys(draft: StoredDraft): string[] {
-  return [draft.coverKey, ...draft.tracks.flatMap((track) => [track.fileKey, track.artworkKey])]
+  return [draft.coverKey, ...draft.tracks.flatMap((track) => [track.fileKey, track.artworkKey, ...(track.parts ?? []).map((part) => part.key)])]
     .filter((key): key is string => Boolean(key));
 }
 
@@ -151,6 +159,11 @@ async function write(id: string, owner: string, content: UploadDraftContent) {
   const tracks: StoredTrack[] = [];
   // Files first: a saved draft always finds the files it names.
   for (const track of content.tracks) {
+    const parts: StoredPart[] = [];
+    for (const part of OFFICIAL_STEM_TYPES) {
+      const file = track.parts?.[part];
+      if (file) parts.push({ part, name: file.name, type: file.type, key: await keep(file) });
+    }
     tracks.push({
       id: track.id,
       name: track.name,
@@ -159,6 +172,7 @@ async function write(id: string, owner: string, content: UploadDraftContent) {
       metadata: track.metadata,
       fileKey: await keep(track.file),
       artworkKey: track.artworkBlob ? await keep(track.artworkBlob) : undefined,
+      parts: parts.length > 0 ? parts : undefined,
     });
   }
   await drafts.setItem<StoredDraft>(id, {
@@ -181,9 +195,14 @@ export async function listUploadDrafts(owner: string): Promise<UploadDraftSummar
   const published = new Set(publishedIds());
   const busy = await publishingIds();
   const mine: StoredDraft[] = [];
+  const leftBehind: string[] = [];
   await drafts.iterate<StoredDraft, void>((draft) => {
     if (draft.owner === owner && !published.has(draft.id)) mine.push(draft);
+    // Published, and no tab is still sending from it (a tab that closed
+    // before it could tidy up): its files are only lost room now.
+    else if (published.has(draft.id) && !busy.has(draft.id) && locks()) leftBehind.push(draft.id);
   });
+  for (const id of leftBehind) void deleteUploadDraft(id).catch(() => undefined);
   mine.sort((a, b) => b.savedAt - a.savedAt);
   return Promise.all(mine.map(async (draft) => {
     const coverKey = draft.coverKey ?? draft.tracks[0]?.artworkKey;
@@ -211,13 +230,30 @@ export function openUploadDraft(id: string, owner: string): Promise<UploadDraftC
       return blob ?? undefined;
     };
     const tracks: UploadTrack[] = [];
-    for (const { id: trackId, name, status, type, metadata, fileKey, artworkKey } of draft.tracks) {
+    for (const { id: trackId, name, status, type, metadata, fileKey, artworkKey, parts: storedParts } of draft.tracks) {
       const audio = await read(fileKey);
       if (!audio) return null;
       // Some browsers give a plain Blob back, without the name the server needs.
       const file = audio instanceof File ? audio : new File([audio], name, { type });
       keys.set(file, fileKey);
-      tracks.push({ id: trackId, name, status, file, artworkBlob: await read(artworkKey), metadata });
+      // A part that is gone is simply not offered again: the song itself is what a draft needs.
+      const parts: OfficialParts = {};
+      for (const stored of storedParts ?? []) {
+        const blob = await read(stored.key);
+        if (!blob) continue;
+        const part = blob instanceof File ? blob : new File([blob], stored.name, { type: stored.type });
+        keys.set(part, stored.key);
+        parts[stored.part] = part;
+      }
+      tracks.push({
+        id: trackId,
+        name,
+        status,
+        file,
+        artworkBlob: await read(artworkKey),
+        ...(Object.keys(parts).length > 0 ? { parts } : {}),
+        metadata,
+      });
     }
     return {
       release: { ...draft.release, artworkBlob: await read(draft.coverKey) },
@@ -246,13 +282,23 @@ export function deleteUploadDraft(id: string): Promise<void> {
   });
 }
 
+/**
+ * Published: no tab offers, saves or publishes it again. Its files stay until
+ * `markDraftPublished`, for what is still to be sent from them.
+ */
+export function rememberDraftPublished(id: string): void {
+  discarded.add(id);
+  try {
+    localStorage.setItem(PUBLISHED_KEY, JSON.stringify([...publishedIds().filter((known) => known !== id), id].slice(-200)));
+  } catch {
+    // Storage is full or off: this tab still knows.
+  }
+  changed();
+}
+
 /** Published: no tab offers, saves or publishes it again, even if its removal fails. */
 export function markDraftPublished(id: string): Promise<void> {
-  try {
-    localStorage.setItem(PUBLISHED_KEY, JSON.stringify([...publishedIds(), id].slice(-200)));
-  } catch {
-    // Storage is full or off: the removal below still applies.
-  }
+  rememberDraftPublished(id);
   return deleteUploadDraft(id);
 }
 

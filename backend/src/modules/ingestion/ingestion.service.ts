@@ -497,7 +497,10 @@ export class IngestionService {
           id: stemId,
           uri: publicUri,
           storageProvider: storageResult?.provider || 'local',
-          type: this.inferStemType(file.originalname),
+          // The uploaded file is the track's mix whatever it is called: a song
+          // named "Bass Culture.flac" is not a bass part, and its official
+          // parts are checked against it.
+          type: "ORIGINAL",
           // HTTP multipart uploads are path-backed in production. Keep the
           // current file available for synchronous test processing, but do not
           // retain an album of buffers in the production request object.

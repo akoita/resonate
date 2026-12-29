@@ -13,6 +13,7 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { AiDeclaration } from "./AiDeclaration";
 import { UploadFold } from "./UploadFold";
+import { UploadTrackParts } from "./UploadTrackParts";
 import styles from "./upload.module.css";
 
 type Props = {
@@ -27,6 +28,8 @@ type Props = {
   onTogglePlay: () => void;
   onRemove: () => void;
   onChange: (patch: Partial<UploadTrack["metadata"]>) => void;
+  /** The artist's own parts of the track changed. */
+  onPartsChange: (parts: NonNullable<UploadTrack["parts"]>) => void;
   onCopyComposition: () => void;
 };
 
@@ -42,6 +45,7 @@ export function UploadTrackCard({
   onTogglePlay,
   onRemove,
   onChange,
+  onPartsChange,
   onCopyComposition,
 }: Props) {
   const t = useTranslations("Upload");
@@ -158,6 +162,8 @@ export function UploadTrackCard({
           ) : null}
         </details>
       </UploadFold>
+
+      <UploadTrackParts trackId={track.id} parts={track.parts} onChange={onPartsChange} />
     </li>
   );
 }

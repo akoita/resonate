@@ -57,10 +57,89 @@ interface OfficialStemsUploadFormProps {
   onCancel: () => void;
 }
 
+interface OfficialStemRowsProps {
+  files: ChosenFiles;
+  /** Why the server refused the package; part issues show under their row. */
+  issues?: OfficialStemIssue[];
+  /** A problem with a file picked here (for example, not WAV or FLAC), by part. */
+  fileErrors?: Partial<Record<OfficialStemType, string>>;
+  disabled?: boolean;
+  /** Bumped when a picker is cleared, so its native input resets. */
+  inputKeys?: Partial<Record<OfficialStemType, number>>;
+  onChoose: (type: OfficialStemType, file: File | undefined) => void;
+}
+
 /**
- * The upload form of one track: one compact row per stem type with a styled
- * picker (a hidden native input behind a button label), the chosen file's name
- * and size, a remove control, and any refusal reason right under its row.
+ * One compact row per stem type with a styled picker (a hidden native input
+ * behind a button label), the chosen file's name and size, a remove control,
+ * and any refusal reason right under its row. Shared by the release page and
+ * the Upload page.
+ */
+export function OfficialStemRows({ files, issues = [], fileErrors = {}, disabled = false, inputKeys = {}, onChoose }: OfficialStemRowsProps) {
+  const say = useKnownText();
+  const { stemType } = useLabels();
+  const t = useTranslations("OfficialStems");
+  return (
+    <ul className="official-stems-rows">
+      {OFFICIAL_STEM_TYPES.map((type) => {
+        const file = files[type];
+        const rowIssues = issues.filter((issue) => issue.stemType === type);
+        const fileError = fileErrors[type];
+        const label = stemType(type);
+        return (
+          <li key={type} className={`official-stems-row${rowIssues.length > 0 || fileError ? " official-stems-row--refused" : ""}`} data-stem-type={type}>
+            <span className="official-stems-row__type">{label}</span>
+            <div className="official-stems-row__file">
+              {file ? (
+                <span className="official-stems-row__chosen" title={file.name}>
+                  <span className="official-stems-row__name">{file.name}</span>
+                  <span className="official-stems-row__size">{formatFileSize(file.size)}</span>
+                </span>
+              ) : (
+                <span className="official-stems-row__empty">{say(OFFICIAL_STEMS_ACCEPTED_FORMATS)}</span>
+              )}
+            </div>
+            <div className="official-stems-row__actions">
+              <label className="ui-btn ui-btn-ghost ui-btn-sm official-stems-row__pick">
+                {file ? t("change") : t("choose")}
+                <input
+                  key={inputKeys[type] ?? 0}
+                  type="file"
+                  className="official-stems-row__input"
+                  accept=".wav,.flac,audio/wav,audio/flac"
+                  aria-label={t("fileLabel", { label })}
+                  disabled={disabled}
+                  onChange={(event) => onChoose(type, event.target.files?.[0])}
+                />
+              </label>
+              {file && (
+                <button
+                  type="button"
+                  className="official-stems-row__remove"
+                  aria-label={t("removeFile", { type })}
+                  disabled={disabled}
+                  onClick={() => onChoose(type, undefined)}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+            {fileError && (
+              <p role="alert" className="official-stems-row__issue">{say(fileError)}</p>
+            )}
+            {rowIssues.map((issue) => (
+              <p key={issue.message} role="alert" className="official-stems-row__issue">{say(issue.message)}</p>
+            ))}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * The upload form of one track: the part rows, what was refused as a whole,
+ * and the buttons.
  */
 export function OfficialStemsUploadForm({
   files,
@@ -74,7 +153,6 @@ export function OfficialStemsUploadForm({
   onCancel,
 }: OfficialStemsUploadFormProps) {
   const say = useKnownText();
-  const { stemType } = useLabels();
   const t = useTranslations("OfficialStems");
   const tCommon = useTranslations("Common");
   const count = Object.keys(files).length;
@@ -89,60 +167,14 @@ export function OfficialStemsUploadForm({
           ))}
         </div>
       )}
-      <ul className="official-stems-rows">
-        {OFFICIAL_STEM_TYPES.map((type) => {
-          const file = files[type];
-          const rowIssues = issues.filter((issue) => issue.stemType === type);
-          const fileError = fileErrors[type];
-          const label = stemType(type);
-          return (
-            <li key={type} className={`official-stems-row${rowIssues.length > 0 || fileError ? " official-stems-row--refused" : ""}`} data-stem-type={type}>
-              <span className="official-stems-row__type">{label}</span>
-              <div className="official-stems-row__file">
-                {file ? (
-                  <span className="official-stems-row__chosen" title={file.name}>
-                    <span className="official-stems-row__name">{file.name}</span>
-                    <span className="official-stems-row__size">{formatFileSize(file.size)}</span>
-                  </span>
-                ) : (
-                  <span className="official-stems-row__empty">{say(OFFICIAL_STEMS_ACCEPTED_FORMATS)}</span>
-                )}
-              </div>
-              <div className="official-stems-row__actions">
-                <label className="ui-btn ui-btn-ghost ui-btn-sm official-stems-row__pick">
-                  {file ? t("change") : t("choose")}
-                  <input
-                    key={inputKeys[type] ?? 0}
-                    type="file"
-                    className="official-stems-row__input"
-                    accept=".wav,.flac,audio/wav,audio/flac"
-                    aria-label={t("fileLabel", { label })}
-                    disabled={uploading}
-                    onChange={(event) => onChoose(type, event.target.files?.[0])}
-                  />
-                </label>
-                {file && (
-                  <button
-                    type="button"
-                    className="official-stems-row__remove"
-                    aria-label={t("removeFile", { type })}
-                    disabled={uploading}
-                    onClick={() => onChoose(type, undefined)}
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-              {fileError && (
-                <p role="alert" className="official-stems-row__issue">{say(fileError)}</p>
-              )}
-              {rowIssues.map((issue) => (
-                <p key={issue.message} role="alert" className="official-stems-row__issue">{say(issue.message)}</p>
-              ))}
-            </li>
-          );
-        })}
-      </ul>
+      <OfficialStemRows
+        files={files}
+        issues={issues}
+        fileErrors={fileErrors}
+        disabled={uploading}
+        inputKeys={inputKeys}
+        onChoose={onChoose}
+      />
       {error && <p role="alert" className="official-stems-panel__error">{say(error)}</p>}
       <div className="official-stems-panel__actions">
         <button type="button" className="ui-btn ui-btn-ghost" onClick={onCancel} disabled={uploading}>
