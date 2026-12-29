@@ -3107,6 +3107,10 @@
     "notHere": "{total, plural, one {# de vos fichiers n’est pas} other {# de vos fichiers ne sont pas}} sur cet appareil.",
     "addedElsewhere": "Ils ont été ajoutés sur un autre appareil.",
     "addHere": "Si ce dossier est aussi sur cet appareil, ajoutez-le ici et ces fichiers y seront lus aussi.",
+    "howTitle": "Pour les écouter ici, au choix :",
+    "wayOnline": "Sur l’appareil où ils se trouvent, ouvrez votre Bibliothèque et choisissez « Écouter sur tous mes appareils » dans le menu d’un titre ou d’un album.",
+    "wayFolder": "Si leur dossier est aussi sur cet appareil, ajoutez-le ici.",
+    "onlineOnly": "Pour les écouter ici, ouvrez votre Bibliothèque sur l’appareil où ils se trouvent et choisissez « Écouter sur tous mes appareils » dans le menu d’un titre ou d’un album.",
     "useOther": "Ouvrez Resonate dans Chrome, Edge ou l’application de bureau pour ajouter des dossiers sur cet appareil.",
     "scanning": "Analyse…",
     "addNamed": "Ajouter « {name} » ici",
@@ -4072,8 +4076,7 @@
     "takenOffline": "Ce morceau s’écoute maintenant sur cet appareil seulement.",
     "takeOfflineFailed": "Cela n’a pas fonctionné. Veuillez réessayer.",
     "removeWarning": "{count, plural, one {La copie qui s’écoute sur tous vos appareils est supprimée aussi : vérifiez que vous avez toujours le fichier.} other {Les copies de # morceaux qui s’écoutent sur tous vos appareils sont supprimées aussi : vérifiez que vous avez toujours les fichiers.}}",
-    "emptyText": "Ajoutez des morceaux de cet appareil pour les écouter partout, ou explorez le catalogue.",
-    "otherDevicesHint": "Pour les écouter ici, ouvrez Resonate sur cet appareil et choisissez « Écouter sur tous mes appareils »."
+    "emptyText": "Ajoutez des morceaux de cet appareil pour les écouter partout, ou explorez le catalogue."
   },
   "AlsoOnResonate": {
     "found": "{count, plural, one {# de vos morceaux est aussi sur Resonate.} other {# de vos morceaux sont aussi sur Resonate.}}",
