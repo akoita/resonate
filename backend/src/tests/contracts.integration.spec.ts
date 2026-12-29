@@ -28,6 +28,19 @@ import type {
 const TEST_PREFIX = `ctr_${Date.now()}_`;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
+/**
+ * The handlers write after the event is published, in their own time. A fixed
+ * pause was too short on a busy runner, so ask until the row is there.
+ */
+async function eventually<T>(read: () => Promise<T | null>, timeoutMs = 10_000): Promise<T | null> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const found = await read();
+    if (found || Date.now() >= deadline) return found;
+    await wait(50);
+  }
+}
+
 describe('ContractsService (integration)', () => {
   let service: ContractsService;
   let eventBus: EventBus;
@@ -130,11 +143,10 @@ describe('ContractsService (integration)', () => {
     };
 
     eventBus.publish(event);
-    await wait(200);
 
-    const mint = await prisma.stemNftMint.findFirst({
+    const mint = await eventually(() => prisma.stemNftMint.findFirst({
       where: { transactionHash: `0x${TEST_PREFIX}mint1` },
-    });
+    }));
     expect(mint).not.toBeNull();
     expect(mint!.chainId).toBe(31337);
     expect(mint!.creatorAddress).toBe('0x' + 'C'.repeat(40));
@@ -159,11 +171,10 @@ describe('ContractsService (integration)', () => {
     };
 
     eventBus.publish(event);
-    await wait(200);
 
-    const listing = await prisma.stemListing.findFirst({
+    const listing = await eventually(() => prisma.stemListing.findFirst({
       where: { transactionHash: `0x${TEST_PREFIX}list1` },
-    });
+    }));
     expect(listing).not.toBeNull();
     expect(listing!.status).toBe('active');
   });
