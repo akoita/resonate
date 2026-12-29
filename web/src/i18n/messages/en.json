@@ -1252,7 +1252,9 @@
     "view": {
       "label": "Full screen shows",
       "parts": "Song parts",
-      "cover": "Cover"
+      "cover": "Cover",
+      "showCover": "Show the cover",
+      "showParts": "Show the song parts"
     }
   },
   "Download": {

@@ -623,6 +623,28 @@ function PlayerContent() {
               </svg>
             )}
           </button>
+          {immersive.active && measuredParts && consoleLayout.minimized ? (
+            // Folded, the switch below is out of sight: the pill keeps the choice within reach.
+            <button
+              type="button"
+              className="console-icon-btn console-icon-btn--stage-view"
+              onClick={() => setStageView(stageView === "parts" ? "cover" : "parts")}
+              aria-label={stageText(stageView === "parts" ? "view.showCover" : "view.showParts")}
+              title={stageText(stageView === "parts" ? "view.showCover" : "view.showParts")}
+            >
+              {stageView === "parts" ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-5-5L5 21" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 6h18M3 12h12M3 18h16" />
+                </svg>
+              )}
+            </button>
+          ) : null}
           <PlayerConsoleLayoutButtons layout={consoleLayout} bodyId={PLAYER_CONSOLE_ID} />
         </div>
 
