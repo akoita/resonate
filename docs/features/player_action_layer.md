@@ -139,7 +139,14 @@ colours taken from the cover.
   song back; a short tap keeps it until the next tap. Mouse, finger, and Space
   or Enter work the same. `soloStems` in `playerContext.tsx` uses the stem
   mixer's playback, so the part stays in step with the song, and the full mix
-  goes on until the part is really playing. Only that part is downloaded.
+  goes on until the part is really playing.
+- **Ready before the press.** The parts that sound in the song are loaded,
+  paused and silent, as the view opens (`warmStems` in `playerContext.tsx`), and
+  stay loaded between holds. Without this a part started loading only on the
+  press, and a hold shorter than the download ended before any sound. With the
+  browser's data saver on, nothing is loaded ahead and a part loads when asked
+  for. A stem's audio is fetched again only when its address changes, never
+  when a level or the mixer mode changes.
 - **Data.** The loudness curves of
   [the release live screen](release_live_and_share_images.md#loudness-curves):
   no audio is analysed in the browser. `lib/songParts.ts` groups the stems; a

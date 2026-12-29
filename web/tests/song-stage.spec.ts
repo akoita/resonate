@@ -36,7 +36,7 @@ function silentWav(): Buffer {
 }
 
 /** Opens the full player with the song loaded and paused. */
-async function openStage(page: Page, parts: object | null = PARTS) {
+async function openStage(page: Page, parts: object | null = PARTS, drumsWait?: Promise<void>) {
   const wav = silentWav();
   const createdAt = "2026-11-02T00:00:00.000Z";
   const release = {
@@ -50,7 +50,8 @@ async function openStage(page: Page, parts: object | null = PARTS) {
   await page.route("**/catalog/releases/rel-3035", (route) => route.fulfill({ json: release }));
   await page.route("**/catalog/tracks/t-3035", (route) => route.fulfill({ json: { ...release.tracks[0], releaseId: release.id } }));
   await page.route("**/catalog/tracks/t-3035/loudness", (route) => (parts ? route.fulfill({ json: { hz: 20, parts } }) : route.fulfill({ status: 404, json: {} })));
-  await page.route(/\/catalog\/(stems\/.+\/(preview|blob)|releases\/rel-3035\/tracks\/.+\/stream)/, (route) => {
+  await page.route(/\/catalog\/(stems\/.+\/(preview|blob)|releases\/rel-3035\/tracks\/.+\/stream)/, async (route) => {
+    if (route.request().url().includes("s-drums")) await drumsWait;
     const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range ?? "");
     if (!range) return route.fulfill({ contentType: "audio/wav", headers: { "accept-ranges": "bytes" }, body: wav });
     const start = Number(range[1]);
@@ -102,9 +103,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 
   });
 }
 
-/** The stems that are loaded and playing. */
+/** The stems that are playing and can be heard: the others wait, loaded and silent. */
 const heard = (page: Page) =>
-  page.evaluate(() => [...document.querySelectorAll("audio")].filter((audio) => audio.src && !audio.paused).map((audio) => audio.src.split("/").at(-2)));
+  page.evaluate(() => [...document.querySelectorAll("audio")].filter((audio) => audio.src && !audio.paused && audio.volume > 0 && audio.readyState >= 3).map((audio) => audio.src.split("/").at(-2)));
+
+/** The stems that have their audio, playing or not. */
+const loaded = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll("audio")].filter((audio) => audio.src && audio.readyState >= 3).map((audio) => audio.src.split("/").at(-2)).sort());
 
 test("holding a part plays only that part, and letting go brings the song back", async ({ page }) => {
   await openStage(page);
@@ -154,7 +159,8 @@ test("less motion gets the whole song at once, standing still", async ({ page })
 });
 
 test("nothing is drawn while the stage is scrolled away", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 540 });
+  // Short enough that the stage, and the picture that runs past its edges, scroll fully away.
+  await page.setViewportSize({ width: 390, height: 420 });
   await openStage(page);
   const play = console_(page).getByRole("button", { name: "Play", exact: true });
   if (await play.isVisible()) await play.click();
@@ -184,21 +190,64 @@ test("a song that isn't separated is one shape without solo", async ({ page }) =
   await expect(page.getByTestId("song-stage").getByRole("button")).toHaveCount(0);
 });
 
-test("a part that isn't ready is asked for again, and plays", async ({ page }) => {
+test("the parts are loaded as the view opens, so a short hold is heard", async ({ page }) => {
   await openStage(page);
+  await expect.poll(() => loaded(page)).toEqual(["s-bass", "s-drums", "s-other", "s-vocals"]);
+  expect(await heard(page)).toEqual([]);
+  const play = console_(page).getByRole("button", { name: "Play", exact: true });
+  if (await play.isVisible()) await play.click();
   let asked = 0;
   await page.route("**/catalog/stems/s-drums/preview", (route) => {
     asked += 1;
-    return asked === 1 ? route.fulfill({ status: 503, json: { code: "rendition_not_ready" } }) : route.fallback();
+    return route.fallback();
   });
+  const drums = page.getByRole("button", { name: "Drums" });
+  await drums.hover({ position: { x: 200, y: 20 } });
+  await page.mouse.down();
+  // Sooner than any download: the audio is already there.
+  await expect.poll(() => heard(page), { timeout: 600, intervals: [50] }).toEqual(["s-drums"]);
+  // Longer than a tap.
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  await expect.poll(() => heard(page)).toEqual([]);
+  // Asking again does not fetch the part again.
+  await page.mouse.down();
+  await expect.poll(() => heard(page), { timeout: 600, intervals: [50] }).toEqual(["s-drums"]);
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  expect(asked).toBe(0);
+});
+
+test("a part that is slow says it is loading, then plays", async ({ page }) => {
+  let release: () => void = () => {};
+  await openStage(page, PARTS, new Promise<void>((resolve) => (release = resolve)));
   const play = console_(page).getByRole("button", { name: "Play", exact: true });
   if (await play.isVisible()) await play.click();
   const drums = page.getByRole("button", { name: "Drums" });
   await drums.click({ position: { x: 200, y: 20 } });
   await expect(drums.getByText("Loading…")).toBeVisible();
+  expect(await heard(page)).toEqual([]);
+  release();
   await expect.poll(() => heard(page)).toEqual(["s-drums"]);
   await expect(drums.getByText("Loading…")).toHaveCount(0);
+});
+
+test("a part that isn't ready is asked for again, and plays", async ({ page }) => {
+  let asked = 0;
+  await openStage(page);
+  await page.route("**/catalog/stems/s-drums/preview", (route) => {
+    asked += 1;
+    return asked === 1 ? route.fulfill({ status: 503, json: { code: "rendition_not_ready" } }) : route.fallback();
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Full screen", exact: true }).click();
+  const play = console_(page).getByRole("button", { name: "Play", exact: true });
+  if (await play.isVisible()) await play.click();
+  const drums = page.getByRole("button", { name: "Drums" });
+  await drums.click({ position: { x: 200, y: 20 } });
+  await expect.poll(() => heard(page)).toEqual(["s-drums"]);
   await expect(drums).toHaveAttribute("aria-pressed", "true");
+  expect(asked).toBeGreaterThan(1);
 });
 
 test("a part that can't be loaded gives the song back and says so", async ({ page }) => {
@@ -264,4 +313,22 @@ test("a part with no sound where the song is says so, and one that never sounds 
   const stage = page.getByTestId("song-stage");
   await expect(stage.getByRole("button", { name: "Bass" })).toHaveCount(0);
   await expect(stage.getByText("Not in this song")).toBeVisible();
+});
+
+test("the stem mixer plays every part, and moving a fader does not fetch it again", async ({ page }) => {
+  await openStage(page);
+  await console_(page).getByRole("button", { name: "Cover" }).click();
+  const play = console_(page).getByRole("button", { name: "Play", exact: true });
+  if (await play.isVisible()) await play.click();
+  await page.getByRole("button", { name: "Stem Mixer" }).click();
+  await expect.poll(() => heard(page).then((stems) => stems.sort())).toEqual(["s-bass", "s-drums", "s-other", "s-vocals"]);
+  let asked = 0;
+  await page.route("**/catalog/stems/*/preview", (route) => {
+    asked += 1;
+    return route.fallback();
+  });
+  await page.locator(".player-mixer-panel input[type=range]").first().fill("0");
+  await expect.poll(() => heard(page).then((stems) => stems.length)).toBe(3);
+  await page.waitForTimeout(500);
+  expect(asked).toBe(0);
 });
