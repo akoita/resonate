@@ -3107,6 +3107,10 @@
     "notHere": "{total} of your {total, plural, one {file is} other {files are}} not on this device.",
     "addedElsewhere": "They were added on another device.",
     "addHere": "If that folder is on this device too, add it here and they will play here as well.",
+    "howTitle": "To hear them here, do one of these:",
+    "wayOnline": "On the device that has them, open your Library and choose “Play on all my devices” in the menu of a song or an album.",
+    "wayFolder": "If their folder is on this device too, add it here.",
+    "onlineOnly": "To hear them here, open your Library on the device that has them and choose “Play on all my devices” in the menu of a song or an album.",
     "useOther": "Open Resonate in Chrome, Edge or the desktop app to add folders on this device.",
     "scanning": "Scanning…",
     "addNamed": "Add “{name}” here",
@@ -4072,8 +4076,7 @@
     "takenOffline": "It now plays on this device only.",
     "takeOfflineFailed": "This didn’t work. Please try again.",
     "removeWarning": "{count, plural, one {This also deletes the copy that plays on all your devices, so make sure you still have the file.} other {This also deletes the copies of # songs that play on all your devices, so make sure you still have the files.}}",
-    "emptyText": "Add songs from this device to hear them on all your devices, or explore the catalog.",
-    "otherDevicesHint": "To hear them here, open Resonate on that device and choose “Play on all my devices”."
+    "emptyText": "Add songs from this device to hear them on all your devices, or explore the catalog."
   },
   "AlsoOnResonate": {
     "found": "{count, plural, one {# of your own songs is also on Resonate.} other {# of your own songs are also on Resonate.}}",

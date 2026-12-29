@@ -173,19 +173,39 @@ export function queueableTracks<T extends AvailabilityBearing>(entries: readonly
 /**
  * The words on an unplayable row. Rendered as text, never as colour alone, so
  * it survives a screen reader and a high-contrast theme.
+ *
+ * `detail="hint"` is for dense lists where the sentence would be cut off
+ * beside the title (the Library table): the row keeps the short mark, the
+ * sentence becomes its hover text and stays in the page for screen readers.
+ * Use it only where the page says what to do somewhere else.
  */
-export function TrackUnavailableNote({ availability }: { availability: ResolvedAvailability }) {
+export function TrackUnavailableNote({
+  availability,
+  detail = "inline",
+}: {
+  availability: ResolvedAvailability;
+  detail?: "inline" | "hint";
+}) {
   const say = useKnownText();
   if (availability.playable || !availability.label) return null;
+  const reason = availability.reason ? say(availability.reason) : null;
+  if (detail === "hint") {
+    return (
+      <span className="track-unavailable-note">
+        <span className="pl-public-unplayable-tag" title={reason ?? undefined}>{say(availability.label)}</span>
+        {reason ? <span className="sr-only"> {reason}</span> : null}
+      </span>
+    );
+  }
   return (
     <span className="track-unavailable-note">
       <span className="pl-public-unplayable-tag">{say(availability.label)}</span>
-      {availability.reason ? (
+      {reason ? (
         <span
           className="track-unavailable-reason"
           style={{ marginLeft: "0.4rem", fontSize: "0.78em", opacity: 0.75 }}
         >
-          {say(availability.reason)}
+          {reason}
         </span>
       ) : null}
     </span>
