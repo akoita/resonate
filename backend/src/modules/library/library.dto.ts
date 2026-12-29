@@ -1,5 +1,6 @@
 import { Type } from "class-transformer";
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -157,4 +158,32 @@ export class DeleteLibraryTracksDto {
   @IsArray()
   @IsString({ each: true })
   ids!: string[];
+}
+
+/** One of the listener's own files and the artist's release of the same song (#3180). */
+export class CatalogSwapPairDto {
+  @IsString()
+  @MaxLength(200)
+  trackId!: string;
+
+  @IsString()
+  @MaxLength(200)
+  catalogTrackId!: string;
+}
+
+/** Bounded like the service (`MAX_SWAP_PAIRS`). */
+export class CatalogSwapPairsDto {
+  @IsArray()
+  @ArrayMaxSize(1000)
+  @ValidateNested({ each: true })
+  @Type(() => CatalogSwapPairDto)
+  pairs!: CatalogSwapPairDto[];
+}
+
+export class RestoreOwnFilesDto {
+  @IsArray()
+  @ArrayMaxSize(1000)
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  trackIds!: string[];
 }

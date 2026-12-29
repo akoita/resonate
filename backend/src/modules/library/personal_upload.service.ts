@@ -27,7 +27,8 @@ import {
   personalUploadAllowanceSeconds,
   personalUploadTotalSeconds,
 } from "./personal_upload.config";
-import { preparePersonalAudio, UnplayableFileError, type PreparedAudio } from "./personal_upload_audio";
+import { checkUploadSounds } from "./catalog_sound_match";
+import { fingerprintAudio, preparePersonalAudio, UnplayableFileError, type PreparedAudio } from "./personal_upload_audio";
 import { PersonalUploadLinkService } from "./personal_upload_link.service";
 
 /**
@@ -440,9 +441,51 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
 
     for (let done = 0; done < SWEEP_BATCH; done += 1) {
       const claimed = await this.claimNext();
-      if (!claimed) return;
+      if (!claimed) break;
       await this.process(claimed);
     }
+
+    // "Also on Resonate" by sound (#3180): only an extra, so its failures stay here.
+    try {
+      await this.fingerprintOlderCopies();
+      await checkUploadSounds(SWEEP_BATCH);
+    } catch (err) {
+      this.logger.warn(`Comparing own music with the catalog failed: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+
+  /** Copies made before #3180 have no fingerprint yet: a few get theirs on each sweep. */
+  private async fingerprintOlderCopies(): Promise<void> {
+    const copies = await prisma.personalUpload.findMany({
+      where: { status: "ready", libraryTrackId: { not: null }, fingerprintedAt: null, fileUri: { not: null } },
+      select: { id: true, fileUri: true },
+      orderBy: { createdAt: "asc" },
+      take: SWEEP_BATCH,
+    });
+    for (const copy of copies) {
+      let fingerprint: string | null = null;
+      let directory: string | null = null;
+      try {
+        const audio = await this.storage.download(copy.fileUri!);
+        if (audio) {
+          directory = await mkdtemp(join(tmpdir(), "resonate-sound-"));
+          const path = join(directory, "copy.mp3");
+          await appendFile(path, audio);
+          fingerprint = await this.fingerprint(path);
+        }
+      } finally {
+        if (directory) await rm(directory, { recursive: true, force: true }).catch(() => undefined);
+      }
+      await prisma.personalUpload.updateMany({
+        where: { id: copy.id },
+        data: { fingerprint, fingerprintedAt: new Date() },
+      });
+    }
+  }
+
+  /** Seam for tests; production always uses ffmpeg. */
+  protected fingerprint(path: string): Promise<string | null> {
+    return fingerprintAudio(path);
   }
 
   /** Takes the oldest waiting file. The lease keeps other instances off it. */
@@ -540,6 +583,8 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
             fileUri: stored.uri,
             fileBytes: prepared.bytes,
             durationSeconds: prepared.durationSeconds,
+            fingerprint: prepared.fingerprint ?? null,
+            fingerprintedAt: new Date(),
             readyAt: new Date(),
             leaseUntil: null,
           },
