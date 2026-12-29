@@ -50,6 +50,7 @@ import {
     forgetCatalogSwaps,
     isReplacedByArtistVersion,
     listCatalogSwaps,
+    playlistEntriesFor,
     restoreOwnFiles,
     subscribeCatalogSwapsChanged,
     swapForArtistVersions,
@@ -126,8 +127,24 @@ describe("the swaps of the account", () => {
         mocks.token = "session-token";
         mocks.listSwaps.mockRejectedValueOnce(new Error("offline"));
         expect(await artistVersionIdFor(FILE)).toBeNull();
-        // The failure is not remembered.
+        // A playlist of files asks once, not once per song, while the account is out of reach…
+        expect(await artistVersionIdFor("local_2")).toBeNull();
+        expect(mocks.listSwaps).toHaveBeenCalledTimes(1);
+        // …and asks again after a change.
+        forgetCatalogSwaps();
         expect(await artistVersionIdFor(FILE)).toBe(RELEASED);
+    });
+
+    it("does not keep a song waiting on an account that does not answer", async () => {
+        vi.useFakeTimers();
+        try {
+            mocks.listSwaps.mockReturnValue(new Promise(() => undefined));
+            const asked = artistVersionIdFor(FILE);
+            await vi.advanceTimersByTimeAsync(4_000);
+            expect(await asked).toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("belong to one session: the next listener on this browser gets their own", async () => {
@@ -204,6 +221,22 @@ describe("the library list", () => {
         expect(tracks.filter(isReplacedByArtistVersion).map((track) => track.id)).toEqual([FILE]);
         expect(tracks.find((track) => track.id === "row")!.replacedBy).toBeUndefined();
         expect(withoutReplacedFiles(tracks).map((track) => track.id).sort()).toEqual(["local_2", "row"]);
+    });
+});
+
+describe("a playlist that holds a swapped file", () => {
+    const swapsByFile = new Map([[FILE, RELEASED]]);
+
+    it("is acted on through the file's entry when the song is shown as the artist's version", () => {
+        expect([...playlistEntriesFor(["trk_other", FILE], [RELEASED], swapsByFile)]).toEqual([FILE]);
+    });
+
+    it("uses the id itself when the playlist holds it, and touches nothing it does not hold", () => {
+        // The release was also added on its own: that entry is the one named.
+        expect([...playlistEntriesFor([FILE, RELEASED], [RELEASED], swapsByFile)]).toEqual([RELEASED]);
+        expect([...playlistEntriesFor([FILE, "trk_other"], [FILE, "trk_other"], swapsByFile)]).toEqual([FILE, "trk_other"]);
+        expect([...playlistEntriesFor(["trk_other"], [RELEASED], swapsByFile)]).toEqual([]);
+        expect([...playlistEntriesFor([FILE], [RELEASED], new Map())]).toEqual([]);
     });
 });
 

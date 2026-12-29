@@ -1,4 +1,7 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { AI_PROMOTIONAL_ELIGIBILITY_WHERE } from "../catalog/ai-disclosure.policy";
+import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
 import { durationWindow, findSameRecording, parseRawFingerprint } from "../fingerprint/fingerprint-similarity";
 
 /**
@@ -24,6 +27,25 @@ import { durationWindow, findSameRecording, parseRawFingerprint } from "../finge
 export const SUGGESTED_ROUTES = ["STANDARD_ESCROW", "TRUSTED_FAST_PATH"];
 export const TOOL_SOURCES = ["remix_publish", "ai_generated", "ai_generation"];
 
+/** A track of such a release. */
+export const SUGGESTED_TRACK_WHERE = {
+  release: {
+    is: {
+      rightsRoute: { in: SUGGESTED_ROUTES },
+      NOT: { type: { equals: "remix", mode: "insensitive" } },
+      OR: [{ rightsSourceType: null }, { rightsSourceType: { notIn: TOOL_SOURCES } }],
+    },
+  },
+} satisfies Prisma.TrackWhereInput;
+
+/** What can take the place of a listener's file: it plays now, and is not fully AI-generated. */
+export const SWAPPABLE_TRACK_WHERE = {
+  AND: [PLAYABLE_TRACK_WHERE, AI_PROMOTIONAL_ELIGIBILITY_WHERE, SUGGESTED_TRACK_WHERE],
+} satisfies Prisma.TrackWhereInput;
+
+/** Matches looked at again in one pass, in case their release stopped playing. */
+const MATCHES_PER_PASS = 500;
+
 /** Catalog fingerprints one copy is compared with in one pass. */
 const CANDIDATES_PER_PASS = 300;
 /** A copy with no match is compared with newer releases this often. */
@@ -31,6 +53,7 @@ const RECHECK_MS = 6 * 60 * 60_000;
 
 /** Compares up to `limit` waiting copies with the catalog. Returns how many it looked at. */
 export async function checkUploadSounds(limit: number, now = new Date()): Promise<number> {
+  await forgetMatchesThatStoppedPlaying();
   const waiting = await prisma.personalUpload.findMany({
     where: {
       status: "ready",
@@ -51,14 +74,10 @@ export async function checkUploadSounds(limit: number, now = new Date()): Promis
     const candidates = await prisma.audioFingerprint.findMany({
       where: {
         duration: { gte: window.min, lte: window.max },
-        ...(upload.soundCheckedTo ? { createdAt: { gt: upload.soundCheckedTo } } : {}),
-        track: {
-          release: {
-            rightsRoute: { in: SUGGESTED_ROUTES },
-            NOT: { type: { equals: "remix", mode: "insensitive" } },
-            OR: [{ rightsSourceType: null }, { rightsSourceType: { notIn: TOOL_SOURCES } }],
-          },
-        },
+        // From the last one compared, itself included: several can share its instant.
+        ...(upload.soundCheckedTo ? { createdAt: { gte: upload.soundCheckedTo } } : {}),
+        // Only what could be offered: a copy is never tied to a release nobody can play.
+        track: SWAPPABLE_TRACK_WHERE,
       },
       select: { trackId: true, fingerprint: true, createdAt: true },
       orderBy: { createdAt: "asc" },
@@ -78,6 +97,34 @@ export async function checkUploadSounds(limit: number, now = new Date()): Promis
     });
   }
   return waiting.length;
+}
+
+/**
+ * A release that was taken down, or stopped being suggestable, frees the
+ * copies it matched: they are compared again from the start, so another
+ * release of the same recording can be found.
+ */
+async function forgetMatchesThatStoppedPlaying(): Promise<void> {
+  const matched = await prisma.personalUpload.findMany({
+    where: { status: "ready", soundMatchTrackId: { not: null } },
+    select: { soundMatchTrackId: true },
+    distinct: ["soundMatchTrackId"],
+    orderBy: { soundCheckedAt: "asc" },
+    take: MATCHES_PER_PASS,
+  });
+  const ids = matched.map((row) => row.soundMatchTrackId!);
+  if (ids.length === 0) return;
+  const offered = await prisma.track.findMany({
+    where: { AND: [{ id: { in: ids } }, SWAPPABLE_TRACK_WHERE] },
+    select: { id: true },
+  });
+  const still = new Set(offered.map((track) => track.id));
+  const gone = ids.filter((id) => !still.has(id));
+  if (gone.length === 0) return;
+  await prisma.personalUpload.updateMany({
+    where: { soundMatchTrackId: { in: gone } },
+    data: { soundMatchTrackId: null, soundCheckedTo: null, soundCheckedAt: null },
+  });
 }
 
 /**

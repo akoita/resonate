@@ -648,6 +648,36 @@ describe("personal uploads", () => {
       expect(await row(id)).toMatchObject({ status: "ready", fingerprint: null, soundMatchTrackId: null });
       expect((await row(id))!.fingerprintedAt).not.toBeNull();
     }, 30_000);
+
+    it("goes on with the other copies when one cannot be read, and tries that one again a week later", async () => {
+      const [broken, fine] = [await send(await saveRow(), music, { durationSeconds: 40 }), await send(await saveRow(), music, { durationSeconds: 40 })];
+      await service.runSweep();
+      await prisma.personalUpload.updateMany({
+        where: { id: { in: [broken, fine] } },
+        data: { fingerprint: null, fingerprintedAt: null, soundMatchTrackId: null, soundCheckedAt: null, soundCheckedTo: null },
+      });
+      await prisma.audioFingerprint.create({
+        data: { trackId: TRACK, fingerprint: releasedSound, fingerprintHash: TEST_PREFIX, duration: 40 },
+      });
+      const brokenUri = (await row(broken))!.fileUri;
+      const download = storage.download.bind(storage);
+      const down = jest.spyOn(storage, "download").mockImplementation(async (uri: string) => {
+        if (uri === brokenUri) throw new Error("storage refused this address");
+        return download(uri);
+      });
+      await service.runSweep();
+      // The readable copy got its sound and was compared, in the same sweep.
+      expect(await row(fine)).toMatchObject({ soundMatchTrackId: TRACK });
+      expect(await row(broken)).toMatchObject({ status: "ready", fingerprint: null, soundMatchTrackId: null });
+      down.mockRestore();
+      // Not on every sweep…
+      await service.runSweep();
+      expect((await row(broken))!.fingerprint).toBeNull();
+      // …but again once a week has passed.
+      await prisma.personalUpload.update({ where: { id: broken }, data: { fingerprintedAt: new Date(Date.now() - 8 * 24 * 60 * 60_000) } });
+      await service.runSweep();
+      expect(await row(broken)).toMatchObject({ soundMatchTrackId: TRACK });
+    }, 60_000);
   });
 
   it("erasing the account deletes the files, later if storage is down", async () => {

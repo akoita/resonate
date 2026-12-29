@@ -16,7 +16,7 @@ import {
   readTitle,
   type NameConfidence,
 } from "./catalog_match_text";
-import { SUGGESTED_ROUTES, TOOL_SOURCES, sameSound } from "./catalog_sound_match";
+import { SUGGESTED_ROUTES, SWAPPABLE_TRACK_WHERE, TOOL_SOURCES, sameSound } from "./catalog_sound_match";
 
 /**
  * "Also on Resonate" (#3081, #3180): the artist's own release of a song the
@@ -54,21 +54,6 @@ const SUGGESTED_RELEASE = Prisma.sql`
   r."rightsRoute" IN (${Prisma.join(SUGGESTED_ROUTES)})
   AND lower(r."type") <> 'remix'
   AND COALESCE(r."rightsSourceType", '') NOT IN (${Prisma.join(TOOL_SOURCES)})`;
-
-/** The same rule for Prisma reads. */
-const SUGGESTED_TRACK_WHERE = {
-  release: {
-    is: {
-      rightsRoute: { in: SUGGESTED_ROUTES },
-      NOT: { type: { equals: "remix", mode: "insensitive" } },
-      OR: [{ rightsSourceType: null }, { rightsSourceType: { notIn: TOOL_SOURCES } }],
-    },
-  },
-} satisfies Prisma.TrackWhereInput;
-
-const SWAPPABLE_TRACK_WHERE = {
-  AND: [PLAYABLE_TRACK_WHERE, AI_PROMOTIONAL_ELIGIBILITY_WHERE, SUGGESTED_TRACK_WHERE],
-} satisfies Prisma.TrackWhereInput;
 
 const CANDIDATE_SELECT = {
   id: true,
@@ -133,11 +118,15 @@ type OwnRow = {
   duration: number | null;
   isrc: string | null;
   sourcePath: string | null;
-  catalogLink: { catalogTrackId: string; status: string } | null;
+  catalogLink: { catalogTrackId: string; status: string; declinedTrackIds: string[] } | null;
   personalUpload: { id: string; soundMatchTrackId: string | null; status: string } | null;
 };
 
-type Found = { song: OwnRow; track: Candidate; confidence: MatchConfidence; reason: MatchReason; namesDiffer: boolean; score: number };
+type Found = {
+  song: OwnRow; track: Candidate; confidence: MatchConfidence; reason: MatchReason; namesDiffer: boolean; score: number;
+  /** The two do not sound alike: nothing but the listener may raise this doubt. */
+  soundDiffers?: boolean;
+};
 
 @Injectable()
 export class CatalogMatchesService {
@@ -164,7 +153,7 @@ export class CatalogMatchesService {
         select: {
           id: true, clientKey: true, title: true, artist: true, albumArtist: true, album: true,
           duration: true, isrc: true, sourcePath: true,
-          catalogLink: { select: { catalogTrackId: true, status: true } },
+          catalogLink: { select: { catalogTrackId: true, status: true, declinedTrackIds: true } },
           personalUpload: { select: { id: true, soundMatchTrackId: true, status: true } },
         },
         orderBy: { createdAt: "desc" },
@@ -196,9 +185,10 @@ export class CatalogMatchesService {
     const index = new CandidateIndex(candidates);
 
     let found: Found[] = [];
-    for (const song of open) {
-      const declined = song.catalogLink?.status === "declined" ? song.catalogLink.catalogTrackId : null;
-      const best = bestFor(song, keys.get(song.id)!, index, inLibrary, declined);
+    for (const [at, song] of open.entries()) {
+      // A large library must not hold up everyone else's requests.
+      if (at > 0 && at % 20 === 0) await new Promise<void>((resolve) => setImmediate(resolve));
+      const best = bestFor(song, keys.get(song.id)!, index, inLibrary, new Set(song.catalogLink?.declinedTrackIds ?? []));
       if (best) found.push(best);
     }
     found = await this.listenToDoubts(found);
@@ -275,7 +265,11 @@ export class CatalogMatchesService {
         await tx.libraryCatalogLink.upsert({
           where: { libraryTrackId: pair.rowId },
           create: { userId, libraryTrackId: pair.rowId, catalogTrackId: track.id, status: "swapped", addedLibraryRow },
-          update: { catalogTrackId: track.id, status: "swapped", addedLibraryRow },
+          // Choosing a release takes back an earlier "not the same song" about it.
+          update: {
+            catalogTrackId: track.id, status: "swapped", addedLibraryRow,
+            declinedTrackIds: (before?.declinedTrackIds ?? []).filter((id) => id !== track.id),
+          },
         });
         swapped.push(pair.trackId);
       }
@@ -293,7 +287,7 @@ export class CatalogMatchesService {
     if (links.length === 0) return { restored: [] };
     const added = unique(links.filter((link) => link.addedLibraryRow).map((link) => link.catalogTrackId));
     await prisma.$transaction(async (tx) => {
-      await tx.libraryCatalogLink.deleteMany({ where: { id: { in: links.map((link) => link.id) } } });
+      await endSwaps(tx, links);
       if (added.length === 0) return;
       // The artist's version the swap brought leaves with it, unless something else now needs it:
       // another swapped song, or a playlist it was added to since.
@@ -325,10 +319,11 @@ export class CatalogMatchesService {
       const link = await prisma.libraryCatalogLink.findUnique({ where: { libraryTrackId: pair.rowId } });
       // A swap is taken back with `restore`, never by declining.
       if (link?.status === "swapped") continue;
+      const refused = [...new Set([...(link?.declinedTrackIds ?? []), pair.catalogTrackId])].slice(-MAX_DECLINED);
       await prisma.libraryCatalogLink.upsert({
         where: { libraryTrackId: pair.rowId },
-        create: { userId, libraryTrackId: pair.rowId, catalogTrackId: pair.catalogTrackId, status: "declined" },
-        update: { catalogTrackId: pair.catalogTrackId, status: "declined", addedLibraryRow: false },
+        create: { userId, libraryTrackId: pair.rowId, catalogTrackId: pair.catalogTrackId, status: "declined", declinedTrackIds: refused },
+        update: { catalogTrackId: pair.catalogTrackId, status: "declined", addedLibraryRow: false, declinedTrackIds: refused },
       });
       declined.push(pair.trackId);
     }
@@ -345,7 +340,7 @@ export class CatalogMatchesService {
   async swaps(userId: string): Promise<{ swaps: SwapPair[] }> {
     const links = await prisma.libraryCatalogLink.findMany({
       where: { userId, status: "swapped" },
-      select: { id: true, catalogTrackId: true, libraryTrack: { select: { id: true, clientKey: true } } },
+      select: { id: true, catalogTrackId: true, declinedTrackIds: true, libraryTrack: { select: { id: true, clientKey: true } } },
     });
     if (links.length === 0) return { swaps: [] };
     const ids = unique(links.map((link) => link.catalogTrackId));
@@ -359,7 +354,7 @@ export class CatalogMatchesService {
     const inLibrary = new Set(kept.map((row) => row.catalogTrackId));
     const ended = links.filter((link) => !inLibrary.has(link.catalogTrackId));
     if (ended.length > 0) {
-      await prisma.libraryCatalogLink.deleteMany({ where: { id: { in: ended.map((link) => link.id) }, status: "swapped" } });
+      await endSwaps(prisma, ended);
     }
     const plays = new Set(playing.map((track) => track.id));
     return {
@@ -458,7 +453,7 @@ export class CatalogMatchesService {
     for (const match of doubts) {
       const same = sameSound(ownSound.get(match.song.personalUpload!.id), releasedSound.get(match.track.id));
       if (same === true) Object.assign(match, { confidence: "sure", reason: "sound" });
-      else if (same === false && match.confidence === "sure") match.confidence = "check";
+      else if (same === false && match.confidence === "sure") Object.assign(match, { confidence: "check", soundDiffers: true });
       else if (same === false) dropped.add(match);
     }
     return found.filter((match) => !dropped.has(match));
@@ -471,7 +466,7 @@ export class CatalogMatchesService {
    * leaves it for the listener.
    */
   private async readDoubts(userId: string, found: Found[]): Promise<Found[]> {
-    const doubts = found.filter((match) => match.confidence === "check" && match.reason === "names");
+    const doubts = found.filter((match) => match.confidence === "check" && match.reason === "names" && !match.soundDiffers);
     if (doubts.length === 0) return found;
     const pairs: DoubtfulPair[] = doubts.map((match) => ({
       own: { title: match.song.title, artist: match.song.artist, album: match.song.album, file: fileNameOf(match.song.sourcePath) },
@@ -484,6 +479,27 @@ export class CatalogMatchesService {
       else if (verdicts[index] === "different") dropped.add(match);
     });
     return found.filter((match) => !dropped.has(match));
+  }
+}
+
+/** Remembered per file: more than a song has releases. */
+const MAX_DECLINED = 20;
+
+/** A swap ends. What the listener refused for that file stays refused. */
+async function endSwaps(
+  db: Pick<Prisma.TransactionClient, "libraryCatalogLink">,
+  links: Array<{ id: string; declinedTrackIds: string[] }>,
+): Promise<void> {
+  const remembering = links.filter((link) => link.declinedTrackIds.length > 0).map((link) => link.id);
+  const forgotten = links.filter((link) => link.declinedTrackIds.length === 0).map((link) => link.id);
+  if (remembering.length > 0) {
+    await db.libraryCatalogLink.updateMany({
+      where: { id: { in: remembering }, status: "swapped" },
+      data: { status: "declined", addedLibraryRow: false },
+    });
+  }
+  if (forgotten.length > 0) {
+    await db.libraryCatalogLink.deleteMany({ where: { id: { in: forgotten }, status: "swapped" } });
   }
 }
 
@@ -580,11 +596,11 @@ function bestFor(
   keys: { artists: string[]; titles: string[] },
   index: CandidateIndex,
   inLibrary: ReadonlySet<string | null>,
-  declined: string | null,
+  declined: ReadonlySet<string>,
 ): Found | null {
   // A song can be on a single and on an album: the one already saved, else the first released.
   const prefer = (tracks: Candidate[]) => tracks.find((track) => inLibrary.has(track.id)) ?? tracks[0];
-  const allowed = (track: Candidate) => track.id !== declined;
+  const allowed = (track: Candidate) => !declined.has(track.id);
 
   const coded = index.withIsrc(normalizeIsrc(song.isrc)).filter(allowed);
   if (coded.length > 0) {
@@ -597,7 +613,7 @@ function bestFor(
   }
 
   let best: Found | null = null;
-  for (const track of index.named(keys.artists, keys.titles)) {
+  for (const track of worthComparing(song, index.named(keys.artists, keys.titles))) {
     if (!allowed(track)) continue;
     const match = compareNames(song, {
       title: track.title,
@@ -614,6 +630,20 @@ function bestFor(
   return best;
 }
 
+const MAX_FULL_COMPARISONS = 40;
+
+/**
+ * An artist with hundreds of releases: only the titles that begin like one of
+ * the file's words are worth a full comparison. Short lists are compared whole.
+ */
+function worthComparing(song: OwnRow, tracks: Candidate[]): Candidate[] {
+  if (tracks.length <= MAX_FULL_COMPARISONS) return tracks;
+  const starts = (text: string | null) =>
+    new Set(plain(text).split(" ").filter((word) => word.length >= 2).map((word) => word.slice(0, 2)));
+  const mine = starts(`${song.title} ${fileNameOf(song.sourcePath) ?? ""}`);
+  return tracks.filter((track) => [...starts(track.title)].some((start) => mine.has(start)));
+}
+
 /**
  * Most of an album found on one release: its doubtful songs on that release
  * are the album's other songs, not look-alikes.
@@ -627,7 +657,7 @@ function raiseWholeAlbums(found: Found[]): void {
   for (const group of groups.values()) {
     const agreed = group.filter((match) => match.confidence !== "check").length;
     if (agreed < 3) continue;
-    for (const match of group) if (match.confidence === "check") match.confidence = "likely";
+    for (const match of group) if (match.confidence === "check" && !match.soundDiffers) match.confidence = "likely";
   }
 }
 

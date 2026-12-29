@@ -145,7 +145,9 @@ Rules that keep two different songs from being taken for one:
 - When the sound of both is known and differs, names alone are not enough: the
   match is dropped, or kept as `check` when the names were identical.
 - Several songs of one album agreeing on one release raise the doubtful ones
-  of that album to `likely`.
+  of that album to `likely`. A song whose sound differs stays a doubt.
+- Two titles that each carry a bracket must agree on it ("(Part I)" is not
+  "(Part II)").
 - Only releases that play now, that are not fully AI-generated, and whose
   rights route is `STANDARD_ESCROW` or `TRUSTED_FAST_PATH` are suggested.
   Remixes and music made with Resonate's own tools never are: anyone can type
@@ -155,7 +157,9 @@ Sound is compared by the upload sweep, a few files at a time, against releases
 of about the same length that it has not compared yet. The fingerprint is
 computed with ffmpeg when the online copy is prepared (and later for older
 copies), is stored with the copy, is deleted with it, and is used for nothing
-else. A file that only lives in a folder on a device has no fingerprint and is
+else. A copy is only tied to a release that can be offered, and is
+compared again when that release stops playing. A copy that cannot be read is
+tried again a week later. A file that only lives in a folder on a device has no fingerprint and is
 matched by code or names.
 
 An optional model reading (`LIBRARY_MATCH_STRATEGY=model-assisted`,
@@ -173,7 +177,7 @@ and never touches a pair the sound has settled. Off by default.
 | A swapped file is still a file | It stays `source: "local"`. Only `isReplacedByArtistVersion` (`web/src/lib/catalogSwaps.ts`) says a release stands in for it |
 | It ends by itself | A swap is in force only while the release plays and is in the listener's library. Otherwise the server leaves it out and the file is back |
 | One click back | `POST /library/tracks/catalog-swaps/restore`; the release leaves the library again if the swap had added it and nothing else needs it |
-| "Not the same song" | `POST /library/tracks/catalog-matches/decline`: that pair is not suggested again |
+| "Not the same song" | `POST /library/tracks/catalog-matches/decline`: every release refused for a file is remembered (`declinedTrackIds`), through a swap and its undo. Choosing one after all takes that refusal back |
 
 Routes: `GET`/`POST /library/tracks/catalog-swaps`, `POST
 /library/tracks/catalog-swaps/restore`, `POST

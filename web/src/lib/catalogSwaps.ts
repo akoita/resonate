@@ -24,26 +24,31 @@ function getToken(): string | null {
     return localStorage.getItem("resonate.token");
 }
 
+/** A device that cannot reach the account does not wait on it for each song. */
+const SWAPS_WAIT_MS = 4_000;
+
 /** The swaps in force, by file id. Empty when signed out or when the account cannot be reached. */
 export async function listCatalogSwaps(): Promise<ReadonlyMap<string, string>> {
     const token = getToken();
     if (!token) return new Map();
     if (!swaps || swaps.token !== token || Date.now() - swaps.at > SWAPS_MS) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const answer = listCatalogSwapsAPI(token).then((found) =>
+            new Map(found.swaps.map((swap) => [swap.trackId, swap.catalogTrackId])));
+        const tooLate = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error("The account took too long to answer")), SWAPS_WAIT_MS);
+        });
         swaps = {
             token,
             at: Date.now(),
-            byFile: listCatalogSwapsAPI(token).then((answer) =>
-                new Map(answer.swaps.map((swap) => [swap.trackId, swap.catalogTrackId]))),
+            // Not knowing is not a swap: the listener's own file plays. The answer, empty
+            // or not, is kept for a moment, so a playlist of files asks once, not per song.
+            byFile: Promise.race([answer, tooLate])
+                .catch(() => new Map<string, string>())
+                .finally(() => clearTimeout(timer)),
         };
     }
-    const asked = swaps;
-    try {
-        return await asked.byFile;
-    } catch {
-        // Not knowing is not a swap: the listener's own file plays.
-        if (swaps === asked) swaps = null;
-        return new Map();
-    }
+    return swaps.byFile;
 }
 
 /** The release that plays in place of this file right now, when there is one. */
@@ -51,6 +56,29 @@ export async function artistVersionIdFor(fileId: string): Promise<string | null>
     // Only a file of the listener's own can be swapped: nothing to ask for any other id.
     if (!fileId.startsWith("local_")) return null;
     return (await listCatalogSwaps()).get(fileId) ?? null;
+}
+
+/**
+ * A playlist keeps the file's id while the artist's release plays in its place,
+ * and what is on screen carries the release's id. These are the playlist's own
+ * entries for the ids a listener acted on: the id itself when the playlist
+ * holds it, else the swapped file that the release stands in for there.
+ */
+export function playlistEntriesFor(
+    playlistTrackIds: readonly string[],
+    shownIds: readonly string[],
+    swapsByFile: ReadonlyMap<string, string>,
+): Set<string> {
+    const held = new Set(playlistTrackIds);
+    const entries = new Set<string>();
+    for (const shown of shownIds) {
+        if (held.has(shown)) {
+            entries.add(shown);
+            continue;
+        }
+        for (const id of playlistTrackIds) if (swapsByFile.get(id) === shown) entries.add(id);
+    }
+    return entries;
 }
 
 /** What is known was read before a change: ask again next time. */

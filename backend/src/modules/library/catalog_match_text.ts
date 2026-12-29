@@ -315,10 +315,12 @@ export function compareNames(own: OwnSong, released: ReleasedSong): NameMatch | 
   const sameAlbum = similarity(readTitle(own.album).bare, readTitle(released.album).bare) >= 0.85;
   for (const reading of readings) {
     if (!reading.title.core || !sameVersions(reading.title.versions, theirs.versions)) continue;
+    // A bracket only one side wrote: a little less sure than the same words. When both
+    // wrote one, the brackets tell two songs apart ("(Part I)", "(Part II)") and must agree.
+    const bothBracketed = reading.title.core !== reading.title.bare && theirs.core !== theirs.bare;
     const title = Math.max(
       similarity(reading.title.core, theirs.core),
-      // A bracket only one side wrote: a little less sure than the same words.
-      0.97 * similarity(reading.title.bare, theirs.bare),
+      bothBracketed ? 0 : 0.97 * similarity(reading.title.bare, theirs.bare),
     );
     const artist = artistAgreement(reading.artists, theirArtists);
     if (title < 0.72) continue;

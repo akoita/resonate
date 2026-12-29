@@ -132,6 +132,21 @@ describe("songs also on Resonate", () => {
       expect(await found()).toEqual({});
     });
 
+    it("still finds a mistyped title among the many releases of one artist", async () => {
+      await prisma.release.create({
+        data: {
+          id: `${P}r_many`, artistId: ARTIST, title: `Collected ${P}`, status: "ready", primaryArtist: "Zoé Lune",
+          rightsRoute: "STANDARD_ESCROW",
+          tracks: { create: Array.from({ length: 60 }, (_, index) => ({
+            id: `${P}t_many${index}`, position: index + 1,
+            title: index === 41 ? `Lanterns over water ${P}` : `Piece number ${index} ${P}`,
+          })) },
+        },
+      });
+      await own("typo", { title: `Lantenrs over water ${P}`, artist: "Zoé Lune" });
+      expect(await trackIds()).toEqual([`${P}typo>${P}t_many41`]);
+    });
+
     it("asks the listener when the length says it may be another cut", async () => {
       await release("long", { title: `Long ${P}`, stems: { create: { type: "original", uri: "x", durationSeconds: 300 } } });
       await own("short", { title: `Long ${P}`, artist: "Zoé Lune", duration: 200 });
@@ -220,6 +235,49 @@ describe("songs also on Resonate", () => {
       // …then only the new release is compared.
       expect(await checkUploadSounds(10, new Date(Date.now() + 7 * 60 * 60_000))).toBe(1);
       expect(await trackIds()).toEqual([`${P}late>${P}t_later`]);
+    });
+
+    it("is never tied to a release nobody can play: the reissue of the same recording is found", async () => {
+      await release("withdrawn", {}, { status: "draft" });
+      await print("withdrawn", sound(8));
+      await release("reissue", {});
+      await print("reissue", sound(8));
+      await copy("r", sound(8, 300));
+      await checkUploadSounds(10);
+      expect(await trackIds()).toEqual([`${P}r>${P}t_reissue`]);
+    });
+
+    it("looks again when the release it matched stops playing", async () => {
+      await release("first", {});
+      await print("first", sound(9));
+      await copy("s", sound(9, 300));
+      await checkUploadSounds(10);
+      expect(await trackIds()).toEqual([`${P}s>${P}t_first`]);
+      await prisma.release.update({ where: { id: `${P}r_first` }, data: { status: "draft" } });
+      await release("second", {});
+      await print("second", sound(9));
+      await checkUploadSounds(10);
+      expect(await trackIds()).toEqual([`${P}s>${P}t_second`]);
+    });
+
+    it("keeps a song that sounds different a doubt, even among its album's songs", async () => {
+      await prisma.release.create({
+        data: {
+          id: `${P}r_live`, artistId: ARTIST, title: `Studio LP ${P}`, status: "ready", primaryArtist: "Zoé Lune",
+          rightsRoute: "STANDARD_ESCROW",
+          tracks: { create: ["One", "Two", "Three", "Four"].map((name, index) => ({
+            id: `${P}t_live${index}`, position: index + 1, title: `${name} tune ${P}`,
+            stems: { create: { type: "original", uri: "x", durationSeconds: 200 } },
+          })) },
+        },
+      });
+      for (const [index, name] of ["One", "Two", "Three"].entries()) {
+        await own(`live${index}`, { title: `${name} tune ${P}`, artist: "Zoé Lune", album: `Studio LP ${P}`, sourcePath: `live/${index}.mp3`, fileSize: 1 });
+      }
+      await print("live3", sound(10));
+      await copy("live3", sound(11), { title: `Four tune ${P}`, artist: "Zoé Lune", album: `Studio LP ${P}` });
+      const match = (await service.list(LISTENER)).matches.find((found) => found.trackId === `${P}live3`);
+      expect(match).toMatchObject({ confidence: "check", reason: "names" });
     });
 
     it("settles a doubt about names: the same sound is sure, another sound is another recording", async () => {
@@ -414,6 +472,19 @@ describe("songs also on Resonate", () => {
       await service.swap(LISTENER, [pair("a", "one")]);
       expect(await service.decline(LISTENER, [pair("a", "one")])).toEqual({ declined: [] });
       expect((await listed()).a).toBe(`${P}t_one`);
+    });
+
+    it("remembers every release the listener refused for a song, through a swap and its undo", async () => {
+      await release("single", { title: title("one") });
+      await service.decline(LISTENER, [pair("a", "one")]);
+      expect(await trackIds()).toContain(`${P}a>${P}t_single`);
+      await service.decline(LISTENER, [pair("a", "single")]);
+      // Neither comes back, in whichever order they were refused.
+      expect(await trackIds()).toEqual([`${P}b>${P}t_two`]);
+      // Choosing one after all takes back that refusal only.
+      await service.swap(LISTENER, [pair("a", "single")]);
+      await service.restore(LISTENER, [`${P}a`]);
+      expect(await trackIds()).toEqual([`${P}a>${P}t_single`, `${P}b>${P}t_two`]);
     });
 
     it("ends the swap when the listener removes the artist's version from their library", async () => {

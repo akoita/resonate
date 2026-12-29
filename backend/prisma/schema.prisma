@@ -3149,6 +3149,8 @@ model LibraryCatalogLink {
   status          String // "swapped" | "declined"
   // The swap added the artist's version to the library; undoing it takes that row back.
   addedLibraryRow Boolean  @default(false)
+  // Releases the listener said are not this song: never suggested for it again.
+  declinedTrackIds String[] @default([])
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

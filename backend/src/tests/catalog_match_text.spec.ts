@@ -92,6 +92,11 @@ describe("the same recording, by its names", () => {
     expect(confidence({ title: "The Long Night, Pt. 1", artist: "Zoé" }, released("The Long Night, Pt. 2", ["Zoé"]))).toBeNull();
     expect(confidence({ title: "Suite II", artist: "Zoé" }, released("Suite III", ["Zoé"]))).toBeNull();
     expect(confidence({ title: "Moonlight", artist: "Zoé" }, released("Moonlight Sonata", ["Zoé"]))).toBeNull();
+    // Two brackets that say different things are two songs; one bracket only is the same song.
+    expect(confidence({ title: "Suite (Part II)", artist: "Zoé" }, released("Suite (Part I)", ["Zoé"]))).toBeNull();
+    expect(confidence({ title: "Sonata (Adagio)", artist: "Zoé", duration: 200 }, released("Sonata (Allegro)", ["Zoé"], undefined, 203))).toBeNull();
+    expect(confidence({ title: "Sonata (Adagio)", artist: "Zoé" }, released("Sonata (adagio)", ["Zoé"]))).toBe("sure");
+    expect(confidence({ title: "Sonata", artist: "Zoé" }, released("Sonata (Adagio)", ["Zoé"]))).toBe("likely");
     expect(confidence({ title: "Moonlight", artist: "Zoé Lune" }, released("Moonlight", ["Zoé Soleil"]))).toBeNull();
     expect(confidence({ title: "Track 03", artist: null, album: "Night Album", duration: 200 },
       released("Moonlight", ["Zoé"], "Night Album", 200))).toBeNull();

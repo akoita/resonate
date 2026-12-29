@@ -43,6 +43,8 @@ import { PersonalUploadLinkService } from "./personal_upload_link.service";
  */
 
 const SWEEP_INTERVAL_MS = 15_000;
+/** A copy whose sound could not be read is tried again after this long. */
+const FINGERPRINT_RETRY_MS = 7 * 24 * 60 * 60_000;
 const SWEEP_BATCH = 20;
 /** Reserving the measured length may differ this much from the declared one. */
 const DURATION_SLACK_SECONDS = 5;
@@ -459,21 +461,34 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
       await this.process(claimed);
     }
 
-    // "Also on Resonate" by sound (#3180): only an extra, so its failures stay here.
-    try {
-      await this.fingerprintOlderCopies();
-      await checkUploadSounds(SWEEP_BATCH);
-    } catch (err) {
-      this.logger.warn(`Comparing own music with the catalog failed: ${err instanceof Error ? err.message : err}`);
+    // "Also on Resonate" by sound (#3180): only an extra, so its failures stay here,
+    // and one step failing does not stop the other.
+    for (const step of [() => this.fingerprintOlderCopies(), () => checkUploadSounds(SWEEP_BATCH)]) {
+      try {
+        await step();
+      } catch (err) {
+        this.logger.warn(`Comparing own music with the catalog failed: ${err instanceof Error ? err.message : err}`);
+      }
     }
   }
 
-  /** Copies made before #3180 have no fingerprint yet: a few get theirs on each sweep. */
-  private async fingerprintOlderCopies(): Promise<void> {
+  /**
+   * Copies made before #3180 have no fingerprint yet: a few get theirs on each
+   * sweep. One that cannot be read now is tried again a week later, and never
+   * keeps the others waiting.
+   */
+  private async fingerprintOlderCopies(now = new Date()): Promise<void> {
+    const retryBefore = new Date(now.getTime() - FINGERPRINT_RETRY_MS);
     const copies = await prisma.personalUpload.findMany({
-      where: { status: "ready", libraryTrackId: { not: null }, fingerprintedAt: null, fileUri: { not: null } },
+      where: {
+        status: "ready",
+        libraryTrackId: { not: null },
+        fileUri: { not: null },
+        fingerprint: null,
+        OR: [{ fingerprintedAt: null }, { fingerprintedAt: { lt: retryBefore } }],
+      },
       select: { id: true, fileUri: true },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ fingerprintedAt: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }],
       take: SWEEP_BATCH,
     });
     for (const copy of copies) {
@@ -487,12 +502,14 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
           await appendFile(path, audio);
           fingerprint = await this.fingerprint(path);
         }
+      } catch (err) {
+        this.logger.warn(`An online copy could not be read for its sound: ${err instanceof Error ? err.message : err}`);
       } finally {
         if (directory) await rm(directory, { recursive: true, force: true }).catch(() => undefined);
       }
       await prisma.personalUpload.updateMany({
         where: { id: copy.id },
-        data: { fingerprint, fingerprintedAt: new Date() },
+        data: { fingerprint, fingerprintedAt: now },
       });
     }
   }

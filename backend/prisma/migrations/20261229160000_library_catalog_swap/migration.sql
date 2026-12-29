@@ -7,6 +7,7 @@ CREATE TABLE "LibraryCatalogLink" (
     "catalogTrackId" TEXT NOT NULL,
     "status" TEXT NOT NULL,
     "addedLibraryRow" BOOLEAN NOT NULL DEFAULT false,
+    "declinedTrackIds" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
