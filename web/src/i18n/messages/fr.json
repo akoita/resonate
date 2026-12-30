@@ -4034,7 +4034,7 @@
     "dialogTracksTitle": "Écouter sur tous mes appareils",
     "lede": "Les morceaux ajoutés ici s’écoutent sur tous les appareils où vous utilisez Resonate. Personne d’autre ne peut les entendre.",
     "blocked": "L’ajout de votre propre musique est désactivé pour ce compte. Ce que vous avez déjà ajouté reste disponible. Contactez l’assistance si vous pensez que c’est une erreur.",
-    "privacy": "Resonate garde une seule copie privée pour l’écoute. Vos fichiers restent où ils sont : conservez-les.",
+    "privacy": "Resonate garde une seule copie privée pour l’écoute et une empreinte de son contenu sonore, qui sert uniquement à vous signaler que l’artiste a publié ce morceau ici. Vos fichiers restent où ils sont : conservez-les.",
     "choose": "Choisir des fichiers",
     "chooseMore": "Choisir d’autres fichiers",
     "formats": "{formats}, {max} Mo maximum par fichier",
