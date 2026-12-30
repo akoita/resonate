@@ -231,3 +231,195 @@
 .also-on-resonate__saved {
   flex-shrink: 0;
 }
+
+.also-on-resonate__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.88);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.also-on-resonate__link:hover:not(:disabled) {
+  color: #fff;
+}
+
+.also-on-resonate__link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.also-on-resonate__link:focus-visible,
+.swap-review input:focus-visible {
+  outline: 2px solid var(--r-focus);
+  outline-offset: 2px;
+}
+
+.also-on-resonate__switched {
+  margin: 0 0 12px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+}
+
+/* The review before the listener's files give way to the artists' versions (#3180). */
+.swap-review {
+  display: grid;
+  gap: 16px;
+  max-height: min(56vh, 520px);
+  padding-right: 4px;
+  overflow-y: auto;
+}
+
+.swap-review input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--r-primary);
+}
+
+.swap-review__all {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.swap-review__group {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.swap-review__release {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.swap-review__cover {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  object-fit: cover;
+}
+
+.swap-review__names {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.swap-review__title {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+a.swap-review__title:hover {
+  text-decoration: underline;
+}
+
+.swap-review__meta,
+.swap-review__own {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+}
+
+.swap-review__own {
+  font-style: italic;
+}
+
+.swap-review__heading {
+  margin: 0;
+  color: #fff;
+  font-size: 14px;
+}
+
+.swap-review__group > .swap-review__meta {
+  margin: 0;
+}
+
+.swap-review__rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.swap-review__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 6px 4px;
+  border-radius: 8px;
+}
+
+.swap-review__row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.swap-review__pick {
+  display: flex;
+  align-items: center;
+  flex: 1 1 160px;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.swap-review__proof {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 12px;
+}
+
+.swap-review__doubt-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 14px;
+}
+
+.swap-review__result {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 14px;
+}
+
+@media (pointer: coarse) {
+  .swap-review__row {
+    min-height: 44px;
+  }
+
+  .swap-review input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+  }
+
+  .also-on-resonate__link {
+    padding: 10px 0;
+  }
+}

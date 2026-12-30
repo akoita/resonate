@@ -75,6 +75,7 @@ model User {
   folders                     Folder[]
   libraryTracks               LibraryTrack[]
   personalUploads             PersonalUpload[]
+  libraryCatalogLinks         LibraryCatalogLink[]
   libraryArtistPictures       LibraryArtistPicture[]
   assistantConnections        AssistantConnection[]
   assistantPlayChecks AssistantPlayCheck[]
@@ -3073,6 +3074,8 @@ model LibraryTrack {
 
   // The listener's private online copy of this file, when they made one.
   personalUpload PersonalUpload?
+  // The artist's release the listener plays in place of this file, or said is not this song.
+  catalogLink    LibraryCatalogLink?
 
   @@unique([userId, sourcePath, fileSize])
   @@unique([userId, catalogTrackId])
@@ -3112,6 +3115,18 @@ model PersonalUpload {
 
   // When the listener confirmed they may keep a personal copy of this file.
   rightsConfirmedAt DateTime
+
+  // "Also on Resonate" by sound (#3180). The Chromaprint fingerprint of the
+  // first two minutes, kept with the copy and deleted with it; it is used only
+  // to tell this listener that the artist released the same recording.
+  fingerprint       String?   @db.Text
+  // Set once a fingerprint was tried, so a copy that gives none is not tried again.
+  fingerprintedAt   DateTime?
+  // The release this copy sounds like, and how far through the catalog's
+  // fingerprints (by creation time) it has been compared.
+  soundMatchTrackId String?
+  soundCheckedTo    DateTime?
+  soundCheckedAt    DateTime?
   attempts          Int       @default(0)
   leaseUntil        DateTime?
   readyAt           DateTime?
@@ -3123,6 +3138,31 @@ model PersonalUpload {
 
   @@index([userId])
   @@index([status, updatedAt])
+}
+
+// What a listener decided about one of their own files and the artist's
+// release of the same song (#3180). "swapped": the release plays in its place
+// everywhere, and the file comes back when the link goes or the release stops
+// playing. "declined": not the same song, do not suggest it again. Private to
+// the listener: artists are never told who has their songs.
+model LibraryCatalogLink {
+  id              String   @id @default(uuid())
+  userId          String
+  libraryTrackId  String   @unique
+  catalogTrackId  String
+  status          String // "swapped" | "declined"
+  // The swap added the artist's version to the library; undoing it takes that row back.
+  addedLibraryRow Boolean  @default(false)
+  // Releases the listener said are not this song: never suggested for it again.
+  declinedTrackIds String[] @default([])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  libraryTrack LibraryTrack @relation(fields: [libraryTrackId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([catalogTrackId])
 }
 
 // A picture a listener chose for an artist of their own music (#3081). Private

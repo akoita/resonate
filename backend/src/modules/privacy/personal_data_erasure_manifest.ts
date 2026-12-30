@@ -1093,6 +1093,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "under the rotated user id, no title or name.",
   },
   {
+    model: "LibraryCatalogLink",
+    disposition: "delete",
+    reason:
+      "The person's choice to play an artist's release in place of one of their own files, or that the two are not "
+      + "the same song (#3180): private to them, with no retention basis once the account is erased.",
+  },
+  {
     model: "LibraryArtistPicture",
     disposition: "delete",
     reason:

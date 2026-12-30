@@ -94,6 +94,12 @@ export interface LocalTrack {
    * their devices. Null when the account has none, undefined when not known.
    */
   onlineCopy?: PersonalUpload | null;
+  /**
+   * Local files only, from the account, never stored on the device: the
+   * artist's release that plays in this file's place right now (#3180). The
+   * track is still the listener's file; see `isReplacedByArtistVersion`.
+   */
+  replacedBy?: { catalogTrackId: string };
   /** Local files only, set at runtime: this device can reach the file itself. */
   onThisDevice?: boolean;
   /** Set at runtime: it plays here, from this device or from the online copy. */

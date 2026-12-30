@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutReplacedFiles } from "../../../lib/catalogSwaps";
 import { useProductSurfaces } from "../../../hooks/useProductSurfaces";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -143,7 +144,7 @@ export default function ArtistPage() {
         listTracks()
             .then((tracks) => {
                 if (!cancelled) {
-                    setLibraryArtistName(libraryArtistNameForProfile(artist.id, tracks));
+                    setLibraryArtistName(libraryArtistNameForProfile(artist.id, withoutReplacedFiles(tracks)));
                 }
             })
             .catch(() => {

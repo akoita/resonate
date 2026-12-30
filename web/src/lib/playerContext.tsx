@@ -102,7 +102,10 @@ import { finishCountedPlay, isClientTelemetryRefused, recordPlaybackCompleted, r
 import { isProductAnalyticsAllowed, noteServerRefusal } from "./analyticsConsent";
 import { useMediaSession, type MediaSessionHandlers } from "./mediaSession";
 import { forgetOnlineCopyUrl, isOnlineCopyUrl } from "./onlineCopyLinks";
-import { LocalTrack, resolveTrackPlayback, getArtworkUrl, savePlayerState, loadPlayerState, type TrackPlayback } from "./localLibrary";
+import { LocalTrack, resolveTrackPlayback, getArtworkUrl, getTrack, isLocalFileTrack, savePlayerState, loadPlayerState, type TrackPlayback } from "./localLibrary";
+import { subscribeAccountChangedElsewhere } from "./accountChanges";
+import { listCatalogSwaps, subscribeCatalogSwapsChanged } from "./catalogSwaps";
+import { replaceQueueTracks } from "./queueSwaps";
 import {
     buildPlaybackCompletedPayload,
     buildPlaybackLifecyclePayload,
@@ -1935,6 +1938,39 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             );
         }
     }, []);
+
+    // A file swapped for the artist's release gives it its place in the queue (#3180),
+    // now and when a queue saved before the swap comes back.
+    useEffect(() => {
+        if (!isHydrated) return;
+        let current = true;
+        const follow = async (swaps: ReadonlyMap<string, string>) => {
+            const wanted = queueRef.current.filter((track) => swaps.has(track.id));
+            if (wanted.length === 0) return;
+            const versions = new Map<string, LocalTrack>();
+            await Promise.all(wanted.map(async (track) => {
+                const version = await getTrack(swaps.get(track.id)!, { ownFile: true }).catch(() => null);
+                // Not reachable: the file keeps its place.
+                if (version && !isLocalFileTrack(version)) versions.set(track.id, version);
+            }));
+            if (!current) return;
+            const result = replaceQueueTracks(queueRef.current, currentIndexRef.current, versions);
+            if (result.changed) applyQueueOrder(result.queue, result.currentIndex);
+        };
+        void listCatalogSwaps().then(follow).catch(() => undefined);
+        const unsubscribe = subscribeCatalogSwapsChanged((change) => {
+            void follow(new Map(change.swapped.map((swap) => [swap.trackId, swap.catalogTrackId]))).catch(() => undefined);
+        });
+        // The same swap made on another of the listener's devices.
+        const unsubscribeElsewhere = subscribeAccountChangedElsewhere("library", () => {
+            void listCatalogSwaps().then(follow).catch(() => undefined);
+        });
+        return () => {
+            current = false;
+            unsubscribe();
+            unsubscribeElsewhere();
+        };
+    }, [isHydrated, applyQueueOrder]);
 
     const moveInQueue = useCallback((from: number, gap: number) => {
         const result = moveQueueTrack(queueRef.current, currentIndexRef.current, from, gap);

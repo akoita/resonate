@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutReplacedFiles } from "../../../../lib/catalogSwaps";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -47,7 +48,7 @@ export default function CatalogArtistPage() {
     listTracks()
       .then((tracks) => {
         if (cancelled) return;
-        setLibraryArtistName(libraryArtistNameForCatalogCredit(artistName, tracks));
+        setLibraryArtistName(libraryArtistNameForCatalogCredit(artistName, withoutReplacedFiles(tracks)));
       })
       .catch(() => {
         if (!cancelled) setLibraryArtistName(null);

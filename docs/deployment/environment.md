@@ -565,6 +565,19 @@ and cannot add more.
 | `PERSONAL_UPLOAD_HOURS` | `10` | Hours of their own music one listener can keep online |
 | `PERSONAL_UPLOAD_TOTAL_HOURS` | `500` | Hours kept online for all listeners together; above it new uploads answer `503 service_full` |
 
+Finding the artist's release of a listener's song
+([#3180](https://github.com/akoita/resonate/issues/3180)) needs no setting. The
+backend image's `ffmpeg` must include Chromaprint for matching by sound; without
+it the backend logs one warning and matches by recording code and names only.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LIBRARY_MATCH_STRATEGY` | `deterministic` | `model-assisted` lets the configured Google AI model read the doubtful pairs of names only. It can raise a doubt or drop it, never create a match. Sends the two titles, artists and albums (cut to 120 characters), never the account or the audio. Needs `GOOGLE_AI_API_KEY`; a missing key, timeout, budget limit or invalid answer leaves the doubt as it is |
+| `LIBRARY_MATCH_MODEL` | `VERTEX_AI_MODEL`, then the built-in default | Model id for that reading |
+| `LIBRARY_MATCH_TIMEOUT_MS` | `6000` | Timeout of one reading, clamped to `1000..15000` |
+| `LIBRARY_MATCH_USER_DAILY_LIMIT` | `10` | Readings per listener per UTC day, counted per server instance |
+| `LIBRARY_MATCH_GLOBAL_DAILY_LIMIT` | `2000` | Readings per UTC day for everyone, counted per server instance |
+
 The files live in the stems bucket under the `personal/` prefix, which must
 stay private like the rest of that bucket.
 

@@ -23,6 +23,7 @@ import { CatalogMatchesService } from "../modules/library/catalog_matches.servic
 import { LibraryController } from "../modules/library/library.controller";
 import { LibraryService } from "../modules/library/library.service";
 import { PERSONAL_UPLOAD_PART_BYTES } from "../modules/library/personal_upload.config";
+import { fingerprintAudio } from "../modules/library/personal_upload_audio";
 import { PersonalUploadController } from "../modules/library/personal_upload.controller";
 import { PersonalUploadLinkService } from "../modules/library/personal_upload_link.service";
 import { PersonalUploadAdminController } from "../modules/library/personal_upload_admin.controller";
@@ -542,9 +543,150 @@ describe("personal uploads", () => {
     expect(await row(id)).toMatchObject({ status: "failed", failureCode: "processing_failed", partUris: [] });
   }, 30_000);
 
+  describe("the artist's release of the same recording (#3180)", () => {
+    const ARTIST = `${TEST_PREFIX}artist`;
+    const TRACK = `${TEST_PREFIX}trk`;
+    const MUSIC = "aevalsrc='0.3*sin(2*PI*(220+110*sin(0.7*t))*t)+0.2*sin(2*PI*(440+200*sin(1.3*t))*t)':d=40:s=44100";
+    let music: Buffer;
+    let releasedSound: string;
+
+    beforeAll(async () => {
+      music = sound("music.flac", [MUSIC]);
+      // The artist's upload is another encoding of the same recording, a little quieter.
+      sound("released.mp3", [MUSIC, "-filter:a", "volume=0.8", "-b:a", "128k"]);
+      releasedSound = (await fingerprintAudio(join(audio, "released.mp3")))!;
+      await prisma.user.create({ data: { id: ARTIST, email: `${ARTIST}@test.resonate` } });
+      await prisma.artist.create({ data: { id: ARTIST, userId: ARTIST, displayName: "Zoé Lune", payoutAddress: `0x${"B".repeat(40)}` } });
+      await prisma.release.create({
+        data: {
+          id: `${TEST_PREFIX}rel`, artistId: ARTIST, title: "Night LP", status: "ready", primaryArtist: "Zoé Lune",
+          rightsRoute: "STANDARD_ESCROW",
+          tracks: { create: { id: TRACK, position: 1, title: "Moonlight" } },
+        },
+      });
+    }, 60_000);
+    afterAll(async () => {
+      await prisma.audioFingerprint.deleteMany({ where: { trackId: TRACK } });
+      await prisma.track.deleteMany({ where: { id: TRACK } });
+      await prisma.release.deleteMany({ where: { artistId: ARTIST } });
+      await prisma.artist.deleteMany({ where: { id: ARTIST } });
+      await prisma.user.deleteMany({ where: { id: ARTIST } });
+    });
+    afterEach(() => prisma.audioFingerprint.deleteMany({ where: { trackId: TRACK } }));
+
+    const get = (path: string, userId = OWNER) => request(app.getHttpServer()).get(path).set(as(userId)).expect(200);
+    const post = (path: string, body: object, userId = OWNER) =>
+      request(app.getHttpServer()).post(path).set(as(userId)).send(body).expect(200);
+
+    it("reads how a copy sounds with the same tool as the catalog", async () => {
+      // This ffmpeg must be built with Chromaprint, as the backend image checks.
+      expect(releasedSound.split(",").length).toBeGreaterThan(200);
+      expect(await fingerprintAudio(join(audio, "nothing.mp3"))).toBeNull();
+    });
+
+    it("finds a file whose name says nothing, swaps it and gives it back, end to end", async () => {
+      await prisma.audioFingerprint.create({
+        data: { trackId: TRACK, fingerprint: releasedSound, fingerprintHash: TEST_PREFIX, duration: 40 },
+      });
+      const trackId = await saveRow();
+      const id = await send(trackId, music, { durationSeconds: 40 });
+      // One sweep prepares the copy and compares it.
+      await service.runSweep();
+      const ready = await row(id);
+      expect(ready).toMatchObject({ status: "ready", soundMatchTrackId: TRACK });
+      expect(ready!.fingerprint!.split(",").length).toBeGreaterThan(200);
+
+      const { body: found } = await get("/library/tracks/catalog-matches");
+      expect(found.matches).toMatchObject([{
+        trackId, catalogTrackId: TRACK, confidence: "sure", reason: "sound", namesDiffer: true,
+        title: "Moonlight", artist: "Zoé Lune", releaseTitle: "Night LP", own: { title: "My song" },
+      }]);
+      // Nobody else is told.
+      expect((await get("/library/tracks/catalog-matches", OTHER)).body.matches).toEqual([]);
+
+      await post("/library/tracks/catalog-swaps", { pairs: [{ trackId, catalogTrackId: TRACK }] });
+      const { body: swapped } = await get("/library/tracks");
+      // The file is still the listener's file, with its online copy: only marked.
+      expect(swapped.find((track: { id: string }) => track.id === trackId)).toMatchObject({
+        source: "local", onlineCopy: { status: "ready" }, replacedBy: { catalogTrackId: TRACK },
+      });
+      expect(swapped.find((track: { catalogTrackId: string }) => track.catalogTrackId === TRACK))
+        .toMatchObject({ source: "remote", title: "Moonlight" });
+      expect((await get(`/library/tracks/${trackId}`)).body).toMatchObject({ replacedBy: { catalogTrackId: TRACK } });
+      expect((await get("/library/tracks/catalog-swaps")).body).toEqual({ swaps: [{ trackId, catalogTrackId: TRACK }] });
+      expect((await get("/library/tracks/catalog-matches")).body.matches).toEqual([]);
+      // The copy still plays for its owner: nothing was deleted.
+      await get(`/library/uploads/${id}/link`);
+
+      await post("/library/tracks/catalog-swaps/restore", { trackIds: [trackId] });
+      const { body: restored } = await get("/library/tracks");
+      expect(restored).toHaveLength(1);
+      expect(restored[0]).toMatchObject({ id: trackId, source: "local", onlineCopy: { status: "ready" } });
+      expect(restored[0].replacedBy).toBeUndefined();
+    }, 30_000);
+
+    it("gives older copies their fingerprint, and never tries twice a copy that has none", async () => {
+      const trackId = await saveRow();
+      const id = await send(trackId, music, { durationSeconds: 40 });
+      await service.runSweep();
+      await prisma.personalUpload.update({
+        where: { id },
+        data: { fingerprint: null, fingerprintedAt: null, soundMatchTrackId: null, soundCheckedAt: null, soundCheckedTo: null },
+      });
+      await prisma.audioFingerprint.create({
+        data: { trackId: TRACK, fingerprint: releasedSound, fingerprintHash: TEST_PREFIX, duration: 40 },
+      });
+      await service.runSweep();
+      expect(await row(id)).toMatchObject({ soundMatchTrackId: TRACK });
+
+      await prisma.personalUpload.update({ where: { id }, data: { fingerprint: null, fingerprintedAt: null, soundMatchTrackId: null } });
+      const silent = jest.spyOn(service as unknown as { fingerprint: () => Promise<string | null> }, "fingerprint").mockResolvedValue(null);
+      await service.runSweep();
+      await service.runSweep();
+      expect(silent).toHaveBeenCalledTimes(1);
+      silent.mockRestore();
+      expect(await row(id)).toMatchObject({ status: "ready", fingerprint: null, soundMatchTrackId: null });
+      expect((await row(id))!.fingerprintedAt).not.toBeNull();
+    }, 30_000);
+
+    it("goes on with the other copies when one cannot be read, and tries that one again a week later", async () => {
+      const [broken, fine] = [await send(await saveRow(), music, { durationSeconds: 40 }), await send(await saveRow(), music, { durationSeconds: 40 })];
+      await service.runSweep();
+      await prisma.personalUpload.updateMany({
+        where: { id: { in: [broken, fine] } },
+        data: { fingerprint: null, fingerprintedAt: null, soundMatchTrackId: null, soundCheckedAt: null, soundCheckedTo: null },
+      });
+      await prisma.audioFingerprint.create({
+        data: { trackId: TRACK, fingerprint: releasedSound, fingerprintHash: TEST_PREFIX, duration: 40 },
+      });
+      const brokenUri = (await row(broken))!.fileUri;
+      const download = storage.download.bind(storage);
+      const down = jest.spyOn(storage, "download").mockImplementation(async (uri: string) => {
+        if (uri === brokenUri) throw new Error("storage refused this address");
+        return download(uri);
+      });
+      await service.runSweep();
+      // The readable copy got its sound and was compared, in the same sweep.
+      expect(await row(fine)).toMatchObject({ soundMatchTrackId: TRACK });
+      expect(await row(broken)).toMatchObject({ status: "ready", fingerprint: null, soundMatchTrackId: null });
+      down.mockRestore();
+      // Not on every sweep…
+      await service.runSweep();
+      expect((await row(broken))!.fingerprint).toBeNull();
+      // …but again once a week has passed.
+      await prisma.personalUpload.update({ where: { id: broken }, data: { fingerprintedAt: new Date(Date.now() - 8 * 24 * 60 * 60_000) } });
+      await service.runSweep();
+      expect(await row(broken)).toMatchObject({ soundMatchTrackId: TRACK });
+    }, 60_000);
+  });
+
   it("erasing the account deletes the files, later if storage is down", async () => {
     await send(await saveRow(), shortFlac);
     await service.runSweep();
+    const [kept] = await prisma.libraryTrack.findMany({ where: { userId: OWNER } });
+    await prisma.libraryCatalogLink.create({
+      data: { userId: OWNER, libraryTrackId: kept!.id, catalogTrackId: "a-release", status: "swapped" },
+    });
     await app.get(LibraryArtistPictureService).set(OWNER, "Jay-Z", Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "base64",
     ), "image/png");
@@ -560,5 +702,6 @@ describe("personal uploads", () => {
     await service.runSweep();
     expect(stored()).toHaveLength(0);
     expect(await prisma.personalUpload.count({ where: { userId: { in: [OWNER, erasedId] } } })).toBe(0);
+    expect(await prisma.libraryCatalogLink.count({ where: { userId: { in: [OWNER, erasedId] } } })).toBe(0);
   }, 30_000);
 });

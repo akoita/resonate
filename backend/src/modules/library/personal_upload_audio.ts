@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { execFile } from "child_process";
 import { open, stat, truncate } from "fs/promises";
 import { join } from "path";
@@ -30,7 +31,13 @@ export class UnplayableFileError extends Error {
   }
 }
 
-export type PreparedAudio = { path: string; durationSeconds: number; bytes: number };
+export type PreparedAudio = {
+  path: string;
+  durationSeconds: number;
+  bytes: number;
+  /** How the copy sounds (`fingerprintAudio`); null when it could not be read. */
+  fingerprint?: string | null;
+};
 
 type AudioProbe = { codec: string; channels: number; bitrate: number | null; seconds: number | null };
 
@@ -158,5 +165,56 @@ export async function preparePersonalAudio(inputPath: string, directory: string)
   const result = await probeAudio(output);
   if (result.seconds === null || result.seconds < 1) throw new UnplayableFileError("not_audio");
   if (result.seconds > PERSONAL_UPLOAD_MAX_TRACK_SECONDS + 1) throw new UnplayableFileError("too_long");
-  return { path: output, durationSeconds: result.seconds, bytes: (await stat(output)).size };
+  return {
+    path: output,
+    durationSeconds: result.seconds,
+    bytes: (await stat(output)).size,
+    fingerprint: await fingerprintAudio(output),
+  };
 }
+
+/** As much of a song as the catalog's own fingerprints cover (`fpcalc`'s default). */
+const FINGERPRINT_SECONDS = 120;
+const FINGERPRINT_TIMEOUT_MS = 60_000;
+
+/**
+ * The Chromaprint fingerprint of an MP3 copy, written like the catalog's
+ * (`fpcalc -raw`: signed 32-bit values joined by commas) so the two compare
+ * (#3180). ffmpeg computes it with the same library. Null when this ffmpeg
+ * was built without it or the audio is too short: matching by sound is an
+ * extra, never a reason to refuse a file.
+ */
+export async function fingerprintAudio(path: string): Promise<string | null> {
+  try {
+    const { stdout } = await execFileAsync(
+      "ffmpeg",
+      [
+        "-v", "error",
+        "-nostdin",
+        "-protocol_whitelist", "file,pipe",
+        "-format_whitelist", "mp3",
+        "-i", `file:${path}`,
+        "-map", "0:a:0",
+        "-t", String(FINGERPRINT_SECONDS),
+        "-f", "chromaprint",
+        "-fp_format", "raw",
+        "pipe:1",
+      ],
+      { timeout: FINGERPRINT_TIMEOUT_MS, maxBuffer: 1024 * 1024, encoding: "buffer" },
+    );
+    const values: number[] = [];
+    for (let at = 0; at + 4 <= stdout.length; at += 4) values.push(stdout.readInt32LE(at));
+    return values.length > 0 ? values.join(",") : null;
+  } catch (err) {
+    const stderr = String((err as { stderr?: unknown }).stderr ?? "");
+    if (!warnedNoChromaprint && /chromaprint/i.test(stderr) && /not (?:found|available)|unknown|unable to (?:find|choose)/i.test(stderr)) {
+      warnedNoChromaprint = true;
+      new Logger("PersonalUploadAudio").warn(
+        "This ffmpeg has no Chromaprint output: listeners' own music is not matched by sound (names and recording codes still are).",
+      );
+    }
+    return null;
+  }
+}
+
+let warnedNoChromaprint = false;

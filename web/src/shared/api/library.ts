@@ -5,6 +5,7 @@ import type {
   AlbumLookupMatch,
   AdminPersonalUploadReport,
   CatalogMatch,
+  CatalogSwap,
   PersonalUpload,
   PersonalUploadOverview,
 } from "./types";
@@ -63,6 +64,28 @@ export function createLibraryApi({ request }: ApiContext) {
     /** The artist's own releases of songs the listener brought themselves (#3081). */
     listCatalogMatchesAPI(token: string) {
       return request<{ matches: CatalogMatch[] }>("/library/tracks/catalog-matches", {}, token);
+    },
+    /** The listener's files whose place an artist's release takes right now (#3180). */
+    listCatalogSwapsAPI(token: string) {
+      return request<{ swaps: CatalogSwap[] }>("/library/tracks/catalog-swaps", {}, token);
+    },
+    /** Play the artists' releases in place of these files. Nothing is deleted. */
+    swapForCatalogAPI(token: string, pairs: CatalogSwap[]) {
+      return request<{ swapped: string[] }>(
+        "/library/tracks/catalog-swaps", { method: "POST", body: JSON.stringify({ pairs }) }, token,
+      );
+    },
+    /** The listener's own files take their place back. */
+    restoreOwnFilesAPI(token: string, trackIds: string[]) {
+      return request<{ restored: string[] }>(
+        "/library/tracks/catalog-swaps/restore", { method: "POST", body: JSON.stringify({ trackIds }) }, token,
+      );
+    },
+    /** "Not the same song": these pairs are not suggested again. */
+    declineCatalogMatchesAPI(token: string, pairs: CatalogSwap[]) {
+      return request<{ declined: string[] }>(
+        "/library/tracks/catalog-matches/decline", { method: "POST", body: JSON.stringify({ pairs }) }, token,
+      );
     },
     /** What the listener keeps online, and how much room is left (#3081). */
     getAdminPersonalUploadsAPI(token: string) {

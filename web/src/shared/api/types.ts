@@ -3937,11 +3937,20 @@ export type APILibraryTrack = {
   previewUrl?: string | null;
   /** Local files only: the listener's private online copy, when they made one (#3081). */
   onlineCopy?: PersonalUpload | null;
+  /** Own files only: the artist's release that plays in its place right now (#3180). */
+  replacedBy?: { catalogTrackId: string };
   createdAt: string;
   updatedAt: string;
 };
 
 /** Where a file the listener put online stands. */
+/**
+ * How sure a match is (#3180). `sure`: the same recording code, sound or
+ * names. `likely`: names a person would call the same at a glance. `check`:
+ * only the listener can tell.
+ */
+export type CatalogMatchConfidence = "sure" | "likely" | "check";
+
 /** A song the listener brought themselves that its artist released on Resonate. */
 export type CatalogMatch = {
   /** The listener's own library row. */
@@ -3951,7 +3960,23 @@ export type CatalogMatch = {
   title: string;
   artist: string;
   releaseTitle: string;
+  /** Its place on the release. */
+  position: number | null;
+  duration: number | null;
+  /** A path on the API, or null when the release has no cover. */
+  artworkPath: string | null;
+  /** The listener's song as they have it. */
+  own: { title: string; artist: string | null; album: string | null; duration: number | null };
+  confidence: CatalogMatchConfidence;
+  /** What the match rests on: the recording code, the sound, or the names. */
+  reason: "code" | "sound" | "names";
+  namesDiffer: boolean;
+  /** The artist's version is already in the listener's library. */
+  inLibrary: boolean;
 };
+
+/** One of the listener's own files and the artist's release that plays in its place (#3180). */
+export type CatalogSwap = { trackId: string; catalogTrackId: string };
 
 export type PersonalUploadStatus = "uploading" | "processing" | "ready" | "failed";
 

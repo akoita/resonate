@@ -29,7 +29,8 @@ import {
   personalUploadAllowanceSeconds,
   personalUploadTotalSeconds,
 } from "./personal_upload.config";
-import { preparePersonalAudio, UnplayableFileError, type PreparedAudio } from "./personal_upload_audio";
+import { checkUploadSounds } from "./catalog_sound_match";
+import { fingerprintAudio, preparePersonalAudio, UnplayableFileError, type PreparedAudio } from "./personal_upload_audio";
 import { PersonalUploadLinkService } from "./personal_upload_link.service";
 
 /**
@@ -42,6 +43,8 @@ import { PersonalUploadLinkService } from "./personal_upload_link.service";
  */
 
 const SWEEP_INTERVAL_MS = 15_000;
+/** A copy whose sound could not be read is tried again after this long. */
+const FINGERPRINT_RETRY_MS = 7 * 24 * 60 * 60_000;
 const SWEEP_BATCH = 20;
 /** Reserving the measured length may differ this much from the declared one. */
 const DURATION_SLACK_SECONDS = 5;
@@ -454,9 +457,66 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
 
     for (let done = 0; done < SWEEP_BATCH; done += 1) {
       const claimed = await this.claimNext();
-      if (!claimed) return;
+      if (!claimed) break;
       await this.process(claimed);
     }
+
+    // "Also on Resonate" by sound (#3180): only an extra, so its failures stay here,
+    // and one step failing does not stop the other.
+    for (const step of [() => this.fingerprintOlderCopies(), () => checkUploadSounds(SWEEP_BATCH)]) {
+      try {
+        await step();
+      } catch (err) {
+        this.logger.warn(`Comparing own music with the catalog failed: ${err instanceof Error ? err.message : err}`);
+      }
+    }
+  }
+
+  /**
+   * Copies made before #3180 have no fingerprint yet: a few get theirs on each
+   * sweep. One that cannot be read now is tried again a week later, and never
+   * keeps the others waiting.
+   */
+  private async fingerprintOlderCopies(now = new Date()): Promise<void> {
+    const retryBefore = new Date(now.getTime() - FINGERPRINT_RETRY_MS);
+    const copies = await prisma.personalUpload.findMany({
+      where: {
+        status: "ready",
+        libraryTrackId: { not: null },
+        fileUri: { not: null },
+        fingerprint: null,
+        OR: [{ fingerprintedAt: null }, { fingerprintedAt: { lt: retryBefore } }],
+      },
+      select: { id: true, fileUri: true },
+      orderBy: [{ fingerprintedAt: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }],
+      take: SWEEP_BATCH,
+    });
+    for (const copy of copies) {
+      let fingerprint: string | null = null;
+      let directory: string | null = null;
+      try {
+        const audio = await this.storage.download(copy.fileUri!);
+        if (audio) {
+          directory = await mkdtemp(join(tmpdir(), "resonate-sound-"));
+          const path = join(directory, "copy.mp3");
+          await appendFile(path, audio);
+          fingerprint = await this.fingerprint(path);
+        }
+      } catch (err) {
+        this.logger.warn(`An online copy could not be read for its sound: ${err instanceof Error ? err.message : err}`);
+      } finally {
+        if (directory) await rm(directory, { recursive: true, force: true }).catch(() => undefined);
+      }
+      await prisma.personalUpload.updateMany({
+        where: { id: copy.id },
+        data: { fingerprint, fingerprintedAt: now },
+      });
+    }
+  }
+
+  /** Seam for tests; production always uses ffmpeg. */
+  protected fingerprint(path: string): Promise<string | null> {
+    return fingerprintAudio(path);
   }
 
   /** Takes the oldest waiting file. The lease keeps other instances off it. */
@@ -554,6 +614,8 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
             fileUri: stored.uri,
             fileBytes: prepared.bytes,
             durationSeconds: prepared.durationSeconds,
+            fingerprint: prepared.fingerprint ?? null,
+            fingerprintedAt: new Date(),
             readyAt: new Date(),
             leaseUntil: null,
           },
