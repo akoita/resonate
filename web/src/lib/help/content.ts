@@ -3519,7 +3519,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "callout",
             tone: "note",
-            text: "This stays between you and Resonate. Artists are not told who has their songs, and nothing switches until you say so. Sound is compared only for songs you made available on all your devices.",
+            text: "This stays between you and Resonate. Artists are not told who has their songs, and nothing switches until you say so. For songs you made available on all your devices, Resonate keeps a fingerprint of their sound to find them. It is deleted with the online copy.",
           },
         ],
       },

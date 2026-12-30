@@ -155,7 +155,8 @@ Rules that keep two different songs from being taken for one:
 
 Sound is compared by the upload sweep, a few files at a time, against releases
 of about the same length that it has not compared yet. The fingerprint is
-computed with ffmpeg when the online copy is prepared (and later for older
+computed with ffmpeg when the online copy is prepared (the *Add music*
+window says so before anything is sent) (and later for older
 copies), is stored with the copy, is deleted with it, and is used for nothing
 else. A copy is only tied to a release that can be offered, and is
 compared again when that release stops playing. A copy that cannot be read is

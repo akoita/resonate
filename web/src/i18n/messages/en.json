@@ -4034,7 +4034,7 @@
     "dialogTracksTitle": "Play on all my devices",
     "lede": "Songs you add here play on every device where you use Resonate. Only you can hear them.",
     "blocked": "Adding your own music is turned off for this account. What you already added still plays. Contact support if you think this is a mistake.",
-    "privacy": "Resonate keeps one private streaming copy. Your own files stay where they are, so keep them.",
+    "privacy": "Resonate keeps one private streaming copy and a fingerprint of its sound, used only to tell you when the artist has released the song here. Your own files stay where they are, so keep them.",
     "choose": "Choose files",
     "chooseMore": "Choose other files",
     "formats": "{formats}, up to {max} MB each",
