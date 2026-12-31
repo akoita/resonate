@@ -221,14 +221,12 @@
   font-weight: 600;
 }
 
-.also-on-resonate__song span,
-.also-on-resonate__saved {
+.also-on-resonate__song span {
   color: rgba(255, 255, 255, 0.72);
   font-size: 13px;
 }
 
-.also-on-resonate__list .local-file-dialog__btn,
-.also-on-resonate__saved {
+.also-on-resonate__list .local-file-dialog__btn {
   flex-shrink: 0;
 }
 

@@ -89,10 +89,6 @@
   align-items: flex-end;
 }
 
-.crates-row--end {
-  justify-content: flex-end;
-}
-
 .crates-hint {
   margin: 0;
   font-size: 0.8125rem;
@@ -204,36 +200,6 @@
 .crates-chip button:hover {
   background: var(--r-chrome-hover);
   color: var(--r-on-surface);
-}
-
-.crates-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--r-sm);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.crates-list-link {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--r-sm);
-  color: var(--r-on-surface);
-  text-decoration: none;
-  padding: var(--r-sm) var(--r-md);
-  background: var(--r-surface-low);
-  border: 1px solid var(--r-outline);
-  border-radius: var(--r-radius-sm);
-}
-
-.crates-list-link:hover {
-  background: var(--r-surface-mid);
-}
-
-.crates-list-link:focus-visible {
-  outline: 2px solid var(--r-primary-soft);
-  outline-offset: 2px;
 }
 
 .crates-lines {

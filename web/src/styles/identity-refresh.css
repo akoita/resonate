@@ -427,10 +427,6 @@ button:focus-visible,
   border-color: rgba(255, 255, 255, 0.12);
   box-shadow: var(--r-elev-2), 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
-.vault-address-pill,
-.vault-explorer-btn {
-  font-feature-settings: "tnum" 1;
-}
 
 /* ----------------------------------------------------------------------
  * 8. AI DJ — restore the agent's vivid light presence.
@@ -452,10 +448,6 @@ button:focus-visible,
 
 /* Agent accents — command rail, active mode, next-pick edge. */
 .aid-command { border-left-color: var(--ds-outline-variant); }
-.aid-mode-btn.active {
-  background: var(--r-selected);
-  color: var(--r-primary-soft);
-}
 .aid-card--up-next { border-top-color: var(--ds-outline-variant); }
 
 /* "Start session" commands the agent → consistent light

@@ -1128,22 +1128,6 @@
   transform: translateY(-2px);
 }
 
-.home-ng .ng-play-card__art {
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: 14px;
-  overflow: hidden;
-  margin-bottom: 14px;
-  background: linear-gradient(135deg, #2a1208 0%, #161616 100%);
-}
-
-.home-ng .ng-play-card__art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
 .home-ng .ng-play-card__artist {
   font-family: var(--ds-font-body);
   font-size: 14px;
@@ -1283,9 +1267,7 @@
      16px inner gutter, so nothing sits inset next to something wider. */
   .home-ng .ng-main .ng-tuner,
   .home-ng .ng-main .ng-catalog-shell,
-  .home-ng .ng-main .ng-ops-panel,
-  .home-ng .ng-main .agent-session-presets.compact,
-  .home-ng .ng-main .agent-session-presets {
+  .home-ng .ng-main .ng-ops-panel {
     margin-inline: -8px;
     border-radius: 18px;
     padding-inline: 16px;

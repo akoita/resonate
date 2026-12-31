@@ -73,16 +73,6 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes shows-glow-mesh-drift {
-  0%, 100% { background-position: 0% 50%; }
-  50%       { background-position: 100% 50%; }
-}
-
-@keyframes shows-shimmer {
-  0% { transform: translateX(-100%) rotate(30deg); }
-  100% { transform: translateX(100%) rotate(30deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .shows-surface *,
   .shows-surface *::before,
@@ -1249,12 +1239,6 @@
  * HOME SECTION PREVIEW
  * ══════════════════════════════════════════════════════════════════ */
 
-.shows-home-section {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-}
-
 .shows-home-section__header {
   display: flex;
   flex-direction: column;
@@ -1267,13 +1251,6 @@
   letter-spacing: -0.03em;
   margin: 0;
   color:         var(--r-on-surface);
-}
-
-.shows-home-section__sub {
-  font-size: 15px;
-  color: rgba(255, 255, 255, 0.55);
-  max-width: 65ch;
-  line-height: 1.6;
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -2142,16 +2119,6 @@
 }
 
 /* ─── 4-Up Signal Snapshot Cards ─────────────────────────────────── */
-
-
-
-
-
-
-
-
-
-
 
 /* ─── Operator Lifecycle Panel ───────────────────────────────────── */
 
