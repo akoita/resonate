@@ -16,18 +16,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { RemixController } from '../modules/remix/remix.controller';
-import { RemixService } from '../modules/remix/remix.service';
 import { RemixEligibilityService } from '../modules/remix/remix-eligibility.service';
 import { RemixProjectService } from '../modules/remix/remix-project.service';
 import { RemixGenerationProviderError } from '../modules/remix/remix-generation.provider';
 import { RemixWorkerPrewarmService } from '../modules/remix/remix-worker-prewarm.service';
 import { RemixApprovalService } from '../modules/remix/remix-approval.service';
 import { createControllerTestApp, authToken } from './e2e-helpers';
-
-const mockRemixService = {
-  createRemix: jest.fn().mockReturnValue({ remixId: 'rmx-1', status: 'submitted' }),
-  getRemix: jest.fn().mockReturnValue({ remixId: 'rmx-1' }),
-};
 
 const mockEligibilityService = {
   checkEligibility: jest.fn().mockResolvedValue({
@@ -108,7 +102,6 @@ describe('RemixController (e2e)', () => {
 
   beforeAll(async () => {
     app = await createControllerTestApp(RemixController, [
-      { provide: RemixService, useValue: mockRemixService },
       { provide: RemixEligibilityService, useValue: mockEligibilityService },
       { provide: RemixProjectService, useValue: mockProjectService },
       { provide: RemixWorkerPrewarmService, useValue: mockWorkerPrewarmService },
@@ -146,8 +139,10 @@ describe('RemixController (e2e)', () => {
     await request(app.getHttpServer()).patch('/remix/projects/proj-1').send({}).expect(401);
   });
 
-  it('POST /remix/create → 401 without JWT', async () => {
-    await request(app.getHttpServer()).post('/remix/create').send({}).expect(401);
+  it('the retired in-memory routes are gone', async () => {
+    const auth = { Authorization: `Bearer ${token}` };
+    await request(app.getHttpServer()).post('/remix/create').set(auth).send({}).expect(404);
+    await request(app.getHttpServer()).get('/remix/rmx-1').set(auth).expect(404);
   });
 
   // ----- Eligibility -----
@@ -840,33 +835,6 @@ describe('RemixController (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(409);
     expect(res.body.code).toBe('take_in_use');
-  });
-
-  // ----- Legacy compatibility -----
-
-  it('POST /remix/create → 201 and ignores body creatorId in favor of JWT', async () => {
-    await request(app.getHttpServer())
-      .post('/remix/create')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        creatorId: 'attacker',
-        sourceTrackId: 'track-1',
-        stemIds: ['s1'],
-        title: 'Legacy',
-      })
-      .expect(201);
-
-    expect(mockRemixService.createRemix).toHaveBeenCalledWith(
-      expect.objectContaining({ creatorId: 'user-1' }),
-    );
-  });
-
-  it('GET /remix/:remixId → 200 with JWT (legacy read)', async () => {
-    await request(app.getHttpServer())
-      .get('/remix/rmx-1')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(200);
-    expect(mockRemixService.getRemix).toHaveBeenCalledWith('rmx-1');
   });
 
   // ----- Body validation (#1890) -----

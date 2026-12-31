@@ -3,7 +3,7 @@
  *
  * Tests the HTTP contract:
  *   - Guard enforcement (401 on protected routes)
- *   - Routing (POST /ingestion/upload, GET /ingestion/status/:trackId)
+ *   - Routing (POST /ingestion/upload, POST /ingestion/retry/:releaseId)
  *   - HTTP status codes
  */
 
@@ -19,8 +19,6 @@ const mockIngestionService = {
   handleProgress: jest.fn().mockResolvedValue({ ok: true }),
   retryRelease: jest.fn().mockResolvedValue({ ok: true }),
   cancelProcessing: jest.fn().mockResolvedValue({ ok: true }),
-  getStatus: jest.fn().mockResolvedValue({ status: 'processing' }),
-  enqueueUpload: jest.fn().mockResolvedValue({ trackId: 'trk-1', status: 'queued' }),
 };
 
 describe('IngestionController (e2e)', () => {
@@ -94,32 +92,7 @@ describe('IngestionController (e2e)', () => {
       .expect(401);
   });
 
-  it('GET /ingestion/status/:trackId → 401 without JWT', async () => {
-    await request(app.getHttpServer())
-      .get('/ingestion/status/trk-1')
-      .expect(401);
-  });
-
   // ----- Routing with auth -----
-
-  it('GET /ingestion/status/:trackId → 200 with JWT', async () => {
-    const res = await request(app.getHttpServer())
-      .get('/ingestion/status/trk-1')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(200);
-
-    expect(res.body.status).toBe('processing');
-  });
-
-  it('POST /ingestion/enqueue → 201 with JWT', async () => {
-    const res = await request(app.getHttpServer())
-      .post('/ingestion/enqueue')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ artistId: 'art-1', fileUris: ['gs://bucket/track.wav'] })
-      .expect(201);
-
-    expect(res.body.trackId).toBeDefined();
-  });
 
   it('POST /ingestion/retry/:releaseId passes JWT userId to service', async () => {
     await request(app.getHttpServer())

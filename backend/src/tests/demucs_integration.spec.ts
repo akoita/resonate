@@ -244,27 +244,4 @@ describe("Demucs Integration", () => {
       );
     }
   });
-
-  it("mock processing path works in test mode", async () => {
-    const processedPromise = new Promise<any>((resolve) => {
-      eventBus.subscribe("stems.processed", resolve);
-    });
-
-    // enqueueUpload uses mock processing in test mode
-    const result = await ingestionService.enqueueUpload({
-      artistId: "artist_test",
-      fileUris: ["test://vocals.wav", "test://drums.wav"],
-      metadata: {
-        releaseTitle: "Mock Test",
-        primaryArtist: "Mock Artist",
-      },
-    });
-
-    expect(result.trackId).toBeDefined();
-
-    const processedEvent = await processedPromise;
-    expect(processedEvent.eventName).toBe("stems.processed");
-    expect(processedEvent.modelVersion).toBe("mock-v1"); // Confirms mock path
-    expect(processedEvent.tracks[0].stems.length).toBe(2);
-  });
 });

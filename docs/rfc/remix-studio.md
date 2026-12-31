@@ -292,8 +292,8 @@ Potential API routes:
 | `POST /remix/projects/:id/publish` | Publish inside Resonate when terms allow. |
 | `POST /remix/projects/:id/export` | Export only when license terms allow. |
 
-The current `POST /remix/create` endpoint can be retained as a compatibility
-shim or migrated behind the durable project API.
+The early `POST /remix/create` endpoint, an in-memory experiment, was removed on
+2026-12-31. Its `remix.created` events stay readable in analytics.
 
 ## Rights And Licensing Integration
 

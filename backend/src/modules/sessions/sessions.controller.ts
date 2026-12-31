@@ -14,7 +14,6 @@ import { SessionsService } from "./sessions.service";
 import { AskDjService } from "./ask_dj.service";
 import { minutes, SESSION_START_LIMIT, trackByUser } from "../shared/rate_limits";
 
-
 @Controller("sessions")
 export class SessionsController {
   constructor(
@@ -103,13 +102,6 @@ export class SessionsController {
       currentTrackId: body.currentTrackId,
       userId: authenticatedUserId(req),
     });
-  }
-
-  @UseGuards(AuthGuard("jwt"))
-  @Get("playlist")
-  playlist(@Query("limit") limit?: string) {
-    const parsed = limit ? Number(limit) : 10;
-    return this.sessionsService.getPlaylist(Number.isNaN(parsed) ? 10 : parsed);
   }
 
   @UseGuards(AuthGuard("jwt"))

@@ -15,8 +15,6 @@ const mockIngestionService = {
   handleProgress: jest.fn().mockResolvedValue({ ok: true }),
   retryRelease: jest.fn().mockResolvedValue({ ok: true }),
   cancelProcessing: jest.fn().mockResolvedValue({ ok: true }),
-  getStatus: jest.fn().mockResolvedValue({ status: 'processing' }),
-  enqueueUpload: jest.fn().mockResolvedValue({ queued: true }),
 };
 
 function makeController() {
@@ -101,13 +99,5 @@ describe('IngestionController', () => {
 
       expect(mockIngestionService.retryRelease).toHaveBeenCalledWith('rel-1', 'user-42');
     });
-  });
-
-  it('passes the caller to enqueue so the service binds the artist', async () => {
-    const ctrl = makeController();
-    await ctrl.enqueue({ artistId: 'someone-else', fileUris: ['gs://b/a.wav'] }, { user: { userId: 'u1' } });
-    expect(mockIngestionService.enqueueUpload).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'u1', artistId: 'someone-else' }),
-    );
   });
 });

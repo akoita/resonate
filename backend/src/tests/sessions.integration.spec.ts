@@ -634,39 +634,6 @@ describe('SessionsService (integration)', () => {
     expect(result.tracks[0]).not.toHaveProperty('requestMatch');
   });
 
-  it('returns only current stems in playlist track summaries', async () => {
-    const currentStemId = `${TEST_PREFIX}current_stem`;
-    const historicalStemId = `${TEST_PREFIX}historical_stem`;
-    await prisma.stem.createMany({
-      data: [
-        {
-          id: currentStemId,
-          trackId: `${TEST_PREFIX}track`,
-          type: 'vocals',
-          uri: '/test/current-vocals.mp3',
-          isCurrent: true,
-        },
-        {
-          id: historicalStemId,
-          trackId: `${TEST_PREFIX}track`,
-          type: 'vocals',
-          uri: '/test/historical-vocals.mp3',
-          isCurrent: false,
-        },
-      ],
-    });
-
-    const { service } = makeService();
-    const playlist = await service.getPlaylist(50);
-    const track = (playlist.items as any[]).find(
-      (item) => item.id === `${TEST_PREFIX}track`,
-    );
-
-    expect(track?.stems.map((stem: { id: string }) => stem.id)).toEqual([
-      currentStemId,
-    ]);
-  });
-
   describe('steer a live session in a sentence (#2772)', () => {
     const userId = `${TEST_PREFIX}user`;
     const SENTENCE = 'slower please, and no more of this artist';

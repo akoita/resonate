@@ -1,7 +1,6 @@
 import request from "supertest";
 import { type INestApplication } from "@nestjs/common";
 import { RemixController } from "../modules/remix/remix.controller";
-import { RemixService } from "../modules/remix/remix.service";
 import { RemixEligibilityService } from "../modules/remix/remix-eligibility.service";
 import { RemixProjectService } from "../modules/remix/remix-project.service";
 import { RemixWorkerPrewarmService } from "../modules/remix/remix-worker-prewarm.service";
@@ -66,7 +65,6 @@ describe("RemixController Lyria 4 routes (#2979)", () => {
 
   beforeAll(async () => {
     app = await createControllerTestApp(RemixController, [
-      { provide: RemixService, useValue: {} },
       { provide: RemixEligibilityService, useValue: {} },
       { provide: RemixProjectService, useValue: {} },
       { provide: RemixWorkerPrewarmService, useValue: { prewarm: jest.fn() } },

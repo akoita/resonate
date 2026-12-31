@@ -27,7 +27,6 @@ import { assertWithinUploadLimits } from "../trust/upload_limits";
 import { assertParticipationAccepted } from "../participation/participation.service";
 import { parseCompositionOrThrow } from "../composition/composition.service";
 
-type UploadStatus = "queued" | "processing" | "complete" | "failed";
 const ACTIVE_PROCESSING_STAGES = new Set(["separating", "encrypting", "storing"]);
 const SOURCE_STEM_TYPES = new Set(["original", "master"]);
 
@@ -59,29 +58,8 @@ function resolveTrackArtist(trackMeta: any, primaryArtist?: string, extractedArt
   return cleanMetadataString(primaryArtist) || cleanMetadataString(extractedArtist);
 }
 
-interface UploadRecord {
-  trackId: string;
-  artistId: string;
-  fileUris: string[];
-  status: UploadStatus;
-  metadata?: {
-    releaseType?: string;
-    releaseTitle?: string;
-    primaryArtist?: string;
-    featuredArtists?: string[];
-    genre?: string;
-    moods?: string[];
-    isrc?: string;
-    label?: string;
-    releaseDate?: string;
-    explicit?: boolean;
-  };
-  stems?: { id: string; uri: string; type: string }[];
-}
-
 @Injectable()
 export class IngestionService {
-  private uploads = new Map<string, UploadRecord>();
   private readonly useSyncProcessing: boolean;
 
   constructor(
@@ -892,102 +870,6 @@ export class IngestionService {
     }
   }
 
-  async enqueueUpload(input: {
-    artistId: string;
-    userId?: string;
-    fileUris: string[];
-    metadata?: any;
-  }) {
-    // As in handleFileUpload: the caller's own artist profile owns the upload.
-    if (input.userId) {
-      const artist = await this.artistService.getProfile(input.userId);
-      if (!artist) {
-        throw new ForbiddenException("An artist profile is required to upload");
-      }
-      if (input.artistId && input.artistId !== artist.id) {
-        throw new ForbiddenException("Uploads must use the authenticated user's artist profile");
-      }
-      input = { ...input, artistId: artist.id };
-    }
-    if (!input.artistId) {
-      throw new BadRequestException("artistId is required");
-    }
-    if (!Array.isArray(input.fileUris) || !input.fileUris.every((uri) => typeof uri === "string")) {
-      throw new BadRequestException("fileUris must be an array of strings");
-    }
-    const trackId = this.generateId("trk");
-    const record: UploadRecord = {
-      trackId,
-      artistId: input.artistId,
-      fileUris: input.fileUris,
-      status: "queued",
-      metadata: input.metadata,
-    };
-    this.uploads.set(trackId, record);
-    this.eventBus.publish({
-      eventName: "stems.uploaded",
-      eventVersion: 1,
-      occurredAt: new Date().toISOString(),
-      releaseId: trackId,
-      artistId: input.artistId,
-      checksum: "pending",
-      metadata: {
-        ...input.metadata,
-        tracks: [{
-          title: input.metadata?.releaseTitle || "Unknown Track",
-          artist: input.metadata?.primaryArtist,
-          position: 1,
-          stems: input.fileUris.map(uri => ({
-            id: this.generateId("stem"),
-            uri,
-            type: "ORIGINAL",
-            durationSeconds: 241
-          }))
-        }]
-      },
-    });
-    void this.processUpload(trackId);
-    return { trackId, status: record.status };
-  }
-
-  getStatus(trackId: string) {
-    const record = this.uploads.get(trackId);
-    if (!record) {
-      return { trackId, status: "failed" as UploadStatus, error: "Not found" };
-    }
-    return { trackId, status: record.status, stems: record.stems ?? [] };
-  }
-
-  private async processUpload(trackId: string) {
-    const record = this.uploads.get(trackId);
-    if (!record) return;
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    record.status = "processing";
-    const stems = record.fileUris.map((uri) => ({
-      id: this.generateId("stem"),
-      uri: uri.startsWith("http") ? uri : "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-      type: this.inferStemType(uri),
-      durationSeconds: 241,
-    }));
-    record.stems = stems;
-    this.eventBus.publish({
-      eventName: "stems.processed",
-      eventVersion: 1,
-      occurredAt: new Date().toISOString(),
-      releaseId: record.trackId,
-      artistId: record.artistId,
-      modelVersion: "mock-v1",
-      tracks: [{
-        id: record.trackId,
-        title: record.metadata?.releaseTitle || "Unknown Track",
-        artist: record.metadata?.primaryArtist,
-        position: 1,
-        stems: stems.map(s => ({ ...s, mimeType: "audio/mpeg" }))
-      }]
-    });
-    record.status = "complete";
-  }
-
   /**
    * Public accessor for the storage provider upload.
    * Used by StemsProcessor to upload originals before publishing Pub/Sub jobs.
@@ -1296,13 +1178,4 @@ export class IngestionService {
     });
   }
 
-  private inferStemType(uri: string) {
-    const normalized = uri.toLowerCase();
-    if (normalized.includes("drum")) return "drums";
-    if (normalized.includes("vocal")) return "vocals";
-    if (normalized.includes("bass")) return "bass";
-    if (normalized.includes("piano")) return "piano";
-    if (normalized.includes("guitar")) return "guitar";
-    return "ORIGINAL";
-  }
 }

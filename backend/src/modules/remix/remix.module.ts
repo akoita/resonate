@@ -16,7 +16,6 @@ import { RemixDescribeController } from "./remix-describe.controller";
 import { RemixDescribeReader } from "./remix-describe-reader";
 import { RemixWatermarkAdminController } from "./remix-watermark-admin.controller";
 import { RemixWatermarkDetectionService } from "./remix-watermark-detection.service";
-import { RemixService } from "./remix.service";
 import { RemixEligibilityService } from "./remix-eligibility.service";
 import { Lyria4PilotEligibilityService } from "./lyria4-pilot-eligibility.service";
 import {
@@ -73,7 +72,6 @@ import {
   ],
   controllers: [RemixController, RemixDescribeController, RemixWatermarkAdminController],
   providers: [
-    RemixService,
     { provide: RemixDescribeReader, useFactory: () => new RemixDescribeReader() },
     RemixEligibilityService,
     Lyria4PilotEligibilityService,

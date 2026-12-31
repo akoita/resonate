@@ -27,7 +27,6 @@ import { PlaylistController } from "../modules/playlist/playlist.controller";
 import { StemPricingController } from "../modules/pricing/stem-pricing.controller";
 import { PrivacyController } from "../modules/privacy/privacy.controller";
 import { RecommendationsController } from "../modules/recommendations/recommendations.controller";
-import { RemixController } from "../modules/remix/remix.controller";
 import { WebAuthnController } from "../modules/webauthn/webauthn.controller";
 import { authToken, createControllerTestApp, stepUpProof } from "./e2e-helpers";
 import { restoreEnv } from "./env-helpers";
@@ -162,12 +161,6 @@ const SUITES: Array<{ controller: Type<unknown>; cases: Case[]; guards?: Array<{
     controller: RecommendationsController,
     cases: [
       { name: "set preferences", verb: "post", url: "/recommendations/preferences", bad: { userId: "admin-1", preferences: { genres: "x" } }, ok: { userId: "admin-1", preferences: { genres: ["x"] } } },
-    ],
-  },
-  {
-    controller: RemixController,
-    cases: [
-      { name: "legacy create", verb: "post", url: "/remix/create", bad: { sourceTrackId: 1, stemIds: [], title: "t" }, ok: { sourceTrackId: "t", stemIds: ["s"], title: "t" } },
     ],
   },
   {

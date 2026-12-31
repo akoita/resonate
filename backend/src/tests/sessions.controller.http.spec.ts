@@ -24,7 +24,6 @@ const mockSessionsService = {
   playTrack: jest.fn().mockResolvedValue({ ok: true }),
   agentNext: jest.fn().mockResolvedValue({ trackId: 'trk-1' }),
   steerSession: jest.fn().mockResolvedValue({ status: 'ok', steer: { kinds: ['tempo_down'] } }),
-  getPlaylist: jest.fn().mockResolvedValue([{ id: 'trk-1', title: 'Track 1' }]),
 };
 
 const mockPlaybackIntentsService = {
@@ -64,12 +63,6 @@ describe('SessionsController (e2e)', () => {
     await request(app.getHttpServer())
       .post('/sessions/start')
       .send({ userId: 'u1', budgetCapUsd: 10 })
-      .expect(401);
-  });
-
-  it('GET /sessions/playlist → 401 without JWT', async () => {
-    await request(app.getHttpServer())
-      .get('/sessions/playlist')
       .expect(401);
   });
 
@@ -184,15 +177,6 @@ describe('SessionsController (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ sessionId: 's1' })
       .expect(201);
-  });
-
-  it('GET /sessions/playlist → 200 with JWT', async () => {
-    const res = await request(app.getHttpServer())
-      .get('/sessions/playlist')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(200);
-
-    expect(Array.isArray(res.body)).toBe(true);
   });
 
   it('POST /sessions/playback/resolve → 201 with JWT', async () => {

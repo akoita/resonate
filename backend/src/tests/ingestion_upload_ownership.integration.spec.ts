@@ -3,7 +3,7 @@
  * only from the caller's own tracks, and the deprecated enqueue route binds the
  * upload to the caller's artist profile, as the multipart upload route does.
  */
-import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import { ForbiddenException } from "@nestjs/common";
 import { prisma } from "../db/prisma";
 import { IngestionService } from "../modules/ingestion/ingestion.service";
 import { EventBus } from "../modules/shared/event_bus";
@@ -76,24 +76,5 @@ describe("ingestion upload ownership", () => {
       service.handleFileUpload({ userId: OWNER_ID, files: [], metadata: {}, catalogTrackId: OWN_TRACK }),
     ).rejects.toThrow("audio not found in catalog");
     expect(catalogService.getTrackStream).toHaveBeenCalledWith(OWN_TRACK, { includeRestricted: true });
-  });
-
-  it("binds a deprecated enqueue to the caller's artist profile", async () => {
-    const publish = jest.spyOn(eventBus, "publish");
-    await expect(
-      service.enqueueUpload({ userId: OWNER_ID, artistId: OTHER_ARTIST, fileUris: ["test://a.wav"] }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(
-      service.enqueueUpload({ userId: NO_PROFILE_ID, artistId: OTHER_ARTIST, fileUris: ["test://a.wav"] }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(
-      service.enqueueUpload({ userId: OWNER_ID, artistId: OWNER_ARTIST, fileUris: [42 as unknown as string] }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(publish).not.toHaveBeenCalled();
-
-    const queued = await service.enqueueUpload({ userId: OWNER_ID, artistId: "", fileUris: ["test://a.wav"] });
-    expect(queued.trackId).toBeDefined();
-    expect(publish).toHaveBeenCalledWith(expect.objectContaining({ eventName: "stems.uploaded", artistId: OWNER_ARTIST }));
-    publish.mockRestore();
   });
 });

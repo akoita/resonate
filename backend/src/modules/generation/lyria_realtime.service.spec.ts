@@ -260,7 +260,6 @@ describe('LyriaRealtimeService', () => {
         expect(source).not.toMatch(/\bGenerationCreditsService\b/);
         expect(source).not.toMatch(/\bGenerationService\b/);
         expect(source).not.toMatch(/\bLyriaClient\b/);
-        expect(source).not.toMatch(/\bRemixService\b/);
         expect(source).not.toMatch(/\bcreateGeneration\b/);
       }
       expect(serviceSource).not.toMatch(/@google\/genai/);

@@ -7,7 +7,6 @@ import { SessionsService } from "../modules/sessions/sessions.service";
 import { RecommendationsModule } from "../modules/recommendations/recommendations.module";
 import { RecommendationsService } from "../modules/recommendations/recommendations.service";
 import { RemixModule } from "../modules/remix/remix.module";
-import { RemixService } from "../modules/remix/remix.service";
 import { AgentsModule } from "../modules/agents/agents.module";
 import { AGENT_RUNTIME_CORE_PROVIDERS } from "../modules/agents/agent_runtime.providers";
 import { AgentPolicyService } from "../modules/agents/agent_policy.service";
@@ -56,7 +55,6 @@ describe("shared EventBus wiring", () => {
     const watchedEvents = [
       "session.started",
       "recommendation.preferences_updated",
-      "remix.created",
       "agent.evaluated",
     ];
     const subscriptions = watchedEvents.map((eventName) =>
@@ -86,14 +84,6 @@ describe("shared EventBus wiring", () => {
 
       const recommendations = new RecommendationsService(eventBus, new DiscoveryRankingService());
       await recommendations.setPreferences("user_shared_bus", { genres: ["ambient"] });
-
-      const remix = new RemixService(eventBus);
-      remix.createRemix({
-        creatorId: "user_shared_bus",
-        sourceTrackId: "track_shared_bus",
-        stemIds: ["stem_1"],
-        title: "Shared Bus Remix",
-      });
 
       const runner = new AgentRunnerService(new AgentPolicyService(), eventBus);
       runner.run({
