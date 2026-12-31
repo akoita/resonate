@@ -9,8 +9,6 @@ export const BOUNDED_REMOTE_MAX_REDIRECTS = 5;
 
 // Short aliases make the fixed policy constants convenient to consume while
 // retaining the explicit names above for documentation and call-site review.
-export const GCS_FETCH_TIMEOUT_MS = GCS_REMOTE_FETCH_TIMEOUT_MS;
-export const MAX_REMOTE_RESPONSE_BYTES = BOUNDED_REMOTE_RESPONSE_CEILING_BYTES;
 
 export interface BoundedRemoteFetchOptions {
     timeoutMs: number;
@@ -282,5 +280,3 @@ export async function fetchBoundedRemote(
         }
     }
 }
-
-export const boundedRemoteFetch = fetchBoundedRemote;

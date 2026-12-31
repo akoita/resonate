@@ -122,5 +122,3 @@ export function resetX402KernelAccountCache(): void {
   cachedKey = null;
   cachedChainId = null;
 }
-
-export const X402_CHAIN_ID = X402_CHAIN.id;

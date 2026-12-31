@@ -4,7 +4,6 @@
  * empty state.
  */
 import { describe, expect, it } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DropsShelfView, formatPrice, shelfMoment } from "./DropsShelf";
 import type { FeaturedDrop, PunchlineMoment } from "../../lib/api";

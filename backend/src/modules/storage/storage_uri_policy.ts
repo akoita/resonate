@@ -122,10 +122,6 @@ export function resolveGcsStorageUri(uri: string, configuredBucket: string): Gcs
     };
 }
 
-/** Alias kept deliberately small for callers that prefer parser terminology. */
-export const parseGcsStorageUri = resolveGcsStorageUri;
-export const resolveGcsUri = resolveGcsStorageUri;
-
 export interface LocalStorageUriOptions {
     /** Exact backend origin accepted for the historical absolute URL form. */
     backendOrigin?: string;
@@ -188,9 +184,6 @@ export function resolveLocalStorageUri(
         target,
     };
 }
-
-export const parseLocalStorageUri = resolveLocalStorageUri;
-export const resolveLocalUri = resolveLocalStorageUri;
 
 /** Validate a filename before a provider constructs its canonical URI. */
 export function assertSafeLocalFilename(filename: string): string {

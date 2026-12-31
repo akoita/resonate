@@ -45,8 +45,6 @@ type TrackRow = {
   release: Release;
 };
 
-const DAY_OPTIONS = [7, 30, 90] as const;
-
 export default function ArtistCatalogPage() {
   const t = useTranslations("ArtistCatalog");
   const { token } = useAuth();
@@ -687,7 +685,6 @@ function releaseTime(release: Release) {
   return Date.parse(release.createdAt || release.releaseDate || "") || 0;
 }
 
-
 // Fixed formatStatus helper to map ready/published/complete consistently
 function formatStatus(status: string | null | undefined, t: Translator<"ArtistCatalog">) {
   if (!status) return t("unknown");
@@ -696,13 +693,6 @@ function formatStatus(status: string | null | undefined, t: Translator<"ArtistCa
   if (norm === "failed") return t("status.failed");
   if (norm === "blocked") return t("status.blocked");
   return status.split(/[_\s-]+/).map(capitalize).join(" ");
-}
-
-function statusClass(status?: string | null) {
-  const normalized = status?.toLowerCase();
-  if (normalized === "ready" || normalized === "published" || normalized === "complete") return "ready";
-  if (normalized === "failed" || normalized === "blocked") return "blocked";
-  return "pending";
 }
 
 function capitalize(value: string) {

@@ -8,7 +8,6 @@ import {
   getStemData,
   getTokenURI,
   getBalance,
-  getRoyaltyInfo,
   getParentIds,
   isRemix,
   getTotalStems,
@@ -558,46 +557,6 @@ export function useStemBalance(tokenId: bigint | undefined, account?: Address) {
 }
 
 /**
- * Hook to get royalty info for a token
- */
-export function useRoyaltyInfo(tokenId: bigint | undefined, salePrice: bigint) {
-  const { publicClient, chainId } = useZeroDev();
-  const [royalty, setRoyalty] = useState<{ receiver: Address; amount: bigint } | null>(null);
-  const [loading, setLoading] = useState(tokenId !== undefined);
-  const [error, setError] = useState<Error | null>(null);
-  const mountedRef = useRef(true);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => { mountedRef.current = false; };
-  }, []);
-
-  useEffect(() => {
-    if (tokenId === undefined) return;
-
-    const fetchRoyalty = async () => {
-      try {
-        const result = await getRoyaltyInfo(publicClient, chainId, tokenId, salePrice);
-        if (mountedRef.current) {
-          setRoyalty(result);
-          setLoading(false);
-        }
-      } catch (err) {
-        if (mountedRef.current) {
-          setError(err instanceof Error ? err : new Error(String(err)));
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchRoyalty();
-  }, [publicClient, chainId, tokenId, salePrice]);
-
-  const currentRoyalty = tokenId === undefined ? null : royalty;
-  return { royalty: currentRoyalty, loading, error };
-}
-
-/**
  * Hook to get parent stem IDs (for remixes)
  */
 export function useParentStems(tokenId: bigint | undefined) {
@@ -827,114 +786,6 @@ export function useContractAddresses() {
 }
 
 // ============ Write Hooks (using smart account) ============
-
-/**
- * Hook to mint a new stem
- */
-export function useMintStem() {
-  const { publicClient, chainId } = useZeroDev();
-  const { address, status, token, kernelAccount, smartAccountAddress } = useAuth();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const [txHash, setTxHash] = useState<string | null>(null);
-
-  const mint = useCallback(
-    async (params: MintParams) => {
-      if (status !== "authenticated" || !address) {
-        throw new Error("Wallet not connected");
-      }
-
-      setPending(true);
-      setError(null);
-      setTxHash(null);
-
-      try {
-        const addresses = getContractAddresses(chainId);
-        const callerAddress =
-          (kernelAccount?.address as Address | undefined) ||
-          (smartAccountAddress as Address | undefined) ||
-          (address as Address);
-        const authorization = await resolveMintAuthorization(
-          token,
-          chainId,
-          callerAddress,
-          params
-        );
-        if (authorization) {
-          await assertMintAuthorizationSupported(
-            publicClient,
-            addresses.stemNFT as Address,
-            callerAddress
-          );
-        }
-
-        const tokenURI = authorization?.tokenURI || params.tokenURI;
-        const to = authorization?.to || params.to || callerAddress;
-        const amount = authorization?.amount || params.amount;
-        const royaltyReceiver =
-          authorization?.royaltyReceiver ||
-          params.royaltyReceiver ||
-          callerAddress;
-        const royaltyBps = authorization?.royaltyBps ?? params.royaltyBps;
-        const remixable = authorization?.remixable ?? params.remixable;
-        const parentIds = authorization?.parentIds || params.parentIds;
-
-        if (!tokenURI) {
-          throw new Error("tokenURI is required when no mint authorization is provided");
-        }
-
-        // Send transaction via ZeroDev kernel client
-        const hash = await sendContractTransaction(
-          publicClient,
-          chainId,
-          addresses.stemNFT,
-          (resolvedAddress: Address) => encodeFunctionData({
-            abi: StemNFTABI,
-            functionName: authorization ? "mintAuthorized" : "mint",
-            args: authorization
-              ? [
-                to,
-                amount,
-                tokenURI,
-                authorization.protectionId,
-                royaltyReceiver,
-                BigInt(royaltyBps),
-                remixable,
-                parentIds,
-                authorization.deadline,
-                authorization.nonce,
-                authorization.signature,
-              ]
-              : [
-                to || resolvedAddress,
-                amount,
-                tokenURI,
-                royaltyReceiver || resolvedAddress,
-                BigInt(royaltyBps),
-                remixable,
-                parentIds,
-              ],
-          }),
-          BigInt(0),
-          address as Address,
-          kernelAccount
-        );
-
-        setTxHash(hash);
-        return hash;
-      } catch (err) {
-        const error = err instanceof Error ? err : new Error(String(err));
-        setError(error);
-        throw error;
-      } finally {
-        setPending(false);
-      }
-    },
-    [publicClient, address, status, token, chainId, kernelAccount, smartAccountAddress]
-  );
-
-  return { mint, pending, error, txHash };
-}
 
 /**
  * Hook to attest and stake a release root for content protection in a single atomic batch UserOp.

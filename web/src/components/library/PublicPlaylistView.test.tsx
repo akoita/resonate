@@ -6,7 +6,6 @@
  * The suite runs in `node` with no DOM, so the row is asserted through static
  * rendering (see `src/components/settings/DataExportPanel.test.tsx`).
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 

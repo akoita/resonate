@@ -476,7 +476,6 @@ describe('X402Controller', () => {
       encryptionService as any,
       undefined,
       undefined,
-      undefined,
       authService as any,
     );
     jest.spyOn(controller as any, 'verifySmartAccountPayment').mockResolvedValue({
@@ -574,7 +573,6 @@ describe('X402Controller', () => {
       encryptionService as any,
       undefined,
       undefined,
-      undefined,
       authService as any,
     );
     jest.spyOn(controller as any, 'verifySmartAccountPayment').mockResolvedValue({
@@ -645,7 +643,6 @@ describe('X402Controller', () => {
       createMockConfig(),
       encryptionService as any,
       undefined,
-      storageProvider as any,
     );
     const req: any = {
       protocol: 'https',
@@ -754,7 +751,6 @@ describe('X402Controller', () => {
     const controller = new X402Controller(
       createMockConfig(),
       encryptionService as any,
-      undefined,
       undefined,
       undefined,
       authService as any,

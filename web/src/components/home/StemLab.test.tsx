@@ -3,7 +3,6 @@
  * per-channel solo links, and nothing rendered when no release qualifies.
  */
 import { describe, expect, it } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MIXER_STEM_ORDER, StemLab, selectStemLabEntries } from "./StemLab";
 import type { Release, Track } from "../../lib/api";

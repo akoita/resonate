@@ -26,7 +26,6 @@ function resolveUrl(path?: string | null): string | undefined {
 
 import { useAuth } from "../../components/auth/AuthProvider";
 import { useZeroDev } from "../../components/auth/ZeroDevProviderClient";
-import { type Address } from "viem"; // eslint-disable-line @typescript-eslint/no-unused-vars
 import {
     Playlist,
     listPlaylists,

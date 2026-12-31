@@ -7,7 +7,6 @@ import { AI_PROMOTIONAL_ELIGIBILITY_WHERE } from "./ai-disclosure.policy";
 import { reconcileArtistEngagement } from "./discovery-artist-reconcile";
 import {
   type DiscoveryPopularityConfig,
-  DISCOVERY_POPULARITY_CACHE_TTL_SECONDS,
   type PopularityWindow,
   discoveryPopularityConfigFromEnv,
   rotatePopularityCacheGeneration,

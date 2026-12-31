@@ -3196,29 +3196,10 @@
     "localNote": "Les titres de votre appareil qui ne sont pas au catalogue ne peuvent pas être lus par d’autres personnes."
   },
   "Playlists": {
-    "newFolder": "Nouveau dossier",
-    "newPlaylist": "Nouvelle playlist",
-    "folderCreated": "Dossier créé",
-    "folderCreatedBody": "Dossier « {name} » créé",
-    "created": "Playlist créée",
-    "createdBody": "Playlist « {name} » créée",
-    "folderRenamed": "Dossier renommé",
-    "folderRenamedBody": "Dossier renommé en « {name} »",
-    "renamed": "Playlist renommée",
-    "renamedBody": "Playlist renommée en « {name} »",
     "error": "Erreur",
-    "actionFailed": "L’action a échoué",
-    "renameFolder": "Renommer le dossier",
-    "deleteFolder": "Supprimer le dossier « {name} » ? Ses playlists seront déplacées à la racine.",
-    "renamePlaylist": "Renommer la playlist",
-    "deletePlaylist": "Supprimer la playlist « {name} » ?",
-    "tracksAdded": "Titres ajoutés",
-    "tracksAddedBody": "Ajoutés à {name}",
     "yours": "Vos playlists",
-    "none": "Aucune playlist",
     "rename": "Renommer",
     "delete": "Supprimer",
-    "enterName": "Saisissez un nom…",
     "removed": "Retirée",
     "removedBody": "Retirée de votre bibliothèque.",
     "removeFailed": "Suppression impossible",
@@ -6518,12 +6499,10 @@
       "claim": "Récupérer"
     },
     "account": {
-      "details": "Détails du compte",
       "smartAccount": "Compte intelligent",
       "entryPoint": "Entry Point",
       "factory": "Factory",
       "paymaster": "Paymaster",
-      "sponsored": "Pimlico (frais pris en charge)",
       "selfFunded": "À vos frais",
       "bundler": "Bundler",
       "pimlico": "Pimlico"
@@ -6593,36 +6572,9 @@
       "step3": "<strong>Si le concert n’a pas lieu, vous récupérez votre mise.</strong> Rien n’est jamais pris définitivement.",
       "adding": "Ajout…",
       "get": "Obtenir mon argent de test"
-    },
-    "card": {
-      "title": "Portefeuille",
-      "none": "Pas encore de données de portefeuille.",
-      "address": "Adresse",
-      "provider": "Fournisseur",
-      "local": "local",
-      "balance": "Solde (USD)",
-      "cap": "Plafond mensuel",
-      "spent": "Dépensé",
-      "aa": "Compte AA",
-      "entryPoint": "Point d’entrée",
-      "factory": "Fabrique",
-      "paymaster": "Paymaster",
-      "bundler": "Bundler"
     }
   },
   "ShowsList": {
-    "hero": {
-      "sample": "Exemple de campagne",
-      "featured": "Concert à la une",
-      "signalAria": "Envoyez votre signal : ouvrir la campagne",
-      "signal": "Envoyer votre signal →",
-      "contractAria": "Voir le contrat de séquestre vérifié dans l’explorateur de blocs",
-      "contract": "Voir le contrat vérifié ↗",
-      "sampleNote": "Exemple fictif créé par des fans : il n’implique ni soutien de l’artiste, ni réservation de salle, ni séquestre réel.",
-      "refundNote": "Si le concert n’atteint pas son objectif, chacun peut récupérer sa mise. Les soutiens sont conservés dans un contrat intelligent public, pas sur le compte bancaire d’une entreprise.",
-      "notYet": "Cette campagne n’accepte pas encore de soutiens.",
-      "route": "Financé par les fans"
-    },
     "filter": {
       "default": "Par défaut",
       "all": "Toutes",
@@ -8250,21 +8202,7 @@
       "favors": "Préfère {favoredGenres}."
     },
     "cancel": "Annuler",
-    "saving": "Enregistrement…",
-    "modal": {
-      "aria": "Modifier le budget mensuel",
-      "title": "Budget mensuel",
-      "lead": "Fixez une limite de dépenses pour votre DJ IA",
-      "close": "Fermer",
-      "perMonth": "/mois",
-      "spent": "Dépensé ce mois-ci",
-      "remaining": "Restant",
-      "approaching": "⚠️ La limite du budget approche ({pct} % utilisés)",
-      "almost": "🚨 Limite du budget presque atteinte ({pct} % utilisés)",
-      "exceeded": "🛑 Budget dépassé : les achats de l’agent seront bloqués",
-      "update": "Passer à {budget} $/mois",
-      "noChange": "Aucun changement"
-    }
+    "saving": "Enregistrement…"
   },
   "RemixCta": {
     "remix": "Remixer",

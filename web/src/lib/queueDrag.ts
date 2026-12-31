@@ -59,11 +59,6 @@ export function canQueueDrag(types: readonly string[] | DOMStringList | null | u
   return list.includes(QUEUE_DRAG_TYPE) || list.includes("application/json");
 }
 
-/** Whether a queueable drag from this document is in progress. */
-export function isQueueDragActive(): boolean {
-  return dragStartedHere;
-}
-
 /**
  * Follows drags for the whole document. Call once per mounted drop target;
  * the returned function unsubscribes.

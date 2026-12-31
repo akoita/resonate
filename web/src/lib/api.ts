@@ -162,8 +162,6 @@ import type {
   PersonalDataExportResult,
   PlatformNoticeCategory,
   PlatformNoticeList,
-  PlaybackCapability,
-  PlaybackConfirmationMode,
   PlaybackDevice,
   PlaybackIntentCommand,
   PlaybackIntentOutcome,
@@ -208,7 +206,6 @@ import type {
   SentBroadcastNotice,
   ServiceStatus,
   SongRecommendationsResponse,
-  StemAnalysisResult,
   StemMintAuthorization,
   SuggestedMomentRange,
   SupportRequestInput,
@@ -263,10 +260,7 @@ import type {
 import { OFFICIAL_STEM_TYPES } from "../shared/api/constants";
 
 export type * from "../shared/api/types";
-export type { AuthVerifyInput, AuthVerifyResponse } from "../shared/api/auth";
-export type { CreatePlaylistInput, UpdatePlaylistInput } from "../shared/api/playlists";
-export type { LibraryTrackInput } from "../shared/api/library";
-export { BILLING_RECONCILIATION_SECTIONS, LISTENING_STATS_WINDOWS, OFFICIAL_STEM_TYPES } from "../shared/api/constants";
+export { BILLING_RECONCILIATION_SECTIONS, OFFICIAL_STEM_TYPES } from "../shared/api/constants";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 
@@ -277,10 +271,6 @@ const PUBLIC_RELEASE_ROUTES = new Set([
   "STANDARD_ESCROW",
   "TRUSTED_FAST_PATH",
 ]);
-
-
-
-
 
 function isPublicReleaseRoute(route?: string | null) {
   return !route || PUBLIC_RELEASE_ROUTES.has(route);
@@ -447,38 +437,8 @@ export const {
   getPersonalUploadLinkAPI,
 } = sharedApi.library;
 
-
-
 export async function fetchWallet(userId: string, token: string) {
   return apiRequest<WalletRecord>(`/wallet/${userId}`, {}, token);
-}
-
-export async function refreshWallet(userId: string, token: string) {
-  return apiRequest<WalletRecord>(
-    "/wallet/refresh",
-    { method: "POST", body: JSON.stringify({ userId }) },
-    token
-  );
-}
-
-export async function setWalletProvider(
-  userId: string,
-  provider: "local" | "erc4337",
-  token: string
-) {
-  return apiRequest<WalletRecord>(
-    "/wallet/provider",
-    { method: "POST", body: JSON.stringify({ userId, provider }) },
-    token
-  );
-}
-
-export async function deploySmartAccount(userId: string, token: string) {
-  return apiRequest<WalletRecord>(
-    "/wallet/deploy",
-    { method: "POST", body: JSON.stringify({ userId }) },
-    token
-  );
 }
 
 export async function enableSmartAccount(token: string) {
@@ -489,43 +449,12 @@ export async function refreshSmartAccount(token: string) {
   return apiRequest<WalletRecord>("/wallet/aa/refresh", { method: "POST" }, token);
 }
 
-export async function deploySmartAccountSelf(token: string) {
-  return apiRequest<WalletRecord>("/wallet/aa/deploy", { method: "POST" }, token);
-}
-
 export async function getWelcomeFunds(token: string) {
   return apiRequest<WelcomeFundsStatus>("/welcome-funds", {}, token);
 }
 
 export async function claimWelcomeFunds(token: string) {
   return apiRequest<WelcomeFundsClaim>("/welcome-funds", { method: "POST" }, token);
-}
-
-export async function configurePaymaster(
-  token: string,
-  input: { sponsorMaxUsd: number; paymasterAddress: string }
-) {
-  return apiRequest<{ status: string }>("/wallet/paymaster", {
-    method: "POST",
-    body: JSON.stringify(input),
-  }, token);
-}
-
-export async function getPaymasterStatus(token: string, userId?: string) {
-  const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
-  return apiRequest<{
-    sponsorMaxUsd: number;
-    paymasterAddress: string;
-    spentUsd?: number;
-  }>(`/wallet/paymaster${query}`, {}, token);
-}
-
-export async function resetPaymaster(token: string, userId: string) {
-  return apiRequest<{ status: string }>(
-    "/wallet/paymaster/reset",
-    { method: "POST", body: JSON.stringify({ userId }) },
-    token
-  );
 }
 
 export function getAiDisclosureValidationIssue(
@@ -924,24 +853,6 @@ export async function getAgentQualityDashboard(
   );
 }
 
-
-
-
-export async function getPlaybackCapabilities(token: string) {
-  return apiRequest<{
-    ownerUserId: string;
-    capability: PlaybackCapability;
-    activeDevices: PlaybackDevice[];
-    available: boolean;
-    policy: {
-      accountlessPlayback: false;
-      paymentOrLicensingAllowed: false;
-      defaultConfirmationMode: PlaybackConfirmationMode;
-      analyticsMarkersRequired: true;
-    };
-  }>("/sessions/playback/capabilities", { cache: "no-store" }, token);
-}
-
 export async function registerPlaybackDevice(
   token: string,
   input: Partial<Pick<PlaybackDevice, "deviceId" | "label" | "active" | "supports" | "currentTrackId" | "state">>,
@@ -1331,9 +1242,6 @@ export async function cancelAccountClosure(token: string) {
   await apiRequest<unknown>("/privacy/account/closure", { method: "DELETE" }, token);
 }
 
-
-
-
 export async function getMyUploadLimits(token: string) {
   return apiRequest<UploadAllowance>("/api/trust/me/upload-limits", {}, token);
 }
@@ -1350,7 +1258,6 @@ export async function setArtistUploadLimitsLifted(artistId: string, lifted: bool
 export async function getTrustTier(artistId: string, token: string) {
   return apiRequest<TrustTier>(`/api/trust/${artistId}`, { silentErrorCodes: [404] }, token);
 }
-
 
 export const { getArtistFollowStatus, followArtist, unfollowArtist } = sharedApi.follows;
 
@@ -1414,14 +1321,6 @@ export async function listMyArtistClaims(token: string) {
   return apiRequest<MyArtistClaim[]>("/artists/claims/me", { cache: "no-store" }, token);
 }
 
-export async function getMyArtistClaim(token: string, artistId: string) {
-  return apiRequest<ArtistClaim | null>(
-    `/artists/${encodeURIComponent(artistId)}/claims/me`,
-    {},
-    token,
-  );
-}
-
 export async function submitArtistClaim(token: string, artistId: string, evidence: string) {
   return apiRequest<ArtistClaim>(
     `/artists/${encodeURIComponent(artistId)}/claims`,
@@ -1452,10 +1351,6 @@ export function reviewArtistClaim(
 
 export async function getCuratorProfile(address: string) {
   return apiRequest<CuratorProfile>(`/metadata/curators/${address.toLowerCase()}`);
-}
-
-export async function getCuratorLeaderboard(limit = 20) {
-  return apiRequest<CuratorProfile[]>(`/metadata/curators/leaderboard?limit=${limit}`);
 }
 
 export async function getCuratorReportingPolicy(address: string) {
@@ -1540,28 +1435,6 @@ export async function sampleRightsRouteAudits(
   );
 }
 
-export async function listPendingRightsRouteReassessments(
-  token: string,
-  limit = 20,
-) {
-  return apiRequest<RightsRouteReassessmentRecord[]>(
-    `/metadata/rights-reassessments/pending?limit=${limit}`,
-    {},
-    token,
-  );
-}
-
-export async function listReleaseRightsRouteReassessmentHistory(
-  releaseId: string,
-  token: string,
-) {
-  return apiRequest<RightsRouteReassessmentRecord[]>(
-    `/metadata/rights-reassessments/releases/${releaseId}`,
-    {},
-    token,
-  );
-}
-
 export async function reviewRightsRouteReassessment(
   reassessmentId: string,
   input: {
@@ -1605,14 +1478,6 @@ export async function submitTrustedSourceLinkRequest(
   );
 }
 
-export async function listMyTrustedSourceLinkRequests(token: string) {
-  return apiRequest<TrustedSourceLinkRequestRecord[]>(
-    "/metadata/trusted-sources/link-requests/me",
-    {},
-    token,
-  );
-}
-
 export async function listMyTrustedSourceLinks(token: string) {
   return apiRequest<TrustedSourceArtistLinkRecord[]>(
     "/metadata/trusted-sources/links/me",
@@ -1644,21 +1509,6 @@ export async function reviewTrustedSourceLinkRequest(
 ) {
   return apiRequest<TrustedSourceLinkRequestRecord>(
     `/metadata/trusted-sources/link-requests/${requestId}/review`,
-    {
-      method: "PATCH",
-      body: JSON.stringify(input),
-    },
-    token,
-  );
-}
-
-export async function revokeTrustedSourceArtistLink(
-  linkId: string,
-  input: { reason?: string },
-  token: string,
-) {
-  return apiRequest<TrustedSourceArtistLinkRecord>(
-    `/metadata/trusted-sources/links/${linkId}/revoke`,
     {
       method: "PATCH",
       body: JSON.stringify(input),
@@ -1793,15 +1643,6 @@ export async function publishPunchlineDrop(dropId: string, token: string) {
   );
 }
 
-/** Drop detail. Published drops are public; drafts only for the owner. */
-export async function getPunchlineDrop(dropId: string, token?: string | null) {
-  return apiRequest<PunchlineDrop>(
-    `/punchline/drops/${encodeURIComponent(dropId)}`,
-    {},
-    token,
-  );
-}
-
 /** The caller's own drops (any status) on a track — the builder resume feed. */
 export async function listMyPunchlineTrackDrops(trackId: string, token: string) {
   return apiRequest<PunchlineDropListResult>(
@@ -1853,23 +1694,6 @@ export async function collectPunchlineMoment(
 export async function fetchPunchlineMomentQuote(momentId: string) {
   return apiRequest<PunchlineMomentQuote>(
     `/punchline/moments/${encodeURIComponent(momentId)}/collect/quote`,
-  );
-}
-
-/**
- * Paid collect (#1462): the passkey wallet already sent USDC; this verifies the
- * on-chain payment and grants the edition. Idempotent on txHash. Errors carry a
- * `{ code }` (payment_verification_failed, paid_but_unfulfilled, …).
- */
-export async function collectPunchlineMomentWithSmartAccount(
-  momentId: string,
-  body: { txHash: string; payer: string; collectorWallet?: string | null },
-  token: string,
-) {
-  return apiRequest<PunchlineCollectResult>(
-    `/punchline/moments/${encodeURIComponent(momentId)}/collect/smart-account`,
-    { method: "POST", body: JSON.stringify(body) },
-    token,
   );
 }
 
@@ -1974,17 +1798,6 @@ export async function listPendingReleaseRightsUpgradeRequests(
   );
 }
 
-export async function getReleaseRightsUpgradeRequestById(
-  requestId: string,
-  token: string,
-) {
-  return apiRequest<ReleaseRightsUpgradeRequestRecord>(
-    `/metadata/release-rights/requests/${requestId}`,
-    {},
-    token,
-  );
-}
-
 export async function reviewReleaseRightsUpgradeRequest(
   requestId: string,
   input: {
@@ -2002,34 +1815,6 @@ export async function reviewReleaseRightsUpgradeRequest(
       body: JSON.stringify(input),
     },
     token,
-  );
-}
-
-export async function createRelease(
-  token: string,
-  input: {
-    title: string;
-    type?: string;
-    primaryArtist?: string;
-    featuredArtists?: string[];
-    artistCredits?: Array<{
-      artistId?: string | null;
-      displayName?: string | null;
-      role: string;
-      sortOrder?: number;
-    }>;
-    genre?: string;
-    moods?: string[];
-    label?: string;
-    releaseDate?: string;
-    explicit?: boolean;
-    tracks?: Array<{ title: string; position: number; explicit?: boolean }>;
-  }
-) {
-  return apiRequest<Release>(
-    "/catalog",
-    { method: "POST", body: JSON.stringify(input) },
-    token
   );
 }
 
@@ -2111,18 +1896,6 @@ export async function waitForReleaseAvailability(
 
   throw lastError ?? new Error(`Release ${releaseId} is not available yet`);
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 /** Multi-rail personalized Home feed (#1454 WS-7). */
 export async function fetchHomeFeed(userId: string, token: string): Promise<HomeFeedResponse> {
@@ -2611,7 +2384,6 @@ export async function replaceTrackAudio(
   );
 }
 
-
 /** A readable reason when `file` cannot be an official stem (WAV or FLAC only), else null. */
 export function getOfficialStemFileValidationError(file: File): string | null {
   const extension = file.name.split(".").pop()?.toLowerCase();
@@ -2915,17 +2687,7 @@ export async function deleteRelease(
 
 // ========== Playlist API ==========
 
-
-
-
-
-
-
 // ========== Public & saved playlists ==========
-
-
-
-
 
 export async function createFolderAPI(token: string, name: string) {
   return apiRequest<APIFolder>(
@@ -2949,13 +2711,6 @@ export async function updateFolderAPI(id: string, token: string, name: string) {
 
 export async function deleteFolderAPI(id: string, token: string) {
   return apiRequest<void>(`/playlists/folders/${id}`, { method: "DELETE" }, token);
-}
-
-export async function getListings(limit = 20, offset = 0) {
-  return apiRequest<{ listings: APIListing[]; total: number }>(
-    `/metadata/listings?limit=${limit}&offset=${offset}`,
-    {}
-  );
 }
 
 export async function getListingsByStem(stemId: string) {
@@ -3346,15 +3101,6 @@ export async function getAgentNextPick(
   return pick;
 }
 
-
-
-
-
-
-
-
-
-
 export function isGenerationStatusComplete(status: GenerationStatusResponse["status"]) {
   return status === "complete" || status === "completed";
 }
@@ -3549,26 +3295,6 @@ export async function generateArtwork(
   );
 }
 
-export async function analyzeTrackStems(token: string, trackId: string) {
-  return apiRequest<StemAnalysisResult>(
-    `/generation/analyze/${trackId}`,
-    {},
-    token
-  );
-}
-
-export async function generateComplementaryStem(
-  token: string,
-  trackId: string,
-  stemType: string
-) {
-  return apiRequest<{ jobId: string }>(
-    "/generation/complementary",
-    { method: "POST", body: JSON.stringify({ trackId, stemType }) },
-    token
-  );
-}
-
 export const REMIX_APPROVAL_TEXT_MAX = 500;
 
 export function getRemixProjectApproval(token: string, projectId: string) {
@@ -3690,10 +3416,6 @@ export function listIncomingLicenseRequests(token: string) {
   return apiRequest<IncomingLicenseUseRequest[]>("/license-requests/incoming", {}, token);
 }
 
-export function countIncomingLicenseRequests(token: string) {
-  return apiRequest<{ pending: number }>("/license-requests/incoming/count", {}, token);
-}
-
 export function answerLicenseRequest(
   token: string,
   requestId: string,
@@ -3731,10 +3453,6 @@ export async function getRemixApprovalAudioBlob(token: string, requestId: string
   }
   return response.blob();
 }
-
-
-
-
 
 /** Tracks the owner may pair with this draft as the second source (#2560). */
 export async function listRemixMashupCandidates(
@@ -3782,7 +3500,6 @@ export async function generateRemixDraft(
     token
   );
 }
-
 
 /**
  * Starts a batch of AI part takes (#1901): one role, 4 or 8 bars, optional
@@ -4694,14 +4411,6 @@ export function getOwnAccountStatus(token: string) {
   return apiRequest<OwnAccountStatus>("/account/status", { cache: "no-store" }, token);
 }
 
-export function getAdminAccountStatus(token: string, idOrAddress: string) {
-  return apiRequest<AdminAccountStatus>(
-    `/admin/accounts/${encodeURIComponent(idOrAddress)}/status`,
-    { cache: "no-store" },
-    token,
-  );
-}
-
 export function suspendAccount(
   token: string,
   idOrAddress: string,
@@ -4818,7 +4527,6 @@ export function attachRemixWatermarkEvidence(
 
 // ============ Billing reconciliation report (#2497) ============
 
-
 /** Operator/admin: the whole report for one UTC month (`YYYY-MM`). Opening it is audit-logged. */
 export function getBillingReconciliation(token: string, month: string) {
   return apiRequest<BillingReconciliationReport>(
@@ -4893,8 +4601,6 @@ export function revokeEntitlementGrant(token: string, grantId: string, stepUpPro
 
 // ============ Artist Pro subscription (#2407, Stripe test mode) ============
 
-
-
 export function getBillingState(token: string) {
   return apiRequest<BillingState>("/billing/subscription", { cache: "no-store" }, token);
 }
@@ -4941,8 +4647,6 @@ export function submitWithdrawal(
     token,
   );
 }
-
-
 
 export function getCreditTopUpState(token: string) {
   return apiRequest<CreditTopUpState>("/billing/credits", { cache: "no-store" }, token);
@@ -5043,23 +4747,6 @@ export function recordPurchaseConsent(
     { method: "POST", body: JSON.stringify(input) },
     token,
   );
-}
-
-/** Attach the payment to a consent once it is known. Best effort: delivery does not depend on it. */
-export function linkPurchaseConsent(
-  token: string,
-  id: string,
-  input: { transactionHash?: string; purchaseRef?: string },
-) {
-  return apiRequest<PurchaseConsentRecord>(
-    `/purchase-consents/${encodeURIComponent(id)}/link`,
-    { method: "POST", body: JSON.stringify(input) },
-    token,
-  );
-}
-
-export function listPurchaseConsents(token: string) {
-  return apiRequest<{ items: PurchaseConsentRecord[] }>("/purchase-consents", {}, token);
 }
 
 export async function getRegistrationStatus() {
@@ -5206,11 +4893,6 @@ export function resolveDispute(token: string, id: string, outcome: string, stepU
 // Your listening: the signed-in listener's own stats, from the plays they let
 // Resonate remember. Local files send no play events, so they never count.
 // ---------------------------------------------------------------------------
-
-
-
-
-
 
 function resolveStatsArtwork<T extends ListeningStatsArtwork>(item: T): T {
   if (!item.artworkUrl && item.hasUploadedArtwork) {

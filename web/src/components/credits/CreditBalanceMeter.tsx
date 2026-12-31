@@ -40,7 +40,6 @@ export function formatPricePer30s(priceCentsPer30s: number | null | undefined, t
   return t("pricePer30s", { priceCentsPer30s: (priceCentsPer30s / 100).toFixed(2) });
 }
 
-
 /**
  * Reusable, PURE presentational credit meter (#1422, WI-B). The parent owns
  * fetching and passes the balance in, so this component is testable via
@@ -188,5 +187,3 @@ export function CreditBalanceMeter({
     </div>
   );
 }
-
-export default CreditBalanceMeter;

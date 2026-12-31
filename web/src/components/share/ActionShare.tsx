@@ -127,5 +127,3 @@ export function ActionShare({ shareUrl, message, onShared, label, kind, classNam
     </div>
   );
 }
-
-export default ActionShare;

@@ -4,7 +4,6 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { EventBus } from '../shared/event_bus';
 import { StorageProvider } from '../storage/storage_provider';
-import { CatalogService } from '../catalog/catalog.service';
 import { LyriaBlockedError, LyriaClient } from './lyria.client';
 import {
   CreateGenerationDto,
@@ -130,13 +129,11 @@ export function appendRiffInfoChunk(wavBuffer: Buffer, metadata: Record<string, 
   // First, repair the data chunk size if it's incorrect.
   // Many AI generators allocate a huge buffer and forget to rewrite the size headers.
   let offset = 12;
-  let dataChunkOffset = -1;
   while (offset < wavBuffer.length - 8) {
     const chunkId = wavBuffer.toString('utf8', offset, offset + 4);
     let chunkSize = wavBuffer.readUInt32LE(offset + 4);
     
     if (chunkId === 'data') {
-      dataChunkOffset = offset;
       // If the data chunk extends beyond EOF, fix it to match actual EOF
       const actualDataSize = wavBuffer.length - offset - 8;
       if (chunkSize > actualDataSize) {
@@ -201,7 +198,6 @@ export class GenerationService {
   constructor(
     private readonly eventBus: EventBus,
     private readonly storageProvider: StorageProvider,
-    private readonly catalogService: CatalogService,
     private readonly lyriaClient: LyriaClient,
     private readonly configService: ConfigService,
     @InjectQueue('generation') private readonly generationQueue: Queue,

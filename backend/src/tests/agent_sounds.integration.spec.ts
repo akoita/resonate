@@ -159,8 +159,7 @@ describe("catalog Sounds aggregate (integration, #2249)", () => {
         getForListener: async (options: Parameters<typeof soundsForListener>[1]) =>
           soundsForListener(aggregate, { ...options, minTracks: 1 }),
       } as unknown as AgentSoundsService;
-      controller = new AgentConfigController(
-        {} as any, {} as any, {} as any, learning as any, { publish: jest.fn() } as any,
+      controller = new AgentConfigController( {} as any, {} as any, learning as any, { publish: jest.fn() } as any,
         undefined, undefined, sounds,
       );
       await prisma.agentConfig.create({

@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
-  Logger,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
@@ -108,7 +107,6 @@ export type AttestationVoucherResponse = {
 
 @Injectable()
 export class AttestationVoucherService {
-  private readonly logger = new Logger(AttestationVoucherService.name);
 
   // `config` is optional so on-chain integration tests can construct the
   // service directly (mirrors ShowsService) and rely on process.env.

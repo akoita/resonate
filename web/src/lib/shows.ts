@@ -1066,12 +1066,6 @@ export type ShowCampaignCommunityMessage = {
   deletedAt: string | null;
 };
 
-export type ShowCampaignCommunityMessages = {
-  schemaVersion: "community-messages/v1";
-  room: ShowCampaignCommunityRoom;
-  messages: ShowCampaignCommunityMessage[];
-};
-
 export type ShowCampaignDraftTierInput = {
   title: string;
   description?: string | null;
@@ -2158,18 +2152,6 @@ export async function resolveShowCampaignDispute(input: {
 // Re-exported as a sync getter for synchronous render paths (e.g. initial
 // Sennarin hero render before client-side fetch resolves). Keep the async
 // API above as the canonical one — delete this when a real API hooks in.
-export function listCampaignsSync(): Campaign[] {
-  return CAMPAIGNS;
-}
-
-export function getCampaignSync(id: string): Campaign | null {
-  return CAMPAIGNS.find((c) => c.id === id) ?? null;
-}
-
-export function getFeaturedCampaignSync(): Campaign {
-  const campaigns = filterActionableCampaigns(CAMPAIGNS);
-  return campaigns.find((c) => c.featured) ?? campaigns[0] ?? CAMPAIGNS[0];
-}
 
 async function fetchShowsApi<T>(path: string): Promise<T | null> {
   try {

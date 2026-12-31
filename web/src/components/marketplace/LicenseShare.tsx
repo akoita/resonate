@@ -64,5 +64,3 @@ export function LicenseShare({
     />
   );
 }
-
-export default LicenseShare;

@@ -1,6 +1,5 @@
 import { BadRequestException, Inject, Injectable, Optional } from "@nestjs/common";
 import {
-  type AnalyticsEventEnvelope,
   type AnalyticsEventInput,
   AnalyticsEventValidationError,
   normalizeAnalyticsEventInput,

@@ -23,13 +23,6 @@ export type DescriptorCoverageBucket =
   /** At least one narrow family (hip-hop, jazz, afrobeats…). */
   | "knownFamily";
 
-export const DESCRIPTOR_COVERAGE_BUCKETS: readonly DescriptorCoverageBucket[] = [
-  "untagged",
-  "noFamily",
-  "genericOnly",
-  "knownFamily",
-];
-
 /**
  * The spike's trigger (a): "more than a few percent of tracks end with no
  * descriptor family". Read here as more than 5% of tagged playable tracks.

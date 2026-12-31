@@ -3,7 +3,6 @@
  * caption, and a real deck action for every filter (no dead buttons).
  */
 import { describe, expect, it } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomeTuner, greetingForHour, type TunerFilter } from "./HomeTuner";
 import { testTranslator } from "../../i18n/testTranslator";

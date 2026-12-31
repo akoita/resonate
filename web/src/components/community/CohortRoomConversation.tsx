@@ -11,7 +11,7 @@ import {
 } from "../../lib/api";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../ui/Button";
-import { CommunityMessageItem, communityMessageRemoved, formatCommunityMessageTime } from "./CommunityMessageItem";
+import { CommunityMessageItem, communityMessageRemoved } from "./CommunityMessageItem";
 import type { Translator } from "../../i18n/translator";
 
 type Notice = { type: "success" | "error" | "info"; message: string } | null;
@@ -39,9 +39,6 @@ export function isOwnCohortMessage(message: CommunityMessage, currentUserId: str
 export function cohortMessageRemoved(message: CommunityMessage) {
   return communityMessageRemoved(message);
 }
-
-/** @deprecated Use {@link formatCommunityMessageTime}; retained for compatibility. */
-export const formatCohortMessageTime = formatCommunityMessageTime;
 
 export default function CohortRoomConversation({
   roomId,

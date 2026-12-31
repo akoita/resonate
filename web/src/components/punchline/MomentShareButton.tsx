@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { isShareCancel, performMomentShare } from "../../lib/momentShare";
 import {
@@ -159,5 +159,3 @@ export function MomentShareButton({
     </>
   );
 }
-
-export default MomentShareButton;

@@ -26,8 +26,6 @@ import {
 
 const execFileAsync = promisify(execFile);
 
-export const PUNCHLINE_CLIP_SERVICE = "PUNCHLINE_CLIP_SERVICE";
-
 // Trimming + re-encoding a <=15s clip is quick; keep a bounded timeout so a
 // wedged ffmpeg can never hang the request. Mirrors the mixer's guard shape.
 const FFMPEG_TIMEOUT_MS = 60_000;

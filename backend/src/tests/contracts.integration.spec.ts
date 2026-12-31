@@ -21,8 +21,6 @@ import { EventBus } from '../modules/shared/event_bus';
 import type {
   ContractStemMintedEvent,
   ContractStemListedEvent,
-  ContractStemSoldEvent,
-  ContractRoyaltyPaidEvent,
 } from '../events/event_types';
 
 const TEST_PREFIX = `ctr_${Date.now()}_`;

@@ -59,7 +59,7 @@ import { reduceSessionFlow, sessionPhase, type SessionFlowEvent, type SessionOpe
 import { pickNotesFromResponse } from "../../lib/agentUpNext";
 import AgentSessionPrompt from "./AgentSessionPrompt";
 import { SESSION_PRESETS, newArtistsPresetFor, type SessionPreset } from "./sessionPresetData";
-import { buildPickPreferences, buildSessionPreferences, offersFillSimilarFor, toIntentPreferences } from "./sessionPreferences";
+import { buildPickPreferences, offersFillSimilarFor, toIntentPreferences } from "./sessionPreferences";
 import DjFirstVisit from "./DjFirstVisit";
 import DjNameOffer from "./DjNameOffer";
 import { DEFAULT_DJ, isUnnamedDj } from "./djDefaults";
@@ -67,7 +67,6 @@ import AgentCommandBar from "./AgentCommandBar";
 import AgentEventsDebug from "./AgentEventsDebug";
 import { ANALYTICS_SURFACE, useDjFirstPicks } from "./useDjFirstPicks";
 import { AgentRunFailedNotice, AgentSessionRadarLine } from "./AgentSessionAside";
-
 
 /** Wait this long after the last keystroke before reading the sentence. */
 const PARSE_DEBOUNCE_MS = 600;
@@ -252,15 +251,10 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         }
     }, [token]);
 
-
-
     // The tip's dismissal is read from this browser after mount (server and client render the same first).
     useEffect(() => {
         setTipDismissed(isFirstSessionTipDismissed());
     }, []);
-
-
-
 
     // #2772: the steer in force for one live session ("Slower, no drill"). It rides on every pick
     // while its chip is shown; the server never remembers it. Restored from the DJ set after a reload.
@@ -835,7 +829,6 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         void refetchHistory();
     }, [refreshKey, refetchConfig, refetchHistory]);
 
-
     useEffect(() => {
         void recordProductAnalytics(token, "agent.intent_viewed", {
             source: "agent_session_intent_panel",
@@ -1080,7 +1073,6 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         await replanUpcoming({ playIfIdle: true });
     };
 
-
     // A refetch must not blank the panel: only show the loaders on first load.
     const showConfigLoader = isLoading && !config;
     const showHistoryLoader = historyLoading && sessions.length === 0;
@@ -1289,6 +1281,4 @@ function discoveryLevelOf(value: unknown): AgentDiscoveryLevel {
     return value === "familiar" || value === "new" ? value : "mixed";
 }
 
-export type { SessionStartedFrom, StarterRow } from "./djSessionStart";
-
-export { buildPickPreferences, buildSessionPreferences, toIntentPreferences };
+export { buildPickPreferences, toIntentPreferences };

@@ -1,7 +1,7 @@
 "use client";
 
 import { formatHoldDate } from "../consent/deliveryConsent";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type {
@@ -334,8 +334,6 @@ export function PunchlineInventory({
     </div>
   );
 }
-
-export default PunchlineInventory;
 
 /** Tailored share copy for an owned edition (#1917): edition number, paid vs free. */
 export function inventoryShareInput(item: PunchlineCollectibleItem): CollectedMomentShareInput {

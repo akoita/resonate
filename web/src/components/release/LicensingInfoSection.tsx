@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { useTranslations } from "next-intl";
 import { LicenseTermsPreview } from "../marketplace/LicenseTermsPreview";
 import "../../styles/license-terms.css";

@@ -305,7 +305,7 @@ import { useKnownText } from "../../i18n/CatalogProvider";
 
 // Shared helpers moved to lib (#1879) so the lanes, recipes and drafts panel
 // use them without importing the editor; re-exported for existing callers.
-export { clampGainDb, GAIN_DB_MAX, GAIN_DB_MIN } from "../../lib/remixGain";
+export { clampGainDb } from "../../lib/remixGain";
 export { isFullMixStemType } from "../../lib/remixStems";
 export { formatDraftCost } from "../../lib/remixFormat";
 

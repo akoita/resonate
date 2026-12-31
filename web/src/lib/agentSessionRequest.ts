@@ -18,7 +18,6 @@ import type {
 import type { MessageKey, Translator } from "../i18n/translator";
 
 export const SESSION_REQUEST_MAX_TEXT_LENGTH = 500;
-export const SESSION_ENERGY_BANDS: readonly AgentSessionEnergy[] = ["low", "medium", "high"];
 
 export type RequestChipKind = "genre" | "mood" | "energy" | "bpm" | "artist" | "seed" | "new-artists";
 

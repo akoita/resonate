@@ -6,7 +6,7 @@ import { normalizeUserId } from "../identity/user_id";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, "jwt") {
-  constructor(private readonly config: ConfigService) {
+  constructor(config: ConfigService) {
     const secret = config.get<string>("JWT_SECRET") || "dev-secret";
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),

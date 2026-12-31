@@ -3,11 +3,9 @@ import { prisma } from "../db/prisma";
 import { ANALYTICS_CONSENT_POLICY_VERSION } from "../modules/analytics/analytics_consent.service";
 import { pseudonymousAnalyticsActorId } from "../modules/analytics/analytics_identity";
 import { normalizeAnalyticsEventInput, parseAnalyticsEventEnvelope } from "../modules/analytics/analytics_event";
-import { SceneScoutService } from "../modules/scene_scout/scene_scout.service";
 import { runSceneScoutAcceptance } from "../scripts/scene_scout_acceptance";
 import {
   parseSceneScoutAcceptanceArgs,
-  sceneScoutAcceptanceEventId,
   sceneScoutAcceptancePrefix,
   sceneScoutAcceptanceUserId,
   type SceneScoutAcceptanceInvocation,

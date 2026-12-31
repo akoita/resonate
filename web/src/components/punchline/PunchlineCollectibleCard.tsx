@@ -1,5 +1,4 @@
 import { useKnownText } from "../../i18n/CatalogProvider";
-import React from "react";
 import { useTranslations } from "next-intl";
 import {
   momentKindGlyph,
@@ -171,5 +170,3 @@ export function PunchlineCollectibleCard({
     </div>
   );
 }
-
-export default PunchlineCollectibleCard;

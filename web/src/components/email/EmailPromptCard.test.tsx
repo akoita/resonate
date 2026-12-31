@@ -2,7 +2,6 @@
  * #2182: every state of the optional email prompt, rendered statically (the
  * unit suite has no DOM). The show/hide/dismiss rules are in `lib/emailPrompt.test.ts`.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { EMAIL_PROMPT_CONTEXTS, EMAIL_PROMPT_COPY, EMAIL_PROMPT_SETTINGS_HREF } from "../../lib/emailPrompt";

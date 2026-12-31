@@ -2,7 +2,6 @@
  * #2147: the suspended-account banner, the 403 message mapping and the shared
  * status store. Rendered statically (the suite has no DOM).
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

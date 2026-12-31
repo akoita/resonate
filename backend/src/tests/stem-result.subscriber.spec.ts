@@ -198,10 +198,8 @@ describe("StemResultSubscriber", () => {
     });
 
     it("emits stems.failed event for failed results", async () => {
-      const failedPromise = new Promise<any>((resolve) => {
-        eventBus.subscribe("stems.failed", resolve);
-      });
-
+      const failed = jest.fn();
+      eventBus.subscribe("stems.failed", failed);
       const resultMessage = {
         jobId: "sep_rel1_trk1",
         releaseId: "rel_1",
@@ -220,6 +218,7 @@ describe("StemResultSubscriber", () => {
       await messageHandler(mockMessage);
 
       // Verify message was acked
+      expect(failed).toHaveBeenCalledWith(expect.objectContaining({ releaseId: "rel_1", trackId: "trk_1" }));
       expect(mockMessage.ack).toHaveBeenCalled();
     });
   });

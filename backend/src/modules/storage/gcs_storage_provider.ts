@@ -21,7 +21,7 @@ export class GcsStorageProvider extends StorageProvider {
     private readonly bucket: string;
     private readonly auth: GoogleAuth;
 
-    constructor(private readonly config: ConfigService) {
+    constructor(config: ConfigService) {
         super();
         this.bucket = config.get<string>('GCS_STEMS_BUCKET', 'resonate-stems-dev');
 
@@ -62,10 +62,6 @@ export class GcsStorageProvider extends StorageProvider {
 
     private normalizeObjectPath(uri: string): string {
         return this.resolveStorageUri(uri).objectPath;
-    }
-
-    private resolveDownloadUrl(uri: string): string {
-        return this.resolveStorageUri(uri).target;
     }
 
     private validateRedirectTarget(target: string): void {

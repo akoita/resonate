@@ -2,7 +2,6 @@
  * #2876: the steps of "Continue with email", rendered statically (the unit
  * suite has no DOM), and what the dialog does with each sign-in outcome.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 

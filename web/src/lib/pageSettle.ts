@@ -160,7 +160,6 @@ export function watchPageSettle(
 }
 
 let settled: Promise<void> | null = null;
-let hasSettled = false;
 
 /**
  * Resolves once the page this module was loaded on has settled. One watch per
@@ -170,16 +169,10 @@ let hasSettled = false;
 export function whenPageSettled(): Promise<void> {
   settled ??= new Promise<void>((resolve) => {
     watchPageSettle(() => {
-      hasSettled = true;
       resolve();
     });
   });
   return settled;
-}
-
-/** True once `whenPageSettled()` has resolved. Synchronous, for render paths. */
-export function isPageSettled(): boolean {
-  return hasSettled;
 }
 
 type IdleWindow = {

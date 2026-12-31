@@ -274,7 +274,6 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
     await this.emitTrackStage(result.releaseId, result.trackId, "encrypting", undefined, result.audioRevision);
 
     let encryptedCount = 0;
-    const totalStems = Object.keys(result.stems!).length;
 
     // Process each AI-generated stem
     for (const [type, stemUri] of Object.entries(result.stems!)) {

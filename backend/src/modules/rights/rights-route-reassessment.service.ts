@@ -39,8 +39,6 @@ const REASSESSMENT_REVIEW_ACTIONS = [
 
 export type RightsRouteReassessmentTrigger =
   (typeof REASSESSMENT_TRIGGERS)[number];
-export type RightsRouteReassessmentReviewAction =
-  (typeof REASSESSMENT_REVIEW_ACTIONS)[number];
 
 function trimOrNull(value?: string | null) {
   const trimmed = value?.trim();

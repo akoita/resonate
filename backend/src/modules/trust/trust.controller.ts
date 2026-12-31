@@ -6,7 +6,6 @@ import {
   Post,
   Request,
   UseGuards,
-  Logger,
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { RolesGuard } from "../auth/roles.guard";
@@ -21,7 +20,6 @@ import { SetUploadLimitsDto } from "./trust.dto";
 
 @Controller("api/trust")
 export class TrustController {
-  private readonly logger = new Logger(TrustController.name);
 
   constructor(
     private readonly trustService: TrustService,

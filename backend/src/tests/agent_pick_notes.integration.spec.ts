@@ -40,7 +40,6 @@ async function waitFor<T>(read: () => Promise<T | null | undefined | false>, tim
  */
 function controllerFor(runResult: unknown) {
   return new AgentConfigController(
-    {} as any,
     withFirstBatch({ run: jest.fn().mockResolvedValue(runResult) }) as any,
     {} as any,
     new AgentLearningService(),

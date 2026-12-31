@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import {
   CopyableValue,
-  REVIEW_NOTE_MAX_LENGTH,
   ReviewCard,
   ReviewDecisionFooter,
   ReviewDetailItem,
@@ -23,7 +22,7 @@ import {
 } from "../../../components/admin/review-queue/ReviewQueue";
 import type { ArtistClaimDecision, PendingArtistClaim } from "../../../lib/api";
 
-export { REVIEW_NOTE_MAX_LENGTH, formatRequestedAt };
+export { formatRequestedAt };
 
 export type ArtistClaimsQueueState =
   | { status: "loading" }

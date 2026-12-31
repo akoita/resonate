@@ -21,11 +21,7 @@ import {
   type UsageLimitSummary,
 } from "./usage-aggregation";
 
-export type {
-  UsageBreakdown,
-  UsageBreakdownItem,
-  UsageLimitSummary,
-} from "./usage-aggregation";
+export type { UsageBreakdown, UsageLimitSummary } from "./usage-aggregation";
 
 /**
  * Canonical `GET /usage/summary` contract (#1422). The frontend codes to this.

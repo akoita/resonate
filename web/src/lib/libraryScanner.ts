@@ -314,26 +314,3 @@ export async function scanAndIndex(
 
     return { added, skipped, total: audioFiles.length, linked };
 }
-
-/**
- * Quick scan to count new files without indexing
- */
-export async function countNewFiles(
-    dirHandle: FileSystemDirectoryHandle
-): Promise<number> {
-    const audioFiles = await collectAudioFiles(dirHandle);
-    const existingIndex = await buildExistingIndex();
-
-    let newCount = 0;
-    for (const { handle, path } of audioFiles) {
-        const file = await handle.getFile();
-        const key = `${path}:${file.size}`;
-        const titleKey = `title:${file.name.replace(/\.[^/.]+$/, "")}`;
-
-        if (!findExisting(existingIndex, path, file.size) && !existingIndex.skip.has(key) && !existingIndex.skip.has(titleKey)) {
-            newCount++;
-        }
-    }
-
-    return newCount;
-}

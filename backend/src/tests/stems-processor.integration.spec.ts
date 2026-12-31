@@ -44,7 +44,7 @@ describe('StemsProcessor (integration)', () => {
     await prisma.track.create({
       data: { id: trackId, title: 'SP Track', releaseId, position: 1 },
     });
-    const stem = await prisma.stem.create({
+    await prisma.stem.create({
       data: { trackId, type: 'master', uri: '/catalog/stems/original.m4a' },
     });
   });

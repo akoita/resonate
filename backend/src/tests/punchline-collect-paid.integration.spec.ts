@@ -24,7 +24,7 @@
  *        --testPathPattern='punchline-collect'
  */
 
-import { BadRequestException, ConflictException, HttpException } from "@nestjs/common";
+import { BadRequestException, HttpException } from "@nestjs/common";
 import { encodeAbiParameters, encodeEventTopics, getAddress } from "viem";
 import { prisma } from "../db/prisma";
 import { EventBus } from "../modules/shared/event_bus";

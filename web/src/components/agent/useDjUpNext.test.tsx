@@ -1,4 +1,3 @@
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentNextPickResponse, AgentSessionSteer, AgentSteerResponse } from "../../lib/api";

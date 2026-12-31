@@ -2,7 +2,6 @@
  * #2877: every state of Settings → Sign-in methods, rendered statically (the
  * unit suite has no DOM).
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { SignInMethodsView, formatSignInDate, type SignInMethodsLoad } from "./SignInMethodsPanel";

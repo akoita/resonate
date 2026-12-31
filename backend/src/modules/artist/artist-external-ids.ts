@@ -72,13 +72,6 @@ export function externalIdMatchConfidence(
     return "low";
 }
 
-export type ArtistExternalIds = {
-    musicbrainzArtistId: string | null;
-    wikidataQid: string | null;
-    externalIdMatchConfidence: string | null;
-    externalIdMatchedAt: Date | null;
-};
-
 export type StoredArtistIdSignal = {
     musicbrainzArtistId: string;
     wikidataQid: string | null;

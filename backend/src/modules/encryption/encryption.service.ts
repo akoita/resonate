@@ -25,7 +25,7 @@ import {
 } from './encryption_provider';
 
 // Re-export for backward compatibility
-export type { EncryptionContext, EncryptedPayload, DecryptionContext } from './encryption_provider';
+export type { EncryptionContext, EncryptedPayload } from './encryption_provider';
 
 // Legacy interface for backward compatibility with existing code
 export interface EncryptionResult {

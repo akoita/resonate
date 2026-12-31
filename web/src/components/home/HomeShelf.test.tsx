@@ -4,7 +4,6 @@
  * until a client measurement proves the row overflows.
  */
 import { describe, expect, it } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomeShelf } from "./HomeShelf";
 

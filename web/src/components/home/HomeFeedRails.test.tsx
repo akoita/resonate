@@ -3,7 +3,6 @@
  * exploration presence, cold vs warm labeling, and the honest empty state.
  */
 import { describe, expect, it } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomeFeedRails } from "./HomeFeedRails";
 import type { HomeFeedItem, HomeFeedRail, HomeFeedResponse } from "../../lib/api";

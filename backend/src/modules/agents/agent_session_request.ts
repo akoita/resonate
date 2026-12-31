@@ -1,5 +1,5 @@
 import type { CrateFilters, CrateParseResult } from "../crates/crate.types";
-import { genreMatchesRequest, genreOrDescriptorMatchesRequest } from "../recommendations/genre_families";
+import { genreOrDescriptorMatchesRequest } from "../recommendations/genre_families";
 import { sanitizeArtistNames } from "./agent_session_artists";
 import { rememberedSessionSeed, selectorSeedsFor } from "./agent_session_seed";
 

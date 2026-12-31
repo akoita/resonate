@@ -9,7 +9,6 @@ import {
   formatOptionalDate,
   type AssetAmountTotal,
 } from "../../lib/stakeConstants";
-import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 interface StakeAnalytics {
   /** Native-ETH subtotal only; use the per-asset lists for display. */
@@ -41,7 +40,6 @@ export default function StakingOverview() {
   const { address } = useAuth();
   const [data, setData] = useState<StakeAnalytics | null>(null);
   const [loading, setLoading] = useState(!!address);
-  const { isPhone, isTablet } = useBreakpoint();
 
   useEffect(() => {
     if (!address) return;
@@ -197,47 +195,4 @@ const emptyStyle: React.CSSProperties = {
   background: "rgba(255,255,255,0.03)",
   border: "1px solid rgba(255,255,255,0.06)",
   borderRadius: "16px",
-};
-
-const kpiGridStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(4, 1fr)",
-  gap: "12px",
-  marginBottom: "20px",
-};
-
-const kpiCardStyle: React.CSSProperties = {
-  background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: "12px",
-  padding: "16px",
-};
-
-const tableContainerStyle: React.CSSProperties = {
-  background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: "16px",
-  padding: "20px",
-};
-
-const tableStyle: React.CSSProperties = {
-  width: "100%",
-  borderCollapse: "collapse",
-  fontSize: "13px",
-};
-
-const thStyle: React.CSSProperties = {
-  textAlign: "left",
-  padding: "8px 12px",
-  borderBottom: "1px solid rgba(255,255,255,0.06)",
-  fontSize: "11px",
-  fontWeight: 500,
-  opacity: 0.5,
-  textTransform: "uppercase",
-  letterSpacing: "0.5px",
-};
-
-const tdStyle: React.CSSProperties = {
-  padding: "10px 12px",
-  borderBottom: "1px solid rgba(255,255,255,0.03)",
 };

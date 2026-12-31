@@ -1,6 +1,5 @@
 /** Catalog access notice (#2836): shown only while something is hidden from the viewer. */
 import { describe, expect, it } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CatalogAccessNoticeView } from "./CatalogAccessNotice";
 import type { CatalogAccessView } from "../../lib/api";

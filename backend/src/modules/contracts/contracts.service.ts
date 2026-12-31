@@ -2476,7 +2476,6 @@ export class ContractsService implements OnModuleInit {
     );
     const creatorWalletAddress = release.artist.userId?.toLowerCase() || null;
     const releaseMetadataUris = getReleaseMetadataUriCandidates(release.title);
-    const releaseMetadataUri = releaseMetadataUris[0];
 
     const attestation = attesterCandidates.length > 0
       ? await prisma.contentAttestation.findFirst({
@@ -2861,7 +2860,7 @@ export class ContractsService implements OnModuleInit {
       evidences: input.evidences,
     });
 
-    const request = await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Release" WHERE id = ${input.releaseId} FOR UPDATE`;
 
       const existingOpen = await tx.releaseRightsUpgradeRequest.findFirst({

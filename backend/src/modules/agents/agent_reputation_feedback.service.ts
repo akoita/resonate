@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { AgentConfig, AgentReputationFeedback } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { prisma } from "../../db/prisma";
@@ -18,9 +18,6 @@ export const FEEDBACK_KINDS = [
   "GeneralReview",
 ] as const;
 export type FeedbackKind = typeof FEEDBACK_KINDS[number];
-
-export const FEEDBACK_ONCHAIN_STATUSES = ["Pending", "Published", "NotApplicable"] as const;
-export type FeedbackOnchainStatus = typeof FEEDBACK_ONCHAIN_STATUSES[number];
 
 const ROLE_BASE_WEIGHT: Record<SubmitterRole, number> = {
   PlatformReviewer: 1.0,
@@ -95,16 +92,6 @@ export function emptyByRole(): Record<SubmitterRole, { count: number; weightedSc
   }, {} as Record<SubmitterRole, { count: number; weightedScore: number }>);
 }
 
-export function emptyIndependentValidationSummary(): IndependentValidationSummary {
-  return {
-    count: 0,
-    averageScore: 0,
-    weightedScore: 0,
-    byRole: emptyByRole(),
-    lastFeedbackAt: null,
-  };
-}
-
 export function summarizeFeedback(events: AgentReputationFeedback[]): IndependentValidationSummary {
   if (events.length === 0) {
     return {
@@ -176,8 +163,6 @@ export function applyIndependentValidationToScore(
 
 @Injectable()
 export class AgentReputationFeedbackService {
-  private readonly logger = new Logger(AgentReputationFeedbackService.name);
-
   async submitFeedback(input: SubmitFeedbackInput): Promise<AgentReputationFeedback> {
     if (!isSubmitterRole(input.submitterRole)) {
       throw new BadRequestException(`Invalid submitterRole: ${input.submitterRole}`);

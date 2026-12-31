@@ -39,7 +39,6 @@ describe("Generation-credit meter gates createGeneration", () => {
     service = new GenerationService(
       new EventBus() as any,
       storageProvider as any,
-      {} as any,
       lyriaClient as any,
       configService as any,
       queue as any,

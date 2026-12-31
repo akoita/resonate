@@ -97,7 +97,7 @@ export const INVERSE_SEARCH_PITCH_STEP = 1 / 3;
 /** The largest pitch shift searched, in semitones. */
 export const INVERSE_SEARCH_PITCH_RANGE = 3;
 /** Percent between tempo guesses. Each guess recovers about ±1.5 % around it. */
-export const INVERSE_SEARCH_TEMPO_STEP = 2.5;
+const INVERSE_SEARCH_TEMPO_STEP = 2.5;
 /** Tempo guesses, in percent; with the step they cover about ±10 %. */
 const TEMPO_GUESSES = [1.25, 3.75, 6.25, 8.75];
 

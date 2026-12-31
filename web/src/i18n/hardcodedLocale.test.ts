@@ -22,7 +22,6 @@ const LEGACY_FILES = new Set([
   "components/analytics/AgentQualityDashboard.tsx",
   "components/home/LiveEventRail.tsx",
   "components/shows/CampaignDetailHero.tsx",
-  "components/shows/CampaignHero.tsx",
   "lib/previewMeasures.ts",
   "lib/resonanceStory.ts",
   "lib/shows.ts",

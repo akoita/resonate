@@ -4,7 +4,6 @@
  * through the clients, and the "needs a click" guarantee by checking that
  * rendering never calls the API.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

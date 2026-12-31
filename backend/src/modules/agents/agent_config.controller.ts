@@ -6,7 +6,6 @@ import { IsString, MaxLength } from "class-validator";
 import { prisma } from "../../db/prisma";
 import { endOpenSessions } from "../sessions/open_sessions";
 import { normalizeUserId } from "../identity/user_id";
-import { AgentOrchestratorService } from "./agent_orchestrator.service";
 import { AgentRuntimeService } from "./agent_runtime.service";
 import type { AgentRuntimeOrchestratorResult, AgentRuntimeRunResult } from "./agent_runtime.types";
 import type { AgentRuntimeInput } from "./runtime/agent_runtime.adapter";
@@ -53,7 +52,6 @@ import { UnmetDemandService } from "../scene_scout/unmet_demand.service";
 import { TASTE_EDIT_GENRES, TASTE_EDIT_MOODS } from "../recommendations/taste_edit_vocabulary";
 import { isDiscoveryLevel } from "../recommendations/discovery-policy";
 import { resolveMyMixPlan } from "./agent_my_mix";
-import type { MyMixPreferences } from "./agent_my_mix";
 import { isRightNowContext, resolveRightNow, type RightNowSummary } from "./agent_right_now";
 import { resolveListeningLanes } from "./listening_lanes.service";
 import { lastSessionActivity, listenedMs } from "./agent_session_listening";
@@ -88,7 +86,6 @@ export class AgentConfigController {
     private readonly logger = new Logger(AgentConfigController.name);
 
     constructor(
-        private readonly orchestrator: AgentOrchestratorService,
         private readonly runtimeService: AgentRuntimeService,
         private readonly identityService: AgentIdentityService,
         private readonly learningService: AgentLearningService,

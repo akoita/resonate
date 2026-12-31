@@ -122,17 +122,6 @@ export type PaymentQuoteResponse = {
   source: "env" | "artifact" | "empty" | string;
 };
 
-export type PaymentPolicyResponse = {
-  chainId: number;
-  policies: Array<{
-    surface: PaymentSurface;
-    acceptedAssetIds: string[];
-    defaultAsset: string | null;
-    requiresGas: boolean;
-    quoteRequired: boolean;
-  }>;
-};
-
 export type FundingOptionsResponse = {
   chainId: number;
   wallet: string | null;
@@ -172,12 +161,6 @@ export function getPaymentQuote(input: {
 }) {
   return paymentsGet<PaymentQuoteResponse>(
     appendQuery("/payments/quote", input),
-  );
-}
-
-export function getPaymentPolicy(input: { chainId?: number; surface?: PaymentSurface } = {}) {
-  return paymentsGet<PaymentPolicyResponse>(
-    appendQuery("/payments/policy", input),
   );
 }
 
@@ -301,10 +284,6 @@ export function paymentAssetSupportsSurface(
   if (STABLECOIN_ONLY_SURFACES.has(surface) && !isStablecoinAsset(asset)) return false;
   return asset.settlement.includes(surface) ||
     (surface === "upload_stake" && asset.settlement.includes("stake"));
-}
-
-export function getFundingGroup(kind: FundingOption["kind"]) {
-  return FUNDING_GROUPS[kind];
 }
 
 export function groupFundingOptions(options: FundingOption[]) {

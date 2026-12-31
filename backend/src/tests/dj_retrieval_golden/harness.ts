@@ -32,7 +32,6 @@ import {
 } from "../../modules/agents/agent_session_request";
 import { mergeSessionGenres } from "../../modules/agents/agent_session_genres";
 import { measuredTrackFeatures } from "../../modules/agents/measured_track_features";
-import { deterministicCrateRequestParser } from "../../modules/crates/crate_request_parser";
 import { ArtistAwareRulesParser } from "../../modules/agents/agent_session_parser";
 import {
   buildArtistNameIndex,

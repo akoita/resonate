@@ -113,7 +113,7 @@ export interface PlayerState {
     repeatMode: "none" | "one" | "all";
 }
 
-export type { LocalPlaybackProblem, LocalTrack, TrackPlayback } from "../shared/player/track";
+export type { LocalTrack, TrackPlayback } from "../shared/player/track";
 
 export { isLocalFileTrack };
 
@@ -666,30 +666,6 @@ async function listDeviceTrackIds(): Promise<Set<string>> {
         });
     }
     return ids;
-}
-
-/**
- * Save track metadata to the API (for remote catalog tracks saved to library).
- * NO blob is saved locally — remote tracks stream from the platform.
- */
-export async function saveTrackMetadata(track: LocalTrack): Promise<LocalTrack> {
-    const token = getToken();
-    if (token) {
-        try {
-            const apiTrack = await saveLibraryTrackAPI(
-                token,
-                localTrackToApi(track, track.source ?? "remote")
-            );
-            notifyLibraryTracksChanged();
-            return apiTrackToLocal(apiTrack);
-        } catch (err) {
-            console.warn("[Library] Failed to save track metadata to API:", err);
-        }
-    }
-    // Fallback: save to IndexedDB
-    await trackStore.setItem(track.id, track);
-    notifyLibraryTracksChanged();
-    return track;
 }
 
 /** Save a catalog track using authenticated server truth without local fallback. */

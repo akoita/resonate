@@ -1,7 +1,7 @@
 "use client";
 
 import { useKnownText } from "../../i18n/CatalogProvider";
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PunchlineMomentInput, SuggestedMomentRange } from "../../lib/api";
 import {
@@ -414,5 +414,3 @@ export function SuggestedRanges({
     </div>
   );
 }
-
-export default PunchlineMomentEditor;

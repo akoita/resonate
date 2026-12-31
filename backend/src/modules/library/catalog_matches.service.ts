@@ -1,7 +1,6 @@
 import { Injectable, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
-import { AI_PROMOTIONAL_ELIGIBILITY_WHERE } from "../catalog/ai-disclosure.policy";
 import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
 import { accountChanged } from "../../events/event_types";
 import { EventBus } from "../shared/event_bus";

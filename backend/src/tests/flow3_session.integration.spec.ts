@@ -15,8 +15,6 @@ import { prisma } from '../db/prisma';
 import { EventBus } from '../modules/shared/event_bus';
 import { WalletService } from '../modules/identity/wallet.service';
 import { SessionsService } from '../modules/sessions/sessions.service';
-import { KernelAccountService } from '../modules/identity/kernel_account.service';
-import { ConfigService } from '@nestjs/config';
 import type { ResonateEvent } from '../events/event_types';
 
 const P = `cf3_${Date.now()}_`;
@@ -71,17 +69,11 @@ describe('Choreography Flow 3: Agent Session Lifecycle', () => {
     };
 
     // Real ConfigService — RPC_URL defaults to Anvil (Testcontainers)
-    const configService = new ConfigService({
-      RPC_URL: process.env.ANVIL_RPC_URL || 'http://localhost:8545',
-      ENCRYPTION_SECRET: process.env.ENCRYPTION_SECRET || 'test-encryption-secret',
-    });
 
     walletService = new WalletService(
       eventBus as any,
-      providerRegistry as any,
-      {} as any,  // Erc4337Client — not called in setBudget/getOrCreate path
-      {} as any,  // PaymasterService — not called in setBudget/getOrCreate path
-      new KernelAccountService(configService),
+      providerRegistry as any,  // Erc4337Client — not called in setBudget/getOrCreate path
+      {} as any,
     );
 
     const agentRuntimeService = {

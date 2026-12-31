@@ -24,7 +24,6 @@ import { CreateLegacyRemixDto } from "./remix-legacy.dto";
 import { RemixEligibilityService } from "./remix-eligibility.service";
 import {
   RemixProjectService,
-  type RemixProjectStemUpdate,
   REMIX_EXPORT_VARIANTS,
   type RemixExportVariant,
 } from "./remix-project.service";

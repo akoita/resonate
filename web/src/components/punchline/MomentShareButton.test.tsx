@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 // The button pulls in the toast context + browser analytics; stub both so the

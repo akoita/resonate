@@ -68,7 +68,6 @@ describe('Choreography Flow 4: AI Generation Pipeline', () => {
     service = new GenerationService(
       eventBus as any,
       storageProvider as any,
-      {} as any,
       lyriaClient as any,
       configService as any,
       queue as any,

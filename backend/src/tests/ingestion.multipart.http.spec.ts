@@ -5,11 +5,6 @@ import { IngestionController } from "../modules/ingestion/ingestion.controller";
 import { IngestionService } from "../modules/ingestion/ingestion.service";
 import { authToken, createControllerTestApp } from "./e2e-helpers";
 
-const ONE_BY_ONE_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
-  "base64",
-);
-
 const originalTempDir = process.env.INGESTION_MULTIPART_TEMP_DIR;
 const originalArtworkLimit = process.env.RELEASE_ARTWORK_MAX_BYTES;
 const originalMultipartTimeout = process.env.INGESTION_MULTIPART_TIMEOUT_MS;

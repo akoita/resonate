@@ -2,7 +2,6 @@
  * #2169: every state of Settings → Email notices, rendered statically (the
  * unit suite has no DOM). The requests are covered in `lib/contactEmail.test.ts`.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ContactEmailState } from "../../lib/api";

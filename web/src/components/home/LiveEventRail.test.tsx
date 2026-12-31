@@ -3,7 +3,6 @@
  * the typographic poster fallback, and nothing rendered without campaigns.
  */
 import { describe, expect, it } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LiveEventRail } from "./LiveEventRail";
 import type { Campaign } from "../../lib/shows";

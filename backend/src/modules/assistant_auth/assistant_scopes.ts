@@ -52,10 +52,6 @@ export const ASSISTANT_SCOPE_DETAILS: Record<
 /** The standard scope that lets an assistant stay connected without signing in again. */
 export const ASSISTANT_REFRESH_SCOPE = "offline_access";
 
-export function isAssistantScope(value: string): value is AssistantScope {
-  return (ASSISTANT_SCOPES as readonly string[]).includes(value);
-}
-
 /**
  * The listener scopes in a space-separated OAuth scope string, deduplicated, in
  * the canonical order. Unknown scopes are dropped, never granted.

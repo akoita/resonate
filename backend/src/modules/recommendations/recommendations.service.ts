@@ -10,7 +10,6 @@ import {
   type DiscoveryCandidate,
   DiscoveryRankingService,
   matchingCohortContexts,
-  type RankedDiscoveryCandidate,
 } from "./discovery-ranking.service";
 import {
   applyDiscoveryPolicy,

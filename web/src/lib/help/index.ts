@@ -1,10 +1,7 @@
 import { HELP_ARTICLES } from "./content";
 import { levelTextFor } from "./levels";
-import { CATEGORIES } from "./taxonomy";
 import type {
   HelpArticle,
-  HelpAudience,
-  HelpCategoryId,
   HelpIndexEntry,
   HelpStatus,
 } from "./types";
@@ -51,18 +48,6 @@ export function toIndexEntry(article: HelpArticle): HelpIndexEntry {
 
 export function indexEntries(): HelpIndexEntry[] {
   return HELP_ARTICLES.map(toIndexEntry);
-}
-
-/** Articles grouped by category, in the canonical category order. */
-export function articlesByCategory(): { category: HelpCategoryId; articles: HelpArticle[] }[] {
-  return CATEGORIES.map((c) => ({
-    category: c.id,
-    articles: HELP_ARTICLES.filter((a) => a.category === c.id),
-  })).filter((g) => g.articles.length > 0);
-}
-
-export function articlesForAudience(audience: HelpAudience): HelpArticle[] {
-  return HELP_ARTICLES.filter((a) => a.audiences.includes(audience));
 }
 
 /** Resolve an article's related slugs into full articles (skipping any miss). */

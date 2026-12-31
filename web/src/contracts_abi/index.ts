@@ -365,60 +365,6 @@ export const StemMarketplaceABI = [
 ] as const;
 
 // ============ TransferValidator ============
-export const TransferValidatorABI = [
-  {
-    name: "validateTransfer",
-    type: "function",
-    stateMutability: "view",
-    inputs: [
-      { name: "caller", type: "address" },
-      { name: "from", type: "address" },
-      { name: "to", type: "address" },
-    ],
-    outputs: [{ name: "", type: "bool" }],
-  },
-  {
-    name: "whitelist",
-    type: "function",
-    stateMutability: "view",
-    inputs: [{ name: "account", type: "address" }],
-    outputs: [{ name: "", type: "bool" }],
-  },
-  {
-    name: "allowDirectTransfers",
-    type: "function",
-    stateMutability: "view",
-    inputs: [],
-    outputs: [{ name: "", type: "bool" }],
-  },
-  {
-    name: "setWhitelist",
-    type: "function",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "account", type: "address" },
-      { name: "allowed", type: "bool" },
-    ],
-    outputs: [],
-  },
-  {
-    name: "setWhitelistBatch",
-    type: "function",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "accounts", type: "address[]" },
-      { name: "allowed", type: "bool" },
-    ],
-    outputs: [],
-  },
-  {
-    name: "setAllowDirectTransfers",
-    type: "function",
-    stateMutability: "nonpayable",
-    inputs: [{ name: "allowed", type: "bool" }],
-    outputs: [],
-  },
-] as const;
 
 // ============ ContentProtection (Phase 2) ============
 export const ContentProtectionABI = [

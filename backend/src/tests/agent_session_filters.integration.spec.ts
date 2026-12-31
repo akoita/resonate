@@ -35,7 +35,6 @@ describe("Session filters summary (integration)", () => {
   };
   const identity = { enrichConfig: jest.fn(async (config: unknown) => config) };
   const controller = new AgentConfigController(
-    {} as any,
     runtime as any,
     identity as any,
     learning as any,

@@ -5,17 +5,7 @@
 import { API_BASE, ApiRequestError, getReleaseArtworkUrl, viewerAuthHeaders } from "./api";
 import { artistProfileHref, catalogArtistHref } from "./artistRoutes";
 
-export {
-  SEARCH_DEBOUNCE_MS,
-  SEARCH_MIN_QUERY_LENGTH,
-  normalizeQuery,
-  shouldSearch,
-  type SearchArtist,
-  type SearchPlaylist,
-  type SearchRelease,
-  type SearchResults,
-  type SearchTrack,
-} from "../shared/api/search";
+export { SEARCH_DEBOUNCE_MS, normalizeQuery, shouldSearch, type SearchResults } from "../shared/api/search";
 import { normalizeQuery, type SearchResults } from "../shared/api/search";
 
 export type SearchGroupKey = "artists" | "releases" | "tracks" | "playlists";

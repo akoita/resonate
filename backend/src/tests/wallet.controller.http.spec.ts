@@ -236,8 +236,6 @@ describe('WalletController (e2e)', () => {
         { publish: jest.fn() } as any,
         {} as any,
         {} as any,
-        {} as any,
-        {} as any,
       );
       rulesApp = await createControllerTestApp(WalletController, [
         { provide: WalletService, useValue: realWallet },
