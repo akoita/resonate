@@ -124,9 +124,7 @@ describe('SessionsService (integration)', () => {
     const walletService = new WalletService(
       eventBus as any,
       providerRegistry as any,
-      {} as any, // Erc4337Client — not called
       {} as any, // PaymasterService — not called
-      {} as any, // KernelAccountService — not called
     );
     return {
       eventBus,

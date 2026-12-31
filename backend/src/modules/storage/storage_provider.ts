@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import { readFile } from 'fs/promises';
 
 export interface StorageResult {

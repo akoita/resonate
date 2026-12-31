@@ -3,7 +3,6 @@
  * and the honest low-data/empty state (no recency fallback).
  */
 import { describe, expect, it } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   TopArtistsRail as RankedTopArtistsRail,

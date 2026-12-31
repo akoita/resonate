@@ -5,7 +5,6 @@
  * copy and the way out: the person this banner is written for may be seeing a
  * deletion somebody else asked for.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 

@@ -110,9 +110,7 @@ describe("admin branches write an audit row (integration, #2380)", () => {
     const wallets = new WalletService(
       new EventBus(),
       new WalletProviderRegistry(new LocalWalletProvider(), new Erc4337WalletProvider()),
-      {} as any,
       new PaymasterService(),
-      {} as any,
     );
     await wallets.getWalletForCaller({ userId: ownerId }, ownerId);
     expect(await rowsBy(ownerId)).toHaveLength(0);

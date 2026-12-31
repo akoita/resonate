@@ -65,12 +65,6 @@ export type CrateQuoteFailReason = (typeof CRATE_QUOTE_FAIL_REASONS)[number];
 /** The tier a line falls back to when the track has no active listing at all. */
 export const CRATE_QUOTE_FALLBACK_TIER: CrateLicenseType = "personal";
 
-const TIER_ORDER = new Map<string, number>(CRATE_LICENSE_TYPES.map((tier, index) => [tier, index]));
-
-function tierRank(tier: string): number {
-  return TIER_ORDER.get(tier) ?? CRATE_LICENSE_TYPES.length;
-}
-
 // ---------------------------------------------------------------------------
 // Listing candidates
 // ---------------------------------------------------------------------------

@@ -59,7 +59,6 @@ function makeController(
     },
   );
   return new AgentConfigController(
-    {} as any,
     {
       run,
       // The first batch (#2749) is the whole batch when no model refines it.
@@ -225,7 +224,6 @@ describe("AgentConfigController", () => {
       unmetDemand?: { recordSessionShortfall: jest.Mock },
     ) {
       return new AgentConfigController(
-        {} as any,
         runtime as any,
         {} as any,
         { resolveTasteProfile: jest.fn().mockResolvedValue(null), mergeLearnedGenres: jest.fn(), recordSignal: jest.fn() } as any,
@@ -264,7 +262,7 @@ describe("AgentConfigController", () => {
         runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d") }, refines: true }),
         run: jest.fn().mockResolvedValue({ status: "approved", picks: [] }),
       };
-      const ctrl = new AgentConfigController({} as any, runtime as any, {} as any, learning as any, { publish: jest.fn() } as any);
+      const ctrl = new AgentConfigController( runtime as any, {} as any, learning as any, { publish: jest.fn() } as any);
       const pending = ctrl.startSession(req, { preferences: { genres: ["Jazz"] } });
       await jest.advanceTimersByTimeAsync(1_500);
       await pending;

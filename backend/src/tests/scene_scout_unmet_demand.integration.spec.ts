@@ -277,7 +277,6 @@ describe("Scene Scout unmet demand (integration)", () => {
       { trackId: TRACK, licenseType: "personal", priceUsd: 0 },
     ];
     const controller = new AgentConfigController(
-      {} as any,
       withFirstBatch({ run: jest.fn().mockImplementation(async () => ({ status: "approved", picks, latencyMs: 1 })) }) as any,
       {} as any,
       learning as any,

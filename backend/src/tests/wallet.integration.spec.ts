@@ -36,12 +36,7 @@ describe('WalletService (integration)', () => {
           }),
         }),
       } as any,
-      {
-        sendUserOperation: async () => '0xhash',
-        waitForReceipt: async () => ({}),
-      } as any,
       { configure: () => {} } as any,
-      {} as any,
     );
   });
 

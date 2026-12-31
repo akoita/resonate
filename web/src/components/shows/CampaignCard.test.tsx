@@ -3,7 +3,6 @@
  * (declared image → card endpoint → hero endpoint) and a typographic city
  * poster — never a broken image or a lone initial — once the chain is empty.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 

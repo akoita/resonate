@@ -3,7 +3,6 @@
  * the type badge, when it happened, and Resume wording for a played item.
  */
 import { describe, expect, it } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JumpBackInCard } from "./JumpBackIn";
 import type { JumpBackInItem } from "../../lib/jumpBackIn";

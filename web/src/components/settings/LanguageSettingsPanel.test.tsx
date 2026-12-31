@@ -3,7 +3,6 @@
  * the markup is checked through static rendering and the cookie write through
  * the exported helper with `document` and `window` stubbed.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

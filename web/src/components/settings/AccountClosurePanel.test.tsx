@@ -6,7 +6,6 @@
  * and the request flow is asserted through the exported runners with `fetch`
  * stubbed the way `src/lib/api.test.ts` stubs it.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 

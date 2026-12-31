@@ -6,7 +6,6 @@ import {
   Controller,
   Get,
   HttpStatus,
-  Inject,
   Logger,
   Optional,
   Param,
@@ -39,7 +38,6 @@ import { buildStemX402Receipt, encodeX402ReceiptHeader } from './x402.receipt';
 import { getX402ChainId, resolveX402AssetInfo, type X402AssetInfo } from './x402.public';
 import { buildStorefrontStemDetail } from '../storefront/storefront.presenter';
 import { PaymentsService } from '../payments/payments.service';
-import { StorageProvider } from '../storage/storage_provider';
 import { EventBus } from '../shared/event_bus';
 import { loadX402CommerceSettled, publishCommerceSettled } from '../analytics/analytics_commerce_settled';
 import { AuthService } from '../auth/auth.service';
@@ -142,9 +140,6 @@ export class X402Controller {
     private readonly encryptionService: EncryptionService,
     @Optional()
     private readonly paymentsService?: PaymentsService,
-    @Optional()
-    @Inject(StorageProvider)
-    private readonly storageProvider?: StorageProvider,
     @Optional()
     private readonly eventBus?: EventBus,
     @Optional()
@@ -1223,7 +1218,6 @@ export class X402Controller {
       where: { stemId: stem.id },
     });
 
-    const assetInfo = this.resolveAssetInfo();
     const quote = buildStemX402Quote({
       stemId: stem.id,
       trackId: stem.track?.id ?? null,

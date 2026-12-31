@@ -1,5 +1,4 @@
 import { testTranslator } from "../../i18n/testTranslator";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PublicCommunityProfileResponse } from "../../lib/api";

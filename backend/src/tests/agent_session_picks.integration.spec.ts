@@ -74,7 +74,6 @@ describe("AI DJ session picks (integration)", () => {
     const learningService = new AgentLearningService();
     const recordSignal = jest.spyOn(learningService, "recordSignal");
     const controller = new AgentConfigController(
-      {} as any,
       runtimeService as any,
       {} as any,
       learningService,

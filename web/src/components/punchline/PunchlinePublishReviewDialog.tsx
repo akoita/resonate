@@ -1,7 +1,7 @@
 "use client";
 
 import { useKnownText } from "../../i18n/CatalogProvider";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { PunchlineDrop } from "../../lib/api";

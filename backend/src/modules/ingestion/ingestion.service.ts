@@ -1,14 +1,12 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { randomUUID } from "crypto";
-import { basename, dirname, join, resolve } from "path";
-import { existsSync, readFileSync, mkdirSync, writeFileSync } from "fs";
-import { readFile, readdir } from "fs/promises";
+import { join } from "path";
+import { existsSync, readFileSync } from "fs";
 import { Queue } from "bullmq";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Agent } from "undici";
 import { EventBus } from "../shared/event_bus";
 import { resolveContainedPath } from "../storage/path_containment";
-import { getIngestionMultipartTempRoot } from "./ingestion-multipart.config";
 import { StorageProvider } from "../storage/storage_provider";
 import { EncryptionService } from "../encryption/encryption.service";
 import { ArtistService } from "../artist/artist.service";
@@ -81,25 +79,9 @@ interface UploadRecord {
   stems?: { id: string; uri: string; type: string }[];
 }
 
-interface StemAudioProps {
-  stem: {
-    uri: string;
-    type: string;
-    isEncrypted?: boolean;
-    encryptionMetadata?: string | null;
-  };
-  masterAudio: HTMLAudioElement | null;
-  isPlaying: boolean;
-  volume: number;
-  mixerVolume: number;
-  onMount: (type: string, el: HTMLAudioElement) => void;
-  onUnmount: (type: string) => void;
-}
-
 @Injectable()
 export class IngestionService {
   private uploads = new Map<string, UploadRecord>();
-  private readonly CONCURRENCY = 1;
   private readonly useSyncProcessing: boolean;
 
   constructor(
@@ -414,7 +396,6 @@ export class IngestionService {
     const releaseId = this.generateId("rel");
 
     // Prepare artwork
-    let artworkUrl: string | undefined;
     let artworkData: Buffer | undefined;
     let artworkMimeType: string | undefined;
 
@@ -422,7 +403,6 @@ export class IngestionService {
       const validatedArtwork = validateArtworkUpload(input.artwork, { field: "Artwork" });
       artworkData = input.artwork.buffer;
       artworkMimeType = validatedArtwork.mimeType;
-      artworkUrl = `/catalog/releases/${releaseId}/artwork`;
     }
 
     const tracks: any[] = [];
@@ -706,7 +686,6 @@ export class IngestionService {
       }
 
       let attempt = 0;
-      let lastError = null;
 
       // Emit 'separating' stage when starting to process this track
       await this.emitTrackStage(input.releaseId, track.id, 'separating', undefined, track.audioRevision);
@@ -872,7 +851,6 @@ export class IngestionService {
         } catch (err) {
           console.error(`[Ingestion] Attempt ${attempt + 1}/${MAX_RETRIES} failed for track ${track.id}:`, err);
           attempt++;
-          lastError = err;
           if (attempt < MAX_RETRIES) {
             await new Promise(r => setTimeout(r, 2000 * attempt));
           }

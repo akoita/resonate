@@ -617,7 +617,6 @@ export class MetadataController {
     };
   }
 
-
   private async assertCanAccessCollection(user: any, walletAddress: string) {
     // Generic denial on purpose: never reveal whether the wallet holds anything.
     return this.assertCallerOwnsAddress(user, walletAddress, {
@@ -778,7 +777,6 @@ export class MetadataController {
         if (!artworkUrl) {
           artworkUrl = `/default-stem-cover.png`;
         }
-
 
         return {
           listingId: l.listingId.toString(),
@@ -2068,8 +2066,6 @@ export class MetadataController {
    */
   @Get(":chainId/contract")
   async getContractMetadata(@Param("chainId") chainIdStr: string) {
-    const chainId = parseInt(chainIdStr);
-
     return {
       name: "Resonate Stems",
       description: "Audio stem NFTs from Resonate Protocol. Each stem represents a unique layer of music that can be licensed, remixed, and traded.",
@@ -2166,7 +2162,6 @@ export class MetadataController {
     @Param("chainId") chainIdStr: string,
     @Param("stemId") stemId: string
   ) {
-    const chainId = parseInt(chainIdStr);
     const stem = await this.contractsService.getStemData(stemId);
 
     if (!stem) {
@@ -2269,13 +2264,6 @@ export class MetadataController {
 
     // Prepend BACKEND_URL for relative paths
     return `${process.env.BACKEND_URL || "http://localhost:3000"}${relative}`;
-  }
-
-  private slugifyReleaseTitle(title: string): string {
-    return title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
   }
 
   private resolveContentProtectionAddress(chainId: number): Address {

@@ -1,5 +1,4 @@
 /** What a listener who is not signed in meets when they add a song to a playlist. */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalTrack } from "../../lib/localLibrary";

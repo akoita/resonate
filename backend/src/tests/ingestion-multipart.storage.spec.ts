@@ -13,11 +13,6 @@ import {
   INGESTION_MULTIPART_WRITER_HIGH_WATER_MARK,
 } from "../modules/ingestion/ingestion-multipart.config";
 
-const ONE_BY_ONE_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
-  "base64",
-);
-
 class TestRequest extends EventEmitter {
   readableEnded = false;
   complete = true;

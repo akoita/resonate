@@ -213,10 +213,6 @@ function occurredAtOf(fact: AnalyticsFactRow): number | undefined {
   return Number.isFinite(timestamp) ? timestamp : undefined;
 }
 
-function compareTimedEvents<T extends { at: number; eventId: string }>(left: T, right: T): number {
-  return left.at - right.at || left.eventId.localeCompare(right.eventId);
-}
-
 function deduplicateEventIds(facts: readonly AnalyticsFactRow[], counters: HabitMixMeasurementCounters) {
   const seen = new Set<string>();
   const unique: AnalyticsFactRow[] = [];

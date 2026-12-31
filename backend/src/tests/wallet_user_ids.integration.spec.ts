@@ -59,9 +59,7 @@ describe('Wallet user ids (integration, #2180)', () => {
     walletService = new WalletService(
       new EventBus(),
       new WalletProviderRegistry(new LocalWalletProvider(), new Erc4337WalletProvider()),
-      {} as any,
       paymaster,
-      {} as any,
     );
     app = await createControllerTestApp(WalletController, [
       { provide: WalletService, useValue: walletService },

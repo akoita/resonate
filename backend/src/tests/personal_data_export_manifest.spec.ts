@@ -128,7 +128,7 @@ describe("personal data export manifest", () => {
     });
 
     it("gives every not-exported model a reason a reviewer can check", () => {
-      for (const [model, reason] of Object.entries(NOT_EXPORTED_MODELS)) {
+      for (const [, reason] of Object.entries(NOT_EXPORTED_MODELS)) {
         expect(typeof reason).toBe("string");
         // One sentence, not a shrug.
         expect(reason.trim().length).toBeGreaterThan(30);

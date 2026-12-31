@@ -55,12 +55,7 @@ describe('Wallet address preservation (integration, #2023)', () => {
     walletService = new WalletService(
       eventBus,
       new WalletProviderRegistry(localProvider, erc4337Provider),
-      {
-        sendUserOperation: async () => '0xhash',
-        waitForReceipt: async () => ({}),
-      } as any,
       { configure: () => {}, getStatus: () => ({}), resetUser: () => {} } as any,
-      {} as any,
     );
   });
 

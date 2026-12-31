@@ -121,8 +121,7 @@ describe('GenerationService (integration)', () => {
 
     service = new GenerationService(
       eventBus,
-      storageProvider as any,
-      {} as any,  // CatalogService — not called in create/process paths
+      storageProvider as any,  // CatalogService — not called in create/process paths
       mockLyriaClient as any,
       configService as any,
       generationQueue as any,
@@ -186,7 +185,6 @@ describe('GenerationService (integration)', () => {
       new GenerationService(
         eventBus,
         storageProvider as any,
-        {} as any,
         mockLyriaClient as any,
         configService as any,
         generationQueue as any,

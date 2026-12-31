@@ -2,7 +2,6 @@
  * Local files across devices: the note that says which of your files are not
  * on this device, where they are, and how to make them play here.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 

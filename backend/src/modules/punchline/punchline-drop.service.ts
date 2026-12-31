@@ -3,7 +3,6 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
   Optional,
 } from "@nestjs/common";
@@ -161,7 +160,6 @@ type DropWithMoments = Awaited<
 
 @Injectable()
 export class PunchlineDropService {
-  private readonly logger = new Logger(PunchlineDropService.name);
 
   constructor(
     private readonly eventBus: EventBus,

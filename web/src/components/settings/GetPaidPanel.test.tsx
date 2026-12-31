@@ -2,7 +2,6 @@
  * #2895: every status of Settings → Get paid, rendered statically (the unit
  * suite has no DOM), plus the words and helpers behind it.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ApiRequestError, type PayeeVerificationState } from "../../lib/api";

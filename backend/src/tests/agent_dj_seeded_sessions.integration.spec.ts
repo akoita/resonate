@@ -352,7 +352,6 @@ describe("seeded AI DJ sessions (integration)", () => {
     const wallet = { setBudget: jest.fn().mockResolvedValue({}) };
     const sessions = new SessionsService(wallet as any, eventBus, { runCommerce } as any);
     const controller = new AgentConfigController(
-      {} as any,
       runtime as any,
       { enrichConfig: jest.fn(async (config: unknown) => config) } as any,
       { resolveTasteProfile: jest.fn().mockResolvedValue(null), mergeLearnedGenres: jest.fn() } as any,

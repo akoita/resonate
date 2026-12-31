@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PunchlineCollectibleCard } from "./PunchlineCollectibleCard";
 // Client component, so the client-module export is fine here; #1518 moves the

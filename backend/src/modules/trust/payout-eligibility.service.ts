@@ -1,7 +1,6 @@
 import { ForbiddenException, Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
-import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import {
   compareRouteSeverity,
   getUploadRightsActions,
@@ -102,10 +101,6 @@ type ReleaseRightsSnapshot = {
 
 @Injectable()
 export class PayoutEligibilityService {
-  constructor(
-    private readonly rightsRouting: UploadRightsRoutingService = new UploadRightsRoutingService(),
-  ) {}
-
   /**
    * Self-serve payout eligibility for a user id (from the caller's JWT).
    * Resolves the caller's artist profile; a user with no artist gets an

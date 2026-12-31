@@ -10,7 +10,6 @@ import {
   dedupeFlags,
   evaluateUploadRightsDecision,
   getUploadRightsActions,
-  normalizeSourceType,
   parseTrustedSourceTypes,
   publicStreamingRequiresCheck,
   type UploadRightsActionProfile,

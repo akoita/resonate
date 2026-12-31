@@ -14,8 +14,7 @@ const originalLimit = process.env[ENV_KEY];
 
 function makeController() {
   // History endpoints read Prisma only; the injected services are unused.
-  return new AgentConfigController(
-    {} as any, {} as any, {} as any, {} as any, { publish: jest.fn() } as any,
+  return new AgentConfigController( {} as any, {} as any, {} as any, { publish: jest.fn() } as any,
   );
 }
 
@@ -123,8 +122,7 @@ describe("AI DJ session history limit", () => {
     const tasteMemory = { getTasteMemory: jest.fn().mockResolvedValue({ lanes: [] }) };
     const journal = { getJournal: jest.fn().mockRejectedValue(new Error("journal down")) };
     // History reads Prisma; taste memory and the journal are their own services.
-    const controller = new AgentConfigController(
-      {} as any, {} as any, {} as any, {} as any, { publish: jest.fn() } as any,
+    const controller = new AgentConfigController( {} as any, {} as any, {} as any, { publish: jest.fn() } as any,
       undefined, undefined, undefined, tasteMemory as any, journal as any,
     );
 

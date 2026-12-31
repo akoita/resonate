@@ -3,7 +3,6 @@
  * row, and a track's actions sit behind a quiet "⋯" button, not a big
  * "Remove" button on every row.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 

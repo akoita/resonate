@@ -2,7 +2,6 @@
  * #2146 — the shared notices store behind the bell and the shell banner.
  * Rendered statically (the suite has no DOM).
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

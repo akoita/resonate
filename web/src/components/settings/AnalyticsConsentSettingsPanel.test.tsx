@@ -2,7 +2,6 @@
  * #2231 / #2230: every state of Settings → Privacy → Usage measurement,
  * rendered statically (the unit suite has no DOM).
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AnalyticsConsentState } from "../../lib/analyticsConsent";

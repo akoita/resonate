@@ -1,11 +1,8 @@
-import { Type } from "class-transformer";
 import {
   IsBoolean,
   IsNumber,
-  IsObject,
   IsOptional,
   IsString,
-  ValidateNested,
 } from "class-validator";
 
 /**

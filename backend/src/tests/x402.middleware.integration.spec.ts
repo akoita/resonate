@@ -98,7 +98,6 @@ function createBuyerBoundController(
     storage as never,
     undefined,
     undefined,
-    undefined,
     authService as never,
   );
   return { controller, authService };

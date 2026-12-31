@@ -25,7 +25,7 @@ import type { LicenseType } from "./LicenseTypeSelector";
 import { StemSourceBadge } from "../stem/StemSourceBadge";
 import { STEM_SOURCE_FILTERS, resolveStemSource, type StemSource, type StemSourceFilter } from "../../lib/stemSource";
 import { buildMarketplaceListingsParams } from "../../lib/marketplaceListingsQuery";
-import { artistProfileHref, catalogArtistHref } from "../../lib/artistRoutes";
+import { catalogArtistHref } from "../../lib/artistRoutes";
 import { PURCHASED_STEMS_HREF } from "../../lib/ownedStems";
 import { groupListingsByStem, groupTierOrder } from "../../lib/marketplaceStemGroups";
 import "../../styles/marketplace.css";

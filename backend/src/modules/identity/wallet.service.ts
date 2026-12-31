@@ -9,8 +9,6 @@ import {
 import { prisma } from "../../db/prisma";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { EventBus } from "../shared/event_bus";
-import { Erc4337Client } from "./erc4337/erc4337_client";
-import { KernelAccountService } from "./kernel_account.service";
 import { PaymasterService } from "./paymaster.service";
 import { normalizeUserId } from "./user_id";
 import { WalletProviderRegistry } from "./wallet_provider_registry";
@@ -72,9 +70,7 @@ export class WalletService {
   constructor(
     private readonly eventBus: EventBus,
     private readonly providerRegistry: WalletProviderRegistry,
-    private readonly erc4337Client: Erc4337Client,
     private readonly paymasterService: PaymasterService,
-    private readonly kernelAccountService: KernelAccountService,
   ) { }
 
   async fundWallet(rawInput: { userId: string; amountUsd: number }) {

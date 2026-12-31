@@ -39,7 +39,7 @@ describe('wallet amount rules', () => {
 
   it('service methods reject before publishing or touching the database', async () => {
     const publish = jest.fn();
-    const svc = new WalletService({ publish } as any, {} as any, {} as any, {} as any, {} as any);
+    const svc = new WalletService({ publish } as any, {} as any, {} as any);
     await expect(svc.fundWallet({ userId: 'u', amountUsd: 0 })).rejects.toThrow(BadRequestException);
     await expect(svc.fundWallet({ userId: 'u', amountUsd: NaN })).rejects.toThrow(BadRequestException);
     await expect(svc.setBudget({ userId: 'u', monthlyCapUsd: -1 })).rejects.toThrow(BadRequestException);

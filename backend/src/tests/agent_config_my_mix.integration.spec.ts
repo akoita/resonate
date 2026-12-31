@@ -32,7 +32,6 @@ describe("AgentConfigController My Mix boundaries (integration)", () => {
     runFirstBatch: jest.fn(async (input: unknown): Promise<{ result: unknown; refines: boolean }> => ({ result: await runtime.run(input), refines: false })),
   };
   const controller = new AgentConfigController(
-    {} as any,
     runtime as any,
     {} as any,
     {} as any,

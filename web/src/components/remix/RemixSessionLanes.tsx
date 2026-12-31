@@ -8,7 +8,6 @@ import {
   columnSectionKinds,
   loudestPeak,
   guessSectionKinds,
-  REMIX_SECTION_KIND_LABELS,
   REMIX_SECTION_KIND_STYLES,
   REMIX_SECTION_KINDS,
   type RemixSectionKind,

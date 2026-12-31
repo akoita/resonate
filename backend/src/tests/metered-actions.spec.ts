@@ -129,7 +129,6 @@ describe("metered-action registry (#1422)", () => {
         {} as never,
         {} as never,
         {} as never,
-        {} as never,
         { get: () => undefined } as unknown as ConfigService,
         {} as never,
         {} as never,
@@ -142,7 +141,6 @@ describe("metered-action registry (#1422)", () => {
     it("catalog generation honours the registry env key override", () => {
       const envKey = METERED_ACTIONS.lyria.rateLimit!.envKey;
       const service = new GenerationService(
-        {} as never,
         {} as never,
         {} as never,
         {} as never,

@@ -3,7 +3,6 @@
  * starters that open the page with that starter chosen.
  */
 import { describe, expect, it } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import HomeAiDjCard from "./HomeAiDjCard";
 import { SESSION_PRESETS } from "../agent/sessionPresetData";

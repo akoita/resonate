@@ -7,7 +7,6 @@
  * asserted through static rendering, as in
  * `src/components/settings/DataExportPanel.test.tsx`.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 

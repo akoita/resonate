@@ -40,7 +40,7 @@ const jazzTrackIds = CATALOG.filter((entry) => entry.genre === "Jazz").map((entr
 const electronicTrackIds = CATALOG.filter((entry) => entry.genre === "Electronic").map((entry) => entry.track);
 
 describe("Right now (integration)", () => {
-  const controller = new AgentConfigController({} as any, {} as any, {} as any, {} as any, { publish: jest.fn() } as any);
+  const controller = new AgentConfigController( {} as any, {} as any, {} as any, { publish: jest.fn() } as any);
 
   beforeAll(async () => {
     await prisma.user.createMany({

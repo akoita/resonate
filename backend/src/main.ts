@@ -3,8 +3,6 @@ import "dotenv/config";
 import "./tracing";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
-import { join } from "path";
-import * as express from "express";
 import { AppModule } from "./modules/app.module";
 import { RedisIoAdapter } from "./modules/shared/redis.adapter";
 import { getCorsAllowedOrigins } from "./config/cors";

@@ -639,14 +639,6 @@ export class CatalogService implements OnModuleInit {
     private readonly uploadRightsRoutingService: UploadRightsRoutingService,
   ) { }
 
-  private hasSeparatedStems(
-    release: { tracks?: Array<{ stems?: Array<{ type?: string | null }> }> },
-  ) {
-    return release.tracks?.some((track) =>
-      track.stems?.some((stem) => !SOURCE_STEM_TYPES.has(String(stem.type || "").toLowerCase())),
-    ) ?? false;
-  }
-
   private releaseHasOnlySourceAudio(
     release: { tracks?: Array<{ stems?: Array<{ type?: string | null }> }> },
   ) {

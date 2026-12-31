@@ -1,7 +1,7 @@
 "use client";
 
 import { formatHoldDate } from "../consent/deliveryConsent";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type {

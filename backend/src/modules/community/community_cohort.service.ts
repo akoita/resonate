@@ -23,8 +23,6 @@ const GENERIC_EXPLANATION = "This group is based on shared, privacy-safe communi
 const DISCOVERY_CONTEXT_LIMIT = 5;
 const DISCOVERY_HINT_LIMIT = 4;
 
-type CohortWithMembership = CommunityCohort & { memberships: CommunityCohortMembership[] };
-
 type CommunityCohortVisibleMember = {
   memberKey: string;
   userId: string | null;

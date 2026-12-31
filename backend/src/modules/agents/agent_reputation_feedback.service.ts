@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { AgentConfig, AgentReputationFeedback } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { prisma } from "../../db/prisma";
@@ -176,8 +176,6 @@ export function applyIndependentValidationToScore(
 
 @Injectable()
 export class AgentReputationFeedbackService {
-  private readonly logger = new Logger(AgentReputationFeedbackService.name);
-
   async submitFeedback(input: SubmitFeedbackInput): Promise<AgentReputationFeedback> {
     if (!isSubmitterRole(input.submitterRole)) {
       throw new BadRequestException(`Invalid submitterRole: ${input.submitterRole}`);

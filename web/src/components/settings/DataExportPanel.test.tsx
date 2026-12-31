@@ -7,7 +7,6 @@
  * `window`, `document`, and the object-URL API stubbed the way
  * `src/lib/api.test.ts` stubs them.
  */
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
