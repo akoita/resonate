@@ -33,7 +33,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "getting-started",
     title: "Create your account & sign in",
     summary:
-      "Sign up with your email address and a 6-digit code, or with a passkey. No password, and your account comes with a built-in wallet.",
+      "Sign up with your email address and a 6-digit code. No password, and your account comes with a built-in wallet.",
     category: "get-started",
     audiences: ["everyone"],
     keywords: ["sign up", "log in", "email code", "passkey", "password", "register", "account", "invitation", "invite code", "waiting list", "waitlist", "founding artist", "connect wallet", "sidebar", "navigation", "menu", "resize sidebar", "collapse sidebar", "icons", "face id", "fingerprint", "tips", "hints", "turn off tips", "show tips again", "help & tips"],
@@ -44,7 +44,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "You do not need a password, a seed phrase, or any crypto to start. Sign in with a code we email you, or with a passkey: the Face ID, fingerprint or device PIN you already use to unlock your phone or laptop.",
+            text: "You do not need a password, a seed phrase, or any crypto to start. A new account starts with your email address and a code we send you. Accounts made earlier with a passkey (Face ID, fingerprint or device PIN) still sign in with it.",
           },
           {
             kind: "callout",
@@ -63,7 +63,6 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Open Resonate and select Create account in the top-right corner.",
               "Type your email address and choose Send code, then enter the 6-digit code we email you. No password. Required notices about your account (terms, account decisions, purchases) go to this address; change or remove it in Settings → Email notices.",
-              "Prefer a passkey? Choose Create an account with a passkey and approve it with Face ID, your fingerprint, or your device PIN.",
               "That's it — your account and a personal wallet (your 'smart account') are created together.",
             ],
           },
@@ -92,8 +91,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Select Create account at the top of the page, or open your invitation link (it fills the code in for you).",
-              "With email: confirm your address with the 6-digit code, then enter your invitation code when asked.",
-              "With a passkey: enter the code, choose Check code, then Create account and approve the passkey.",
+              "Confirm your address with the 6-digit code, then enter your invitation code when asked.",
             ],
           },
           {
@@ -1024,7 +1022,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/sign-in-window.png`,
-              alt: "The Sign in to Resonate window. At the top, Last time on this browser with a Continue as k•••@example.org button and a Forget this account on this browser link. Below, Use another account with an Email address field and Send code. At the bottom, Have a passkey? with Sign in with a passkey, and Lost your passkey or device?",
+              alt: "The Sign in to Resonate window. Under the title, New to Resonate? with a Create account link. Then Last time on this browser with a Continue as k•••@example.org button and a Forget this account on this browser link. Below, Use another account with an Email address field and Send code. At the bottom, Have a passkey? with Sign in with a passkey, and Lost your passkey or device?",
               caption: "The account used last comes first. Any other account is one line below.",
               width: 488,
               height: 751,
@@ -1034,6 +1032,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "definitions",
             items: [
+              { term: "New to Resonate? Create account", description: "The line under the title. It switches the window to account creation; Already have an account? Sign in switches back." },
               { term: "Continue as… / Continue with your passkey", description: "Opens the account this browser used last. Email sends a new code; a passkey asks your device." },
               { term: "Use another account", description: "Type any other address to get a code for it." },
               { term: "Sign in with a passkey", description: "Your device lists the passkeys saved for Resonate. Pick the one for your account. Each new passkey is named with the date it was made." },
