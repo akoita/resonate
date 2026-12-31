@@ -58,6 +58,14 @@ agent-configuration change set now classifies as documentation-only in the
 regression test. Actual wall-clock savings depend on runner queues and other
 required workflows; the baseline is evidence, not a timing guarantee.
 
+## Code health
+
+The Lint job runs `.github/scripts/check-code-health.py`. It fails when a file
+in `web/src` or `backend/src` is imported by nothing, or grows past its size
+limit (2,000 lines; files that were already longer have their own limit in the
+script, which only goes down). `noUnusedLocals` in both `tsconfig.json` files
+stops unused variables and imports.
+
 ## Use and verification
 
 Open a PR and inspect **Detect Changes → Change detection**. If a package is
