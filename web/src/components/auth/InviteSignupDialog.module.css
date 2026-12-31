@@ -323,3 +323,34 @@
   flex: 1;
   border-top: 1px solid var(--color-border);
 }
+
+/* "New to Resonate? Create an account", right under the title. */
+.switch {
+  margin: 6px 0 18px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.switchAction {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.switchAction:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.switchAction:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

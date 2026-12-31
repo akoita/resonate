@@ -13,14 +13,16 @@ type Props = {
   open: boolean;
   /** An invitation code already known for this tab (from an invitation link). */
   initialInviteCode?: string;
-  /** Which button opened the window; only the wording of the passkey choice differs. */
+  /** Which button opened the window. Creating an account offers no passkey: email comes first. */
   intent?: SignInIntent;
   /** Offer "Continue with Google" (#2876). */
   google?: boolean;
-  /** The person chose a passkey instead. The window closes first. */
-  onPasskey?: (intent: SignInIntent, options?: { another?: boolean }) => void;
+  /** The person chose to sign in with a passkey instead. The window closes first. */
+  onPasskey?: (options?: { another?: boolean }) => void;
   /** The person has no invitation code and wants the waiting list. The window closes first. */
   onWaitlist?: () => void;
+  /** The person said they are new, or that they already have an account. The window stays open. */
+  onIntent?: (intent: SignInIntent) => void;
   onClose: () => void;
 };
 
@@ -37,7 +39,7 @@ function problemText(error: unknown): string {
  * last step, without a second email. A native modal `<dialog>`, like the
  * invitation dialog whose styles it shares.
  */
-export default function EmailSignInDialog({ open, initialInviteCode = "", intent = "sign-in", google = false, onPasskey, onWaitlist, onClose }: Props) {
+export default function EmailSignInDialog({ open, initialInviteCode = "", intent = "sign-in", google = false, onPasskey, onWaitlist, onIntent, onClose }: Props) {
   const t = useTranslations("EmailSignIn");
   const tSignupEmail = useTranslations("SignupEmail");
   const { emailSendCode, emailVerify, emailFinish, googleSignIn } = useAuth();
@@ -174,7 +176,7 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
     }
     if (remembered.kind === "passkey") {
       close();
-      onPasskey?.("sign-in");
+      onPasskey?.();
       return;
     }
     const address = remembered.email;
@@ -228,11 +230,12 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
         via={via}
         onGoogle={google ? continueWithGoogle : undefined}
         onCancelGoogle={cancelGoogle}
-        onPasskey={onPasskey ? () => { close(); onPasskey(intent, { another: remembered?.kind === "passkey" }); } : undefined}
+        onPasskey={onPasskey ? () => { close(); onPasskey({ another: remembered?.kind === "passkey" }); } : undefined}
         remembered={remembered}
         onContinue={continueRemembered}
         onForget={() => { forgetRememberedAccount(); setRemembered(null); }}
         onWaitlist={onWaitlist ? () => { close(); onWaitlist(); } : undefined}
+        onIntent={onIntent ? (next) => { setProblem(null); onIntent(next); } : undefined}
       />
     </dialog>
   );
@@ -293,13 +296,15 @@ export type EmailSignInViewProps = {
   onForget?: () => void;
   /** Absent hides the way to the waiting list. */
   onWaitlist?: () => void;
+  /** Absent hides the way from signing in to creating an account, and back. */
+  onIntent?: (intent: SignInIntent) => void;
 };
 
 /** The three steps, without state: email address, code, invitation code. */
 export function EmailSignInView({
   ids, step, email, code, inviteCode, sentTo, busy, problem, resent, fieldRef,
   onEmail, onCode, onInviteCode, onSendCode, onResend, onStartOver, onCheckCode, onFinish,
-  intent = "sign-in", via = "email", onGoogle, onCancelGoogle, onPasskey, onWaitlist, remembered, onContinue, onForget,
+  intent = "sign-in", via = "email", onGoogle, onCancelGoogle, onPasskey, onWaitlist, onIntent, remembered, onContinue, onForget,
 }: EmailSignInViewProps) {
   const t = useTranslations("EmailSignIn");
   const tCommon = useTranslations("Common");
@@ -312,6 +317,19 @@ export function EmailSignInView({
     <>
   {step === "email" ? (
     <>
+      {onIntent ? (
+        <p className={styles.switch}>
+          {intent === "create" ? t("haveAccount") : t("newToResonate")}{" "}
+          <button
+            type="button"
+            className={styles.switchAction}
+            onClick={() => onIntent(intent === "create" ? "sign-in" : "create")}
+            disabled={busy}
+          >
+            {intent === "create" ? tAuth("signIn") : tAuth("createAccount")}
+          </button>
+        </p>
+      ) : null}
       {offered ? (
         <>
           <p className={styles.lead}>{t("lastTime")}</p>
@@ -382,30 +400,24 @@ export function EmailSignInView({
           </button>
         </p>
       ) : null}
-      {onPasskey ? (
+      {/* A new account always starts with an email address: a passkey alone
+          cannot be replaced when its device is lost. Passkeys only sign in. */}
+      {onPasskey && intent === "sign-in" ? (
         <>
           <hr className={styles.divider} />
           <h3 className={styles.subtitle}>
-            {intent === "create" ? t("preferPasskey") : offered?.kind === "passkey" ? t("differentPasskey") : t("havePasskey")}
+            {offered?.kind === "passkey" ? t("differentPasskey") : t("havePasskey")}
           </h3>
-          <p className={styles.lead}>
-            {intent === "create"
-              ? t("createPasskeyLead")
-              : t("signInPasskeyLead")}
-          </p>
+          <p className={styles.lead}>{t("signInPasskeyLead")}</p>
           <button type="button" className={styles.secondary} onClick={onPasskey} disabled={busy}>
-            {intent === "create"
-              ? t("createWithPasskey")
-              : offered?.kind === "passkey" ? t("signInAnotherPasskey") : t("signInPasskey")}
+            {offered?.kind === "passkey" ? t("signInAnotherPasskey") : t("signInPasskey")}
           </button>
-          {intent === "sign-in" ? (
-            <details className={styles.lost}>
-              <summary>{t("lostTitle")}</summary>
-              <p>
-                {t.rich("lostBody", { link: (chunks) => <Link href="/help/sign-in-and-lost-device#lost-device">{chunks}</Link> })}
-              </p>
-            </details>
-          ) : null}
+          <details className={styles.lost}>
+            <summary>{t("lostTitle")}</summary>
+            <p>
+              {t.rich("lostBody", { link: (chunks) => <Link href="/help/sign-in-and-lost-device#lost-device">{chunks}</Link> })}
+            </p>
+          </details>
         </>
       ) : null}
     </>

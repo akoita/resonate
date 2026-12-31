@@ -27,7 +27,7 @@ Password Manager). Use a fresh browser profile for "new person".
 | # | Scenario | Steps | Pass when |
 | --- | --- | --- | --- |
 | 1 | New person, email | Create account → address → code → invitation code | Signed in; Settings → Email notices shows the address confirmed; no notices banner |
-| 2 | New person, passkey | Create account → Create an account with a passkey → invitation code | Signed in; one OS prompt to create, then sign-in |
+| 2 | New person, no passkey offered | Create account | The window asks for an email address only; nothing offers to create an account with a passkey |
 | 3 | Returning, same browser | Sign out → Sign in | Window offers the last account first; one prompt (passkey) or one code (email) |
 | 4 | Second device, email | Other device → Sign in → same address → code | Same account address as on the first device |
 | 5 | Second device, synced passkey | Other device on the same password manager → Sign in with a passkey | Same account; first sign-in in that browser asks twice, later once |
