@@ -7,7 +7,7 @@ const token = (sub: string, role: string) =>
 
 const OWNER = "user-owner-3029";
 
-async function open(page: Page, sub: string, role: string) {
+async function open(page: Page, sub: string, role: string, scopes: string[] = []) {
   await page.addInitScript((jwt) => {
     localStorage.setItem("resonate.token", jwt);
     localStorage.setItem("resonate.address", "0x742d35cc6634c0532925a3b844bc9e7595f1ea2c");
@@ -21,7 +21,9 @@ async function open(page: Page, sub: string, role: string) {
   };
   await page.route("**/catalog/releases/rel-3029b", (route) => route.fulfill({ json: release }));
   await page.route("**/catalog/me/releases/rel-3029b", (route) => sub === OWNER ? route.fulfill({ json: release }) : route.fulfill({ status: 404, json: {} }));
-  await page.route("**/management/releases/rel-3029b/access", (route) => route.fulfill({ status: 403, json: {} }));
+  await page.route("**/management/releases/rel-3029b/access", (route) => scopes.length > 0
+    ? route.fulfill({ json: { resourceId: "rel-3029b", currentUserAccess: { isOwner: sub === OWNER, scopes } } })
+    : route.fulfill({ status: 403, json: {} }));
   await page.route("**/content-protection/release/rel-3029b", (route) => route.fulfill({ json: {
     tokenId: null, staked: false, attested: false, stakeAmount: "0", stakeAssetSymbol: "ETH", stakeAssetDecimals: 18, depositedAt: "",
     active: false, escrowDays: 14, depositWaived: true, trustTier: "new", economicTrustTier: "new", humanVerificationStatus: "unverified",
@@ -74,4 +76,20 @@ base("the owner can look at the page as a listener and come back", async ({ page
 base("a listener is never offered the switch", async ({ page }) => {
   await open(page, "someone-else", "listener");
   await expect(page.getByRole("group", { name: "How you see this release" })).toHaveCount(0);
+});
+
+base("the owner renames the release in place", async ({ page }) => {
+  await open(page, OWNER, "artist", ["CATALOG_METADATA"]);
+  const sent: unknown[] = [];
+  await page.route("**/catalog/releases/rel-3029b", (route) => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { id: "rel-3029b", title: "Paper Suns" } });
+  });
+  await page.getByRole("button", { name: "Edit release title" }).click();
+  const field = page.locator(".release-details-container").getByRole("textbox").first();
+  await field.fill("Paper Suns");
+  await field.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Paper Suns" })).toBeVisible();
+  expect(sent).toEqual([{ title: "Paper Suns" }]);
 });
