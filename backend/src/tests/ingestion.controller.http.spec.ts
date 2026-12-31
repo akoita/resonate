@@ -8,7 +8,7 @@
  */
 
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { IngestionController } from '../modules/ingestion/ingestion.controller';
 import { IngestionService } from '../modules/ingestion/ingestion.service';
 import { createControllerTestApp, authToken } from './e2e-helpers';

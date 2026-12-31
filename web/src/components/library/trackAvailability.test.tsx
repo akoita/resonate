@@ -147,11 +147,30 @@ describe("the words on an unavailable row (#1793)", () => {
     expect(html).toContain("The artist withdrew this from streaming");
   });
 
+  it("keeps a dense row to the short mark, with the sentence as its hint and for screen readers", () => {
+    const html = renderToStaticMarkup(
+      <TrackUnavailableNote availability={resolveAvailability({ available: false, onlineCopy: null })} detail="hint" />,
+    );
+
+    expect(html).toContain(">On another device</span>");
+    expect(html).toContain('title="This file is on another device.');
+    expect(html).toContain('class="sr-only"');
+    expect(html).not.toContain("track-unavailable-reason");
+  });
+
   it("says nothing at all about a track that plays fine", () => {
     const html = renderToStaticMarkup(
       <TrackUnavailableNote availability={resolveAvailability({ playable: true })} />,
     );
 
     expect(html).toBe("");
+  });
+
+  it("says a file on its way online is getting ready, not lost on another device", () => {
+    const row = { available: false, onlineCopy: { status: "processing" as const } };
+    expect(resolveAvailability(row)).toMatchObject({ playable: false, label: "Getting ready" });
+    expect(resolveAvailability({ ...row, onlineCopy: { status: "uploading" } }).label).toBe("Not finished");
+    expect(resolveAvailability({ available: false, onlineCopy: null }).label).toBe("On another device");
+    expect(isPlayableEntry({ available: true, onlineCopy: { status: "ready" } })).toBe(true);
   });
 });

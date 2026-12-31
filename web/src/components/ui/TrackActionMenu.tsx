@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 
 export type ActionMenuItem = {
     label: string;
@@ -20,6 +21,7 @@ interface TrackActionMenuProps {
  * Displays a minimal ⋮ button that opens a dropdown with available actions.
  */
 export function TrackActionMenu({ actions, className = "" }: TrackActionMenuProps) {
+    const t = useTranslations("TrackActions");
     const [isOpen, setIsOpen] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -87,8 +89,8 @@ export function TrackActionMenu({ actions, className = "" }: TrackActionMenuProp
                     e.stopPropagation();
                     setIsOpen(!isOpen);
                 }}
-                aria-label="More actions"
-                title="More actions"
+                aria-label={t("more")}
+                title={t("more")}
             >
                 <svg
                     width="18"

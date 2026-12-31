@@ -8,7 +8,7 @@
  */
 
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { AuthController } from '../modules/auth/auth.controller';
 import { AuthService } from '../modules/auth/auth.service';
 import { AuthNonceService } from '../modules/auth/auth_nonce.service';
@@ -21,6 +21,7 @@ const mockAuthService = {
   issueToken: jest.fn().mockReturnValue({ accessToken: 'test-token' }),
   issueTokenForAddress: jest.fn().mockReturnValue({ accessToken: 'test-token-addr' }),
   upsertWalletIdentity: jest.fn().mockResolvedValue({ id: 'wallet-1' }),
+  accountExists: jest.fn().mockResolvedValue(true),
 };
 
 const mockNonceService = {
@@ -63,8 +64,9 @@ describe('AuthController (e2e)', () => {
     mockAuthService.issueToken.mockReturnValue({ accessToken: 'test-token' });
     mockAuthService.issueTokenForAddress.mockReturnValue({ accessToken: 'test-token-addr' });
     mockAuthService.upsertWalletIdentity.mockResolvedValue({ id: 'wallet-1' });
-    mockNonceService.issue.mockReturnValue('nonce-abc');
-    mockNonceService.consume.mockReturnValue(true);
+    mockAuthService.accountExists.mockResolvedValue(true);
+    mockNonceService.issue.mockResolvedValue('nonce-abc');
+    mockNonceService.consume.mockResolvedValue(true);
     mockPublicClient.getChainId.mockResolvedValue(1);
     mockPublicClient.verifyMessage.mockResolvedValue(true);
     mockPublicClient.getCode.mockResolvedValue('0x6080604052');

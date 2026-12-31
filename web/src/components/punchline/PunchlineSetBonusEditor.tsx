@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   removePunchlineDropUnlock,
   setPunchlineDropUnlock,
@@ -48,6 +49,7 @@ export function PunchlineSetBonusEditor({
   onDropChange,
   addToast,
 }: PunchlineSetBonusEditorProps) {
+  const t = useTranslations("Drops");
   const reward: PunchlineUnlockReward | null = drop.unlock?.reward ?? null;
 
   const [editing, setEditing] = useState(false);
@@ -92,11 +94,11 @@ export function PunchlineSetBonusEditor({
       setEditing(false);
       addToast({
         type: "success",
-        title: "Set bonus saved",
-        message: "Fans who collect the whole set will unlock it.",
+        title: t("bonus.saved"),
+        message: t("bonus.savedBody"),
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the bonus.");
+      setError(e instanceof Error ? e.message : t("bonus.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -109,9 +111,9 @@ export function PunchlineSetBonusEditor({
       await removePunchlineDropUnlock(drop.id, token);
       onDropChange({ ...drop, unlock: null });
       setEditing(false);
-      addToast({ type: "info", title: "Set bonus removed" });
+      addToast({ type: "info", title: t("bonus.removed") });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not remove the bonus.");
+      setError(e instanceof Error ? e.message : t("bonus.removeFailed"));
     } finally {
       setSaving(false);
     }
@@ -121,10 +123,9 @@ export function PunchlineSetBonusEditor({
     <div className="punchline-bonus">
       <div className="punchline-bonus-head">
         <div>
-          <h5 className="punchline-bonus-title">🎁 Set bonus (optional)</h5>
+          <h5 className="punchline-bonus-title">{t("bonus.title")}</h5>
           <p className="punchline-hint">
-            Reward fans who collect every moment with a bonus vocal clip and a
-            note. Revealed only when they complete the set.
+            {t("bonus.lead")}
           </p>
         </div>
         {!editing && (
@@ -133,7 +134,7 @@ export function PunchlineSetBonusEditor({
             className="punchline-btn-secondary"
             onClick={startEditing}
           >
-            {reward ? "Edit bonus" : "Add bonus"}
+            {reward ? t("bonus.edit") : t("bonus.add")}
           </button>
         )}
       </div>
@@ -162,7 +163,7 @@ export function PunchlineSetBonusEditor({
           />
           <div className="punchline-field">
             <label htmlFor="punchline-bonus-message">
-              Note to completers (optional)
+              {t("bonus.note")}
               <span className="punchline-char-count">
                 {message.length}/{MAX_BONUS_MESSAGE_LEN}
               </span>
@@ -172,7 +173,7 @@ export function PunchlineSetBonusEditor({
               rows={2}
               maxLength={MAX_BONUS_MESSAGE_LEN}
               value={message}
-              placeholder="Say something only your realest fans will read…"
+              placeholder={t("bonus.notePlaceholder")}
               onChange={(e) => setMessage(e.target.value)}
             />
           </div>
@@ -189,7 +190,7 @@ export function PunchlineSetBonusEditor({
               disabled={saving}
               aria-disabled={saving}
             >
-              {saving ? "Saving…" : "Save bonus"}
+              {saving ? t("saving") : t("bonus.save")}
             </button>
             <button
               type="button"
@@ -197,7 +198,7 @@ export function PunchlineSetBonusEditor({
               onClick={() => setEditing(false)}
               disabled={saving}
             >
-              Cancel
+              {t("cancel")}
             </button>
             {reward && (
               <button
@@ -206,7 +207,7 @@ export function PunchlineSetBonusEditor({
                 onClick={remove}
                 disabled={saving}
               >
-                Remove bonus
+                {t("bonus.remove")}
               </button>
             )}
           </div>

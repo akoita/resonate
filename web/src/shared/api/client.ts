@@ -13,14 +13,15 @@ import { createSearchApi } from "./search";
  * Tokens are passed per call, so sign-in state stays with the caller.
  */
 export function createResonateApi(context: ApiContext) {
+  const catalog = createCatalogApi(context);
   return {
     auth: createAuthApi(context),
-    catalog: createCatalogApi(context),
+    catalog,
     follows: createFollowsApi(context),
     library: createLibraryApi(context),
     playback: createPlaybackApi(context),
     playlists: createPlaylistsApi(context),
-    search: createSearchApi(context),
+    search: createSearchApi(context, catalog.resolveApiAssetUrl),
   };
 }
 

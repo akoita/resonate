@@ -143,7 +143,7 @@ way across when the relationship is trustworthy:
   page instead.
 - Public artist and catalog-credit pages offer **Open in My Library** only when
   the signed-in listener has the corresponding grouping. A saved public release
-  changes its save action to **Open in My Library**.
+  changes its **Save** action to **In your library**, which opens it there.
 
 Library tabs and details are URL-driven. Artist details have one canonical
 `/library/artists/<artist-name>` implementation, while album details retain the
@@ -151,7 +151,9 @@ Library query route and include a release id when catalog evidence exists. Back
 actions name and target their parent list instead of depending on browser
 history. Scope labels use **My Library** for private groupings and **Resonate
 Catalog/Profile** for public resources. Public and Library artist pages expose
-the same Play all and Queue artist pattern when tracks are available.
+the same Play and Queue artist pattern when tracks are available. The public page
+puts Follow beside Play and opens with the artist's first five tracks, headed
+**Popular** only when current listening data ranks at least one of them (#3029).
 
 [#1450](https://github.com/akoita/resonate/issues/1450)'s warehouse marts use
 the same credited ID key so the serving contract stays consistent. They take a

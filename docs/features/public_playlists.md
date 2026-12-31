@@ -28,11 +28,17 @@ resolves those ids into a **denormalized, streamable track list**:
 
 - Catalog/remote tracks become public catalog stream/artwork paths and are
   playable by anyone.
+- Each catalog track carries its AI declaration (`aiDisclosure`), so the player
+  labels it the same way as on its release page (#3030).
 - Owner-device-only files (`source: "local"`) are **left out for every viewer
   but the owner** and only counted in `privateTrackCount` ([#2506](https://github.com/akoita/resonate/issues/2506)).
   Their titles, tags and ids are the owner's private data and nobody else can
   play them. The owner still sees them, marked `playable: false`. Discovery
   cards do not count them either.
+- Catalog tracks outside the viewer's catalog scope ([#2836](https://github.com/akoita/resonate/issues/2836))
+  are **left out and only counted** in `restrictedTrackCount`, never named. The
+  page says how many are held back and shows the catalog access notice (sign
+  in, or request access), instead of an unexplained shorter or empty list.
 
 Resolution matches the owner's rows by **`LibraryTrack.id`, `clientKey` _or_ `catalogTrackId`**,
 scoped to the owner. Catalog tracks are added to playlists by their catalog track

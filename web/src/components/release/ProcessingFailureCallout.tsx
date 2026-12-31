@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "../ui/Button";
 import { summarizeProcessingFailure } from "./processingFailure";
 
@@ -16,6 +17,7 @@ export function ProcessingFailureCallout({
   onRetry,
   onViewDiagnostics,
 }: ProcessingFailureCalloutProps) {
+  const t = useTranslations("ReleasePage");
   const failure = summarizeProcessingFailure(error);
 
   return (
@@ -33,11 +35,11 @@ export function ProcessingFailureCallout({
       <div className="processing-failure-callout__actions">
         {canRetry && (
           <Button className="processing-failure-callout__retry" onClick={onRetry}>
-            Retry Processing
+            {t("retryProcessing")}
           </Button>
         )}
         <Button variant="ghost" className="processing-failure-callout__diagnostics" onClick={onViewDiagnostics}>
-          View Diagnostics
+          {t("viewDiagnostics")}
         </Button>
       </div>
 
@@ -57,7 +59,7 @@ export function ProcessingFailureCallout({
           border: 1px solid var(--failure-border);
           color: #fecaca;
           background:
-            linear-gradient(135deg, rgba(127, 29, 29, 0.22), rgba(24, 24, 32, 0.92) 54%, rgba(88, 28, 135, 0.14));
+            linear-gradient(135deg, rgba(127, 29, 29, 0.22), rgba(34, 34, 34, 0.92) 54%, rgba(61, 61, 61, 0.14));
           box-shadow: 0 18px 60px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.04);
         }
 
@@ -66,7 +68,7 @@ export function ProcessingFailureCallout({
           --failure-accent-soft: rgba(251, 191, 36, 0.12);
           --failure-border: rgba(251, 191, 36, 0.22);
           background:
-            linear-gradient(135deg, rgba(120, 53, 15, 0.22), rgba(24, 24, 32, 0.92) 54%, rgba(88, 28, 135, 0.12));
+            linear-gradient(135deg, rgba(120, 53, 15, 0.22), rgba(34, 34, 34, 0.92) 54%, rgba(61, 61, 61, 0.12));
           color: #fde68a;
         }
 

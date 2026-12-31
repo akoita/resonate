@@ -1,5 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { DEFAULT_DJ } from "./djDefaults";
+
 type Props = {
     name: string;
     isLive: boolean;
@@ -15,15 +18,18 @@ type Props = {
  * listener typed or picked travels with it.
  */
 export default function AgentCommandBar({ name, isLive, stopping = false, onStop }: Props) {
+    const t = useTranslations("Dj");
+    // The name a DJ is created with is stored in English; one the listener typed shows as typed.
+    const shownName = name === DEFAULT_DJ.name ? t("bar.defaultName") : name;
     return (
         <div className="aid-command" data-testid="agent-command-bar">
             <div className="aid-orb">
-                <span className="aid-orb-badge">{name.slice(0, 2).toUpperCase()}</span>
+                <span className="aid-orb-badge">{shownName.slice(0, 2).toUpperCase()}</span>
             </div>
             <div className="aid-command-info">
-                <span className="aid-command-name">{name}</span>
+                <span className="aid-command-name">{shownName}</span>
                 <span className={`aid-command-status ${isLive ? "active" : ""}`}>
-                    {isLive ? "● Live" : "○ Inactive"}
+                    {isLive ? "●" : "○"} {t(isLive ? "bar.live" : "bar.off")}
                 </span>
             </div>
             {isLive ? (
@@ -35,7 +41,7 @@ export default function AgentCommandBar({ name, isLive, stopping = false, onStop
                         disabled={stopping}
                         aria-busy={stopping || undefined}
                     >
-                        {stopping ? "Stopping\u2026" : "Stop Session"}
+                        {t(stopping ? "bar.stopping" : "bar.stop")}
                     </button>
                 </div>
             ) : null}

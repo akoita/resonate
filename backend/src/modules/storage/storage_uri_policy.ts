@@ -7,7 +7,7 @@
  * forms) and returns the one canonical network target that may be fetched.
  */
 
-export type StorageUriPolicyProvider = 'gcs' | 'lighthouse' | 'local' | 'source';
+export type StorageUriPolicyProvider = 'gcs' | 'local' | 'source';
 
 export class StorageUriPolicyError extends Error {
     readonly code = 'STORAGE_URI_POLICY_REJECTED';
@@ -28,12 +28,6 @@ export interface GcsStorageUri {
     target: string;
 }
 
-export interface LighthouseStorageUri {
-    provider: 'lighthouse';
-    cid: string;
-    target: string;
-}
-
 export interface LocalStorageUri {
     provider: 'local';
     filename: string;
@@ -41,11 +35,6 @@ export interface LocalStorageUri {
     relativePath: string;
     target?: string;
 }
-
-export const LIGHTHOUSE_GATEWAY_ORIGIN = 'https://gateway.lighthouse.storage';
-export const LIGHTHOUSE_GATEWAY_PREFIX = `${LIGHTHOUSE_GATEWAY_ORIGIN}/ipfs/`;
-
-const CID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
 
 function reject(provider: StorageUriPolicyProvider, reason: string): never {
     throw new StorageUriPolicyError(provider, reason);
@@ -136,44 +125,6 @@ export function resolveGcsStorageUri(uri: string, configuredBucket: string): Gcs
 /** Alias kept deliberately small for callers that prefer parser terminology. */
 export const parseGcsStorageUri = resolveGcsStorageUri;
 export const resolveGcsUri = resolveGcsStorageUri;
-
-/**
- * Resolve the supported Lighthouse/IPFS URI forms to the exact Lighthouse
- * gateway target.
- */
-export function resolveLighthouseStorageUri(uri: string): LighthouseStorageUri {
-    const value = requireString(uri, 'lighthouse');
-    let cid: string | undefined;
-
-    const ipfsMatch = value.match(/^ipfs:\/\/([^/?#]+)$/);
-    if (ipfsMatch) {
-        cid = ipfsMatch[1];
-    } else if (value.startsWith('ipfs://')) {
-        return reject('lighthouse', 'IPFS URI must contain exactly one CID segment');
-    }
-
-    const gatewayMatch = value.match(/^https:\/\/gateway\.lighthouse\.storage\/ipfs\/([^/?#]+)$/);
-    if (gatewayMatch) {
-        cid = gatewayMatch[1];
-    } else if (value.startsWith('http://') || value.startsWith('https://')) {
-        return reject('lighthouse', 'IPFS URI must use the exact HTTPS Lighthouse gateway');
-    }
-
-    if (!cid || cid.includes('%') || cid.includes('\\') || !CID_PATTERN.test(cid)) {
-        return reject('lighthouse', 'CID is empty, ambiguous, or unsafe');
-    }
-
-    return {
-        provider: 'lighthouse',
-        cid,
-        target: `${LIGHTHOUSE_GATEWAY_PREFIX}${cid}`,
-    };
-}
-
-/** Alias kept deliberately small for callers that prefer parser terminology. */
-export const parseLighthouseStorageUri = resolveLighthouseStorageUri;
-export const resolveIpfsStorageUri = resolveLighthouseStorageUri;
-export const resolveIpfsUri = resolveLighthouseStorageUri;
 
 export interface LocalStorageUriOptions {
     /** Exact backend origin accepted for the historical absolute URL form. */

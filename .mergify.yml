@@ -16,6 +16,21 @@ queue_rules:
       - -draft
       - -conflict
 
+  # The train is built from merge commits, so the queue refreshes it with a
+  # merge rather than a rebase that would replay each update in a line.
+  - name: dependency-train
+    merge_method: squash
+    batch_size: 1
+    branch_protection_injection_mode: queue
+    checks_timeout: 60 min
+    queue_branch_prefix: mergify/merge-queue/
+    update_method: merge
+    queue_conditions:
+      - base = main
+      - head = automation/dependency-train
+      - -draft
+      - -conflict
+
 pull_request_rules:
   # The operator's merge gesture is the `ready-to-merge` label: once applied,
   # Mergify queues the PR as soon as nothing is red. The queue itself
@@ -31,6 +46,68 @@ pull_request_rules:
     actions:
       queue:
         name: main-batch
+
+  # Dependency Train auto-merge. The train PR is rebuilt by
+  # .github/workflows/dependency-train.yml from non-major Dependabot updates
+  # that touch no workflows, containers, contracts or scripts, and it runs the
+  # full CI that source Dependabot PRs skip. Once every required check and the
+  # slow desktop smoke has finished (green, or skipped by path filtering) and
+  # nothing failed, it is queued with no human label. There is deliberately no
+  # "#check-pending = 0" or "#check-failure = 0": Mergify's own rule check stays
+  # in progress while queued and is marked cancelled while CI runs, so either
+  # count would block the train forever.
+  # Once queued, the queue revalidates it against main. Merging it closes the source Dependabot PRs. Major or risky
+  # updates never enter the train and stay individually reviewable.
+  # Detect Changes and Lint must really run (a source Dependabot PR skips
+  # both); the other required checks may be skipped by path filtering. Keep
+  # the list in step with the main ruleset's required checks.
+  - name: queue the green dependency train
+    conditions:
+      - base = main
+      - head = automation/dependency-train
+      - author = resonate-dependency-train[bot]
+      - "title = chore(deps): consolidate Dependabot updates"
+      - -draft
+      - -conflict
+      # No failing check except Mergify's own (shown as "@mergify/..." in
+      # conditions). Mergify marks its "Rule: ..." check cancelled while CI is
+      # still running, and counting it would block the train forever.
+      - "-check-failure~=^(?!@mergify/|Rule: )"
+      - "check-success = Detect Changes"
+      - "check-success = Lint"
+      - or:
+          - "check-success = Smart Contract Tests"
+          - "check-skipped = Smart Contract Tests"
+      - or:
+          - "check-success = Backend Unit Tests"
+          - "check-skipped = Backend Unit Tests"
+      - or:
+          - "check-success = Backend Integration Tests"
+          - "check-skipped = Backend Integration Tests"
+      - or:
+          - "check-success = Backend Tests"
+          - "check-skipped = Backend Tests"
+      - or:
+          - "check-success = Demucs Worker Tests"
+          - "check-skipped = Demucs Worker Tests"
+      - or:
+          - "check-success = Build"
+          - "check-skipped = Build"
+      - or:
+          - "check-success = E2E Tests"
+          - "check-skipped = E2E Tests"
+      - or:
+          - "check-success = Desktop Package Smoke (windows-latest, desktop-win-unpacked)"
+          - "check-skipped = Desktop Package Smoke (windows-latest, desktop-win-unpacked)"
+      - or:
+          - "check-success = Desktop Package Smoke (macos-latest, desktop-mac-unpacked)"
+          - "check-skipped = Desktop Package Smoke (macos-latest, desktop-mac-unpacked)"
+      - or:
+          - "check-success = Desktop Package Smoke (ubuntu-latest, desktop-linux-unpacked)"
+          - "check-skipped = Desktop Package Smoke (ubuntu-latest, desktop-linux-unpacked)"
+    actions:
+      queue:
+        name: dependency-train
 
 # Post-merge branch deletion is handled by GitHub's native repo setting
 # (`delete_branch_on_merge`, enabled 2026-07-13) — Mergify's

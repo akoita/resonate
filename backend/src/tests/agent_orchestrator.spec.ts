@@ -81,6 +81,58 @@ describe("AgentOrchestratorService (listening picks)", () => {
     );
   });
 
+  describe("a swap (serveCount)", () => {
+    const swap = (extra: Record<string, unknown> = {}) => ({
+      sessionId: "s1",
+      userId: "u1",
+      recentTrackIds: [],
+      serveCount: 1,
+      preferences: { request: { genres: ["Jazz"], moods: [], energy: null, bpm: null } },
+      ...extra,
+    });
+
+    it("selects one track and says nothing about the batch's coverage", async () => {
+      const { orchestrator, recommendations } = build(makeTracks(1));
+      const result = await orchestrator.orchestrate(swap() as any);
+
+      expect(recommendations.recommend).toHaveBeenCalledWith(expect.objectContaining({ limit: 1 }));
+      expect(result.tracks.map((track) => track.trackId)).toEqual(["track-1"]);
+      expect(result.shortfall).toBe(0);
+      expect(result).not.toHaveProperty("requestCoverage");
+    });
+
+    it("shares a full My Mix batch between the lanes, then serves its first track without holding a placement", async () => {
+      const { orchestrator, recommendations, events } = build(makeTracks(5));
+      const result = await orchestrator.orchestrate(
+        swap({ preferences: {}, myMixPlan: { lanes: [], orderingVariant: "neutral" } }) as any,
+      );
+
+      expect(recommendations.recommend).toHaveBeenCalledWith(
+        expect.objectContaining({ limit: 5, skipFirstListener: true }),
+      );
+      expect(result.tracks.map((track) => track.trackId)).toEqual(["track-1"]);
+      expect(events.find((event) => event.eventName === "agent.selection").count).toBe(1);
+    });
+  });
+
+  it("records what was asked for when stand-ins fill the batch (ADR-TE-4)", async () => {
+    const { orchestrator, recommendations, events } = build(makeTracks(5));
+    const selection = await recommendations.recommend({} as never);
+    recommendations.recommend.mockResolvedValue({ ...selection, shortfallReason: "catalog_short" });
+
+    const result = await orchestrator.orchestrate({
+      sessionId: "s1",
+      userId: "u1",
+      recentTrackIds: [],
+      preferences: { energy: "low" },
+    });
+
+    expect(result.shortfall).toBe(0);
+    const decision = events.find((event) => event.eventName === "agent.decision_made");
+    expect(decision).toHaveProperty("unmetIntent");
+    expect(decision).not.toHaveProperty("shortfall");
+  });
+
   it("records unpriced pick records carrying the recommendation", async () => {
     const { orchestrator } = build(makeTracks(1));
 

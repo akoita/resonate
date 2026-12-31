@@ -97,6 +97,34 @@ describe("catalog scope (integration)", () => {
     });
   });
 
+  it("opens one release of a restricted artist to everyone, and nothing else of theirs", async () => {
+    const service = new CatalogAccessService();
+    const secondRelease = `${P}rel_hidden_two`;
+    await prisma.release.create({ data: { id: secondRelease, artistId: ids.hiddenArtist, title: `${P}${secondRelease}`, status: "published" } });
+    try {
+      expect((await service.listRestrictedReleases()).find((row) => row.releaseId === ids.hiddenRelease)).toMatchObject({ open: false });
+      expect(await service.setReleaseOpenToEveryone(ids.hiddenRelease, true)).toEqual({ releaseId: ids.hiddenRelease, open: true });
+      expect((await service.listRestrictedReleases()).find((row) => row.releaseId === ids.hiddenRelease)).toMatchObject({ open: true });
+      await runInCatalogScope(restrictedVisitor, async () => {
+        expect(await titles()).toEqual([ids.hiddenRelease, ids.openRelease].sort());
+        expect(await prisma.track.findFirst({ where: { id: ids.hiddenTrack } })).not.toBeNull();
+        expect(await prisma.stem.findUnique({ where: { id: ids.hiddenStem } })).not.toBeNull();
+        // The account itself and its other release stay hidden.
+        expect(await prisma.artist.findUnique({ where: { id: ids.hiddenArtist } })).toBeNull();
+        expect(await prisma.release.findUnique({ where: { id: secondRelease } })).toBeNull();
+      });
+      await service.setReleaseOpenToEveryone(ids.hiddenRelease, false);
+      await runInCatalogScope(restrictedVisitor, async () => {
+        expect(await titles()).toEqual([ids.openRelease]);
+        expect(await prisma.track.findFirst({ where: { id: ids.hiddenTrack } })).toBeNull();
+      });
+      await expect(service.setReleaseOpenToEveryone(`${P}missing`, true)).rejects.toThrow("not found");
+    } finally {
+      await prisma.release.updateMany({ where: { id: ids.hiddenRelease }, data: { openToEveryone: false } });
+      await prisma.release.deleteMany({ where: { id: secondRelease } });
+    }
+  });
+
   it("leaves restricted tracks out of a public playlist for a viewer without access", async () => {
     const playlist = await prisma.playlist.create({
       data: { userId: ids.owner, name: `${P}mix`, visibility: "public", trackIds: [ids.hiddenTrack, ids.openTrack] },
@@ -111,11 +139,37 @@ describe("catalog scope (integration)", () => {
       const service = new PlaylistService();
       const full = await service.getPublicPlaylist(playlist.id);
       expect(full.tracks.map((t) => t.title)).toEqual(["Hidden title", "Open title"]);
+      expect(full.restrictedTrackCount).toBe(0);
       await runInCatalogScope(restrictedVisitor, async () => {
         const view = await service.getPublicPlaylist(playlist.id);
         expect(view.tracks.map((t) => t.title)).toEqual(["Open title"]);
+        // The page says how many are held back, without naming them.
+        expect(view.restrictedTrackCount).toBe(1);
+        expect(JSON.stringify(view)).not.toContain("Hidden title");
         const listed = (await service.listPublicPlaylists({ limit: 50 })).find((p) => p.id === playlist.id);
         expect(listed?.trackCount ?? 1).toBe(1);
+      });
+    } finally {
+      await prisma.libraryTrack.deleteMany({ where: { id: { startsWith: P } } });
+      await prisma.playlist.deleteMany({ where: { id: playlist.id } });
+    }
+  });
+
+  it("does not count a deleted track as held back", async () => {
+    const playlist = await prisma.playlist.create({
+      data: { userId: ids.owner, name: `${P}gone`, visibility: "public", trackIds: [`${P}deleted_track`, ids.openTrack] },
+    });
+    await prisma.libraryTrack.createMany({
+      data: [
+        { id: `${P}lt_deleted`, userId: ids.owner, title: "Deleted title", catalogTrackId: `${P}deleted_track`, source: "remote" },
+        { id: `${P}lt_open2`, userId: ids.owner, title: "Open title", catalogTrackId: ids.openTrack, source: "remote" },
+      ],
+    });
+    try {
+      await runInCatalogScope(restrictedVisitor, async () => {
+        const view = await new PlaylistService().getPublicPlaylist(playlist.id);
+        expect(view.tracks.map((t) => t.title)).toEqual(["Open title"]);
+        expect(view.restrictedTrackCount).toBe(0);
       });
     } finally {
       await prisma.libraryTrack.deleteMany({ where: { id: { startsWith: P } } });

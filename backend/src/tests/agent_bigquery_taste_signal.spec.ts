@@ -1,6 +1,6 @@
 import {
-  AgentBigQueryTasteQueryClient,
-  AgentBigQueryTasteSignalConfig,
+  type AgentBigQueryTasteQueryClient,
+  type AgentBigQueryTasteSignalConfig,
   AgentBigQueryTasteSignalService,
   agentBigQueryTasteSignalConfigFromEnv,
   safeTasteExplanation,

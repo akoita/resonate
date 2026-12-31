@@ -14,7 +14,6 @@ import {
   contactEmailErrorCode,
   describeContactEmailError,
 } from "../../lib/contactEmail";
-import { NOTICE_CATEGORY_LABELS } from "../../lib/platformNotices";
 
 /**
  * #2169: the two pages a notice email links to. Neither needs a sign-in — the
@@ -160,6 +159,7 @@ export function UnsubscribeView({
   state: UnsubscribeState;
   onUnsubscribe: () => void;
 }) {
+  const tNotice = useTranslations("PlatformNotice");
   const t = useTranslations("EmailLink");
   const errorText = useErrorText();
   if (state.status === "ready" || state.status === "working") {
@@ -184,7 +184,7 @@ export function UnsubscribeView({
     );
   }
   if (state.status === "done") {
-    const label = state.category ? NOTICE_CATEGORY_LABELS[state.category] : null;
+    const label = state.category ? tNotice(`category.${state.category}`) : null;
     return (
       <LandingCard title={t("unsubscribedTitle")} tone="good">
         <p role="status">

@@ -1,3 +1,5 @@
+// @source-guard: reads source files from disk, so CI runs it on every backend change
+// (.github/scripts/select-backend-tests.sh).
 /**
  * Guard: listener- and agent-facing code names the CREDITED artist (#2849).
  *
@@ -35,6 +37,10 @@ const ALLOWED: Record<string, string> = {
     "Candidates keep the account label as the established hide and diversity key; creditedArtistName carries the credit (#2316)",
   "recommendations/embedding_seeds.ts":
     "Seed suppression checks every name a listener may have hidden, the account label included",
+  "catalog_access/catalog_access.service.ts":
+    "The admin list of a restricted artist's releases names the uploading account in its own column, next to the credited artist (#3163)",
+  "mcp/mcp_artist_credit.ts":
+    "artistHideKeys matches a listener's hide against the account label too, as the DJ does; the key is never shown, named or linked",
   "analytics/analytics_catalog_metadata.service.ts":
     "Analytics keeps the managing account as its own field (managerArtistName), next to the credited name",
 };

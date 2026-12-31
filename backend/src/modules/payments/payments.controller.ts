@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Query, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { FundLocalDevWalletDto } from "./payments.dto";
-import { PaymentSurface, PaymentsService } from "./payments.service";
+import { type PaymentSurface, PaymentsService } from "./payments.service";
 
 /**
  * Payment asset discovery, quotes, funding options, and local-dev funding.
@@ -9,7 +9,8 @@ import { PaymentSurface, PaymentsService } from "./payments.service";
  * The prototype `initiate` / `split-config` / `split` / `confirm` routes were
  * removed (#1890): they had no client, and any authenticated caller could
  * publish a `payment.settled` domain event with an arbitrary amount into payout
- * analytics.
+ * analytics. The in-memory ledger behind them is gone too; payments are
+ * recorded by the rail that takes them (Stripe, x402, the marketplace).
  */
 @Controller("payments")
 export class PaymentsController {

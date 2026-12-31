@@ -1,3 +1,4 @@
+import { ARTIST_ACCOUNT_WHERE } from "../artist/creator-profile";
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
@@ -127,7 +128,7 @@ export class SearchService {
 
     const [artists, credits, releases, tracks, playlists] = await Promise.all([
       prisma.artist.findMany({
-        where: { displayName: contains, releases: { some: LISTED_RELEASE_WHERE } },
+        where: { displayName: contains, releases: { some: LISTED_RELEASE_WHERE }, ...ARTIST_ACCOUNT_WHERE },
         orderBy: { displayName: "asc" },
         take: SEARCH_GROUP_LIMIT,
         select: { id: true, displayName: true, imageUrl: true },

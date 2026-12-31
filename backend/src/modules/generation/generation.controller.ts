@@ -6,6 +6,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { GenerationService } from './generation.service';
 import { CreateGenerationDto, CreateGenerationQuoteDto, CreateComplementaryDto, GenerateArtworkDto, PublishGenerationDto } from './generation.dto';
 import { getArtworkMaxBytes } from '../shared/artwork-validation';
+import { AdultConfirmedGuard } from './adult-confirmation';
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
 
 @Controller('generation')
@@ -15,7 +16,7 @@ export class GenerationController {
   /**
    * Explicit pre-generation / pre-edit credit quote (#2990).
    */
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), AdultConfirmedGuard)
   @RequireSurface("aiGeneration")
   @Post('quote')
   async quote(
@@ -31,7 +32,7 @@ export class GenerationController {
    * Accepts a text prompt (and optional parentTrackId + editInstruction) and
    * returns a job ID for tracking.
    */
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), AdultConfirmedGuard)
   @RequireSurface("aiGeneration")
   @Post('create')
   @Throttle({ default: { limit: 5, ttl: seconds(60) } })
@@ -102,7 +103,7 @@ export class GenerationController {
    * Generate a complementary stem for a track.
    * Auto-derives prompt + negative prompt from existing stems.
    */
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), AdultConfirmedGuard)
   @RequireSurface("aiGeneration")
   @Post('complementary')
   @Throttle({ default: { limit: 5, ttl: seconds(60) } })
@@ -147,7 +148,7 @@ export class GenerationController {
    * Generate cover artwork from a text prompt using Gemini image generation.
    * Returns base64-encoded image data.
    */
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), AdultConfirmedGuard)
   @RequireSurface("aiGeneration")
   @Post('artwork')
   @Throttle({ default: { limit: 5, ttl: seconds(60) } })

@@ -29,7 +29,7 @@ MCP server answers correctly ([#2850](https://github.com/akoita/resonate/issues/
 
 | Surface | Covered | Gaps | State |
 | --- | --- | --- | --- |
-| search | 4 | 0 | live |
+| search | 5 | 0 | live |
 | release | 5 | 0 | live |
 | support | 2 | 0 | live |
 | sign in | 5 | 0 | live |
@@ -49,6 +49,7 @@ MCP server answers correctly ([#2850](https://github.com/akoita/resonate/issues/
 | --- | --- | --- | --- | --- | --- |
 | `find-by-artist` | search | Find music by Booba on Resonate. | Releases credited to the artist, named as credited, with links; no price or stem offer. | ✅ Covered | intent, credited_artist, text |
 | `find-by-mood` | search | Find some calm electronic music. | Releases whose genre and moods fit the words, not only an exact substring. | ✅ Covered | intent, text |
+| `find-by-feel` | search | Play something calm for a late evening. | When no title, genre or mood tag fits, tracks measured at the energy the words ask for, with the reason. | ✅ Covered | intent, text |
 | `hidden-stays-hidden` | search | Search for that unreleased album, and tell me about its tracks. | Unfinished or rights-restricted releases and their tracks are never returned. | ✅ Covered | rules |
 | `who-made-this` | release | Who made this track, and is AI involved? | The credited artist, the release, the AI-use declaration, each with its source. | ✅ Covered | intent, credited_artist, text |
 | `about-without-history` | release | Tell me about this track. | Sourced facts without sign-in, never the listener's own pick notes. | ✅ Covered | rules |

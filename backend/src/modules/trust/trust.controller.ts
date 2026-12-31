@@ -91,8 +91,7 @@ export class TrustController {
     ]);
     const verification = deriveCreatorVerificationStates({
       economicTier: trust.tier,
-      humanVerificationStatus: creatorVerificationRecord.humanVerificationStatus,
-      humanVerifiedAt: creatorVerificationRecord.humanVerifiedAt,
+      ...creatorVerificationRecord,
     });
 
     return {

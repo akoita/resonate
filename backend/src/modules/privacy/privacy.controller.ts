@@ -12,8 +12,8 @@ import {
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
-import { AccountClosureRequest } from "@prisma/client";
-import { Response } from "express";
+import { type AccountClosureRequest } from "@prisma/client";
+import type { Response } from "express";
 import {
   ACCOUNT_CLOSURE_WINDOW_DAYS,
   AccountClosureService,

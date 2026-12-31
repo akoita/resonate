@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Campaign } from "../../lib/shows";
 import { ArtistCampaignBanners, ArtistCampaignLink, artistCampaignKicker } from "./ArtistCampaignLink";
+import { testTranslator } from "../../i18n/testTranslator";
 
 function campaign(overrides: Partial<Campaign> = {}): Campaign {
   return {
@@ -72,7 +73,7 @@ describe("ArtistCampaignBanners", () => {
   });
 
   it("labels booked campaigns", () => {
-    expect(artistCampaignKicker({ rawStatus: "booking_confirmed" }).label).toBe("Show booked");
+    expect(artistCampaignKicker({ rawStatus: "booking_confirmed" }, testTranslator("ShowCampaign")).label).toBe("Show booked");
   });
 });
 

@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import {
-  AnalyticsQuarantineRow,
-  AnalyticsWarehouseExport,
+  type AnalyticsQuarantineRow,
+  type AnalyticsWarehouseExport,
   AnalyticsWarehouseExportService,
-  EventsCleanRow,
+  type EventsCleanRow,
 } from "./analytics_warehouse";
 import { analyticsPubSubPublisherConfigFromEnv } from "./analytics_event_publisher";
 

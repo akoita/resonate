@@ -14,7 +14,7 @@ export type StemTypeTheme = {
 };
 
 const THEMES: Record<string, StemTypeTheme> = {
-  vocals: { badgeClass: "stem-type-badge--vocals", emoji: "🎤", accentRgb: "168, 85, 247" },
+  vocals: { badgeClass: "stem-type-badge--vocals", emoji: "🎤", accentRgb: "232, 194, 122" },
   drums: { badgeClass: "stem-type-badge--drums", emoji: "🥁", accentRgb: "249, 115, 22" },
   bass: { badgeClass: "stem-type-badge--bass", emoji: "🎸", accentRgb: "59, 130, 246" },
   melody: { badgeClass: "stem-type-badge--melody", emoji: "🎹", accentRgb: "236, 72, 153" },

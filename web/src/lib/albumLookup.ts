@@ -7,11 +7,10 @@
  * between tracks ("Mixed") is never replaced.
  */
 import type { AlbumLookupDetails } from "./api";
+import type { Translator } from "../i18n/translator";
 
 export const LOOKUP_FIELDS = ["year", "genre", "label"] as const;
 export type LookupField = (typeof LOOKUP_FIELDS)[number];
-
-export const LOOKUP_FIELD_LABELS: Record<LookupField, string> = { year: "year", genre: "genre", label: "label" };
 
 export function fillEmptyFields(
     values: Record<string, string>,
@@ -31,9 +30,9 @@ export function fillEmptyFields(
 }
 
 /** "Filled year and genre." / "Filled year, genre and label." */
-export function describeFilled(filled: LookupField[]): string {
-    const names = filled.map((key) => LOOKUP_FIELD_LABELS[key]);
+export function describeFilled(filled: LookupField[], t: Translator<"LocalFile">): string {
+    const names = filled.map((key) => t(`filled.${key}`));
     if (names.length === 0) return "";
-    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-    return `Filled ${list}.`;
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} ${t("filled.and")} ${names[names.length - 1]}`;
+    return t("filled.sentence", { list });
 }

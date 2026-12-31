@@ -2,10 +2,12 @@ import { Injectable, Optional } from "@nestjs/common";
 import { playlistCatalogIds } from "./mcp_playlist_tracks";
 import { prisma } from "../../db/prisma";
 import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
+import { AI_PROMOTIONAL_ELIGIBILITY_WHERE } from "../catalog/ai-disclosure.policy";
+import { hasSignal, readTasteMemoryPolicy, type TasteMemoryPolicy } from "../recommendations/taste_memory.service";
 import { PlaybackIntentsService } from "../sessions/playback_intents.service";
 import { genreOrDescriptorMatchesRequest } from "../recommendations/genre_families";
 import type { McpErrorCode } from "./mcp.constants";
-import { CREDITED_RELEASE_SELECT, creditedArtist, type CreditedArtist } from "./mcp_artist_credit";
+import { artistHideKeys, CREDITED_RELEASE_SELECT, creditedArtist, type CreditedArtist } from "./mcp_artist_credit";
 
 /**
  * Focus sessions an assistant starts for a signed-in listener (#2824): "a
@@ -13,6 +15,10 @@ import { CREDITED_RELEASE_SELECT, creditedArtist, type CreditedArtist } from "./
  * tracks only, chosen from their measured descriptors, never generated
  * filler. It plays on the listener's own Resonate after they confirm once,
  * and its plays follow the assistant play check (#2812).
+ *
+ * The set follows the rules the listener's own AI DJ follows ("How your DJ
+ * picks"): no fully AI-generated tracks, explicit tracks only when the
+ * listener turned them on for their DJ, and nothing they hid from their taste.
  */
 
 export const FOCUS_MINUTES_MIN = 10;
@@ -44,7 +50,40 @@ export type FocusCandidate = {
   genre?: string | null;
   /** The release's mood tags, as the artist typed them. */
   moods?: string[];
+  /** Every name and id the track's artists go by: each credit, the track's artist text, the release account. */
+  artistKeys?: string[];
 };
+
+/** What the listener already decided for their AI DJ; a focus set follows it too. */
+export type FocusListenerRules = {
+  /** "Include explicit tracks" on the listener's DJ; off by default. */
+  allowExplicit: boolean;
+  /** Genres, moods and artists the listener hid from their taste. */
+  hidden: TasteMemoryPolicy["hidden"];
+};
+
+/**
+ * Drops the tracks a listener hid (by genre, mood or artist), as their DJ
+ * does. A genre or mood asked for in this request wins over an older hide of
+ * that same genre or mood: what the listener says now comes first.
+ */
+export function withoutHidden(
+  candidates: FocusCandidate[],
+  hidden: TasteMemoryPolicy["hidden"],
+  asked: { genre?: string | null; mood?: string | null } = {},
+): FocusCandidate[] {
+  if (hidden.size === 0) return candidates;
+  const same = (a?: string | null, b?: string | null) =>
+    Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
+  return candidates.filter((track) => {
+    const artists = [track.artistName, track.artistId, ...(track.artistKeys ?? [])];
+    if (artists.some((artist) => hasSignal(hidden, "artist", artist))) return false;
+    // "rap" asked now reaches a track labelled Hip-Hop, exactly as the picker matches it.
+    const askedNow = Boolean(asked.genre) && genreOrDescriptorMatchesRequest(track.genre, track.families, asked.genre);
+    if (!askedNow && hasSignal(hidden, "genre", track.genre)) return false;
+    return !(track.moods ?? []).some((mood) => !same(mood, asked.mood) && hasSignal(hidden, "mood", mood));
+  });
+}
 
 export type FocusPick = { trackId: string; title: string; artist: string | null; reason: string };
 
@@ -217,8 +256,9 @@ export class FocusSessionsService {
     const genre = choices.genre?.trim().slice(0, 60) || null;
     const mood = choices.mood?.trim().slice(0, 60) || null;
 
+    const rules = await this.listenerRules(userId);
     const picks = pickFocusSet(
-      await this.candidates(choices),
+      withoutHidden(await this.candidates(choices, rules), rules.hidden, { genre, mood }),
       { minutes, energy: choices.energy ?? null, vocals: choices.vocals, seedFamilies, seedLabel, genre, mood },
       choices.random,
     );
@@ -367,7 +407,19 @@ export class FocusSessionsService {
     };
   }
 
-  private async candidates(choices: FocusChoices): Promise<FocusCandidate[]> {
+  /**
+   * The listener's DJ choices that a focus set follows. A failed read falls
+   * back to the careful defaults: no explicit tracks, nothing known as hidden.
+   */
+  private async listenerRules(userId: string): Promise<FocusListenerRules> {
+    const [config, policy] = await Promise.all([
+      prisma.agentConfig.findUnique({ where: { userId }, select: { allowExplicit: true } }).catch(() => null),
+      readTasteMemoryPolicy(userId).catch(() => null),
+    ]);
+    return { allowExplicit: config?.allowExplicit === true, hidden: policy?.hidden ?? new Map() };
+  }
+
+  private async candidates(choices: FocusChoices, rules: FocusListenerRules): Promise<FocusCandidate[]> {
     const descriptor: Record<string, unknown> = {};
     if (!choices.vocals) descriptor.vocal = "instrumental";
     if (choices.energy) descriptor.energyBand = choices.energy;
@@ -375,18 +427,22 @@ export class FocusSessionsService {
       where: {
         AND: [
           PLAYABLE_TRACK_WHERE,
+          // Same as the AI DJ: fully AI-generated music is not picked for a listener.
+          AI_PROMOTIONAL_ELIGIBILITY_WHERE,
+          ...(rules.allowExplicit ? [] : [{ explicit: false }]),
           // Artists who turned off "Allow my music in assistant focus sessions" (#2826).
           { release: { is: { artist: { is: { assistantFocusUse: { not: "disabled" } } } } } },
           ...(Object.keys(descriptor).length ? [{ descriptor: { is: descriptor } }] : []),
         ],
       },
       orderBy: { createdAt: "desc" },
-      take: CANDIDATES_MAX,
+      // Hides are applied after the read, so read further back when there are some.
+      take: rules.hidden.size > 0 ? CANDIDATES_MAX * 3 : CANDIDATES_MAX,
       select: {
         id: true,
         title: true,
         artist: true,
-        release: { select: { genre: true, moods: true, ...CREDITED_RELEASE_SELECT } },
+        release: { select: { genre: true, moods: true, artistId: true, ...CREDITED_RELEASE_SELECT } },
         descriptor: { select: { energyBand: true, vocal: true, families: true } },
         stems: {
           where: { isCurrent: true, type: { in: ["original", "master", "ORIGINAL", "MASTER"] } },
@@ -404,6 +460,7 @@ export class FocusSessionsService {
       artistId: credited.artistId,
       genre: row.release.genre ?? null,
       moods: row.release.moods ?? [],
+      artistKeys: artistHideKeys(row.artist, row.release),
       durationSeconds: row.stems[0]?.durationSeconds ?? null,
       energyBand: row.descriptor?.energyBand ?? null,
       vocal: row.descriptor?.vocal ?? null,

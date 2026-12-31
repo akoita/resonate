@@ -18,7 +18,7 @@
   padding: 24px;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #15151c;
+  background: #202020;
   color: #fff;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
 }
@@ -93,7 +93,7 @@
 }
 
 .local-file-dialog__field input:focus-visible {
-  outline: 2px solid #7c5cff;
+  outline: 2px solid var(--r-focus);
   outline-offset: 1px;
 }
 
@@ -128,11 +128,13 @@
 
 .local-file-dialog__btn--primary {
   border-color: transparent;
-  background: #7c5cff;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
 }
 
 .local-file-dialog__btn--primary:hover:not(:disabled) {
-  background: #6a4ae8;
+  background: var(--r-primary-hover);
+  color: var(--r-on-primary);
 }
 
 .local-file-dialog--wide {
@@ -155,7 +157,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, rgba(124, 92, 255, 0.25), rgba(255, 255, 255, 0.04));
+  background: rgba(255, 255, 255, 0.09);
   color: rgba(255, 255, 255, 0.55);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
@@ -193,7 +195,7 @@
 }
 
 .local-file-dialog__file:focus + label {
-  outline: 2px solid #7c5cff;
+  outline: 2px solid var(--r-focus);
   outline-offset: 2px;
 }
 
@@ -212,7 +214,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 .local-file-dialog__grid {
@@ -226,7 +228,7 @@
 }
 
 .local-file-dialog__field input::placeholder {
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--r-on-surface-muted);
 }
 
 .local-file-dialog__field input:disabled {
@@ -238,7 +240,7 @@
   align-self: center;
   margin: 0;
   font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 /* "Look up details" in Edit album (#2538). */
@@ -300,12 +302,12 @@
 
 .local-file-dialog__match:hover:not(:disabled),
 .local-file-dialog__match:focus-visible {
-  border-color: rgba(124, 92, 255, 0.6);
-  background: rgba(124, 92, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .local-file-dialog__match:focus-visible {
-  outline: 2px solid #7c5cff;
+  outline: 2px solid var(--r-focus);
   outline-offset: 2px;
 }
 
@@ -330,8 +332,8 @@
   border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 600;
-  color: #c4b5fd;
-  background: rgba(124, 92, 255, 0.16);
+  color: var(--r-on-surface-variant);
+  background: rgba(255, 255, 255, 0.08);
   white-space: nowrap;
 }
 

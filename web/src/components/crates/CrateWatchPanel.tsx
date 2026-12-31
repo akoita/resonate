@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { setCrateWatch } from "../../lib/api";
@@ -11,6 +12,7 @@ import {
   type CrateWatch,
 } from "../../lib/crates";
 import { CrateWatchView } from "./CrateWatchView";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 export type CrateWatchPanelProps = {
   crateId: string;
@@ -33,6 +35,8 @@ export function CrateWatchPanel({
   entitlements,
   onWatchChange,
 }: CrateWatchPanelProps) {
+  const t = useTranslations("CrateWatch");
+  const say = useKnownText();
   const { token } = useAuth();
   const { addToast } = useToast();
   const [days, setDays] = useState<number>(DEFAULT_WATCH_DAYS);
@@ -61,17 +65,17 @@ export function CrateWatchPanel({
         onWatchChange(result.crate.watch);
         addToast({
           type: "success",
-          title: mode === "notify" ? "Watching this crate" : "Stopped watching",
+          title: mode === "notify" ? t("toast.watching") : t("toast.stopped"),
         });
       } catch (err) {
         if (mountedRef.current) {
-          setError(crateErrorMessage(err, "The watch could not be changed. Please try again."));
+          setError(crateErrorMessage(err, t("toast.failed")));
         }
       } finally {
         if (mountedRef.current) setBusy(false);
       }
     },
-    [addToast, crateId, days, onWatchChange, token],
+    [addToast, crateId, days, onWatchChange, token, t],
   );
 
   return (
@@ -80,7 +84,7 @@ export function CrateWatchPanel({
       watch={watch}
       days={days}
       busy={busy}
-      error={error}
+      error={error ? say(error) : null}
       onDaysChange={setDays}
       onTurnOn={() => void change("notify")}
       onStop={() => void change("off")}

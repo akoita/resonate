@@ -82,6 +82,16 @@ export const ASSISTANT_SCENARIOS: readonly AssistantScenario[] = [
     coveredBy: { file: SCENARIOS_SPEC, test: "finds music by mood and genre in plain words, best fit first" },
   },
   {
+    id: "find-by-feel",
+    surface: "search",
+    request: "Play something calm for a late evening.",
+    tools: ["catalog.search"],
+    expected: "When no title, genre or mood tag fits, tracks measured at the energy the words ask for, with the reason.",
+    status: "covered",
+    checks: ["intent", "text"],
+    coveredBy: { file: SCENARIOS_SPEC, test: "answers a feel no tag carries from measured energy, and says why" },
+  },
+  {
     id: "hidden-stays-hidden",
     surface: "search",
     request: "Search for that unreleased album, and tell me about its tracks.",

@@ -7,17 +7,7 @@ import {
   SHOW_CAMPAIGN_FIXTURES,
   type ShowCampaignEscrowLink,
 } from "../fixtures/show_campaigns";
-import { GcsStorageProvider } from "../modules/storage/gcs_storage_provider";
-import { LighthouseStorageProvider } from "../modules/storage/lighthouse_storage_provider";
-import { LocalStorageProvider } from "../modules/storage/local_storage_provider";
-import type { StorageProvider } from "../modules/storage/storage_provider";
-
-function storageProvider(config: ConfigService): StorageProvider {
-  const provider = config.get<string>("STORAGE_PROVIDER", "local");
-  if (provider === "gcs") return new GcsStorageProvider(config);
-  if (provider === "ipfs" || provider === "filecoin") return new LighthouseStorageProvider(config);
-  return new LocalStorageProvider();
-}
+import { createStorageProvider } from "../modules/storage/storage_provider.factory";
 
 function assertSafeEnvironment() {
   const environment = process.env.DEPLOY_ENV || process.env.APP_ENV || process.env.NODE_ENV || "development";
@@ -85,7 +75,7 @@ async function main() {
     : resolve(process.cwd(), "fixtures", "show-campaigns", "assets");
 
   const escrowLinks = escrowLinksFromEnv();
-  const result = await applyShowCampaignFixtures(prisma, storageProvider(new ConfigService()), {
+  const result = await applyShowCampaignFixtures(prisma, createStorageProvider(new ConfigService()), {
     assetDirectory,
     chainId,
     dryRun,

@@ -212,6 +212,43 @@ export class CatalogAccessService {
     return { artistId: updated.id, visibility: updated.catalogVisibility as CatalogVisibility };
   }
 
+  /** Releases of restricted artists, opened ones first: the only ones the per-release switch changes. */
+  async listRestrictedReleases() {
+    const releases = await basePrisma.release.findMany({
+      where: { artist: { is: { catalogVisibility: CATALOG_VISIBILITY_RESTRICTED } } },
+      orderBy: [{ openToEveryone: "desc" }, { createdAt: "desc" }],
+      take: 1_000,
+      select: {
+        id: true,
+        title: true,
+        primaryArtist: true,
+        status: true,
+        openToEveryone: true,
+        artist: { select: { displayName: true } },
+      },
+    });
+    return releases.map((release) => ({
+      releaseId: release.id,
+      title: release.title,
+      creditedArtist: release.primaryArtist ?? null,
+      account: release.artist.displayName,
+      status: release.status,
+      open: release.openToEveryone,
+    }));
+  }
+
+  /** Opens one release of a restricted artist to everyone, or closes it again (#3163). */
+  async setReleaseOpenToEveryone(releaseId: string, open: boolean) {
+    const release = await basePrisma.release.findUnique({ where: { id: releaseId }, select: { id: true } });
+    if (!release) throw new NotFoundException("Release not found");
+    const updated = await basePrisma.release.update({
+      where: { id: releaseId },
+      data: { openToEveryone: open },
+      select: { id: true, openToEveryone: true },
+    });
+    return { releaseId: updated.id, open: updated.openToEveryone };
+  }
+
   /** Sets every artist that exists now (artists created later stay public). */
   async setAllArtistsVisibility(visibility: CatalogVisibility) {
     const result = await basePrisma.artist.updateMany({ data: { catalogVisibility: visibility } });

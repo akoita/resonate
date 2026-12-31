@@ -14,7 +14,7 @@
  *     .expect(200);
  */
 
-import { INestApplication, Type } from '@nestjs/common';
+import { type INestApplication, type Type } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { JwtModule } from '@nestjs/jwt';

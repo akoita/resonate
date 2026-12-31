@@ -6,19 +6,30 @@ import { EncryptionService } from "../encryption/encryption.service";
 import { EventBus } from "../shared/event_bus";
 import { X402Config } from "../x402/x402.config";
 import {
-  X402PaymentChallenge,
+  type X402PaymentChallenge,
   X402PaymentService,
 } from "../x402/x402.payment.service";
 import {
   buildStemX402Receipt,
   encodeX402ReceiptHeader,
 } from "../x402/x402.receipt";
-import { formatUsdcAmount, QuoteLicenseKey } from "../x402/x402.quote";
+import { formatUsdcAmount, type QuoteLicenseKey } from "../x402/x402.quote";
 import { getX402ChainId } from "../x402/x402.public";
 import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
 import { knownStemFileExtension } from "../shared/stem-media";
-import { stemSourceFacts, type StemSourceFacts } from "../shared/stem-source";
-import { plainLicenseTerms } from "../contracts/stem_license_tier";
+import {
+  isSeparatedStem,
+  SEPARATED_STEM_NOT_SOLD_CODE,
+  SEPARATED_STEM_NOT_SOLD_REFUSAL,
+  stemSourceFacts,
+  type StemSourceFacts,
+} from "../shared/stem-source";
+import {
+  isSelfServeLicenseTier,
+  LICENSE_BY_REQUEST_CODE,
+  LICENSE_BY_REQUEST_MESSAGE,
+  plainLicenseTerms,
+} from "../contracts/stem_license_tier";
 import { isSurfaceEnabled } from "../../config/product_surfaces";
 
 export type McpStemQuote = {
@@ -122,17 +133,38 @@ export class McpStemService {
 
   private readonly logger = new Logger(McpStemService.name);
 
-  async quote(stemId: string, licenseType: QuoteLicenseKey): Promise<McpStemQuote> {
+  async quote(stemId: string, requestedLicense: string): Promise<McpStemQuote> {
+    const licenseType = this.requireSellableLicense(stemId, requestedLicense);
     this.assertX402Enabled();
     const stem = await this.requireDownloadableStem(stemId);
     return this.buildQuote(stem, licenseType);
   }
 
+  /**
+   * Only the self-serve tiers are quoted or sold. Business use is a request to
+   * the artist (ADR-LD-12 §5, #3133), so no agent can buy it here.
+   */
+  private requireSellableLicense(stemId: string, requested: string): QuoteLicenseKey {
+    const key = String(requested ?? "").trim().toLowerCase();
+    if (isSelfServeLicenseTier(key)) return key;
+    throw new McpToolError(
+      "LICENSE_UNAVAILABLE",
+      key === "commercial"
+        ? LICENSE_BY_REQUEST_MESSAGE
+        : `License tier "${key}" is not sold here. Choose personal or remix.`,
+      {
+        stemId,
+        ...(key === "commercial" ? { reason: LICENSE_BY_REQUEST_CODE } : {}),
+      },
+    );
+  }
+
   async download(
     stemId: string,
-    licenseType: QuoteLicenseKey,
+    requestedLicense: string,
     paymentProof?: string,
   ): Promise<McpStemDownloadResult> {
+    const licenseType = this.requireSellableLicense(stemId, requestedLicense);
     this.assertX402Enabled();
     const stem = await this.requireDownloadableStem(stemId);
     const quote = await this.buildQuote(stem, licenseType);
@@ -389,9 +421,7 @@ export class McpStemService {
       usage:
         licenseType === "personal"
           ? "Personal listening or evaluation of the purchased stem."
-          : licenseType === "remix"
-            ? "Remix-oriented use subject to the returned receipt and platform license terms."
-            : "Commercial-oriented use subject to the returned receipt and platform license terms.",
+          : "Remix-oriented use subject to the returned receipt and platform license terms.",
       attribution:
         "Retain stem, track, artist, release, license, and receipt context when handing this resource to downstream tools.",
       constraints: [
@@ -480,6 +510,13 @@ export class McpStemService {
         `Stem ${stemId} has no downloadable file`,
         { stemId },
       );
+    }
+    // ADR-LD-11 §2 (#3134): a separated part is not sold as a file.
+    if (isSeparatedStem(stem)) {
+      throw new McpToolError("RESOURCE_UNAVAILABLE", SEPARATED_STEM_NOT_SOLD_REFUSAL.message, {
+        stemId,
+        reason: SEPARATED_STEM_NOT_SOLD_CODE,
+      });
     }
     return stem;
   }

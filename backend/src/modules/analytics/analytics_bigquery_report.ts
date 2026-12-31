@@ -1,5 +1,5 @@
 import { GoogleAuth } from "google-auth-library";
-import { AnalyticsFactRow, AnalyticsViewRow, analyticsWarehouseConfigFromEnv } from "./analytics_warehouse";
+import { type AnalyticsFactRow, type AnalyticsViewRow, analyticsWarehouseConfigFromEnv } from "./analytics_warehouse";
 
 export const ANALYTICS_REPORT_SOURCE = Symbol("ANALYTICS_REPORT_SOURCE");
 

@@ -8,7 +8,7 @@
  */
 
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { CompositionController } from "../modules/composition/composition.controller";
 import { CompositionService } from "../modules/composition/composition.service";
 import { writeAdminAuditEvent } from "../modules/admin_audit/admin_audit_event";

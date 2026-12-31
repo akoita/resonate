@@ -1,8 +1,8 @@
 import {
   Injectable,
   Logger,
-  OnModuleDestroy,
-  OnModuleInit,
+  type OnModuleDestroy,
+  type OnModuleInit,
   Optional,
 } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
@@ -18,7 +18,7 @@ import {
   toAiDisclosureRecord,
 } from "./ai-disclosure.policy";
 import {
-  PopularityWindow,
+  type PopularityWindow,
   POPULARITY_WINDOWS,
   audienceActorId,
   audienceMeetsThreshold,

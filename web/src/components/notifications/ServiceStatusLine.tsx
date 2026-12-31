@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { getServiceStatus, type ServiceStatus } from "../../lib/api";
 
 const CACHE_MS = 60_000;
@@ -27,6 +28,7 @@ function loadServiceStatus(): Promise<ServiceStatus | null> {
  * there is no active status.
  */
 export default function ServiceStatusLine() {
+  const t = useTranslations("PlatformNotice");
   const [status, setStatus] = useState<ServiceStatus | null>(null);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export default function ServiceStatusLine() {
       <p className="service-status-line__title">{status.title}</p>
       <p className="service-status-line__body">{status.body}</p>
       <p className="service-status-line__more">
-        Still stuck? <Link href="/support">Contact support</Link>
+        {t.rich("stillStuck", { link: (chunks) => <Link href="/support">{chunks}</Link> })}
       </p>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useTranslations } from "next-intl";
 
 interface AgentBudgetModalProps {
     isOpen: boolean;
@@ -26,6 +27,7 @@ function AgentBudgetModalContent({
     onConfirm,
     onClose,
 }: AgentBudgetModalProps) {
+    const t = useTranslations("DjSetup");
     const [budget, setBudget] = useState(currentBudget);
     const [inputValue, setInputValue] = useState(String(currentBudget));
     const inputRef = useRef<HTMLInputElement>(null);
@@ -93,7 +95,7 @@ function AgentBudgetModalContent({
                 className="budget-modal"
                 onClick={(e) => e.stopPropagation()}
                 role="dialog"
-                aria-label="Edit Monthly Budget"
+                aria-label={t("modal.aria")}
             >
                 {/* Header */}
                 <div className="budget-modal__header">
@@ -104,10 +106,10 @@ function AgentBudgetModalContent({
                         </svg>
                     </div>
                     <div>
-                        <h3 className="budget-modal__title">Monthly Budget</h3>
-                        <p className="budget-modal__subtitle">Set a spending limit for your AI DJ</p>
+                        <h3 className="budget-modal__title">{t("modal.title")}</h3>
+                        <p className="budget-modal__subtitle">{t("modal.lead")}</p>
                     </div>
-                    <button className="budget-modal__close" onClick={onClose} aria-label="Close">
+                    <button className="budget-modal__close" onClick={onClose} aria-label={t("modal.close")}>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                             <line x1="18" y1="6" x2="6" y2="18" />
                             <line x1="6" y1="6" x2="18" y2="18" />
@@ -129,7 +131,7 @@ function AgentBudgetModalContent({
                         onBlur={handleInputBlur}
                         onKeyDown={handleKeyDown}
                     />
-                    <span className="budget-modal__period">/mo</span>
+                    <span className="budget-modal__period">{t("modal.perMonth")}</span>
                 </div>
 
                 {/* Slider */}
@@ -164,7 +166,7 @@ function AgentBudgetModalContent({
                 {/* Spending context */}
                 <div className="budget-modal__context">
                     <div className="budget-modal__context-row">
-                        <span className="budget-modal__context-label">Spent this month</span>
+                        <span className="budget-modal__context-label">{t("modal.spent")}</span>
                         <span className="budget-modal__context-value">${spentUsd.toFixed(2)}</span>
                     </div>
                     <div className="budget-modal__progress-track">
@@ -174,24 +176,24 @@ function AgentBudgetModalContent({
                         />
                     </div>
                     <div className="budget-modal__context-row">
-                        <span className="budget-modal__context-label">Remaining</span>
+                        <span className="budget-modal__context-label">{t("modal.remaining")}</span>
                         <span className={`budget-modal__context-value budget-modal__context-value--${alertLevel}`}>
                             ${remaining.toFixed(2)}
                         </span>
                     </div>
                     {alertLevel === "warning" && (
                         <div className="budget-modal__alert budget-modal__alert--warning">
-                            ⚠️ Approaching budget limit ({pct.toFixed(0)}% used)
+                            {t("modal.approaching", { pct: pct.toFixed(0) })}
                         </div>
                     )}
                     {alertLevel === "critical" && (
                         <div className="budget-modal__alert budget-modal__alert--critical">
-                            🚨 Almost at budget limit ({pct.toFixed(0)}% used)
+                            {t("modal.almost", { pct: pct.toFixed(0) })}
                         </div>
                     )}
                     {alertLevel === "exhausted" && (
                         <div className="budget-modal__alert budget-modal__alert--exhausted">
-                            🛑 Budget exceeded — agent purchases will be blocked
+                            {t("modal.exceeded")}
                         </div>
                     )}
                 </div>
@@ -199,14 +201,14 @@ function AgentBudgetModalContent({
                 {/* Actions */}
                 <div className="budget-modal__actions">
                     <button className="budget-modal__btn budget-modal__btn--cancel" onClick={onClose}>
-                        Cancel
+                        {t("cancel")}
                     </button>
                     <button
                         className="budget-modal__btn budget-modal__btn--confirm"
                         onClick={() => onConfirm(budget)}
                         disabled={!changed}
                     >
-                        {changed ? `Update to $${budget}/mo` : "No Change"}
+                        {changed ? t("modal.update", { budget }) : t("modal.noChange")}
                     </button>
                 </div>
             </div>

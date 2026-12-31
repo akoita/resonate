@@ -1,19 +1,19 @@
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
-import { AnalyticsEvent, Prisma } from "@prisma/client";
+import { type AnalyticsEvent, Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { shouldPreserveForAudit } from "./analytics_audit_families";
 import { pseudonymousAnalyticsActorId } from "./analytics_identity";
 import { analyticsWarehouseConfigFromEnv } from "./analytics_warehouse";
 import {
   ANALYTICS_EVENT_STORE,
-  AnalyticsEventStore,
+  type AnalyticsEventStore,
   PrismaAnalyticsEventStore,
   analyticsWarehouseLockKey,
 } from "./analytics_event_store";
 import {
   ANALYTICS_WAREHOUSE_GOVERNANCE,
-  AnalyticsWarehouseGovernanceTarget,
-  WarehouseErasureResult,
+  type AnalyticsWarehouseGovernanceTarget,
+  type WarehouseErasureResult,
   analyticsWarehouseGovernanceFromEnv,
 } from "./analytics_warehouse_governance";
 import { deleteExpiredShowPledgeDemandContexts } from "../scene_scout/show_pledge_demand";

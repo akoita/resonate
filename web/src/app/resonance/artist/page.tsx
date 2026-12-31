@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import { useToast } from "../../../components/ui/Toast";
 import { type ArtistYearRecap, getArtistYearRecap } from "../../../lib/api";
-import { formatListeningTime, MOMENT_LABELS, MOMENT_ORDER, pluralize, topMoment } from "../../../lib/listeningStats";
+import { formatListeningTime, MOMENT_ORDER, topMoment } from "../../../lib/listeningStats";
 import { artistShareText, countOrFew, RESONANCE_HREF } from "../../../lib/resonance";
 import { resonanceSerif } from "../../../lib/resonanceFont";
 import "../../../styles/resonance.css";
+import { useResonanceWords } from "../../../components/resonance/useResonanceWords";
 
 function Cover({ src, name }: { src: string | null; name: string }) {
   const [failed, setFailed] = useState(false);
@@ -26,6 +28,9 @@ function Cover({ src, name }: { src: string | null; name: string }) {
 }
 
 export default function ArtistResonancePage() {
+  const tListening = useTranslations("Listening");
+  const t = useTranslations("Resonance");
+  const words = useResonanceWords();
   const { status, token, sessionChecked } = useAuth();
   const { addToast } = useToast();
   const [choice, setChoice] = useState<{ year?: number; artistId?: string }>({});
@@ -57,10 +62,10 @@ export default function ArtistResonancePage() {
   const copy = async () => {
     if (!recap) return;
     try {
-      await navigator.clipboard.writeText(`${artistShareText(recap)} ${window.location.origin}${RESONANCE_HREF}`);
-      addToast({ type: "success", title: "Copied", message: "Paste it wherever you talk to your listeners." });
+      await navigator.clipboard.writeText(`${artistShareText(recap, t)} ${window.location.origin}${RESONANCE_HREF}`);
+      addToast({ type: "success", title: t("share.copied"), message: t("artist.pasteAnywhere") });
     } catch {
-      addToast({ type: "error", title: "Couldn't copy", message: "Your browser blocked the clipboard." });
+      addToast({ type: "error", title: t("share.copyFailed"), message: t("share.clipboardBlocked") });
     }
   };
 
@@ -68,17 +73,17 @@ export default function ArtistResonancePage() {
   const time = recap ? formatListeningTime(recap.minutes) : null;
 
   return (
-    <AuthGate title="Sign in to see your artist recap.">
+    <AuthGate title={t("artist.signIn")}>
       <main className={`rz-page rz-artist-page ${resonanceSerif.variable}`} aria-busy={state === "loading"}>
         <header className="rz-artist-hero">
-          <p className="rz-kicker">Resonance for artists</p>
-          <h1 className="rz-title">{recap ? `${recap.artist.name}'s ${recap.year}` : "Your year as an artist"}</h1>
-          <p className="rz-lede">How listeners met your music this year. Counts only: listeners are never named.</p>
+          <p className="rz-kicker">{t("artist.eyebrow")}</p>
+          <h1 className="rz-title">{recap ? `${recap.artist.name}'s ${recap.year}` : t("artist.title")}</h1>
+          <p className="rz-lede">{t("artist.lead")}</p>
           {recap && (recap.artists.length > 1 || recap.years.length > 1) && (
             <div className="rz-artist-pickers">
               {recap.artists.length > 1 && (
                 <label className="rz-year">
-                  <span>Artist</span>
+                  <span>{t("artist.artist")}</span>
                   <select value={recap.artist.id} onChange={(event) => {
                       setState("loading");
                       setChoice((prev) => ({ ...prev, artistId: event.target.value }));
@@ -93,7 +98,7 @@ export default function ArtistResonancePage() {
               )}
               {recap.years.length > 1 && (
                 <label className="rz-year">
-                  <span>Year</span>
+                  <span>{t("story.year")}</span>
                   <select value={recap.year} onChange={(event) => {
                       setState("loading");
                       setChoice((prev) => ({ ...prev, year: Number(event.target.value) }));
@@ -110,10 +115,10 @@ export default function ArtistResonancePage() {
           )}
         </header>
 
-        {state === "loading" && <p className="rz-note">Tuning your year…</p>}
+        {state === "loading" && <p className="rz-note">{t("page.tuning")}</p>}
         {state === "error" && (
           <div className="rz-error" role="alert">
-            <span>We couldn&apos;t load your recap.</span>
+            <span>{t("artist.loadFailed")}</span>
             <button
               type="button"
               className="rz-button"
@@ -122,16 +127,16 @@ export default function ArtistResonancePage() {
                 void load();
               }}
             >
-              Try again
+              {t("page.tryAgain")}
             </button>
           </div>
         )}
         {state === "none" && (
           <section className="rz-artist-card">
-            <h2 className="rz-subtitle">No artist profile on this account</h2>
-            <p className="rz-note">Your listener year is waiting for you instead.</p>
+            <h2 className="rz-subtitle">{t("artist.noProfile")}</h2>
+            <p className="rz-note">{t("artist.listenerInstead")}</p>
             <Link className="rz-button rz-button-primary" href={RESONANCE_HREF}>
-              Open your Resonance
+              {t("artist.openYours")}
             </Link>
           </section>
         )}
@@ -139,30 +144,30 @@ export default function ArtistResonancePage() {
         {state === "ready" && recap && time && (
           <div className="rz-artist-grid">
             <section className="rz-artist-card is-wide is-glow">
-              <h2 className="rz-subtitle">Listeners reached</h2>
-              <p className="rz-giant">{countOrFew(recap.listeners)}</p>
+              <h2 className="rz-subtitle">{t("artist.reached")}</h2>
+              <p className="rz-giant">{countOrFew(recap.listeners, t)}</p>
               <div className="rz-stats">
                 <div className="rz-stat">
-                  <span className="rz-stat-value">{recap.plays.toLocaleString("en")}</span>
-                  <span className="rz-stat-label">{recap.plays === 1 ? "play" : "plays"}</span>
+                  <span className="rz-stat-value">{recap.plays.toLocaleString(words.locale)}</span>
+                  <span className="rz-stat-label">{recap.plays === 1 ? t("visual.play") : t("visual.plays")}</span>
                 </div>
                 <div className="rz-stat">
                   <span className="rz-stat-value">{time.text}</span>
-                  <span className="rz-stat-label">listened</span>
+                  <span className="rz-stat-label">{t("readout.listened")}</span>
                 </div>
                 <div className="rz-stat">
-                  <span className="rz-stat-value">{recap.saves.toLocaleString("en")}</span>
-                  <span className="rz-stat-label">{recap.saves === 1 ? "save" : "saves"}</span>
+                  <span className="rz-stat-value">{recap.saves.toLocaleString(words.locale)}</span>
+                  <span className="rz-stat-label">{recap.saves === 1 ? t("artist.save") : t("artist.saves")}</span>
                 </div>
               </div>
               {recap.plays === 0 && (
-                <p className="rz-note">No counted plays yet this year. Share a release and your first listeners show up here.</p>
+                <p className="rz-note">{t("artist.noPlays")}</p>
               )}
             </section>
 
             {recap.topTracks.length > 0 && (
               <section className="rz-artist-card is-tracks">
-                <h2 className="rz-subtitle">Your most played</h2>
+                <h2 className="rz-subtitle">{t("artist.mostPlayed")}</h2>
                 <ol className="rz-track-list">
                   {recap.topTracks.map((track, index) => (
                     <li key={track.trackId}>
@@ -170,9 +175,9 @@ export default function ArtistResonancePage() {
                       <Cover src={track.artworkUrl} name={track.title} />
                       <span className="rz-track-text">
                         <span className="rz-track-title">{track.title}</span>
-                        <span className="rz-track-artist">{track.listeners === null ? "A few listeners" : pluralize(track.listeners, "listener")}</span>
+                        <span className="rz-track-artist">{track.listeners === null ? t("artist.fewListeners") : words.count("listener", track.listeners)}</span>
                       </span>
-                      <span className="rz-track-plays">{pluralize(track.plays, "play")}</span>
+                      <span className="rz-track-plays">{words.count("play", track.plays)}</span>
                     </li>
                   ))}
                 </ol>
@@ -180,48 +185,48 @@ export default function ArtistResonancePage() {
             )}
 
             <section className="rz-artist-card">
-              <h2 className="rz-subtitle">Your community</h2>
+              <h2 className="rz-subtitle">{t("artist.community")}</h2>
               <dl className="rz-facts">
                 <div>
-                  <dt>New followers</dt>
-                  <dd>{recap.followers.gained.toLocaleString("en")}</dd>
+                  <dt>{t("artist.newFollowers")}</dt>
+                  <dd>{recap.followers.gained.toLocaleString(words.locale)}</dd>
                 </div>
                 <div>
-                  <dt>Followers now</dt>
-                  <dd>{recap.followers.total.toLocaleString("en")}</dd>
+                  <dt>{t("artist.followersNow")}</dt>
+                  <dd>{recap.followers.total.toLocaleString(words.locale)}</dd>
                 </div>
                 <div>
-                  <dt>First listeners of new releases</dt>
-                  <dd>{countOrFew(recap.firstListeners)}</dd>
+                  <dt>{t("artist.firstListeners")}</dt>
+                  <dd>{countOrFew(recap.firstListeners, t)}</dd>
                 </div>
                 <div>
-                  <dt>Releases this year</dt>
-                  <dd>{recap.releases.toLocaleString("en")}</dd>
+                  <dt>{t("artist.releases")}</dt>
+                  <dd>{recap.releases.toLocaleString(words.locale)}</dd>
                 </div>
               </dl>
             </section>
 
             <section className="rz-artist-card">
-              <h2 className="rz-subtitle">Your music, reworked</h2>
+              <h2 className="rz-subtitle">{t("artist.reworked")}</h2>
               <dl className="rz-facts">
                 <div>
-                  <dt>Remixes started</dt>
-                  <dd>{recap.remixes.started.toLocaleString("en")}</dd>
+                  <dt>{t("artist.remixesStarted")}</dt>
+                  <dd>{recap.remixes.started.toLocaleString(words.locale)}</dd>
                 </div>
                 <div>
-                  <dt>Remixes published</dt>
-                  <dd>{recap.remixes.published.toLocaleString("en")}</dd>
+                  <dt>{t("artist.remixesPublished")}</dt>
+                  <dd>{recap.remixes.published.toLocaleString(words.locale)}</dd>
                 </div>
                 <div>
-                  <dt>Stems sold</dt>
-                  <dd>{recap.stemsSold.toLocaleString("en")}</dd>
+                  <dt>{t("artist.stemsSold")}</dt>
+                  <dd>{recap.stemsSold.toLocaleString(words.locale)}</dd>
                 </div>
               </dl>
             </section>
 
             {moment && (
               <section className="rz-artist-card">
-                <h2 className="rz-subtitle">When listeners played you</h2>
+                <h2 className="rz-subtitle">{t("artist.when")}</h2>
                 <ul className="rz-moments">
                   {MOMENT_ORDER.map((key) => {
                     const max = Math.max(...MOMENT_ORDER.map((m) => recap.moments[m]), 1);
@@ -230,8 +235,8 @@ export default function ArtistResonancePage() {
                         <span className="rz-moment-bar" aria-hidden="true">
                           <span style={{ transform: `scaleY(${Math.max(0.04, recap.moments[key] / max)})` }} />
                         </span>
-                        <span className="rz-moment-label">{MOMENT_LABELS[key].label}</span>
-                        <span className="visually-hidden">{pluralize(recap.moments[key], "play")}</span>
+                        <span className="rz-moment-label">{tListening(`moment.${key}`)}</span>
+                        <span className="visually-hidden">{words.count("play", recap.moments[key])}</span>
                       </li>
                     );
                   })}
@@ -240,19 +245,18 @@ export default function ArtistResonancePage() {
             )}
 
             <section className="rz-artist-card is-wide">
-              <h2 className="rz-subtitle">Thank your listeners</h2>
-              <p className="rz-lede">{artistShareText(recap)}</p>
+              <h2 className="rz-subtitle">{t("artist.thank")}</h2>
+              <p className="rz-lede">{artistShareText(recap, t)}</p>
               <div className="rz-share-actions">
                 <button type="button" className="rz-button rz-button-primary" onClick={() => void copy()}>
-                  Copy message and link
+                  {t("artist.copyMessage")}
                 </button>
                 <Link className="rz-button" href={RESONANCE_HREF}>
-                  Your listener year
+                  {t("artist.listenerYear")}
                 </Link>
               </div>
               <p className="rz-note">
-                Plays count only from listeners who let Resonate remember their listening, and never your own.
-                {recap.truncated ? " This year is so busy that only the most recent plays are counted." : ""}
+                {t("artist.note", { isTruncated: (recap.truncated) ? "yes" : "no" })}
               </p>
             </section>
           </div>

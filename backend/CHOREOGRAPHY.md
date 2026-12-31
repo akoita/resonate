@@ -205,7 +205,7 @@ sequenceDiagram
 
 ### Scenario
 
-A user starts an AI agent session. The agent selects tracks, makes pricing decisions, and executes purchases. This chain spans **4 services**: `SessionsService` → `AgentOrchestrationService` → `AgentPurchaseService` → `WalletService`.
+A user starts an AI agent session. The agent selects tracks and records its decisions; it never buys (the agent purchase path was removed on 2026-12-26). This chain spans **3 services**: `SessionsService` → `AgentOrchestrationService` → `WalletService`.
 
 ### Participants
 
@@ -213,7 +213,6 @@ A user starts an AI agent session. The agent selects tracks, makes pricing decis
 | --------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------- |
 | `SessionsService`           | **Publisher** — Creates session, emits `session.started`                             | `sessions/sessions.service.ts`            |
 | `AgentOrchestrationService` | **Publisher** — Selects tracks, emits `agent.track_selected` + `agent.decision_made` | `sessions/agent_orchestration.service.ts` |
-| `AgentPurchaseService`      | **Publisher** — Executes purchase, emits `agent.purchase_completed`                  | `agents/agent_purchase.service.ts`        |
 | `WalletService`             | **Side effect** — Budget tracking, emits `wallet.spent`                              | `identity/wallet.service.ts`              |
 
 ### Sequence Diagram
@@ -223,7 +222,6 @@ sequenceDiagram
     participant Test as Test Runner
     participant SS as SessionsService
     participant AOS as AgentOrchestrationService
-    participant APS as AgentPurchaseService
     participant EB as EventBus
     participant DB as Postgres
 
@@ -239,37 +237,6 @@ sequenceDiagram
 
     Test->>DB: Assert: Session exists
     Test->>Test: Assert: track returned with priceUsd
-
-    Test->>APS: purchase(sessionId, userId, listingId, ...)
-    APS->>DB: prisma.agentTransaction.create(status=pending)
-    APS->>DB: prisma.agentTransaction.update(status=confirmed)
-    APS->>EB: publish(agent.purchase_completed)
-
-    Test->>DB: Assert: AgentTransaction.status = "confirmed"
-```
-
-```mermaid
-sequenceDiagram
-    participant Test as Test Runner
-    participant SS as SessionsService
-    participant AOS as AgentOrchestrationService
-    participant APS as AgentPurchaseService
-    participant EB as EventBus
-    participant DB as Postgres
-
-    Note over Test: Scenario 3b — Budget Exhausted
-    Test->>SS: startSession(budgetCap=0.01)
-    SS->>DB: prisma.session.create()
-
-    Test->>AOS: selectNextTrack()
-    AOS->>DB: prisma.track.findMany()
-    AOS->>EB: publish(agent.decision_made)
-
-    Test->>APS: purchase() with priceUsd > remaining
-    APS--xTest: return { success: false, reason: "budget_exceeded" }
-
-    Test->>EB: Assert: agent.purchase_failed NOT emitted
-    Test->>DB: Assert: No AgentTransaction created
 ```
 
 ### DB Assertions
@@ -279,9 +246,6 @@ sequenceDiagram
 | `startSession`               | `Session`          | exists         | `true`                              |
 | `startSession`               | `Session`          | `budgetCapUsd` | matches input                       |
 | `selectNextTrack`            | —                  | return value   | `{ status: "ok", track, priceUsd }` |
-| `purchase` (success)         | `AgentTransaction` | `status`       | `"confirmed"`                       |
-| `purchase` (success)         | `AgentTransaction` | `txHash`       | non-null                            |
-| `purchase` (budget exceeded) | `AgentTransaction` | —              | not created                         |
 
 ### Event Assertions
 
@@ -290,14 +254,11 @@ sequenceDiagram
 | `startSession`       | `session.started`          | `sessionId`, `userId`, `budgetCapUsd`  |
 | `selectNextTrack`    | `agent.track_selected`     | `sessionId`, `trackId`                 |
 | `selectNextTrack`    | `agent.decision_made`      | `sessionId`, `priceUsd`, `licenseType` |
-| `purchase` (success) | `agent.purchase_completed` | `txHash`, `mode: "onchain"`            |
 
 ### When to Update
 
 - Change `SessionsService.startSession()` → update session seeding
 - Change `AgentOrchestrationService.selectNextTrack()` → update track selection assertions
-- Change `AgentPurchaseService.purchase()` → update transaction assertions
-- Change wallet budget logic → update budget exhaustion test
 
 ---
 
@@ -387,7 +348,6 @@ Use this table to find which choreography test(s) to update when changing an eve
 | `session.started`            | SessionsService                         | EventsGateway    | Flow 3            |
 | `agent.track_selected`       | AgentOrchestrationService               | EventsGateway    | Flow 3            |
 | `agent.decision_made`        | AgentOrchestrationService               | EventsGateway    | Flow 3            |
-| `agent.purchase_completed`   | AgentPurchaseService                    | EventsGateway    | Flow 3            |
 | `generation.started`         | GenerationService                       | EventsGateway    | Flow 4            |
 | `generation.progress`        | GenerationService                       | EventsGateway    | Flow 4            |
 | `generation.completed`       | GenerationService                       | EventsGateway    | Flow 4            |

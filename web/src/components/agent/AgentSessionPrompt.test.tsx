@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { AgentMixVocabulary, AgentRightNow, AgentSessionRequest, ListeningLane } from "../../lib/api";
 import AgentSessionPrompt, { fineTuneSummaryOf, isSubmitKey } from "./AgentSessionPrompt";
-import { SESSION_PRESETS, SESSION_PROMPT_EXAMPLES, soundPresetsForFamilies } from "./sessionPresetData";
+import { SESSION_PRESETS, SESSION_PROMPT_EXAMPLE_KEYS, soundPresetsForFamilies } from "./sessionPresetData";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("Dj");
 
 const request: AgentSessionRequest = {
   genres: ["deep house"],
@@ -45,7 +48,7 @@ describe("AgentSessionPrompt", () => {
     expect(html).toContain("<textarea");
     expect(html).toContain('maxLength="500"');
     // The placeholder is a real example the parser fully reads.
-    expect(html).toContain(`placeholder="${SESSION_PROMPT_EXAMPLES[0]}"`);
+    expect(html).toContain(`placeholder="${t(SESSION_PROMPT_EXAMPLE_KEYS[0])}"`);
     expect(html).toContain("Not saved.");
     expect(html).toContain("Start session");
     // No saved vibes are known yet, so no starting-taste line.
@@ -306,6 +309,9 @@ describe("AgentSessionPrompt", () => {
       expect(withHabits).toContain("<strong>Chill, Jazz</strong>");
       // Cold start: nothing else to follow, so the saved vibes are what the DJ starts from.
       const coldStart = render({ rightNow: rightNow(cold), savedVibes: ["Chill", "Jazz"] });
+      expect(coldStart).toContain("Your DJ will start from your saved vibes.");
+      // A default DJ has none (#3028): don't promise them.
+      expect(render({ rightNow: rightNow(cold), savedVibes: [] })).toContain("Your DJ will start from the whole catalog.");
       expect(coldStart).toContain("With no filters, your DJ starts from:");
     });
   });
@@ -434,8 +440,8 @@ describe("AgentSessionPrompt", () => {
   });
 
   it("rotates the placeholder through examples only while the box is empty", () => {
-    expect(SESSION_PROMPT_EXAMPLES.length).toBeGreaterThan(1);
-    expect(render()).toContain(`placeholder="${SESSION_PROMPT_EXAMPLES[0]}"`);
+    expect(SESSION_PROMPT_EXAMPLE_KEYS.length).toBeGreaterThan(1);
+    expect(render()).toContain(`placeholder="${t(SESSION_PROMPT_EXAMPLE_KEYS[0])}"`);
     expect(render({ text: "Club" })).not.toContain('placeholder="Club"');
   });
 
@@ -648,13 +654,13 @@ describe("isSubmitKey (#2747)", () => {
 describe("fineTuneSummaryOf (#2748)", () => {
   const none = { energy: null, bpm: null, discovery: null, explicit: false, fillSimilar: false };
   it("is empty when nothing was changed", () => {
-    expect(fineTuneSummaryOf(none)).toEqual([]);
-    expect(fineTuneSummaryOf({ ...none, discovery: "mixed", bpm: { min: null, max: null } })).toEqual([]);
+    expect(fineTuneSummaryOf(none, t)).toEqual([]);
+    expect(fineTuneSummaryOf({ ...none, discovery: "mixed", bpm: { min: null, max: null } }, t)).toEqual([]);
   });
   it("lists each changed filter in plain words", () => {
-    expect(fineTuneSummaryOf({ energy: "high", bpm: { min: 120, max: 128 }, discovery: "new", explicit: true, fillSimilar: true }))
+    expect(fineTuneSummaryOf({ energy: "high", bpm: { min: 120, max: 128 }, discovery: "new", explicit: true, fillSimilar: true }, t))
       .toEqual(["High energy", "120–128 BPM", "New artists", "Explicit on", "Fill with similar"]);
-    expect(fineTuneSummaryOf({ ...none, bpm: { min: 120, max: null } })).toEqual(["120+ BPM"]);
-    expect(fineTuneSummaryOf({ ...none, bpm: { min: null, max: 128 }, discovery: "familiar" })).toEqual(["Up to 128 BPM", "Familiar"]);
+    expect(fineTuneSummaryOf({ ...none, bpm: { min: 120, max: null } }, t)).toEqual(["120+ BPM"]);
+    expect(fineTuneSummaryOf({ ...none, bpm: { min: null, max: 128 }, discovery: "familiar" }, t)).toEqual(["Up to 128 BPM", "Familiar"]);
   });
 });

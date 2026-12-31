@@ -1,5 +1,6 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, OnModuleInit, NotFoundException } from "@nestjs/common";
-import { mcpSearchTerms, mcpTermScore, moodSpellings } from "./mcp_search_terms";
+import { ARTIST_ACCOUNT_WHERE } from "../artist/creator-profile";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, type OnModuleInit, NotFoundException } from "@nestjs/common";
+import { MCP_ENERGY_MOODS, mcpEnergyAsk, mcpFitsAWholeWord, mcpSearchTerms, mcpTermScore, moodSpellings } from "./mcp_search_terms";
 import { LicenseType, Prisma, type AiDisclosureLevel, type Artist, type ShowArtistAuthorityStatus } from "@prisma/client";
 import { EventBus } from "../shared/event_bus";
 import { validateArtworkUpload } from "../shared/artwork-validation";
@@ -13,15 +14,16 @@ import {
   resolveLocalStorageUri,
 } from "../storage/storage_uri_policy";
 import {
-  CatalogTrackStatusEvent,
-  IpNftMintedEvent,
-  StemsFailedEvent,
-  StemsProcessedEvent,
-  StemsUploadedEvent,
+  type CatalogTrackStatusEvent,
+  type IpNftMintedEvent,
+  type StemsFailedEvent,
+  type StemsProcessedEvent,
+  type StemsUploadedEvent,
 } from "../../events/event_types";
 import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import { withPublicAudioFeatures } from "./track-audio-features";
 import { shapeTrackAbout, type TrackAbout } from "./track_about";
+import { orderForFlow, trackFlowFacts, type TrackFlowFacts, type TrackFlowResponse } from "./track_flow";
 import { TrackNoteAssistant } from "./track_note_assistant";
 import type { TrackNoteDraft } from "./track_note_assist";
 import { checkTrackArtistNote, ownerTrackArtistNoteView, type OwnerTrackArtistNote } from "./track_artist_note";
@@ -57,13 +59,14 @@ import {
 } from "./catalog_values";
 import {
   AI_DISCLOSURE_VERSION,
+  AI_BROWSE_DEFAULT_WHERE,
   AiDisclosureValidationError,
   deriveReleaseAiDisclosureSummary,
   normalizeAiDisclosureInput,
   toAiDisclosureRecord,
   type AiDisclosureInput,
 } from "./ai-disclosure.policy";
-import { DEFAULT_SEPARATION_MODEL } from "../shared/stem-source";
+import { DEFAULT_SEPARATION_MODEL, isPaidLosslessStem } from "../shared/stem-source";
 import type { ArtistRemixConsentUpdatedEvent } from "../../events/event_types";
 import {
   currentSourceHoldReason,
@@ -92,7 +95,7 @@ const RELEASE_HAS_PUBLISHED_REMIXES = {
   message: "Published remixes are built on this release, so it can't be deleted.",
 } as const;
 import { lossyPreviewFor } from "../shared/stem-preview";
-import { catalogScopeCacheTag } from "../../db/catalog_scope";
+import { catalogScopeCacheTag, currentCatalogScope } from "../../db/catalog_scope";
 
 export const PUBLIC_RELEASE_ROUTES: UploadRightsRoute[] = [
   "LIMITED_MONITORING",
@@ -418,6 +421,8 @@ export type McpCatalogSearchItem = {
   deeplink: string;
   /** Public, playable tracks in release order, so an assistant can play or seed one. */
   tracks: Array<{ id: string; title: string; artist: string }>;
+  /** Why the release is in the answer when no title, genre or mood tag matched: its measured energy. */
+  reason?: string;
 };
 
 /** Release statuses whose tracks have public "About this track" facts. */
@@ -1552,7 +1557,30 @@ export class CatalogService implements OnModuleInit {
     });
   }
 
-  async listPublished(limit = 20, primaryArtist?: string): Promise<any[]> {
+  /** Whether the signed-in caller chose to see fully AI-generated music while browsing; never for a visitor. */
+  private async viewerShowsAiGeneratedMusic(): Promise<boolean> {
+    const viewerUserId = currentCatalogScope()?.viewerUserId;
+    if (!viewerUserId) return false;
+    const settings = await prisma.listenerTasteMemorySettings.findUnique({
+      where: { userId: viewerUserId },
+      select: { showAiGeneratedMusic: true },
+    });
+    return settings?.showAiGeneratedMusic ?? false;
+  }
+
+  /**
+   * The newest public releases (Home, the catalog). Fully AI-generated releases
+   * are left out unless the caller opted in; one artist's releases
+   * (`primaryArtist`) are always complete, because the listener went to them,
+   * and management forms ask for everything with `includeAiGenerated`.
+   */
+  async listPublished(
+    limit = 20,
+    primaryArtist?: string,
+    options: { includeAiGenerated?: boolean } = {},
+  ): Promise<any[]> {
+    const hideAiGenerated =
+      !primaryArtist && !options.includeAiGenerated && !(await this.viewerShowsAiGeneratedMusic());
     const releases = await prisma.release.findMany({
       where: {
         status: { in: ['ready', 'published'] },
@@ -1563,6 +1591,7 @@ export class CatalogService implements OnModuleInit {
               { rightsRoute: { in: PUBLIC_RELEASE_ROUTES } },
             ],
           },
+          ...(hideAiGenerated ? [AI_BROWSE_DEFAULT_WHERE] : []),
           ...(primaryArtist
             ? [{
                 OR: [
@@ -1659,7 +1688,7 @@ export class CatalogService implements OnModuleInit {
     );
 
     if (consolidated.some(Boolean)) {
-      return this.listPublished(limit, primaryArtist);
+      return this.listPublished(limit, primaryArtist, options);
     }
 
     return releases
@@ -1689,8 +1718,8 @@ export class CatalogService implements OnModuleInit {
       aiDisclosure: AiDisclosureInput;
     }>;
   }) {
-    const artist = await prisma.artist.findUnique({
-      where: { userId: input.userId },
+    const artist = await prisma.artist.findFirst({
+      where: { userId: input.userId, ...ARTIST_ACCOUNT_WHERE },
     });
 
     if (!artist) {
@@ -1796,7 +1825,7 @@ export class CatalogService implements OnModuleInit {
   ) {
     const managerArtist = await tx.artist.findUnique({
       where: { id: input.managerArtistId },
-      select: { id: true, displayName: true },
+      select: { id: true, displayName: true, uploadsFor: true },
     });
     if (!managerArtist) {
       throw new BadRequestException("Release manager artist profile was not found");
@@ -1840,6 +1869,7 @@ export class CatalogService implements OnModuleInit {
         const resolution = await this.findOrCreatePublicArtistProfile(
           tx,
           credit.displayName || managerArtist.displayName,
+          managerArtist.uploadsFor === "own" ? managerArtist.id : null,
         );
         artist = resolution.artist;
         identityStatus = resolution.identityStatus;
@@ -1864,6 +1894,8 @@ export class CatalogService implements OnModuleInit {
   private async findOrCreatePublicArtistProfile(
     tx: Prisma.TransactionClient,
     displayName: string,
+    /** The uploader's account profile when it is the artist: its name is no sign of a second artist. */
+    ownAccountArtistId: string | null,
   ) {
     const normalizedDisplayName = normalizeCreditName(displayName);
     if (!normalizedDisplayName) {
@@ -1871,7 +1903,10 @@ export class CatalogService implements OnModuleInit {
     }
 
     const matches = await tx.artist.findMany({
-      where: { displayName: { equals: normalizedDisplayName, mode: "insensitive" } },
+      where: {
+        displayName: { equals: normalizedDisplayName, mode: "insensitive" },
+        ...(ownAccountArtistId ? { id: { not: ownAccountArtistId } } : {}),
+      },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     if (matches.length === 1 && matches[0].profileType === "public_artist" && matches[0].userId === null) {
@@ -1986,6 +2021,41 @@ export class CatalogService implements OnModuleInit {
     const { artistIntro, ...rest } = track;
     const introDurationMs = artistIntro?.status === "active" ? artistIntro.durationMs : null;
     return { ...withNormalizedAiDisclosure(withPublicAudioFeatures(rest)), introDurationMs };
+  }
+
+  /**
+   * Flow facts for a list of tracks: measured tempo, key and energy, plus the
+   * same ids ordered so the list flows. Only public, playable tracks have
+   * facts; any other id is still kept in `order`, as unknown.
+   */
+  async getTrackFlow(trackIds: readonly string[]): Promise<TrackFlowResponse> {
+    const rows = await prisma.track.findMany({
+      where: {
+        id: { in: [...trackIds] },
+        contentStatus: "clean",
+        release: { status: "published", withdrawnAt: null },
+      },
+      select: {
+        id: true,
+        rightsRoute: true,
+        release: { select: { rightsRoute: true } },
+        stems: {
+          where: { isCurrent: true, type: "original" },
+          select: { audioFeatures: true },
+          take: 1,
+        },
+      },
+    });
+    const factsById = new Map<string, TrackFlowFacts>();
+    for (const row of rows) {
+      // The same rule as public playback: nothing about a track the public cannot hear.
+      if (!this.isPubliclyVisible(this.getMostRestrictiveRoute(row.rightsRoute, row.release.rightsRoute))) continue;
+      factsById.set(row.id, trackFlowFacts(row.id, row.stems[0]?.audioFeatures));
+    }
+    return {
+      tracks: trackIds.flatMap((trackId) => factsById.get(trackId) ?? []),
+      order: orderForFlow(trackIds, factsById),
+    };
   }
 
   /**
@@ -2353,7 +2423,7 @@ export class CatalogService implements OnModuleInit {
               status: "disabled",
               reason: "No public stems are available for this track.",
             },
-        activeListings.length > 0
+        activeListings.length > 0 && track.aiDisclosureLevel !== "ALL"
           ? {
               key: "buy_license",
               label: PLAYER_ACTION_LABELS.buy_license,
@@ -2370,7 +2440,11 @@ export class CatalogService implements OnModuleInit {
               key: "buy_license",
               label: PLAYER_ACTION_LABELS.buy_license,
               status: "disabled",
-              reason: "No active stem license is available.",
+              // Fully AI-generated music is never sold or licensed (ADR-BM-4
+              // AI policy), so say that rather than "no licence yet".
+              reason: track.aiDisclosureLevel === "ALL"
+                ? "Fully AI-generated music is free to play and share, and never sold or licensed."
+                : "No active stem license is available.",
             },
         hasRemixListing || hasRemixableMint
           ? {
@@ -2460,8 +2534,11 @@ export class CatalogService implements OnModuleInit {
         artist: {
           // #2666: stemListing tells the release page whether the artist
           // chose to offer stems as collectibles.
-          select: { id: true, displayName: true, userId: true, stemListing: true }
+          // #3163: catalogVisibility, with openToEveryone, lets the owner's
+          // page say truthfully who can listen.
+          select: { id: true, displayName: true, userId: true, stemListing: true, catalogVisibility: true }
         },
+        openToEveryone: true,
         artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
         tracks: {
           orderBy: { position: "asc" },
@@ -2545,8 +2622,9 @@ export class CatalogService implements OnModuleInit {
             artworkMimeType: true,
             artworkRevision: true,
             artist: {
-              select: { id: true, displayName: true, userId: true, stemListing: true }
+              select: { id: true, displayName: true, userId: true, stemListing: true, catalogVisibility: true }
             },
+            openToEveryone: true,
             artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
             tracks: {
               orderBy: { position: "asc" },
@@ -3729,7 +3807,7 @@ export class CatalogService implements OnModuleInit {
   async searchMcpCatalog(
     query: string,
     limit = 10,
-  ): Promise<{ items: McpCatalogSearchItem[] }> {
+  ): Promise<{ items: McpCatalogSearchItem[]; matchedBy?: string }> {
     const trimmedQuery = query.trim();
     const cappedLimit = Math.min(Math.max(limit, 1), 25);
     const now = new Date();
@@ -3751,6 +3829,8 @@ export class CatalogService implements OnModuleInit {
       tracks: {
         select: {
           id: true,
+          title: true,
+          artist: true,
           ...AI_DISCLOSURE_SELECT,
           stems: {
             where: { isCurrent: true },
@@ -3808,7 +3888,24 @@ export class CatalogService implements OnModuleInit {
             take: MCP_TERM_CANDIDATES_MAX,
           })
         : [];
-      const candidates = [...allTerms, ...anyTerm];
+      // A request for a feel ("something calm for a late evening") keeps only
+      // releases that carry one of its words whole, so "late" inside
+      // "Chocolate" does not stand in for the measured answer below.
+      const feelAsked = mcpEnergyAsk(trimmedQuery) !== null;
+      const candidates = [...allTerms, ...anyTerm].filter((release) =>
+        !feelAsked ||
+        mcpFitsAWholeWord(
+          [
+            release.title,
+            release.genre ?? "",
+            ...release.moods,
+            release.primaryArtist ?? "",
+            ...release.artistCredits.map((credit) => credit.displayName ?? ""),
+            ...release.tracks.flatMap((track) => [track.title, track.artist ?? ""]),
+          ],
+          terms,
+        ),
+      );
       const ranked = candidates
         .map((release, order) => ({
           release,
@@ -3830,9 +3927,62 @@ export class CatalogService implements OnModuleInit {
       releases.push(...ranked.slice(0, cappedLimit).map((entry) => entry.release));
     }
 
+    // Still nothing: a word about how the music should feel ("calm", "for the
+    // gym") is answered from the moods artists chose that say the same, then
+    // from each track's measured energy. Music generated from a prompt is left
+    // out, as in recommendations.
+    const energyAsk = releases.length === 0 ? mcpEnergyAsk(trimmedQuery) : null;
+    const energyMoods = energyAsk ? [...MCP_ENERGY_MOODS[energyAsk.band]] : [];
+    const notGenerated: Prisma.TrackWhereInput = { aiDisclosureLevel: { not: "ALL" } };
+    const energyTrackWhere: Prisma.TrackWhereInput | null = energyAsk
+      ? { descriptor: { is: { energyBand: energyAsk.band } }, ...notGenerated }
+      : null;
+    if (energyAsk && energyTrackWhere) {
+      const tagged = energyMoods.length
+        ? await prisma.release.findMany({
+            where: {
+              ...publicReleaseWhere,
+              moods: { hasSome: energyMoods },
+              tracks: { some: { AND: [PLAYABLE_TRACK_WHERE, notGenerated] } },
+            },
+            select: mcpSelect,
+            orderBy: { createdAt: "desc" },
+            take: cappedLimit,
+          })
+        : [];
+      const measured = tagged.length < cappedLimit
+        ? await prisma.release.findMany({
+            where: {
+              ...publicReleaseWhere,
+              id: { notIn: tagged.map((release) => release.id) },
+              tracks: { some: { AND: [PLAYABLE_TRACK_WHERE, energyTrackWhere] } },
+            },
+            select: mcpSelect,
+            orderBy: { createdAt: "desc" },
+            take: cappedLimit - tagged.length,
+          })
+        : [];
+      releases.push(...tagged, ...measured);
+    }
+    const byEnergy = energyAsk !== null && releases.length > 0;
+    /** The artist's mood that put a release in an energy answer, when one did. */
+    const energyMoodOf = (release: { moods: string[] }) =>
+      byEnergy ? release.moods.find((mood) => energyMoods.includes(mood)) ?? null : null;
+    const taggedIds = releases.filter((release) => energyMoodOf(release)).map((release) => release.id);
+
     const playable = releases.length
       ? await prisma.track.findMany({
-          where: { AND: [PLAYABLE_TRACK_WHERE, { releaseId: { in: releases.map((r) => r.id) } }] },
+          where: {
+            AND: [
+              PLAYABLE_TRACK_WHERE,
+              { releaseId: { in: releases.map((r) => r.id) } },
+              // An energy answer lists a tagged release whole, and otherwise
+              // only the tracks measured at that level.
+              ...(byEnergy && energyTrackWhere
+                ? [{ OR: [{ releaseId: { in: taggedIds }, ...notGenerated }, energyTrackWhere] }]
+                : []),
+            ],
+          },
           orderBy: [{ releaseId: "asc" }, { position: "asc" }],
           select: { id: true, title: true, artist: true, releaseId: true },
         })
@@ -3844,8 +3994,18 @@ export class CatalogService implements OnModuleInit {
       tracksByRelease.set(track.releaseId, list);
     }
 
+    const energyReason = (release: { moods: string[] }) => {
+      if (!byEnergy || !energyAsk) return null;
+      const mood = energyMoodOf(release);
+      return mood
+        ? `The artist tagged it ${mood}; you asked for "${energyAsk.word}".`
+        : `Measured as ${energyAsk.band} energy; you asked for "${energyAsk.word}".`;
+    };
+
     return {
+      ...(byEnergy && energyAsk ? { matchedBy: `measured_energy:${energyAsk.band}` } : {}),
       items: releases.map((release) => ({
+        ...(energyReason(release) ? { reason: energyReason(release) as string } : {}),
         id: release.id,
         title: release.title,
         artist: publicArtistCreditName(release),
@@ -4243,7 +4403,7 @@ export class CatalogService implements OnModuleInit {
     // #1976: an official stem is a lossless file buyers pay for. This route is
     // unauthenticated, so it never serves one; buyers download through
     // `POST /encryption/download`, and internal callers pass `includeRestricted`.
-    if (!options?.includeRestricted && stem.source === "official") return null;
+    if (!options?.includeRestricted && isPaidLosslessStem(stem)) return null;
 
     // Replaced and pending stems are retained for audit and existing entitlements,
     // but the unauthenticated blob route must only serve the active revision.
@@ -4404,7 +4564,11 @@ export class CatalogService implements OnModuleInit {
     const load = () => this.loadStemPreviewAudio(stem);
     // #1976: an official stem is a lossless file buyers pay for; the public route
     // sends only a lossy MP3 transcode of it, bounded and cached (stem-preview.ts).
-    if (stem.source === "official") return lossyPreviewFor(stem.id, load);
+    // A separated stem kept as FLAC follows the same rule, but waits its turn: a
+    // page that mixes the stems of a new track asks for all six at once.
+    if (isPaidLosslessStem(stem)) {
+      return lossyPreviewFor(stem.id, load, { queue: stem.source === "separated" });
+    }
     return load();
   }
 
@@ -4414,7 +4578,7 @@ export class CatalogService implements OnModuleInit {
     data: Uint8Array | Buffer | null;
     mimeType: string | null;
   }): Promise<{ data: Buffer; mimeType: string }> {
-    // Handle encrypted content from IPFS/Lighthouse
+    // Handle encrypted content
     // We prioritize this over stem.data because stem.data might contain the encrypted blob
     if (stem.encryptionMetadata) {
       // Use internal service credential (SBPR-004) for backend-initiated decryption.

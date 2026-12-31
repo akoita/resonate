@@ -24,6 +24,12 @@ jest.mock('../modules/auth/kernel_passkey_signature', () => ({
   ...jest.requireActual('../modules/auth/kernel_passkey_signature'),
   provenKernelPasskey: jest.fn().mockResolvedValue(null),
 }));
+// The provider-backed address check has its own spec (sign_in_email_guard.spec.ts).
+jest.mock('../modules/auth/sign_in_email_guard', () => ({
+  signInEmailHasAccount: jest.fn().mockResolvedValue(false),
+}));
+import { signInEmailHasAccount } from '../modules/auth/sign_in_email_guard';
+const mockEmailHasAccount = signInEmailHasAccount as jest.Mock;
 import { recoverMessageAddress } from 'viem';
 import { provenKernelPasskey } from '../modules/auth/kernel_passkey_signature';
 const mockRecover = recoverMessageAddress as jest.Mock;
@@ -35,6 +41,7 @@ const mockAuthService = {
   issueToken: jest.fn().mockReturnValue({ accessToken: 'tok' }),
   issueTokenForAddress: jest.fn().mockReturnValue({ accessToken: 'tok-addr' }),
   upsertWalletIdentity: jest.fn().mockResolvedValue({ id: 'wallet-1' }),
+  accountExists: jest.fn().mockResolvedValue(true),
 };
 
 const mockNonceService = {
@@ -81,8 +88,9 @@ beforeEach(() => {
   mockAuthService.issueToken.mockReturnValue({ accessToken: 'tok' });
   mockAuthService.issueTokenForAddress.mockReturnValue({ accessToken: 'tok-addr' });
   mockAuthService.upsertWalletIdentity.mockResolvedValue({ id: 'wallet-1' });
-  mockNonceService.issue.mockReturnValue('nonce-123');
-  mockNonceService.consume.mockReturnValue(true);
+  mockAuthService.accountExists.mockResolvedValue(true);
+  mockNonceService.issue.mockResolvedValue('nonce-123');
+  mockNonceService.consume.mockResolvedValue(true);
   mockSignupFaucet.maybeFundOnSignup.mockResolvedValue({ status: 'skipped', reason: 'disabled' });
   mockAccountClosure.cancel.mockResolvedValue(null);
   // The account's own check (ERC-6492/ERC-1271) says yes unless a test says otherwise.
@@ -131,9 +139,9 @@ describe('AuthController', () => {
 
   // ----- nonce() -----
   describe('nonce()', () => {
-    it('wraps nonceService.issue in { nonce } object', () => {
+    it('wraps nonceService.issue in { nonce } object', async () => {
       const ctrl = makeController();
-      const result = ctrl.nonce({ address: '0xABC' });
+      const result = await ctrl.nonce({ address: '0xABC' });
       expect(result).toEqual({ nonce: 'nonce-123' });
       expect(mockNonceService.issue).toHaveBeenCalledWith('0xABC');
     });
@@ -175,7 +183,7 @@ describe('AuthController', () => {
     it('local dev EOA: returns invalid_nonce when nonce does not match', async () => {
       mockPublicClient.getChainId.mockResolvedValue(31337);
       mockPublicClient.verifyMessage.mockResolvedValue(true);
-      mockNonceService.consume.mockReturnValue(false);
+      mockNonceService.consume.mockResolvedValue(false);
       const ctrl = makeController();
 
       const result = await ctrl.verify(body({ signerAddress: '0xEOA' }));
@@ -285,6 +293,19 @@ describe('AuthController', () => {
       expect(mockProvenKernelPasskey).not.toHaveBeenCalled();
     });
 
+    // An email or Google sign-up arrives as a plain sign-in: only the server
+    // knows the account is new.
+    it.each([[true, false], [false, true]])('tells the faucet whether the sign-in created the account (existed: %s)', async (existed, newAccount) => {
+      mockPublicClient.getChainId.mockResolvedValue(84532);
+      mockAuthService.accountExists.mockResolvedValue(existed);
+
+      await makeController().verify(body({ authMode: 'login', chainId: 84532 }));
+
+      expect(mockSignupFaucet.maybeFundOnSignup).toHaveBeenCalledWith(
+        expect.objectContaining({ authMode: 'login', newAccount }),
+      );
+    });
+
     it('signup on the active chain invokes the signup faucet after successful auth', async () => {
       mockPublicClient.getChainId.mockResolvedValue(11155111);
       mockSignupFaucet.maybeFundOnSignup.mockResolvedValueOnce({
@@ -302,6 +323,7 @@ describe('AuthController', () => {
 
       expect(mockSignupFaucet.maybeFundOnSignup).toHaveBeenCalledWith({
         authMode: 'register',
+        newAccount: false,
         requestedChainId: 11155111,
         verifiedChainId: 11155111,
         userId: '0xsmartaccount',
@@ -367,7 +389,7 @@ describe('AuthController', () => {
 
     it('returns invalid_nonce on mismatch, before checking the signature', async () => {
       mockPublicClient.getChainId.mockResolvedValue(1);
-      mockNonceService.consume.mockReturnValue(false);
+      mockNonceService.consume.mockResolvedValue(false);
       const ctrl = makeController();
 
       const result = await ctrl.verify(body());
@@ -459,6 +481,25 @@ describe('verify() in invitation mode', () => {
     expect(mockAuthService.issueTokenForAddress).not.toHaveBeenCalled();
   });
 
+  it('refuses a second account for an address the provider says already has one, before spending a code (#2876)', async () => {
+    const proof = { authorization: 'Bearer x', stamp: 'stamp-value-0123456', timestamp: '1796000000000' };
+    mockEmailHasAccount.mockResolvedValueOnce(true);
+    const result = await makeGatedController().verify(body({ inviteCode: 'ABCD-EFGH-JKMN', signInEmailProof: proof }));
+    expect(result).toEqual({ status: 'email_has_account' });
+    expect(mockEmailHasAccount).toHaveBeenCalledWith(proof);
+    expect(invitations.reserve).not.toHaveBeenCalled();
+    expect(mockAuthService.upsertWalletIdentity).not.toHaveBeenCalled();
+  });
+
+  it('never asks the provider about an account that already exists (#2876)', async () => {
+    accountExists.mockResolvedValue(true);
+    mockEmailHasAccount.mockClear();
+    const proof = { authorization: 'Bearer x', stamp: 'stamp-value-0123456', timestamp: '1796000000000' };
+    const result = await makeGatedController().verify(body({ signInEmailProof: proof }));
+    expect(result).toEqual(expect.objectContaining({ accessToken: 'tok-addr' }));
+    expect(mockEmailHasAccount).not.toHaveBeenCalled();
+  });
+
   it('refuses a new passkey whose code cannot be used', async () => {
     const { InvitationRefusedError } = jest.requireActual('../modules/invitations/invitations.service');
     invitations.reserve.mockRejectedValue(new InvitationRefusedError('expired'));
@@ -493,6 +534,6 @@ describe('verify() in invitation mode', () => {
     invitations.mode.mockReturnValue('open');
     const result = await makeGatedController().verify(body());
     expect(result).toEqual({ accessToken: 'tok-addr' });
-    expect(accountExists).not.toHaveBeenCalled();
+    expect(invitations.reserve).not.toHaveBeenCalled();
   });
 });

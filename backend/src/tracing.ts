@@ -20,14 +20,18 @@
  * health checks are never traced, so staging stays far below that.
  *
  * Off unless `OTEL_TRACES_ENABLED=true`, so local runs and tests export
- * nothing. Must be imported before anything else in `main.ts`: the
- * instrumentations patch `http` and `express` as they are first loaded.
+ * nothing.
+ *
+ * How spans are made (#3015): nothing here patches modules as they load, so
+ * tracing works the same on Node, on Bun and in an ahead-of-time compiled
+ * binary, where load-time patching records nothing. Incoming requests get a
+ * span from `requestTracingMiddleware`, outgoing `http` calls from Node's
+ * diagnostics channels (both in `modules/shared/request_tracing.ts`), and
+ * outgoing `fetch` calls from `UndiciInstrumentation`, which also listens on
+ * diagnostics channels. Import this first in `main.ts` all the same, so the
+ * provider is registered before any request or outgoing call.
  */
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
-import { registerInstrumentations } from "@opentelemetry/instrumentation";
-import { ExpressInstrumentation } from "@opentelemetry/instrumentation-express";
-import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
-import { NestInstrumentation } from "@opentelemetry/instrumentation-nestjs-core";
 import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
 import { gcpDetector } from "@opentelemetry/resource-detector-gcp";
 import { detectResources, resourceFromAttributes } from "@opentelemetry/resources";
@@ -39,16 +43,18 @@ import {
 import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
 import { GoogleAuth } from "google-auth-library";
 import { setTraceLogProject } from "./modules/shared/trace_log_fields";
+import {
+  isUntracedIncomingPath,
+  isUntracedOutgoingHost,
+  markRequestTracingStarted,
+  startHttpClientTracing,
+} from "./modules/shared/request_tracing";
+
+export { isUntracedIncomingPath, isUntracedOutgoingHost };
 
 const DEFAULT_ENDPOINT = "https://telemetry.googleapis.com";
 const DEFAULT_SAMPLE_RATIO = 0.1;
 const DEFAULT_SERVICE_NAME = "resonate-backend";
-
-/** Paths that are polled by probes and would only add noise and cost. */
-const UNTRACED_PATH_PREFIXES = ["/health", "/metadata/indexer/status"];
-
-/** Our own telemetry and auth traffic is never traced (it would trace itself). */
-const UNTRACED_HOSTS = ["telemetry.googleapis.com", "oauth2.googleapis.com", "metadata.google.internal", "169.254.169.254"];
 
 export type TracingConfig = {
   enabled: boolean;
@@ -69,16 +75,6 @@ export function tracingConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Trac
     serviceVersion: env.APP_VERSION?.trim() || "unknown",
     projectId: env.GCP_PROJECT_ID || env.GOOGLE_CLOUD_PROJECT || undefined,
   };
-}
-
-export function isUntracedIncomingPath(url: string | undefined): boolean {
-  const path = (url ?? "/").split("?")[0];
-  return UNTRACED_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
-}
-
-export function isUntracedOutgoingHost(host: string | undefined): boolean {
-  const name = (host ?? "").split(":")[0].toLowerCase();
-  return UNTRACED_HOSTS.includes(name);
 }
 
 function isGoogleEndpoint(endpoint: string): boolean {
@@ -122,23 +118,15 @@ export function startTracing(config: TracingConfig = tracingConfigFromEnv()): No
   });
   provider.register();
 
-  registerInstrumentations({
-    tracerProvider: provider,
-    instrumentations: [
-      new HttpInstrumentation({
-        ignoreIncomingRequestHook: (request) => isUntracedIncomingPath(request.url),
-        ignoreOutgoingRequestHook: (options) => isUntracedOutgoingHost(options.hostname ?? options.host ?? undefined),
-        // Never record header values: they carry tokens and payment proofs.
-        headersToSpanAttributes: { client: { requestHeaders: [], responseHeaders: [] }, server: { requestHeaders: [], responseHeaders: [] } },
-      }),
-      // Node's built-in fetch (used by the AI and RPC clients) runs on undici.
-      new UndiciInstrumentation({
-        ignoreRequestHook: (request) => isUntracedOutgoingHost(new URL(request.origin).host),
-      }),
-      new ExpressInstrumentation(),
-      new NestInstrumentation(),
-    ],
+  // Node's built-in fetch (used by the AI and RPC clients) runs on undici,
+  // which reports each request on diagnostics channels; Bun's fetch does too.
+  const undici = new UndiciInstrumentation({
+    ignoreRequestHook: (request) => isUntracedOutgoingHost(new URL(request.origin).host),
   });
+  undici.setTracerProvider(provider);
+  undici.enable();
+  startHttpClientTracing();
+  markRequestTracingStarted();
 
   setTraceLogProject(config.projectId);
 

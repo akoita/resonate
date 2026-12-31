@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { useTranslations } from "next-intl";
 import type { LocalTrack } from "../../lib/localLibrary";
 import { useUIStore } from "../../lib/uiStore";
 import { useToast } from "../ui/Toast";
@@ -14,18 +15,19 @@ import { useToast } from "../ui/Toast";
  * `emptyMessage` is shown instead of opening an empty picker.
  */
 export function useAddToPlaylist() {
+  const t = useTranslations("AddToPlaylist");
   const setTracksToAddToPlaylist = useUIStore((state) => state.setTracksToAddToPlaylist);
   const { addToast } = useToast();
 
   const openAddToPlaylist = useCallback(
-    (tracks: LocalTrack[], emptyMessage = "There are no playable tracks to add yet.") => {
+    (tracks: LocalTrack[], emptyMessage = t("noTracks")) => {
       if (tracks.length === 0) {
-        addToast({ type: "info", title: "No tracks yet", message: emptyMessage });
+        addToast({ type: "info", title: t("noTracksTitle"), message: emptyMessage });
         return;
       }
       setTracksToAddToPlaylist(tracks);
     },
-    [addToast, setTracksToAddToPlaylist],
+    [addToast, setTracksToAddToPlaylist, t],
   );
 
   return { openAddToPlaylist };

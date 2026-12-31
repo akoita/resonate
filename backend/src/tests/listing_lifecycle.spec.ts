@@ -2,8 +2,26 @@ import {
   deriveListingLifecycleStatus,
   indexedListingStatus,
   isPubliclyPurchasableListing,
+  isSellerStemCreator,
   REFUSED_LISTING_STATUS,
 } from "../modules/contracts/listing-lifecycle";
+
+describe("isSellerStemCreator", () => {
+  const creator = "0xAbCdEf0000000000000000000000000000000001";
+
+  it("matches the creator whatever the letter case", () => {
+    expect(isSellerStemCreator(creator.toLowerCase(), creator)).toBe(true);
+  });
+
+  it("is false for a buyer who listed the stem again", () => {
+    expect(isSellerStemCreator("0x0000000000000000000000000000000000000002", creator)).toBe(false);
+  });
+
+  it("takes the seller for the creator when no mint is recorded", () => {
+    expect(isSellerStemCreator(creator, null)).toBe(true);
+    expect(isSellerStemCreator(creator, undefined)).toBe(true);
+  });
+});
 
 describe("listing lifecycle", () => {
   // Keep the clock injected so these date-based expectations are not tied to

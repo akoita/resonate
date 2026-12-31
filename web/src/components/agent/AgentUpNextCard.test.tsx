@@ -103,7 +103,7 @@ describe("AgentUpNextCard", () => {
     expect(html).toContain("Describe what you want to hear, then start the DJ");
     expect(html).not.toContain("<button");
     expect(html).not.toContain("disabled");
-    expect(html).not.toContain("Session Live");
+    expect(html).not.toContain("aid-session-pill");
   });
 
   it("live with nothing queued yet says the DJ is choosing", () => {
@@ -111,7 +111,7 @@ describe("AgentUpNextCard", () => {
       <AgentUpNextCard {...baseProps({ now: null, upNext: [] })} />,
     );
     expect(html).toContain("The DJ is choosing what to play");
-    expect(html).toContain("Session Live");
+    expect(html).toContain('aid-session-pill active">Live');
     expect(html).not.toContain("<button");
   });
 
@@ -197,10 +197,10 @@ describe("Now & Up next, artist first (#2750)", () => {
 
   it("offers Resume with no live session, and calls it", () => {
     const onResume = vi.fn();
-    const props = baseProps({ sessionLive: false, now: null, upNext: [], resume: { label: "Late night · Energy low", onResume } });
+    const props = baseProps({ sessionLive: false, now: null, upNext: [], resume: { label: "Late night · Low energy", onResume } });
     const html = renderToStaticMarkup(<AgentUpNextCard {...props} />);
-    expect(html).toContain("Pick up where you left off: <strong>Late night · Energy low</strong>");
-    expect(html).toContain('aria-label="Resume your last session: Late night · Energy low"');
+    expect(html).toContain("Pick up where you left off: <strong>Late night · Low energy</strong>");
+    expect(html).toContain('aria-label="Resume your last session: Late night · Low energy"');
     expect(renderToStaticMarkup(<AgentUpNextCard {...baseProps({ sessionLive: false, now: null, upNext: [] })} />))
       .toContain("Describe what you want to hear");
   });

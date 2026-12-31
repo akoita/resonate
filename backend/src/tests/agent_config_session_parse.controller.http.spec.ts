@@ -6,7 +6,7 @@
  */
 
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { AgentConfigController } from '../modules/agents/agent_config.controller';
 import { AgentOrchestratorService } from '../modules/agents/agent_orchestrator.service';
 import { AgentRuntimeService } from '../modules/agents/agent_runtime.service';

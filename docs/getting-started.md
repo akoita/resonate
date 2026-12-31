@@ -7,10 +7,17 @@ environment from a fresh clone to a running stack.
 
 | Tool | Version | Purpose |
 | --- | --- | --- |
-| [Node.js](https://nodejs.org/) | 22.12+ | Runtime for backend + frontend |
+| [Bun](https://bun.com/docs/installation) | 1.5+ | Backend runtime and compiler (default) |
+| [Node.js](https://nodejs.org/) | 22.12+ | npm, the web app, and the backend fallback |
 | [Docker](https://docs.docker.com/get-docker/) | Latest | Postgres, Redis, Pub/Sub emulator, Demucs worker |
 | [Make](https://www.gnu.org/software/make/) | Any | Orchestration shortcuts (`Makefile`) |
 | [Foundry](https://book.getfoundry.sh/) | Latest | Smart-contract compilation and local Anvil chain |
+
+The backend runs on **Bun** by default: `make backend-dev` runs the TypeScript
+sources directly with Bun and restarts on change, and production-style builds
+compile it ahead of time into one executable. **Node** stays the fallback for
+everything: `make backend-dev-node`, `npm run build && npm run start:node`.
+See [Bun and AOT for the backend](engineering/bun-aot-backend.md).
 
 ## Install Dependencies
 

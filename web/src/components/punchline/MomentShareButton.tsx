@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import { isShareCancel, performMomentShare } from "../../lib/momentShare";
 import {
   collectedMomentShareUrl,
@@ -78,6 +79,7 @@ export function MomentShareButton({
   className,
   label,
 }: MomentShareButtonProps) {
+  const t = useTranslations("Drops");
   const { addToast } = useToast();
   const [busy, setBusy] = useState(false);
   const linkProps = { momentId, collectibleId, releaseId };
@@ -109,8 +111,8 @@ export function MomentShareButton({
       if (method === "clipboard") {
         addToast({
           type: "success",
-          title: "Link copied",
-          message: "Share link copied to your clipboard.",
+          title: t("share.copied"),
+          message: t("share.copiedBody"),
         });
       }
       record(method);
@@ -119,8 +121,8 @@ export function MomentShareButton({
       if (!isShareCancel(error)) {
         addToast({
           type: "error",
-          title: "Couldn’t share",
-          message: "Copy the link from your browser instead.",
+          title: t("share.failed"),
+          message: t("share.failedBody"),
         });
       }
     } finally {
@@ -139,7 +141,7 @@ export function MomentShareButton({
         disabled={busy}
         aria-disabled={busy}
       >
-        {label ?? "Share"}
+        {label ?? t("share.share")}
       </button>
       {xText && xUrl ? (
         <a
@@ -147,8 +149,8 @@ export function MomentShareButton({
           href={xIntentUrl(xText, xUrl)}
           target="_blank"
           rel="noreferrer"
-          title="Post on X"
-          aria-label="Post on X"
+          title={t("share.postX")}
+          aria-label={t("share.postX")}
           onClick={() => record("x")}
         >
           𝕏

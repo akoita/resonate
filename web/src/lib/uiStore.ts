@@ -24,14 +24,6 @@ interface UIState {
     /** Track(s) whose "Set repeats…" dialog is open, from any track menu or a multi-selection. */
     trackForRepeats: LocalTrack | LocalTrack[] | null;
     setTrackForRepeats: (track: LocalTrack | LocalTrack[] | null) => void;
-    resaleModal: {
-        isOpen: boolean;
-        stemId: string;
-        tokenId: string;
-        stemTitle: string;
-        onSuccess?: () => void;
-    } | null;
-    setResaleModal: (modal: { stemId: string; tokenId: string; stemTitle: string; onSuccess?: () => void } | null) => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
@@ -51,8 +43,4 @@ export const useUIStore = create<UIState>((set) => ({
     setTracksToAddToPlaylist: (tracks) => set({ tracksToAddToPlaylist: tracks }),
     trackForRepeats: null,
     setTrackForRepeats: (track) => set({ trackForRepeats: track }),
-    resaleModal: null,
-    setResaleModal: (modal) => set({
-        resaleModal: modal ? { ...modal, isOpen: true } : null
-    }),
 }));

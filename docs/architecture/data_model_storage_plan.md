@@ -79,7 +79,7 @@ caching.
 Deletion, redaction, consent withdrawal, and retention cleanup lineage is
 recorded in `AnalyticsGovernanceLog`.
 
-## Storage Layout (GCS/IPFS)
+## Storage Layout (GCS)
 
 GCS buckets:
 
@@ -87,10 +87,8 @@ GCS buckets:
 - `resonate-stems/artist_id/track_id/stem_type/`
 - `resonate-remixes/user_id/session_id/`
 
-IPFS:
-
-- Store finalized stems and remixes with content-addressable URIs.
-- Pinning policy for MVP: 30 days by default.
+Audio is not stored on IPFS: a file there cannot be withdrawn after a takedown
+or an erasure request. The IPFS storage option was removed in December 2026.
 
 ## Retention & Compliance
 

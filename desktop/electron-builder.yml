@@ -9,6 +9,11 @@ files:
   - package.json
 asar: true
 compression: normal
+# Where an installed app looks for updates (src/updates.cjs). The builder only
+# writes the feed files; the Desktop Preview workflow uploads everything.
+publish:
+  provider: generic
+  url: https://github.com/akoita/resonate/releases/download/desktop-latest
 win:
   target:
     - nsis
@@ -17,17 +22,43 @@ portable:
   artifactName: "Resonate-${version}-win-${arch}-portable.${ext}"
 nsis:
   artifactName: "Resonate-${version}-win-${arch}-setup.${ext}"
+  # Always for the current user, in their own folder (build/installer.nsh):
+  # updates then never need an administrator's permission.
   oneClick: false
   perMachine: false
-  allowToChangeInstallationDirectory: true
+  allowToChangeInstallationDirectory: false
 mac:
   category: public.app-category.music
+  # No Apple certificate yet. Without any signature, macOS calls a downloaded
+  # app "damaged" and refuses it on Apple silicon; an ad-hoc one gets the usual
+  # "unknown developer" warning. Ad-hoc needs the hardened runtime off.
+  identity: "-"
+  hardenedRuntime: false
   target:
     - dmg
     - zip
 linux:
+  # The package name (@resonate/desktop) is not a valid file name.
+  executableName: resonate
+  # Links the running window to its launcher, for the taskbar icon.
+  syncDesktopName: true
   category: Audio;Music
   maintainer: Resonate
+  # Right-click shortcuts on the launcher's icon (src/system-controls.cjs).
+  # The .deb puts `resonate` on the PATH.
+  desktop:
+    entry:
+      Actions: TogglePlay;NextTrack;MiniPlayer;
+    desktopActions:
+      TogglePlay:
+        Name: Play or pause
+        Exec: resonate --resonate-command=toggle-play
+      NextTrack:
+        Name: Next track
+        Exec: resonate --resonate-command=next
+      MiniPlayer:
+        Name: Mini player
+        Exec: resonate --resonate-command=mini-player
   target:
     - AppImage
     - deb

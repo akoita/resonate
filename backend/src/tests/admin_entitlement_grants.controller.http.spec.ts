@@ -4,7 +4,7 @@
  * validation. The service is mocked; Postgres is entitlements.integration.spec.ts.
  */
 import request from "supertest";
-import { ConflictException, INestApplication, NotFoundException } from "@nestjs/common";
+import { ConflictException, type INestApplication, NotFoundException } from "@nestjs/common";
 import { AdminEntitlementGrantsController } from "../modules/entitlements/admin_entitlement_grants.controller";
 import { EntitlementGrantsService } from "../modules/entitlements/entitlement_grants.service";
 import { writeAdminAuditEvent } from "../modules/admin_audit/admin_audit_event";

@@ -2,6 +2,10 @@ FROM python:3.10-slim@sha256:c1e4e6c01eb489c422288b2de34b0761ca316f7a2d98e2c33f4
 
 # Build argument to control model pre-caching (set to 0 to skip for faster builds)
 ARG CACHE_MODEL=1
+# Set to 1 to also store the SCNet-large checkpoint (about 170 MB) in the image.
+# Without it, a worker started with SEPARATION_MODEL=scnet_large downloads it on
+# first use.
+ARG CACHE_SCNET=0
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
@@ -32,6 +36,8 @@ RUN if [ "$CACHE_MODEL" = "1" ]; then \
     else echo "Skipping model cache (CACHE_MODEL=0)"; fi
 
 COPY . .
+
+RUN if [ "$CACHE_SCNET" = "1" ]; then python scnet_separate.py --fetch-only; fi
 
 # Ensure the output directory exists and is writable
 RUN mkdir -p /outputs && chmod 777 /outputs

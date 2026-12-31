@@ -22,6 +22,7 @@ import { AllowWhileSuspended } from "../accounts/allow_while_suspended.decorator
 import { UserActivityService } from "../accounts/user_activity.service";
 import { provenSignInAddress } from "./wallet_signature_check";
 import { provenKernelPasskey } from "./kernel_passkey_signature";
+import { signInEmailHasAccount } from "./sign_in_email_guard";
 import {
   InvitationRefusedError,
   InvitationsService,
@@ -64,8 +65,8 @@ export class AuthController {
 
   @Post("nonce")
   @Throttle({ default: { limit: 20, ttl: seconds(60) } })
-  nonce(@Body() body: AuthNonceDto) {
-    return { nonce: this.nonceService.issue(body.address) };
+  async nonce(@Body() body: AuthNonceDto) {
+    return { nonce: await this.nonceService.issue(body.address) };
   }
 
   @Post("verify")
@@ -90,7 +91,7 @@ export class AuthController {
           return { status: "invalid_signature" };
         }
         const nonceMatch = nonceFromMessage(body.message);
-        if (!this.nonceService.consume(body.address, nonceMatch)) {
+        if (!(await this.nonceService.consume(body.address, nonceMatch))) {
           console.warn(`[Auth] Nonce mismatch for ${body.address}`);
           return { status: "invalid_nonce" };
         }
@@ -110,7 +111,7 @@ export class AuthController {
       // Spend the nonce before the answer is known, so one challenge can be
       // tried exactly once.
       const nonceMatch = nonceFromMessage(body.message);
-      if (!this.nonceService.consume(body.address, nonceMatch)) {
+      if (!(await this.nonceService.consume(body.address, nonceMatch))) {
         console.warn(`[Auth] Nonce mismatch for ${body.address}`);
         return { status: "invalid_nonce" };
       }
@@ -160,6 +161,7 @@ export class AuthController {
         verifiedChainId: chainId,
         pubKeyX: passkeyProven ? passkeyKey.x : undefined,
         pubKeyY: passkeyProven ? passkeyKey.y : undefined,
+        signInEmailProof: body.signInEmailProof,
       });
       return issuedAddress !== body.address.toLowerCase() && !("address" in result)
         ? { ...result, address: issuedAddress }
@@ -224,18 +226,29 @@ export class AuthController {
     verifiedChainId: number;
     pubKeyX?: string;
     pubKeyY?: string;
+    signInEmailProof?: AuthVerifyDto["signInEmailProof"];
   }) {
     // #2662: in invitation mode a passkey with no account behind it needs a
     // valid code before an account is created. Signing in to an existing
     // account is unaffected. The use is counted first and given back if the
     // account cannot be created, so a failure never strands a code.
     let reservation: InvitationReservation | undefined;
-    if (this.invitations?.mode() === "invite") {
-      const exists = await this.authService.accountExists({
-        userId: input.userId,
-        pubKeyX: input.pubKeyX,
-        pubKeyY: input.pubKeyY,
+    // #2876: a new account opened through the sign-in provider whose address
+    // already belongs to an account is refused before any invitation is spent.
+    const exists = await this.authService.accountExists({
+      userId: input.userId,
+      pubKeyX: input.pubKeyX,
+      pubKeyY: input.pubKeyY,
+    });
+    if (!exists && (await signInEmailHasAccount(input.signInEmailProof))) {
+      writeStructuredLog({
+        level: "info",
+        event: "auth.sign_in.email_has_account",
+        message: "Refused a second account for an address that already has one",
       });
+      return { status: "email_has_account" as const };
+    }
+    if (this.invitations?.mode() === "invite") {
       if (!exists) {
         if (!input.inviteCode?.trim()) {
           return { status: "invite_required" as const };
@@ -295,6 +308,7 @@ export class AuthController {
       try {
         const faucetResult = await this.signupFaucetService.maybeFundOnSignup({
           authMode: input.authMode,
+          newAccount: !exists,
           requestedChainId: input.requestedChainId,
           verifiedChainId: input.verifiedChainId,
           userId: canonicalUserId,

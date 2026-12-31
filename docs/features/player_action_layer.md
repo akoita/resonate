@@ -113,12 +113,75 @@ entries are filtered without resetting playback; Previous walks known history;
 Next retraces that history before drawing another eligible entry. Repeat All
 starts a new cycle only after exhaustion.
 
+Previous first takes the playing song back to its start. Pressed within the
+song's first 3 seconds (`PREVIOUS_RESTART_AFTER_SECONDS`), it goes to the song
+before it; with no song before it, the song starts again, so the button is
+enabled whenever a song is loaded. The rule lives in `previousPressAction`
+(`web/src/shared/player/playerQueue.ts`) and applies to every Previous control:
+the player bar, the console, the mini player, media keys, the lock screen and
+the desktop app's taskbar buttons.
+
 The volume icon is a keyboard-operable mute toggle. Muting records the last
 non-zero volume, and unmuting restores it while keeping the slider, master audio,
 and stem mixer synchronized. The same player stage can enter browser fullscreen;
 when fullscreen is unavailable or denied, it uses an in-page immersive fallback.
 Escape and the visible exit control leave immersive mode without replacing the
 audio element or queue.
+
+### The song as its parts (#3035)
+
+Full screen draws a measured catalog track as voice, drums, bass and everything
+else, scrolling with the song: what was played on the left, what comes on the
+right. Each part has its own shape, sized by that stem's real loudness, in
+colours taken from the cover.
+
+- **Hearing one part.** Hold a shape to hear it alone and let go to bring the
+  song back; a short tap keeps it until the next tap. Mouse, finger, and Space
+  or Enter work the same. `soloStems` in `playerContext.tsx` uses the stem
+  mixer's playback, so the part stays in step with the song, and the full mix
+  goes on until the part is really playing.
+- **Ready before the press.** The parts that sound in the song are loaded,
+  paused and silent, as the view opens (`warmStems` in `playerContext.tsx`), and
+  stay loaded between holds. Without this a part started loading only on the
+  press, and a hold shorter than the download ended before any sound. With the
+  browser's data saver on, nothing is loaded ahead and a part loads when asked
+  for. A stem's audio is fetched again only when its address changes, never
+  when a level or the mixer mode changes.
+- **Data.** The loudness curves of
+  [the release live screen](release_live_and_share_images.md#loudness-curves):
+  no audio is analysed in the browser. `lib/songParts.ts` groups the stems; a
+  track that isn't separated is one shape, and one that isn't measured (or a
+  listener's own file) keeps its cover.
+- **Cost.** One canvas at 30 frames a second and at most 1.5× density, only
+  while the song plays in full screen and the stage is in view. Paused, it draws once per change. The
+  blurred backdrop holds still behind it. Measure with
+  `IDLE_ROUTES=/player,/player#full npm run perf:idle`.
+- **Parts or cover.** A **Song parts / Cover** switch in the console, shown in
+  full screen for a song that has parts, picks between this view and the large
+  cover. The choice is kept on the device (`lib/playerStageView.ts`,
+  `resonate.player.stageView.v1`); in the cover view no canvas is mounted.
+  With the console minimized to its pill, one button in the pill flips the
+  choice, since the switch itself is out of sight.
+- **A part that is slow or missing.** The full mix is silenced on the stem's
+  `playing` event, never on `play`, so nothing goes quiet before the part is
+  heard. A lane shows "Loading…" after 0.4 s. A stem that fails to load is asked
+  for again after 1.5 s and 3 s; then the solo ends, the song stays whole and
+  the hint says the part can't be played alone right now (`soloState` in
+  `playerContext.tsx`).
+- **Silence that is right.** A held part with no level where the song is says
+  "Silent right now"; a part whose curve is empty for the whole song is not a
+  button and says "Not in this song". Silence is then never read as a fault.
+- **Opening by link.** `/player?trackId=` builds its queue with
+  `mapReleaseToLocalTracks`, like the catalog, so parts come from their public
+  previews there too.
+- **Less motion.** With reduced motion, the whole song stands still at once and
+  only a thin line marks the place.
+
+**Full screen** under the track's title opens it, as does the control in the
+console. On a phone the parts come first and the console follows below.
+
+Covered by `web/src/lib/songParts.test.ts` and `web/tests/song-stage.spec.ts`,
+both against a song with known silences.
 
 ### Console layout (#2569)
 
@@ -420,6 +483,17 @@ left, and Save queue as playlist and Clear queue become icon buttons on that
 line. Queue rows show the title over the artist, Loop and repeat sits under
 the queue, and Share is a closed row. Styles: `web/src/styles/player-calm.css`.
 
+A fold button ends the **Now playing actions** line. Folded, the four main
+actions become one row of icon buttons (their labels stay as accessible
+names), the secondary pills and About this track / Ask the DJ step aside, and
+the queue takes the room. The choice is kept on this device
+(`resonate.player.actionsCollapsed.v1`, `web/src/lib/playerActionsCollapsed.ts`).
+A listener's own file (no catalog identity) keeps **Add to playlist** and one
+quiet line saying stems, remix and Ask the DJ need a catalog track, instead of
+an empty panel; its hero shows no AI-disclosure badge, since a device file
+has no declaration. For a fully AI-generated track, **Buy or license** stays
+disabled and says such music is never sold or licensed (ADR-BM-4 AI policy).
+
 ### Session Dock on every page (#2699)
 
 Off `/player`, the same console layout carries a compact **Session Dock**
@@ -486,7 +560,7 @@ open it; the arrow keys, Home and End resize it. The choice is stored per device
 under `resonate.sidebar.v1` (`web/src/lib/sidebarLayout.ts`) and applied by the
 root layout's first-paint script, so the page does not shift on load. Tablets
 always use the rail. The rail (folded or tablet) shows icon tooltips, turns the
-environment label and NEW badges into dots, and hides labels visually only, so
+environment label and new-item badges into dots, and hides labels visually only, so
 links keep their names for screen readers.
 ### Analytics and API
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeFilled, fillEmptyFields } from "./albumLookup";
+import { testTranslator } from "../i18n/testTranslator";
 
 const details = { year: 2021, genre: "Hip Hop", label: "Sillon" };
 
@@ -22,9 +23,9 @@ describe("album lookup fill (#2538)", () => {
     });
 
     it("describes what it filled", () => {
-        expect(describeFilled(["year"])).toBe("Filled year.");
-        expect(describeFilled(["year", "genre"])).toBe("Filled year and genre.");
-        expect(describeFilled(["year", "genre", "label"])).toBe("Filled year, genre and label.");
-        expect(describeFilled([])).toBe("");
+        expect(describeFilled(["year"], testTranslator("LocalFile"))).toBe("Filled year.");
+        expect(describeFilled(["year", "genre"], testTranslator("LocalFile"))).toBe("Filled year and genre.");
+        expect(describeFilled(["year", "genre", "label"], testTranslator("LocalFile"))).toBe("Filled year, genre and label.");
+        expect(describeFilled([], testTranslator("LocalFile"))).toBe("");
     });
 });

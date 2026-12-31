@@ -8,6 +8,7 @@
  * artist, album title and track count are sent.
  */
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     lookupAlbumReleaseDetailsAPI,
     lookupAlbumReleasesAPI,
@@ -15,6 +16,7 @@ import {
     type AlbumLookupMatch,
 } from "../../lib/api";
 import { TOKEN_KEY } from "../../lib/authSession";
+import type { Translator } from "../../i18n/translator";
 
 type Phase = "idle" | "searching" | "results" | "applying";
 
@@ -26,13 +28,13 @@ function storedToken(): string | null {
     }
 }
 
-function matchLine(match: AlbumLookupMatch): string {
+function matchLine(match: AlbumLookupMatch, tLabels: Translator<"Labels">): string {
     return [
         match.artist,
         match.year ? String(match.year) : null,
         match.country,
         match.label,
-        match.trackCount ? `${match.trackCount} track${match.trackCount === 1 ? "" : "s"}` : null,
+        match.trackCount ? tLabels("count.tracks", { count: match.trackCount }) : null,
     ].filter(Boolean).join(" · ");
 }
 
@@ -50,6 +52,8 @@ export function AlbumLookup({
     /** Applies the picked release; returns what it filled, for the status line. */
     onPick: (details: AlbumLookupDetails) => string;
 }) {
+    const t = useTranslations("AlbumLookup");
+    const tLabels = useTranslations("Labels");
     const [phase, setPhase] = useState<Phase>("idle");
     const [matches, setMatches] = useState<AlbumLookupMatch[]>([]);
     const [status, setStatus] = useState<string | null>(null);
@@ -62,7 +66,7 @@ export function AlbumLookup({
         setStatus(null);
         const token = storedToken();
         if (!token) {
-            setError("Sign in to look up album details.");
+            setError(t("signIn"));
             return;
         }
         setPhase("searching");
@@ -71,13 +75,13 @@ export function AlbumLookup({
             const found = result?.matches ?? [];
             setMatches(found);
             if (found.length === 0) {
-                setStatus("No match on MusicBrainz for this artist and album. Check the spelling, or fill the fields by hand.");
+                setStatus(t("noMatch"));
                 setPhase("idle");
             } else {
                 setPhase("results");
             }
         } catch {
-            setError("Couldn't reach MusicBrainz. Check your connection and try again in a minute.");
+            setError(t("unreachable"));
             setPhase("idle");
         }
     };
@@ -93,7 +97,7 @@ export function AlbumLookup({
             setMatches([]);
             setPhase("idle");
         } catch {
-            setError("Couldn't load that release. Try again in a minute.");
+            setError(t("loadFailed"));
             setPhase("results");
         }
     };
@@ -110,17 +114,17 @@ export function AlbumLookup({
                     disabled={disabled || busy || !albumTitle}
                     aria-describedby={hintId}
                 >
-                    {phase === "searching" ? "Looking up…" : "Look up details"}
+                    {phase === "searching" ? t("looking") : t("lookUp")}
                 </button>
                 <span id={hintId} className="local-file-dialog__hint">
                     {albumTitle
-                        ? "Finds the year, genre and label on MusicBrainz and fills only empty fields. Sends only the artist, album and track count."
-                        : "Add the album title to look it up."}
+                        ? t("hint")
+                        : t("needAlbum")}
                 </span>
             </div>
             {phase !== "idle" && phase !== "searching" && matches.length > 0 && (
-                <div className="local-file-dialog__matches" role="group" aria-label="Matching releases on MusicBrainz">
-                    <p className="local-file-dialog__matches-title">Pick the matching release</p>
+                <div className="local-file-dialog__matches" role="group" aria-label={t("matches")}>
+                    <p className="local-file-dialog__matches-title">{t("pick")}</p>
                     <ul>
                         {matches.map((match) => (
                             <li key={match.id}>
@@ -130,24 +134,24 @@ export function AlbumLookup({
                                     onClick={() => pick(match)}
                                     disabled={busy}
                                 >
-                                    <span className="local-file-dialog__match-title">{match.title || "Untitled"}</span>
-                                    <span className="local-file-dialog__match-meta">{matchLine(match)}</span>
+                                    <span className="local-file-dialog__match-title">{match.title || t("untitled")}</span>
+                                    <span className="local-file-dialog__match-meta">{matchLine(match, tLabels)}</span>
                                     {match.trackCountMatches && (
-                                        <span className="local-file-dialog__match-badge">Same track count</span>
+                                        <span className="local-file-dialog__match-badge">{t("sameCount")}</span>
                                     )}
                                 </button>
                             </li>
                         ))}
                     </ul>
                     <div className="local-file-dialog__matches-footer">
-                        <a href="https://musicbrainz.org" target="_blank" rel="noopener noreferrer">Data from MusicBrainz</a>
+                        <a href="https://musicbrainz.org" target="_blank" rel="noopener noreferrer">{t("source")}</a>
                         <button
                             type="button"
                             className="local-file-dialog__btn local-file-dialog__btn--small"
                             onClick={() => { setMatches([]); setPhase("idle"); }}
                             disabled={busy}
                         >
-                            None of these
+                            {t("none")}
                         </button>
                     </div>
                 </div>

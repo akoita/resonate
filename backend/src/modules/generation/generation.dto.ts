@@ -28,7 +28,8 @@ export class CreateGenerationDto {
 
   /**
    * Artist profile to publish under. Optional: when omitted the job processor
-   * resolves (or creates) the caller's own artist. When set over HTTP it must be
+   * uses the caller's own profile, or creates a creator profile for a listener
+   * (#3000). When set over HTTP it must be
    * an artist the caller owns (GenerationService.createGenerationForCaller).
    */
   @IsOptional()

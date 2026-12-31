@@ -61,7 +61,7 @@ export class AccountClosureStepUpService {
       );
     }
 
-    const nonce = this.nonceService.issue(accountClosureNonceKey(address));
+    const nonce = await this.nonceService.issue(accountClosureNonceKey(address));
     return { address, message: buildAccountClosureMessage({ address, nonce }), nonce };
   }
 
@@ -114,7 +114,7 @@ export class AccountClosureStepUpService {
     }
 
     const nonceKey = accountClosureNonceKey(address);
-    const nonce = this.nonceService.peek(nonceKey);
+    const nonce = await this.nonceService.peek(nonceKey);
     if (!nonce) {
       throw new BadRequestException(
         "No account-closure challenge is outstanding for that address. Request a new one.",
@@ -124,7 +124,7 @@ export class AccountClosureStepUpService {
     const message = buildAccountClosureMessage({ address, nonce });
 
     // Single use, and spent before the answer is known.
-    if (!this.nonceService.consume(nonceKey, nonce)) {
+    if (!(await this.nonceService.consume(nonceKey, nonce))) {
       throw new BadRequestException("That account-closure challenge is no longer valid.");
     }
 

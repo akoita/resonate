@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { usePlayer } from "../../lib/playerContext";
 import { isCollectionActive } from "../../lib/collectionPlayback";
 import { Button } from "../ui/Button";
@@ -30,18 +31,19 @@ export function CollectionPlayButton({
   trackIds,
   playlistId,
   onPlay,
-  label = "Play",
+  label,
   collectionName,
   className,
   disabled,
 }: CollectionPlayButtonProps) {
+  const t = useTranslations("CollectionPlay");
   const { queue, currentTrack, queueSource, isPlaying, togglePlay } = usePlayer();
   const active = useMemo(
     () => isCollectionActive({ queue, currentTrack, queueSource }, { trackIds, playlistId }),
     [queue, currentTrack, queueSource, trackIds, playlistId],
   );
   const state = !active ? "idle" : isPlaying ? "playing" : "paused";
-  const text = state === "playing" ? "Pause" : state === "paused" ? "Resume" : label;
+  const text = state === "playing" ? t("pause") : state === "paused" ? t("resume") : label ?? t("play");
   const name = collectionName ? ` ${collectionName}` : "";
   const ariaLabel = typeof text === "string" && name ? `${text}${name}` : undefined;
 

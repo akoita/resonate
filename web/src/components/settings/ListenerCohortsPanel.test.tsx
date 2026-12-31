@@ -14,6 +14,9 @@ import {
   hasVisibleSelectedCohort,
   ListenerCohortsContent,
 } from "./ListenerCohortsPanel";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("Cohorts");
 
 function cohort(overrides: Partial<CommunityCohort> = {}): CommunityCohort {
   return {
@@ -290,9 +293,9 @@ describe("ListenerCohortsPanel", () => {
   });
 
   it("labels supported cohort types for compact card metadata", () => {
-    expect(cohortTypeLabel("artist_affinity")).toBe("Artist affinity");
-    expect(cohortTypeLabel("city_scene")).toBe("City scene");
-    expect(cohortTypeLabel("unknown")).toBe("Community");
+    expect(cohortTypeLabel("artist_affinity", t)).toBe("Artist affinity");
+    expect(cohortTypeLabel("city_scene", t)).toBe("City scene");
+    expect(cohortTypeLabel("unknown", t)).toBe("Community");
   });
 
   it("detects when a selected cohort is no longer visible after refresh", () => {
@@ -499,10 +502,10 @@ describe("ListenerCohortsPanel", () => {
   });
 
   it("humanizes membership status labels for display", () => {
-    expect(cohortStatusLabel("suggested")).toBe("Suggested");
-    expect(cohortStatusLabel("joined")).toBe("Joined");
-    expect(cohortStatusLabel("left")).toBe("Left");
-    expect(cohortStatusLabel("mystery")).toBe("Mystery");
+    expect(cohortStatusLabel("suggested", t)).toBe("Suggested");
+    expect(cohortStatusLabel("joined", t)).toBe("Joined");
+    expect(cohortStatusLabel("left", t)).toBe("Left");
+    expect(cohortStatusLabel("mystery", t)).toBe("Mystery");
   });
 
   it("renders a humanized status badge instead of the raw enum on cards", () => {

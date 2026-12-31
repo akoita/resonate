@@ -1,8 +1,13 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
+import type { Translator } from "../../i18n/translator";
 
-/** License type enum matching RFC #310 License NFT Schema */
+/**
+ * License type enum matching RFC #310 License NFT Schema. `commercial` stays in
+ * the type for people who already hold it; it is no longer sold (#3133).
+ */
 export type LicenseType = "personal" | "remix" | "commercial";
 
 interface LicenseTypeSelectorProps {
@@ -10,47 +15,41 @@ interface LicenseTypeSelectorProps {
   onSelect: (type: LicenseType) => void;
   personalPriceUsd: number;
   remixPriceUsd: number;
-  commercialPriceUsd: number;
   availability?: Partial<Record<LicenseType, {
     enabled: boolean;
     reason?: string;
   }>>;
 }
 
+/** Tiers sold at a fixed price. Business use is by request to the artist (#3133). */
 export const LICENSE_OPTIONS: {
   type: LicenseType;
-  label: string;
-  desc: string;
-  includes?: string;
+  labelKey: Parameters<Translator<"Marketplace">>[0];
+  desc: Parameters<Translator<"Marketplace">>[0];
+  includes?: Parameters<Translator<"Marketplace">>[0];
 }[] = [
   {
     type: "personal",
-    label: "Personal (NFT)",
-    desc: "Stream & collect — personal listening",
+    labelKey: "licenseType.personal.label",
+    desc: "licenseType.personal.desc",
   },
   {
     type: "remix",
-    label: "Remix License",
-    desc: "Use in derivative works, publish remixes",
-    includes: "Includes personal rights",
-  },
-  {
-    type: "commercial",
-    label: "Commercial License",
-    desc: "Ads, films, products, monetized content",
-    includes: "Includes remix + personal rights",
+    labelKey: "licenseType.remix.label",
+    desc: "licenseType.remix.desc",
+    includes: "licenseType.remix.includes",
   },
 ];
 
-function formatUsd(n: number): string {
-  if (n === 0) return "Free";
+function formatUsd(n: number, t: Translator<"Marketplace">): string {
+  if (n === 0) return t("free");
   if (n >= 1) return `$${n.toFixed(2)}`;
   return `$${n.toFixed(2)}`;
 }
 
 /**
  * Radio card group for the buy flow.
- * Maps to RFC #310 §1 rights matrix: Personal ⊂ Remix ⊂ Commercial.
+ * Maps to RFC #310 §1 rights matrix: Personal ⊂ Remix.
  * Selected value stored as licenseType for future LicenseRegistry.mintLicense() (Phase 2).
  */
 export function LicenseTypeSelector({
@@ -58,18 +57,17 @@ export function LicenseTypeSelector({
   onSelect,
   personalPriceUsd,
   remixPriceUsd,
-  commercialPriceUsd,
   availability,
 }: LicenseTypeSelectorProps) {
-  const priceMap: Record<LicenseType, number> = {
+  const t = useTranslations("Marketplace");
+  const priceMap: Partial<Record<LicenseType, number>> = {
     personal: personalPriceUsd,
     remix: remixPriceUsd,
-    commercial: commercialPriceUsd,
   };
 
   return (
     <div className="license-selector">
-      <span className="license-selector__label">License Type</span>
+      <span className="license-selector__label">{t("licenseType.title")}</span>
       {LICENSE_OPTIONS.map((opt) => {
         const optionAvailability = availability?.[opt.type];
         const disabled = optionAvailability?.enabled === false;
@@ -94,17 +92,17 @@ export function LicenseTypeSelector({
           />
           <span className="license-option__radio" />
           <div className="license-option__content">
-            <div className="license-option__name">{opt.label}</div>
+            <div className="license-option__name">{t(opt.labelKey)}</div>
             <div className="license-option__desc">
-              {disabled ? optionAvailability?.reason ?? "No active listing for this license" : opt.desc}
+              {disabled ? optionAvailability?.reason ?? t("licenseType.noListing") : t(opt.desc)}
             </div>
             {opt.includes && (
-              <div className="license-option__includes">✓ {opt.includes}</div>
+              <div className="license-option__includes">✓ {t(opt.includes)}</div>
             )}
           </div>
           <div className="license-option__price">
-            {formatUsd(priceMap[opt.type])}
-            <small>USD</small>
+            {formatUsd(priceMap[opt.type] ?? 0, t)}
+            <small>{t("licenseType.usd")}</small>
           </div>
         </label>
         );

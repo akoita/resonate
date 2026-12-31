@@ -8,7 +8,7 @@ import {
   CRATE_FREE_SAVED_CRATES,
   CRATE_PRO_FEATURE,
   CRATE_PRO_POLICY,
-  CrateEntitlementDecision,
+  type CrateEntitlementDecision,
   CrateEntitlementsService,
   canCreateCrate,
 } from "../modules/crates/crate-entitlements";

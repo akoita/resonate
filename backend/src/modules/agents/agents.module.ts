@@ -1,14 +1,11 @@
-import { Module, forwardRef } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { AgentIdentityService } from "./agent_identity.service";
 import { AgentReputationFeedbackService } from "./agent_reputation_feedback.service";
 import { AgentReputationFeedbackController } from "./agent_reputation_feedback.controller";
-import { AgentReputationSchedulerService } from "./agent_reputation_scheduler.service";
 import { AgentRuntimeService } from "./agent_runtime.service";
 import { AgentLearningService } from "./agent_learning.service";
 import { AGENT_RUNTIME_CORE_PROVIDERS } from "./agent_runtime.providers";
 import { AgentStemQualityService } from "./agent_stem_quality.service";
-import { AgentWalletService } from "./agent_wallet.service";
-import { AgentPurchaseService } from "./agent_purchase.service";
 import { PaymentRouterService } from "./payment_router.service";
 import { PolicyGuardService } from "./policy_guard.service";
 import { AgentCuratorController } from "./agent_curator.controller";
@@ -33,7 +30,7 @@ import { DiscoveryJournalModule } from "../discovery_journal/discovery_journal.m
 @Module({
   imports: [
     SharedModule,
-    forwardRef(() => IdentityModule),
+    IdentityModule,
     CatalogModule,
     X402Module,
     PaymentsModule,
@@ -55,10 +52,7 @@ import { DiscoveryJournalModule } from "../discovery_journal/discovery_journal.m
     ...AGENT_RUNTIME_CORE_PROVIDERS,
     AgentIdentityService,
     AgentReputationFeedbackService,
-    AgentReputationSchedulerService,
     AgentStemQualityService,
-    AgentWalletService,
-    AgentPurchaseService,
     // One cached catalog aggregate behind the Sounds row (#2249).
     AgentSoundsService,
     // The session sentence parser (#2037, #2241): Crate Digger rules plus catalog
@@ -76,8 +70,6 @@ import { DiscoveryJournalModule } from "../discovery_journal/discovery_journal.m
     AgentLearningService,
     PolicyGuardService,
     PaymentRouterService,
-    AgentWalletService,
-    AgentPurchaseService,
     AgentStemQualityService,
   ],
 })

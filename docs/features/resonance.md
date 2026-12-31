@@ -196,7 +196,7 @@ restates the at-least-85%-to-the-artist rule.
   (covers only in own downloads): the month dial with month labels, the year
   and plays in its centre, the peak-month line and (own downloads only, not
   public links) the days-with-music line; the dated needle drop with a
-  violet-ringed record and its sleeve; vinyl records with plays and listening
+  grey-ringed record and its sleeve; vinyl records with plays and listening
   time; the "ranked by plays" line; plays per song; the stems turntable with
   its chips; the artist of the year under a spotlight; the discoveries orbit
   with early-ear picks; the AI DJ decks with a crossfader and the remix decks

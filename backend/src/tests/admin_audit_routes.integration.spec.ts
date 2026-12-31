@@ -4,7 +4,7 @@
  * stubbed, so what is checked is the interceptor, the describers and the table.
  */
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { prisma } from "../db/prisma";
 import { CreditsController } from "../modules/credits/credits.controller";
 import { GenerationCreditsService } from "../modules/credits/generation-credits.service";

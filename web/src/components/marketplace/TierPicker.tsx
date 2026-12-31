@@ -1,18 +1,20 @@
 "use client";
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { LICENSE_OPTIONS, type LicenseType } from "./LicenseTypeSelector";
+import { useTranslations } from "next-intl";
+import { LICENSE_OPTIONS } from "./LicenseTypeSelector";
 import {
   TIER_ORDER,
+  type ListableTier,
   type TierDraftErrors,
   type TierDrafts,
 } from "../../lib/multiTierListing";
 
 type TierDraftState = {
-  selected: Record<LicenseType, boolean>;
-  amount: Record<LicenseType, string>;
+  selected: Record<ListableTier, boolean>;
+  amount: Record<ListableTier, string>;
   /** Prices the seller typed; untouched tiers follow the current defaults. */
-  price: Partial<Record<LicenseType, string>>;
+  price: Partial<Record<ListableTier, string>>;
 };
 
 /**
@@ -20,33 +22,38 @@ type TierDraftState = {
  * pricing, listing asset) until the seller edits a price. Pass memoized
  * defaults; their selection and edition counts seed the initial state.
  */
-export function useTierDrafts(defaults: TierDrafts): [TierDrafts, (next: TierDrafts) => void] {
+export function useTierDrafts(
+  defaults: TierDrafts,
+  /** Tiers this stem can be listed under; both when omitted. */
+  tiers: readonly ListableTier[] = TIER_ORDER,
+): [TierDrafts, (next: TierDrafts) => void] {
   const [state, setState] = useState<TierDraftState>(() => ({
     selected: {
       personal: defaults.personal.selected,
       remix: defaults.remix.selected,
-      commercial: defaults.commercial.selected,
     },
     amount: {
       personal: defaults.personal.amount,
       remix: defaults.remix.amount,
-      commercial: defaults.commercial.amount,
     },
     price: {},
   }));
 
   const drafts = useMemo<TierDrafts>(() => {
-    const draftFor = (tier: LicenseType) => ({
-      selected: state.selected[tier],
+    // A tier the stem cannot be listed under is never selected, and a single
+    // possible tier is always selected: there is nothing to choose.
+    const selected = (tier: ListableTier) =>
+      tiers.includes(tier) && (tiers.length === 1 || state.selected[tier]);
+    const draftFor = (tier: ListableTier) => ({
+      selected: selected(tier),
       amount: state.amount[tier],
       price: state.price[tier] ?? defaults[tier].price,
     });
     return {
       personal: draftFor("personal"),
       remix: draftFor("remix"),
-      commercial: draftFor("commercial"),
     };
-  }, [defaults, state]);
+  }, [defaults, state, tiers]);
 
   const setDrafts = useCallback(
     (next: TierDrafts) => {
@@ -60,12 +67,10 @@ export function useTierDrafts(defaults: TierDrafts): [TierDrafts, (next: TierDra
           selected: {
             personal: next.personal.selected,
             remix: next.remix.selected,
-            commercial: next.commercial.selected,
           },
           amount: {
             personal: next.personal.amount,
             remix: next.remix.amount,
-            commercial: next.commercial.amount,
           },
           price,
         };
@@ -91,11 +96,19 @@ interface TierPickerProps {
   disabled?: boolean;
   /** Plan summary rendered under the tiers (e.g. editions to mint). */
   summary?: ReactNode;
+  /**
+   * Tiers this stem can be listed under; both when omitted. A part separated
+   * from the mix is listed for remix only (#3134).
+   */
+  tiers?: readonly ListableTier[];
+  /** Shown when Personal is not offered; defaults to the single-stem wording. */
+  personalUnavailableNote?: ReactNode;
 }
 
 /**
- * License tier picker (#2041): choose one or more of Personal, Remix and
- * Commercial, each with its own price per edition and edition count. Used by
+ * License tier picker (#2041): choose Personal, Remix or both, each with its
+ * own price per edition and edition count. Business use is by request to the
+ * artist (#3133), so it is not a tier here. Used by
  * the List for Sale modal, Mint & List, and Batch Mint & List.
  */
 export function TierPicker({
@@ -108,19 +121,26 @@ export function TierPicker({
   idPrefix = "tier",
   disabled = false,
   summary,
+  tiers = TIER_ORDER,
+  personalUnavailableNote,
 }: TierPickerProps) {
-  const update = (tier: LicenseType, patch: Partial<TierDrafts[LicenseType]>) => {
+  const t = useTranslations("Marketplace");
+  const update = (tier: ListableTier, patch: Partial<TierDrafts[ListableTier]>) => {
     onChange({ ...value, [tier]: { ...value[tier], ...patch } });
   };
 
   return (
     <fieldset className="tier-picker space-y-2" disabled={disabled}>
-      <legend className="block text-sm font-medium text-zinc-300 mb-1">License tiers</legend>
+      <legend className="block text-sm font-medium text-zinc-300 mb-1">{t("tiers.title")}</legend>
       <p className="text-xs text-zinc-500">
-        Offer one or more tiers. Each tier is its own listing with its own price
-        and number of editions; buyers get the rights of the tier they buy.
+        {t("tiers.lead")}
       </p>
-      {TIER_ORDER.map((tier) => {
+      {!tiers.includes("personal") && (
+        <p className="tier-picker__note text-xs text-zinc-300 rounded-lg border border-zinc-800 bg-zinc-900/40 p-3">
+          {personalUnavailableNote ?? t("tiers.separatedNote")}
+        </p>
+      )}
+      {tiers.map((tier) => {
         const option = LICENSE_OPTIONS.find((o) => o.type === tier);
         const draft = value[tier];
         const tierErrors = errors?.[tier];
@@ -140,13 +160,15 @@ export function TierPicker({
                 type="checkbox"
                 className="mt-1"
                 checked={draft.selected}
+                // A single possible tier is not a choice.
+                disabled={tiers.length === 1}
                 onChange={(e) => update(tier, { selected: e.target.checked })}
               />
               <span className="flex-1">
-                <span className="block text-sm font-medium text-white">{option?.label ?? tier}</span>
-                <span className="block text-xs text-zinc-400">{option?.desc}</span>
+                <span className="block text-sm font-medium text-white">{option ? t(option.labelKey) : tier}</span>
+                <span className="block text-xs text-zinc-400">{option ? t(option.desc) : null}</span>
                 {option?.includes && (
-                  <span className="block text-xs text-zinc-500">✓ {option.includes}</span>
+                  <span className="block text-xs text-zinc-500">✓ {t(option.includes)}</span>
                 )}
               </span>
             </label>
@@ -154,7 +176,7 @@ export function TierPicker({
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor={priceId} className="block text-xs text-zinc-400 mb-1">
-                    {assetSymbol} per edition
+                    {t("tiers.perEdition", { assetSymbol })}
                   </label>
                   <input
                     id={priceId}
@@ -173,7 +195,7 @@ export function TierPicker({
                 </div>
                 <div>
                   <label htmlFor={amountId} className="block text-xs text-zinc-400 mb-1">
-                    Editions
+                    {t("tiers.editions")}
                   </label>
                   <input
                     id={amountId}
@@ -198,7 +220,7 @@ export function TierPicker({
       {formError && <p className="tier-picker__error text-xs text-red-400">{formError}</p>}
       {summary && <div className="tier-picker__summary text-xs text-zinc-300">{summary}</div>}
       <p className="text-xs text-zinc-500">
-        A remix license is what unlocks Remix Studio for this stem.
+        {t("tiers.remixNote")}
       </p>
     </fieldset>
   );

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import {
   describeTransition,
   formatBpm,
@@ -10,6 +11,8 @@ import {
   type CrateLineStem,
   type CrateTransitionFacts,
 } from "../../lib/crates";
+import { useKnownText } from "../../i18n/CatalogProvider";
+import type { Translator } from "../../i18n/translator";
 import { StemSourceBadge } from "../stem/StemSourceBadge";
 import "../../styles/crates.css";
 
@@ -35,13 +38,13 @@ export type CrateLineProps = {
   onPreviewTransition?: () => void;
 };
 
-const AI_LABELS: Record<string, string> = {
-  NONE: "Declared AI-free",
-  PARTLY: "Partly AI",
-  ALL: "Fully AI-generated",
+const AI_LABELS: Record<string, Parameters<Translator<"Crates">>[0]> = {
+  NONE: "line.ai.none",
+  PARTLY: "line.ai.partly",
+  ALL: "line.ai.all",
 };
 
-function aiLabel(level: string | null): string | null {
+function aiLabel(level: string | null): Parameters<Translator<"Crates">>[0] | null {
   if (!level) return null;
   return AI_LABELS[level.toUpperCase()] ?? null;
 }
@@ -65,6 +68,8 @@ export function CrateLine({
   onRemove,
   onPreviewTransition,
 }: CrateLineProps) {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   const label = `"${item.title}"`;
   const ai = aiLabel(item.aiDisclosureLevel);
   const stems: CrateLineStem[] =
@@ -86,51 +91,49 @@ export function CrateLine({
           {index + 1}
         </span>
         <h3 className="crates-line-title">{item.title}</h3>
-        {item.artistName ? <span className="crates-line-artist">by {item.artistName}</span> : null}
-        {item.locked ? <span className="crates-badge">Locked</span> : null}
-        {!item.available ? <span className="crates-badge crates-badge--warn">Unavailable</span> : null}
-        {item.verifiedHuman ? <span className="crates-badge">Verified human</span> : null}
+        {item.artistName ? <span className="crates-line-artist">{t("line.by", { artistName: item.artistName })}</span> : null}
+        {item.locked ? <span className="crates-badge">{t("line.locked")}</span> : null}
+        {!item.available ? <span className="crates-badge crates-badge--warn">{t("line.unavailable")}</span> : null}
+        {item.verifiedHuman ? <span className="crates-badge">{t("line.verified")}</span> : null}
         {ai ? <span className="crates-badge">{ai}</span> : null}
       </div>
 
       {!item.available ? (
         <p className="crates-hint">
-          This track is no longer available to play or license. It stays in your crate until you
-          remove it or swap it.
+          {t("line.goneBody")}
         </p>
       ) : null}
 
-      <ul className="crates-stats" aria-label={`Measured details for ${label}`}>
-        <li>{formatBpm(item.tempoBpm)}</li>
-        <li>{item.camelot ? `Key ${item.camelot}` : "Key unknown"}</li>
-        <li>{formatEnergy(item.energy)}</li>
+      <ul className="crates-stats" aria-label={t("line.measuredAria", { label })}>
+        <li>{say(formatBpm(item.tempoBpm))}</li>
+        <li>{item.camelot ? t("line.key", { camelot: item.camelot }) : t("line.keyUnknown")}</li>
+        <li>{say(formatEnergy(item.energy))}</li>
       </ul>
 
       {item.explanation && item.explanation.length > 0 ? (
-        <p className="crates-hint">{item.explanation.join(" · ")}</p>
+        <p className="crates-hint">{item.explanation.map((reason) => say(reason)).join(" · ")}</p>
       ) : null}
 
       {stems.length > 0 ? (
-        <ul className="crates-stem-chips" aria-label={`Stems for ${label}`}>
+        <ul className="crates-stem-chips" aria-label={t("line.stemsAria", { label })}>
           {stems.map((stem) => {
             const quality = formatStemQuality(stem.qualityScore);
             return (
               <li key={`${stem.type}:${stem.source ?? ""}`} className="crates-stem-chip">
                 {titleCase(stem.type)}
                 {stem.source ? <> <StemSourceBadge source={stem.source} /></> : null}
-                {quality ? ` · quality ${quality}` : " · quality not scored"}
+                {quality ? t("line.quality", { quality }) : t("line.qualityNone")}
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="crates-hint">No stems available for this track yet.</p>
+        <p className="crates-hint">{t("line.noStems")}</p>
       )}
 
       <details className="crates-license">
         <summary>
-          License options
-          {item.linePriceUsd !== null ? ` · about ${formatUsd(item.linePriceUsd)} for this crate` : ""}
+          {t("line.licenseOptions", { isLinePriceUsd: (item.linePriceUsd !== null) ? "yes" : "no", usd: item.linePriceUsd !== null ? formatUsd(item.linePriceUsd) : "" })}
         </summary>
         {item.licenseOptions.length > 0 ? (
           <ul className="crates-license-options">
@@ -141,47 +144,47 @@ export function CrateLine({
                   <span>
                     {option.listed
                       ? option.indicativePriceUsd !== null
-                        ? `about ${formatUsd(option.indicativePriceUsd)}`
-                        : "Listed"
-                      : "Not listed"}
+                        ? t("line.about", { usd: formatUsd(option.indicativePriceUsd) })
+                        : t("line.listed")
+                      : t("line.notListed")}
                   </span>
                 </h4>
                 {option.standardTerms && option.grants.length > 0 ? (
-                  <ul aria-label={`What a ${option.licenseType} license grants`}>
+                  <ul aria-label={t("line.grantsAria", { licenseType: option.licenseType })}>
                     {option.grants.map((grant) => (
-                      <li key={grant}>{grant}</li>
+                      <li key={grant}>{say(grant)}</li>
                     ))}
                   </ul>
                 ) : (
-                  <p>{NO_STANDARD_TERMS_TEXT}</p>
+                  <p>{say(NO_STANDARD_TERMS_TEXT)}</p>
                 )}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="crates-hint">No license options are listed for this track yet.</p>
+          <p className="crates-hint">{t("line.noOptions")}</p>
         )}
-        <p className="crates-hint">{INDICATIVE_PRICE_TEXT}</p>
+        <p className="crates-hint">{say(INDICATIVE_PRICE_TEXT)}</p>
       </details>
 
-      <div className="crates-row" role="group" aria-label={`Actions for ${label}`}>
+      <div className="crates-row" role="group" aria-label={t("line.actionsAria", { label })}>
         <button
           type="button"
           className="crates-btn"
           onClick={() => onMove(-1)}
           disabled={busy || !canMoveUp}
-          aria-label={`Move ${label} up`}
+          aria-label={t("line.moveUpAria", { label })}
         >
-          Move up
+          {t("line.moveUp")}
         </button>
         <button
           type="button"
           className="crates-btn"
           onClick={() => onMove(1)}
           disabled={busy || !canMoveDown}
-          aria-label={`Move ${label} down`}
+          aria-label={t("line.moveDownAria", { label })}
         >
-          Move down
+          {t("line.moveDown")}
         </button>
         <button
           type="button"
@@ -189,35 +192,35 @@ export function CrateLine({
           onClick={onToggleLock}
           disabled={busy}
           aria-pressed={item.locked}
-          aria-label={item.locked ? `Unlock ${label}` : `Lock ${label} in place`}
+          aria-label={item.locked ? t("line.unlockAria", { label }) : t("line.lockAria", { label })}
         >
-          {item.locked ? "Locked" : "Lock"}
+          {item.locked ? t("line.lockedButton") : t("line.lock")}
         </button>
         <button
           type="button"
           className="crates-btn"
           onClick={onSwap}
           disabled={busy || item.locked}
-          aria-label={`Swap ${label} for a similar track`}
-          title={item.locked ? "Unlock this line to swap it" : undefined}
+          aria-label={t("line.swapAria", { label })}
+          title={item.locked ? t("line.unlockToSwap") : undefined}
         >
-          Swap for similar
+          {t("line.swap")}
         </button>
         <button
           type="button"
           className="crates-btn crates-btn--danger"
           onClick={onRemove}
           disabled={busy}
-          aria-label={`Remove ${label} from the crate`}
+          aria-label={t("line.removeAria", { label })}
         >
-          Remove
+          {t("line.remove")}
         </button>
       </div>
 
       {transition && nextTitle ? (
         <div className="crates-transition">
           <span>
-            Into &quot;{nextTitle}&quot;: {describeTransition(transition)}
+            {t("line.into", { nextTitle: nextTitle ?? "", describeTransition: describeTransition(transition).split(", ").map((part) => say(part)).join(", ") })}
           </span>
           {previewState ? (
             <>
@@ -229,15 +232,15 @@ export function CrateLine({
                 disabled={previewState === "loading"}
                 aria-label={
                   previewState === "playing"
-                    ? "Stop the transition preview"
-                    : `Preview the transition from ${label} into "${nextTitle}"`
+                    ? t("line.stopAria")
+                    : t("line.previewAria", { label, nextTitle })
                 }
               >
                 {previewState === "playing"
-                  ? "Stop preview"
+                  ? t("line.stop")
                   : previewState === "loading"
-                    ? "Loading preview…"
-                    : "Preview transition"}
+                    ? t("line.loadingPreview")
+                    : t("line.preview")}
               </button>
             </>
           ) : null}

@@ -28,6 +28,12 @@ describe("UploadLimitsNotice (#2659)", () => {
     expect(describeUploadAllowance(allowance(), 2)?.blocking).toBeNull();
   });
 
+  it("is close to a limit only when a fifth or less would be left (#3032)", () => {
+    const roomy = allowance({ remaining: { releasesPerDay: 5, tracksPerDay: 50, releasesTotal: 50, tracksTotal: 500 } });
+    expect(describeUploadAllowance(roomy, 1)?.close).toBe(false);
+    expect(describeUploadAllowance(allowance({ remaining: { ...roomy.remaining!, releasesPerDay: 2 } }), 1)?.close).toBe(true);
+  });
+
   it("blocks an upload one track past the daily limit", () => {
     const described = describeUploadAllowance(allowance(), 3);
     expect(described?.blocking?.key).toBe("tracksPerDay");

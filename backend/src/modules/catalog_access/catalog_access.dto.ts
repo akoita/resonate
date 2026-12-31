@@ -1,4 +1,4 @@
-import { IsIn } from "class-validator";
+import { IsBoolean, IsIn } from "class-validator";
 import { CATALOG_VISIBILITIES, type CatalogVisibility } from "../../db/catalog_scope";
 
 export const CATALOG_ACCESS_DECISIONS = ["approve", "decline", "revoke"] as const;
@@ -17,4 +17,9 @@ export class ArtistCatalogVisibilityDto {
 export class BulkCatalogVisibilityDto {
   @IsIn([...CATALOG_VISIBILITIES])
   visibility!: CatalogVisibility;
+}
+
+export class ReleaseOpenToEveryoneDto {
+  @IsBoolean()
+  open!: boolean;
 }

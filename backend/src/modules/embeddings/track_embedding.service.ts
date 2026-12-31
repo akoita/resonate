@@ -1,16 +1,16 @@
 import {
   Injectable,
   Logger,
-  OnModuleDestroy,
-  OnModuleInit,
+  type OnModuleDestroy,
+  type OnModuleInit,
   Optional,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { Subscription } from "rxjs";
 import { prisma } from "../../db/prisma";
 import {
-  CatalogReleaseReadyEvent,
-  CatalogUpdatedEvent,
+  type CatalogReleaseReadyEvent,
+  type CatalogUpdatedEvent,
 } from "../../events/event_types";
 import { AI_PROMOTIONAL_ELIGIBILITY_WHERE } from "../catalog/ai-disclosure.policy";
 import { PUBLIC_RELEASE_ROUTES } from "../catalog/catalog-public.constants";

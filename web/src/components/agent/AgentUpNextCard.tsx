@@ -9,6 +9,7 @@ import { AskDjBox } from "./AskDjBox";
 import { myMixCoverageNotes } from "../../lib/agentMyMix";
 import type { UpNextItem } from "../../lib/agentUpNext";
 import { useId, useState, type ComponentProps, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import type { DjSteerView, UpNextBusy } from "./useDjUpNext";
 
 type Props = {
@@ -57,6 +58,7 @@ const STEER_MAX_LENGTH = 200;
  * can be undone. The sentence is cleared once sent and never kept.
  */
 function SteerBox({ steer, busy, showForm = true }: { steer: SteerProps; busy: UpNextBusy; showForm?: boolean }) {
+    const t = useTranslations("Dj");
     const [text, setText] = useState("");
     const inputId = useId();
     const hintId = useId();
@@ -73,7 +75,7 @@ function SteerBox({ steer, busy, showForm = true }: { steer: SteerProps; busy: U
             {showForm ? (
             <form className="aid-un-steer-form" onSubmit={submit}>
                 <label className="aid-un-steer-label" htmlFor={inputId}>
-                    Steer the DJ
+                    {t("steer.label")}
                 </label>
                 <div className="aid-un-steer-row">
                     <input
@@ -83,7 +85,7 @@ function SteerBox({ steer, busy, showForm = true }: { steer: SteerProps; busy: U
                         value={text}
                         onChange={(event) => setText(event.target.value)}
                         maxLength={STEER_MAX_LENGTH}
-                        placeholder="a bit slower, no more drill"
+                        placeholder={t("steer.placeholder")}
                         autoComplete="off"
                         enterKeyHint="send"
                         aria-describedby={hintId}
@@ -95,11 +97,11 @@ function SteerBox({ steer, busy, showForm = true }: { steer: SteerProps; busy: U
                         disabled={busy !== null || text.trim().length === 0}
                         aria-busy={steering}
                     >
-                        {steering ? "Steering…" : "Steer"}
+                        {t(steering ? "steer.sending" : "steer.send")}
                     </button>
                 </div>
                 <p id={hintId} className="aid-un-steer-hint">
-                    Slower or faster, calmer or more energy, more like this artist, or no more of a genre or artist.
+                    {t("steer.hint")}
                 </p>
             </form>
             ) : null}
@@ -113,7 +115,7 @@ function SteerBox({ steer, busy, showForm = true }: { steer: SteerProps; busy: U
                                 className="aid-un-steer-remove"
                                 onClick={steer.onClear}
                                 disabled={busy !== null}
-                                aria-label={`Remove steer: ${steer.label}`}
+                                aria-label={t("steer.remove", { label: steer.label })}
                             >
                                 <span aria-hidden="true">×</span>
                             </button>
@@ -126,7 +128,7 @@ function SteerBox({ steer, busy, showForm = true }: { steer: SteerProps; busy: U
                             onClick={steer.onUndo}
                             disabled={busy !== null}
                         >
-                            Undo
+                            {t("steer.undo")}
                         </button>
                     ) : null}
                 </div>
@@ -165,7 +167,8 @@ type RowProps = {
 };
 
 function Row({ item, kicker, isNow, busy, onSkip, onNotThis, onMoreLikeThis }: RowProps) {
-    const name = `${item.title} by ${item.artist}`;
+    const t = useTranslations("Dj");
+    const name = t("upNext.trackBy", { title: item.title, artist: item.artist });
     const disabled = busy !== null;
     const isBusy = (action: string) => busy?.id === item.id && busy.action === action;
     return (
@@ -191,7 +194,7 @@ function Row({ item, kicker, isNow, busy, onSkip, onNotThis, onMoreLikeThis }: R
                 <p className="aid-un-title">{item.title}</p>
                 {item.reason ? <p className="aid-un-reason">{item.reason}</p> : null}
             </div>
-            <div className="aid-un-actions" role="group" aria-label={`Steer the DJ: ${name}`}>
+            <div className="aid-un-actions" role="group" aria-label={t("upNext.actionsFor", { name })}>
                 {onSkip ? (
                     <button
                         type="button"
@@ -199,9 +202,9 @@ function Row({ item, kicker, isNow, busy, onSkip, onNotThis, onMoreLikeThis }: R
                         onClick={onSkip}
                         disabled={disabled}
                         aria-busy={isBusy("skip")}
-                        aria-label={`Skip ${name}`}
+                        aria-label={t("upNext.skipNamed", { name })}
                     >
-                        Skip
+                        {t("upNext.skip")}
                     </button>
                 ) : null}
                 <button
@@ -210,9 +213,9 @@ function Row({ item, kicker, isNow, busy, onSkip, onNotThis, onMoreLikeThis }: R
                     onClick={() => onNotThis(item)}
                     disabled={disabled}
                     aria-busy={isBusy("not_this")}
-                    aria-label={`Not this: ${name}`}
+                    aria-label={t("upNext.notThisNamed", { name })}
                 >
-                    Not this
+                    {t("upNext.notThis")}
                 </button>
                 <button
                     type="button"
@@ -220,9 +223,9 @@ function Row({ item, kicker, isNow, busy, onSkip, onNotThis, onMoreLikeThis }: R
                     onClick={() => onMoreLikeThis(item)}
                     disabled={disabled}
                     aria-busy={isBusy("more_like_this")}
-                    aria-label={`More like this: ${name}`}
+                    aria-label={t("upNext.moreLikeNamed", { name })}
                 >
-                    More like this
+                    {t("upNext.moreLike")}
                 </button>
             </div>
         </li>
@@ -251,7 +254,8 @@ export default function AgentUpNextCard({
     about = null,
     ask = null,
 }: Props) {
-    const mixNotes = myMixCoverageNotes(mixCoverage);
+    const t = useTranslations("Dj");
+    const mixNotes = myMixCoverageNotes(mixCoverage, t);
     const hasItems = Boolean(now) || upNext.length > 0;
     // Who chose the picks, said once for the card.
     const sourceLabel = (now ?? upNext[0])?.sourceLabel ?? null;
@@ -263,9 +267,9 @@ export default function AgentUpNextCard({
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                         <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
                     </svg>
-                    <h3 id="aid-up-next-title" className="aid-card-title">Now &amp; Up next</h3>
+                    <h3 id="aid-up-next-title" className="aid-card-title">{t("upNext.title")}</h3>
                 </div>
-                {sessionLive ? <span className="aid-session-pill active">Session Live</span> : null}
+                {sessionLive ? <span className="aid-session-pill active">{t("upNext.live")}</span> : null}
             </div>
 
             {hasItems ? (
@@ -275,7 +279,7 @@ export default function AgentUpNextCard({
                         {now ? (
                             <Row
                                 item={now}
-                                kicker="Now playing"
+                                kicker={t("upNext.now")}
                                 isNow
                                 busy={busy}
                                 onSkip={upNext.length > 0 ? onSkip : undefined}
@@ -287,7 +291,7 @@ export default function AgentUpNextCard({
                             <Row
                                 key={item.id}
                                 item={item}
-                                kicker={index === 0 ? "Up next" : "Then"}
+                                kicker={t(index === 0 ? "upNext.next" : "upNext.then")}
                                 busy={busy}
                                 onNotThis={onNotThis}
                                 onMoreLikeThis={onMoreLikeThis}
@@ -309,30 +313,33 @@ export default function AgentUpNextCard({
                 // Starting (#2750): visible until the first track arrives.
                 <p className="aid-un-starting" role="status" data-testid="agent-up-next-starting">
                     <span className="aid-un-starting-dot" aria-hidden="true" />
-                    Picking your first tracks…
+                    {t("upNext.starting")}
                 </p>
             ) : sessionLive ? (
                 <p className="aid-un-empty">
-                    The DJ is choosing what to play. Picks appear here as soon as they are queued.
+                    {t("upNext.choosing")}
                 </p>
             ) : resume ? (
                 <div className="aid-un-resume" data-testid="agent-up-next-resume">
                     <p className="aid-un-empty">
-                        Pick up where you left off: <strong>{resume.label}</strong>
+                        {t.rich("upNext.resumeLine", {
+                            label: resume.label,
+                            strong: (chunks) => <strong>{chunks}</strong>,
+                        })}
                     </p>
                     <button
                         type="button"
                         className="aid-un-btn aid-un-btn--more aid-un-resume-btn"
                         onClick={resume.onResume}
                         disabled={resume.disabled}
-                        aria-label={`Resume your last session: ${resume.label}`}
+                        aria-label={t("upNext.resumeLabel", { label: resume.label })}
                     >
-                        Resume
+                        {t("upNext.resume")}
                     </button>
                 </div>
             ) : (
                 <p className="aid-un-empty">
-                    Describe what you want to hear, then start the DJ. What plays next shows up here.
+                    {t("upNext.idle")}
                 </p>
             )}
 
@@ -342,7 +349,7 @@ export default function AgentUpNextCard({
             {sessionLive && steer && hasItems ? <SteerBox steer={steer} busy={busy} showForm={!ask} /> : null}
             {notice ? <p className="aid-un-notice" role="status">{notice}</p> : null}
             {mixNotes.length > 0 ? (
-                <div className="aid-un-mix" role="status" aria-label="My Mix availability">
+                <div className="aid-un-mix" role="status" aria-label={t("upNext.mixAvailability")}>
                     {mixNotes.map((note) => <span key={note} className="aid-un-pill">{note}</span>)}
                 </div>
             ) : null}

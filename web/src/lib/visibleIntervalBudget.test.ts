@@ -17,7 +17,6 @@ const SRC = path.resolve(__dirname, "..");
 
 const ALLOWED_BARE_INTERVALS = new Set<string>([
   "app/artist/catalog/catalogRealtime.ts", // injectable timers; caller guards visibility
-  "app/artist/upload/page.tsx", // upload progress while an upload runs
   "components/agent/AgentSessionPrompt.tsx", // live agent session
   "components/player/PlaybackIntentBridge.tsx", // device heartbeat: backend drops a device unseen for 45 s
   "components/remix/RemixStudioEditor.tsx", // active remix render
@@ -25,6 +24,7 @@ const ALLOWED_BARE_INTERVALS = new Set<string>([
   "hooks/useGeneration.ts", // generation job the user started
   "hooks/useManagementInvitations.ts", // skips hidden ticks itself
   "hooks/useUpdateAvailable.ts", // skips hidden ticks itself
+  "lib/hostedWallet.ts", // Google sign-in window the person opened; stops at return, cancel or 5 min
   "lib/playerContext.tsx", // stem sync must follow audio in a background tab
   "lib/visibleInterval.ts", // the helper itself
 ]);

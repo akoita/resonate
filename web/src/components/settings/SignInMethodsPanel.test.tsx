@@ -73,6 +73,22 @@ describe("SignInMethodsView", () => {
     expect(unknown).toContain("Sent to the address you signed up with");
   });
 
+  it("describes an account opened with Google as what it is (#2876)", () => {
+    const html = renderToStaticMarkup(
+      <SignInMethodsView
+        load={{ status: "ready", methods: { passkeys: [] } }}
+        onRetry={vi.fn()}
+        onOpenEmail={vi.fn()}
+        emailAccount={{ label: null, google: true }}
+      />,
+    );
+    expect(html).toContain("The Google account you signed up with");
+    expect(html).toContain("You sign in with your Google account");
+    expect(html).toContain("Whoever can sign in to that Google account");
+    expect(html).not.toContain("Email code");
+    expect(html).not.toContain("6-digit code");
+  });
+
   it("keeps the passkey view for a passkey account even when this session used the emailed code", () => {
     const methods = { passkeys: [PASSKEY], emails: [{ id: "em-1", addedAt: "2026-12-07T03:00:00.000Z" }] };
     const html = renderToStaticMarkup(
@@ -134,5 +150,39 @@ describe("SignInMethodsView", () => {
     );
     expect(html).toContain("ADD BLOCK");
     expect(html).toContain("cannot be recovered");
+  });
+
+  it("offers to replace or remove the added email, and only that block (#2877)", () => {
+    const methods = { passkeys: [PASSKEY], emails: [{ id: "em-1", addedAt: "2026-12-07T03:00:00.000Z" }] };
+    const html = renderToStaticMarkup(
+      <SignInMethodsView
+        load={{ status: "ready", methods }}
+        onRetry={vi.fn()}
+        onOpenEmail={vi.fn()}
+        addEmail={<p>ADD BLOCK</p>}
+        manageEmail={<p>MANAGE BLOCK</p>}
+      />,
+    );
+    expect(html).toContain("MANAGE BLOCK");
+    expect(html).not.toContain("ADD BLOCK");
+    expect(html).not.toContain("sign in with your passkey first");
+    // Nothing to manage while no email is added.
+    const none = renderToStaticMarkup(
+      <SignInMethodsView
+        load={{ status: "ready", methods: { passkeys: [PASSKEY] } }}
+        onRetry={vi.fn()}
+        onOpenEmail={vi.fn()}
+        manageEmail={<p>MANAGE BLOCK</p>}
+      />,
+    );
+    expect(none).not.toContain("MANAGE BLOCK");
+  });
+
+  it("asks a session opened with the emailed code to use the passkey to change the email", () => {
+    const methods = { passkeys: [PASSKEY], emails: [{ id: "em-1", addedAt: "2026-12-07T03:00:00.000Z" }] };
+    const html = renderToStaticMarkup(
+      <SignInMethodsView load={{ status: "ready", methods }} onRetry={vi.fn()} onOpenEmail={vi.fn()} emailAccount={{ label: null }} />,
+    );
+    expect(html).toContain("To change or remove the email, sign in with your passkey first.");
   });
 });

@@ -2,15 +2,15 @@ import { randomUUID } from "crypto";
 import { Injectable, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
-import { CommunityCohortDiscoveryContext, CommunityCohortService } from "../community/community_cohort.service";
+import { type CommunityCohortDiscoveryContext, CommunityCohortService } from "../community/community_cohort.service";
 import { EventBus } from "../shared/event_bus";
 import { RedisCacheService } from "../shared/redis_cache.service";
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import {
-  DiscoveryCandidate,
+  type DiscoveryCandidate,
   DiscoveryRankingService,
   matchingCohortContexts,
-  RankedDiscoveryCandidate,
+  type RankedDiscoveryCandidate,
 } from "./discovery-ranking.service";
 import {
   applyDiscoveryPolicy,
@@ -19,12 +19,12 @@ import {
 import { discoveryVariantForUser, type DiscoveryVariantAssignment } from "./discovery_experiment";
 import { DiscoveryPolicyContextService } from "./discovery-policy-context.service";
 import { resolveAgentTasteProfile } from "../agents/agent_learning.service";
-import { hasSignal, TasteMemoryPolicy, TasteMemoryService } from "./taste_memory.service";
+import { hasSignal, type TasteMemoryPolicy, TasteMemoryService } from "./taste_memory.service";
 import { TasteNoteEmbeddingService } from "../embeddings/taste_note_embedding.service";
 import { TrackEmbeddingService } from "../embeddings/track_embedding.service";
 import {
   collectEmbeddingNeighbours,
-  EmbeddingCandidateSource,
+  type EmbeddingCandidateSource,
 } from "./embedding_candidates";
 import { loadEmbeddingSeedSignals, selectEmbeddingSeeds } from "./embedding_seeds";
 import { FirstListenerDiscoveryService } from "./first_listener_discovery.service";

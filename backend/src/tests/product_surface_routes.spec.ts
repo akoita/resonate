@@ -8,6 +8,8 @@ import { X402Controller } from "../modules/x402/x402.controller";
 import { PurchaseConsentController } from "../modules/purchase_consent/purchase_consent.controller";
 import { WalletController } from "../modules/identity/wallet.controller";
 import { GenerationController } from "../modules/generation/generation.controller";
+import { SupportController } from "../modules/support/support.controller";
+import { PersonalUploadController } from "../modules/library/personal_upload.controller";
 import { WelcomeFundsController } from "../modules/auth/welcome_funds.controller";
 
 /**
@@ -23,12 +25,11 @@ const GATED_ROUTES: Array<[string, any, string, ProductSurface]> = [
   ["POST /wallet/fund", WalletController, "fund", "wallet"],
   ["POST /wallet/budget", WalletController, "setBudget", "wallet"],
   ["POST /wallet/provider", WalletController, "setProvider", "wallet"],
-  ["POST /wallet/agent/enable", WalletController, "enableAgentWallet", "agentPayments"],
-  ["POST /wallet/agent/session-key/activate", WalletController, "activateSessionKey", "agentPayments"],
-  ["POST /wallet/agent/purchase", WalletController, "agentPurchase", "agentPayments"],
   ["POST /generation/create", GenerationController, "create", "aiGeneration"],
   ["POST /generation/complementary", GenerationController, "generateComplementary", "aiGeneration"],
   ["POST /generation/artwork", GenerationController, "generateArtwork", "aiGeneration"],
+  ["POST /support/feedback", SupportController, "createFeedback", "feedback"],
+  ["POST /library/uploads", PersonalUploadController, "start", "personalUploads"],
 ];
 
 describe("product surface route gates (#2658)", () => {

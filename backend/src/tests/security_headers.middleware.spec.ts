@@ -1,4 +1,4 @@
-import { Controller, Get, INestApplication, Res } from "@nestjs/common";
+import { Controller, Get, type INestApplication, Res } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import type { Response } from "express";
 import request from "supertest";

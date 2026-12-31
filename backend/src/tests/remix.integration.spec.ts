@@ -48,6 +48,9 @@ const storageProvider = {
   download: jest.fn(),
   downloadRange: jest.fn(),
   delete: jest.fn(),
+  uploadFile: jest.fn(),
+  deleteConfirmed: jest.fn(),
+  keepsFilesPrivate: true,
 };
 const generationQueue = {
   add: jest.fn().mockResolvedValue({ id: "queued" }),

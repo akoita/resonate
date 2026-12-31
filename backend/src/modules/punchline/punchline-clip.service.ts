@@ -485,7 +485,7 @@ export class PunchlineClipService {
    * mixer (#1214): inline DB bytes first, then the configured storage provider;
    * encrypted rows are decrypted in memory through the strict render boundary so
    * ciphertext never reaches ffmpeg. Path containment lives in the storage
-   * provider, so this reuses one boundary for local/GCS/IPFS.
+   * provider, so this reuses one boundary for local and GCS.
    */
   private async loadStemAudio(stem: {
     id: string;

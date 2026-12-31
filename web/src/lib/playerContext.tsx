@@ -78,11 +78,15 @@ const decryptionPromises = new Map<string, Promise<string>>();
 function playbackProblemMessage(title: string, problem: TrackPlayback["problem"]): string {
     switch (problem) {
         case "other_device":
-            return `"${title}" is a file on another device. It plays only where it was added.`;
+            return `"${title}" is a file on another device. To hear it here, open Resonate on that device and choose "Play on all my devices" in the track's menu.`;
         case "needs_permission":
             return `Resonate needs your permission to read "${title}" from your music folder. Press play again and allow access.`;
         case "missing":
             return `"${title}" was moved, renamed or deleted on this device. Rescan your library folders in Settings.`;
+        case "preparing":
+            return `"${title}" is still being prepared for all your devices. Try again in a few minutes.`;
+        case "unreachable":
+            return `Resonate could not be reached to play "${title}". Check your connection and try again.`;
         default:
             return `"${title}" has no playable audio on this device or on Resonate.`;
     }
@@ -93,10 +97,15 @@ import { useAuth } from "../components/auth/AuthProvider";
 import { useToast } from "../components/ui/Toast";
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
-import { isClientTelemetryRefused, recordPlaybackCompleted, recordPlaybackEvent } from "./api";
+import { useWorkingImage } from "../hooks/useWorkingImage";
+import { finishCountedPlay, isClientTelemetryRefused, recordPlaybackCompleted, recordPlaybackEvent, startCountedPlay } from "./api";
 import { isProductAnalyticsAllowed, noteServerRefusal } from "./analyticsConsent";
 import { useMediaSession, type MediaSessionHandlers } from "./mediaSession";
-import { LocalTrack, resolveTrackPlayback, getArtworkUrl, savePlayerState, loadPlayerState, type TrackPlayback } from "./localLibrary";
+import { forgetOnlineCopyUrl, isOnlineCopyUrl } from "./onlineCopyLinks";
+import { LocalTrack, resolveTrackPlayback, getArtworkUrl, getTrack, isLocalFileTrack, savePlayerState, loadPlayerState, type TrackPlayback } from "./localLibrary";
+import { subscribeAccountChangedElsewhere } from "./accountChanges";
+import { listCatalogSwaps, subscribeCatalogSwapsChanged } from "./catalogSwaps";
+import { replaceQueueTracks } from "./queueSwaps";
 import {
     buildPlaybackCompletedPayload,
     buildPlaybackLifecyclePayload,
@@ -119,6 +128,7 @@ import {
     removeQueueIndices,
     reconcileShuffleCycle,
     shuffleNext,
+    previousPressAction,
     shufflePrevious,
     type QueueBatchResult,
     type ShuffleCycleState,
@@ -129,6 +139,9 @@ import { decideDjIntro, djIntroLabel, DJ_INTRO_TIMEOUT_MS, loadDjIntroPlan, read
 import { queueSourceKind, validateSegment, createFiniteRepeat, consumeRepeat, scheduleTrackRepeat, scheduledRepeatFor, takeScheduledRepeat, type SegmentLoop, type FiniteRepeat, type QueueSource, type QueuePlayOptions, type ScheduledRepeats } from "./listeningSession";
 
 import { recordProductAnalyticsFromBrowser, type ProductAnalyticsEventName, type ProductAnalyticsPayload } from "./productAnalytics";
+import { CountedPlayTracker } from "./countedPlay";
+import { usePlayerFlow, type FlowSeam } from "./flow/usePlayerFlow";
+import type { FlowMode } from "./flow/flowMode";
 
 interface PlayerContextType {
     segmentLoop: SegmentLoop | null;
@@ -175,6 +188,13 @@ interface PlayerContextType {
     moveInQueue: (from: number, gap: number) => void;
     /** Put tracks at a gap in the queue; already queued tracks move there. */
     insertTracksAt: (tracks: LocalTrack[], gap: number) => QueueBatchResult;
+    /**
+     * Play on after tracks were added to a queue that had already run out. Null
+     * when there is nothing to do: something plays, the listener paused, sought
+     * or stopped, or nothing follows. "too_late" when the queue ran out more than
+     * `withinMs` ago, so nothing was started.
+     */
+    continueAfterEnd: (withinMs?: number) => "playing" | "too_late" | null;
     /** Remove several queue positions in one step. */
     removeQueueTracks: (indices: number[]) => void;
     /**
@@ -188,11 +208,35 @@ interface PlayerContextType {
     toggleMixerMode: () => void;
     setMixerVolumes: (volumes: Record<string, number>) => void;
     mixerVolumes: Record<string, number>;
+    /** Hear only these stems, in sync with the song (#3035). Null brings back what played before. */
+    soloStems: (types: string[] | null) => void;
+    /** True while `soloStems` is holding the song back. */
+    soloing: boolean;
+    /**
+     * Have these stems loaded and waiting, silent, so hearing one alone starts at
+     * once (#3035). Null lets them go. Without it a stem starts loading only when
+     * asked for, and a short hold ends before any sound.
+     */
+    warmStems: (types: string[] | null) => void;
+    /** Whether the asked part is heard yet: on its way, playing, or not playable right now. */
+    soloState: SoloState;
+    /** Where the song is right now, in seconds: finer than `currentTime`, for drawing. */
+    getPlaybackTime: () => number;
     /** The artist intro playing before the current track in an AI DJ session (#2796), or null. */
     djIntro: { trackId: string; label: string } | null;
     /** End the intro now and start the track. */
     skipDjIntro: () => void;
+    /** How tracks hand over to each other: off, a gentle blend, or a long one. Kept on this device. */
+    flowMode: FlowMode;
+    setFlowMode: (mode: FlowMode) => void;
+    /** What happens between the current track and the next, with the facts behind it. */
+    flowSeam: FlowSeam;
 }
+
+export type SoloState = "idle" | "loading" | "playing" | "failed";
+
+/** A part that fails to load is asked for again after these waits, then given up on. */
+const STEM_RETRY_DELAYS_MS = [1500, 3000];
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 
@@ -208,18 +252,28 @@ interface StemAudioProps {
     volume: number;
     mixerVolume: number;
     enabled: boolean;
+    /** Load the audio and keep it paused, ready to play the moment it is enabled. */
+    warm: boolean;
     onMount: (type: string, el: HTMLAudioElement) => void;
     onUnmount: (type: string) => void;
     onPlaybackStarted: (type: string) => void;
+    /** The audio could not be loaded, even asked for again. */
+    onLoadFailed: (type: string) => void;
 }
 
-const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolume, enabled, onMount, onUnmount, onPlaybackStarted }: StemAudioProps) => {
+const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolume, enabled, warm, onMount, onUnmount, onPlaybackStarted, onLoadFailed }: StemAudioProps) => {
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    const retryRef = useRef<{ count: number; timer: ReturnType<typeof setTimeout> | null; gaveUp: boolean }>({ count: 0, timer: null, gaveUp: false });
     const [streamUrl, setStreamUrl] = useState<string | null>(null);
     const [, setIsDecrypting] = useState(false);
     const { signMessage, address, token } = useAuth();
     const type = stem.type.toLowerCase();
-    const shouldLoad = enabled && mixerVolume > 0 && volume > 0;
+    const shouldLoad = warm || (enabled && mixerVolume > 0 && volume > 0);
+    // Read when the audio becomes playable, without loading it again when they change.
+    const levelRef = useRef({ enabled, level: mixerVolume * volume });
+    useEffect(() => {
+        levelRef.current = { enabled, level: mixerVolume * volume };
+    }, [enabled, mixerVolume, volume]);
 
     // 1. Handle Decryption and Object URLs
     useEffect(() => {
@@ -371,16 +425,16 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
         // Set src and load explicitly - React's attribute update doesn't trigger load
         audio.src = streamUrl;
         audio.load();
+        const retry = retryRef.current;
+        retry.count = 0;
+        retry.gaveUp = false;
 
-        // Set volume
-        const effectiveVolume = enabled ? mixerVolume * volume : 0;
-        audio.volume = effectiveVolume;
-        devLog(`[StemAudio:${type}] Volume set to ${effectiveVolume}`);
+        audio.volume = levelRef.current.enabled ? levelRef.current.level : 0;
 
         // Start playback when ready
         const playWhenReady = () => {
             // Check current playing state via ref
-            if (enabled && isPlayingRef.current) {
+            if (levelRef.current.enabled && isPlayingRef.current) {
                 devLog(`[StemAudio:${type}] canplay event - starting playback`);
                 // CRITICAL: Sync time with master audio BEFORE playing
                 if (masterAudio) {
@@ -405,8 +459,23 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
 
         return () => {
             audio.removeEventListener('canplay', playWhenReady);
+            if (retry.timer) clearTimeout(retry.timer);
+            retry.timer = null;
         };
-    }, [streamUrl, type, mixerVolume, volume, masterAudio, enabled, onPlaybackStarted]); // Include volume deps for initial volume set
+        // Only a new address loads: a change of level or of mixer mode must not
+        // fetch the audio again, or a warmed stem would start over when asked for.
+    }, [streamUrl, type, masterAudio, onPlaybackStarted]);
+
+    // A stem that failed while it was only being warmed gets a fresh try when it is asked for.
+    const wanted = enabled && mixerVolume > 0;
+    useEffect(() => {
+        const retry = retryRef.current;
+        const audio = audioRef.current;
+        if (!wanted || !retry.gaveUp || !audio?.getAttribute("src")) return;
+        retry.gaveUp = false;
+        retry.count = 0;
+        audio.load();
+    }, [wanted]);
 
     // Update volume whenever mixerVolume or master volume changes
     useEffect(() => {
@@ -470,8 +539,10 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
                 // Set volume (don't log - this event fires frequently)
                 e.currentTarget.volume = enabled ? mixerVolume * volume : 0;
             }}
-            onPlay={() => {
-                devLog(`[StemAudio:${type}] onPlay - stem is now playing`);
+            // `playing`, not `play`: `play` fires as soon as playback is asked for,
+            // before any sound, and the full mix must stay until the part is heard.
+            onPlaying={() => {
+                devLog(`[StemAudio:${type}] onPlaying - stem is now playing`);
                 if (enabled) {
                     onPlaybackStarted(type);
                 }
@@ -481,6 +552,21 @@ const StemAudio = React.memo(({ stem, masterAudio, isPlaying, volume, mixerVolum
             }}
             onError={(e) => {
                 console.error(`[StemAudio:${type}] Audio error:`, e.currentTarget.error);
+                // A part still being prepared, or a network blip: ask again, then say so.
+                const audio = e.currentTarget;
+                const retry = retryRef.current;
+                if (!audio.getAttribute("src") || retry.timer) return;
+                const wait = STEM_RETRY_DELAYS_MS[retry.count];
+                if (wait === undefined) {
+                    retry.gaveUp = true;
+                    onLoadFailed(type);
+                    return;
+                }
+                retry.count += 1;
+                retry.timer = setTimeout(() => {
+                    retry.timer = null;
+                    if (audio.getAttribute("src")) audio.load();
+                }, wait);
             }}
         />
     );
@@ -504,13 +590,20 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const [progress, setProgress] = useState(0);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
-    const [artworkUrl, setArtworkUrl] = useState<string | null>(null);
+    const [loadedArtworkUrl, setArtworkUrl] = useState<string | null>(null);
+    const artworkUrl = useWorkingImage(loadedArtworkUrl);
     const [volume, setVolumeState] = useState(0.8);
     const [muted, setMuted] = useState(false);
     const [shuffle, setShuffle] = useState(false);
     const [repeatMode, setRepeatMode] = useState<"none" | "one" | "all">("none");
     const [isHydrated, setIsHydrated] = useState(false);
     const [mixerMode, setMixerMode] = useState(false);
+    const beforeSoloRef = useRef<{ mode: boolean; volumes: Record<string, number> } | null>(null);
+    const [soloProgress, setSoloProgress] = useState<"loading" | "playing">("loading");
+    /** The song whose part could not be played alone, until another part is asked for. */
+    const [soloFailedFor, setSoloFailedFor] = useState<string | null>(null);
+    const [warmTypes, setWarmTypes] = useState<string[] | null>(null);
+    const warmStems = useCallback((types: string[] | null) => setWarmTypes(types?.length ? types : null), []);
     const [mixerAudioActive, setMixerAudioActive] = useState(false);
     const [mixerVolumes, setMixerVolumesState] = useState<Record<string, number>>({
         vocals: 1,
@@ -529,6 +622,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const isSeekingRef = useRef(false);
     const currentTrackIdRef = useRef<string | null>(null);
     const currentTrackUrlRef = useRef<string | null>(null);
+    /** Where a track whose address stopped working goes on from, once it plays again. */
+    const resumeAtRef = useRef<{ trackId: string; position: number } | null>(null);
     const pendingSeekTimeRef = useRef<number | null>(null);
     const authTokenRef = useRef<string | null>(token);
     const playbackCompletedTrackRef = useRef<string | null>(null);
@@ -547,7 +642,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const pendingShuffleNextRef = useRef<string[]>([]);
 
     // Stable function refs for event listeners
-    const nextTrackRef = useRef<(autoAdvance?: boolean) => void>(() => { });
+    /** When the last track to finish did, for `continueAfterEnd`. */
+    const endedAtRef = useRef(0);
+    const nextTrackRef = useRef<(autoAdvance?: boolean, flowBlend?: boolean) => void>(() => { });
+    const seekRef = useRef<(percent: number) => void>(() => { });
     const queueRef = useRef<LocalTrack[]>([]);
     const currentIndexRef = useRef(-1);
     const shuffleRef = useRef(false);
@@ -633,6 +731,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         authTokenRef.current = token;
     }, [token]);
 
+    // #3012: counted plays for artist reporting, independent of analytics consent.
+    const countedPlayTrackerRef = useRef<CountedPlayTracker | null>(null);
+    if (!countedPlayTrackerRef.current) {
+        countedPlayTrackerRef.current = new CountedPlayTracker({ start: startCountedPlay, finish: finishCountedPlay });
+    }
+
     const recordPlaybackLifecycleEvent = useCallback((
         action: PlaybackLifecycleAction,
         trackOverride?: LocalTrack | null,
@@ -644,6 +748,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         const activeTrack = trackOverride ?? queueRef.current[currentIndexRef.current] ?? null;
         if (!token || !playbackInstanceId || !activeTrack) {
             return;
+        }
+        // #3012: the counted play starts with the playback instance. It is not
+        // product analytics, so it comes before the consent check below.
+        if (action === "started") {
+            countedPlayTrackerRef.current?.begin(token, activeTrack, playbackInstanceId);
         }
         // #1772: playback telemetry is product analytics too, and is refused at
         // ingest without consent. Unknown consent means do not send.
@@ -683,15 +792,31 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             });
     }, []);
 
+    const isMixSilenced = useCallback(() => mixerModeRef.current && mixerAudioActiveRef.current, []);
+    const { flowMode, setFlowMode, flowSeam, flowGain, flowStep, cancelFlow, flowOnPause } = usePlayerFlow({
+        audioRef, currentTrackIdRef, playbackInstanceIdRef, playbackRequestRef, isSeekingRef, introFinishRef,
+        nextTrackRef, isMixSilenced, queue, currentIndex, shuffle, repeatMode,
+        repeatingTrack: finiteRepeat?.target === "track",
+        repeatingQueue: finiteRepeat?.target === "queue",
+        looping: segmentLoop !== null,
+        mixerMode, volume, duration,
+    });
+    const flowStepRef = useRef(flowStep);
+    const cancelFlowRef = useRef(cancelFlow);
+    useEffect(() => {
+        flowStepRef.current = flowStep;
+        cancelFlowRef.current = cancelFlow;
+    }, [flowStep, cancelFlow]);
+
     // Mute main track when mixer mode is active and we have stems to play
     useEffect(() => {
         if (audioRef.current) {
             const hasStems = currentTrack?.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
             const shouldMute = mixerMode && hasStems && mixerAudioActive;
             devLog('[Volume Effect] mixerMode:', mixerMode, 'hasStems:', hasStems, 'shouldMute:', shouldMute);
-            audioRef.current.volume = shouldMute ? MIXER_MASTER_SILENT_VOLUME : volume;
+            audioRef.current.volume = shouldMute ? MIXER_MASTER_SILENT_VOLUME : volume * flowGain();
         }
-    }, [volume, mixerMode, mixerAudioActive, currentTrack?.id, currentTrack?.stems]);
+    }, [volume, mixerMode, mixerAudioActive, currentTrack?.id, currentTrack?.stems, flowGain]);
 
     // Note: isPlaying state sync is handled by play/pause event listeners on main audio element
 
@@ -816,7 +941,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             devLog("playTrack: same track and resolved URL, resuming playback", track.id);
             if (audioRef.current) {
                 const hasStems = track.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
-                audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume;
+                audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume * flowGain();
             }
             if (audioRef.current && audioRef.current.currentTime >= audioRef.current.duration) {
                 audioRef.current.currentTime = 0;
@@ -872,7 +997,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         if (currentSrcNormalized === urlNormalized || currentTrackUrlRef.current === url) {
             devLog("playTrack: src already set, skipping", url.substring(0, 50));
             const hasStems = track.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
-            audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume;
+            audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume * flowGain();
             setArtworkUrl(art || null);
             if (currentTrackIdRef.current !== track.id) {
                 playbackCompletedTrackRef.current = null;
@@ -891,6 +1016,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             return;
         }
 
+        // The same online copy on a new address goes on from where it was.
+        const renewed = currentTrackIdRef.current === track.id && !audioRef.current.ended
+            && isOnlineCopyUrl(url) && isOnlineCopyUrl(currentTrackUrlRef.current);
+        const resumeAt = renewed
+            ? audioRef.current.currentTime
+            : resumeAtRef.current?.trackId === track.id ? resumeAtRef.current.position : 0;
+        resumeAtRef.current = null;
+
         // Save current time before changing src
         const savedTime = audioRef.current.currentTime;
         const wasPlaying = !audioRef.current.paused;
@@ -903,8 +1036,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         audioRef.current.load();
         currentTrackUrlRef.current = url;
 
+        if (resumeAt > 1) {
+            const audio = audioRef.current;
+            audio.addEventListener("loadedmetadata", () => {
+                if (currentTrackUrlRef.current === url) audio.currentTime = resumeAt;
+            }, { once: true });
+            void safePlay();
         // If we had a valid position and it wasn't near the start, try to restore it
-        if (savedTime > 1 && audioRef.current.duration && savedTime < audioRef.current.duration) {
+        } else if (savedTime > 1 && audioRef.current.duration && savedTime < audioRef.current.duration) {
             // Wait for metadata to load, then restore position
             const restorePosition = () => {
                 if (audioRef.current && audioRef.current.readyState >= 1) {
@@ -924,14 +1063,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         }
         // Mute main audio if mixer mode is active and track has stems
         const hasStems = track.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
-        audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume;
+        audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume * flowGain();
         devLog('[playTrack] Setting volume:', audioRef.current.volume, 'mixerModeRef:', mixerModeRef.current, 'hasStems:', hasStems);
         setArtworkUrl(art || null);
         currentTrackIdRef.current = track.id;
         recordPlaybackLifecycleEvent("started", track);
     // NOTE: mixerMode intentionally excluded - we use mixerModeRef.current to avoid
     // cascading recreation of playQueue → nextTrack → togglePlay on mixer toggle
-    }, [recordPlaybackLifecycleEvent, volume, safePause, safePlay, addToast]);
+    }, [recordPlaybackLifecycleEvent, volume, safePause, safePlay, addToast, flowGain]);
 
     /**
      * Play a track's artist intro, resolving when it ends, is skipped, fails,
@@ -999,6 +1138,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         playbackRequestRef.current = requestId;
         // Another track asked for: the listener moved on from the intro.
         introFinishRef.current?.("skipped");
+        // Anything but the blend's own handover ends a blend in progress.
+        if (!options?.flowBlend) cancelFlow();
 
         const normalizedList = appendQueueTracks([], list).queue;
         const normalizedIndex = normalizedList.findIndex((track) => track.id === requestedTrack.id);
@@ -1070,9 +1211,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
         devLog("playQueue: playing track", trackToPlay.id, "at index", normalizedIndex);
         await playTrack(trackToPlay, requestId);
-    }, [playTrack, playDjIntro, clearFiniteRepeat, updateScheduledRepeats, updateFiniteRepeat, reportControl]);
+    }, [playTrack, playDjIntro, clearFiniteRepeat, updateScheduledRepeats, updateFiniteRepeat, reportControl, cancelFlow]);
 
-    const nextTrack = useCallback((autoAdvance = false) => {
+    const nextTrack = useCallback((autoAdvance = false, flowBlend = false) => {
+        // A blend hands over a few seconds before the end: the outgoing track
+        // is still heard to its last second, so it is not a skip.
+        const navigation = { navigation: true, flowBlend };
         // Next during an artist intro skips the intro, not the track it introduces.
         if (!autoAdvance && introFinishRef.current) {
             introFinishRef.current("skipped");
@@ -1089,6 +1233,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             if (finiteRepeatRef.current?.target !== "queue") return rMode === "all";
             if (!autoAdvance) return false;
             const result = consumeRepeat(finiteRepeatRef.current);
+            // A blend asks early: when nothing follows, the count is left for
+            // the track's real end.
+            if (flowBlend && !result.replay) return false;
             updateFiniteRepeat(result.plan);
             return result.replay;
         };
@@ -1100,6 +1247,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         const audio = audioRef.current;
         const activeTrack = q[idx] ?? null;
         if (
+            !flowBlend &&
             activeTrack &&
             audio &&
             Number.isFinite(audio.duration) &&
@@ -1130,7 +1278,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                     played: [...new Set([...reconciled.played, pendingTrackId])],
                 };
                 const pendingIndex = q.findIndex((track) => track.id === pendingTrackId);
-                if (pendingIndex >= 0) void playQueue(q, pendingIndex, { navigation: true });
+                if (pendingIndex >= 0) void playQueue(q, pendingIndex, navigation);
                 return;
             }
             let result = shuffleNext(
@@ -1144,20 +1292,20 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             }
             shuffleCycleRef.current = result.state;
             if (!result.trackId) {
-                if (autoAdvance) setIsPlaying(false);
+                if (autoAdvance && !flowBlend) setIsPlaying(false);
                 return;
             }
             const nextIdx = q.findIndex((track) => track.id === result.trackId);
-            if (nextIdx >= 0) void playQueue(q, nextIdx, { navigation: true });
+            if (nextIdx >= 0) void playQueue(q, nextIdx, navigation);
             return;
         }
 
         if (idx < q.length - 1) {
-            void playQueue(q, idx + 1, { navigation: true });
+            void playQueue(q, idx + 1, navigation);
         } else if (allowQueueWrap()) {
-            void playQueue(q, 0, { navigation: true }); // Loop back to start
+            void playQueue(q, 0, navigation); // Loop back to start
         } else {
-            if (autoAdvance) setIsPlaying(false);
+            if (autoAdvance && !flowBlend) setIsPlaying(false);
             return;
         }
     }, [playQueue, recordPlaybackLifecycleEvent, clearFiniteRepeat, updateFiniteRepeat]);
@@ -1165,6 +1313,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const prevTrack = useCallback(() => {
         const q = queueRef.current;
         const idx = currentIndexRef.current;
+        // Previous first takes the playing song back to its start. A press in
+        // the song's first seconds goes to the song before it, and when there
+        // is none, the song simply starts again.
+        const restart = () => seekRef.current(0);
+        if (previousPressAction(audioRef.current?.currentTime) === "restart") {
+            restart();
+            return;
+        }
         if (shuffleRef.current) {
             const result = shufflePrevious(
                 shuffleCycleRef.current,
@@ -1172,15 +1328,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 q[idx]?.id ?? null,
             );
             shuffleCycleRef.current = result.state;
-            if (!result.trackId) return;
-            const previousIndex = q.findIndex((track) => track.id === result.trackId);
+            const previousIndex = result.trackId
+                ? q.findIndex((track) => track.id === result.trackId)
+                : -1;
             if (previousIndex >= 0) void playQueue(q, previousIndex, { navigation: true });
+            else restart();
             return;
         }
         if (idx > 0) {
             void playQueue(q, idx - 1, { navigation: true });
-        } else if (repeatModeRef.current === "all" && q.length > 0) {
+        } else if (repeatModeRef.current === "all" && q.length > 1) {
             void playQueue(q, q.length - 1, { navigation: true }); // Loop to end
+        } else {
+            restart();
         }
     }, [playQueue]);
 
@@ -1221,6 +1381,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         audioRef.current = audio;
 
         const handleTimeUpdate = () => {
+            flowStepRef.current();
             // Don't update progress if we're currently seeking
             if (isSeekingRef.current) return;
             const loop = segmentLoopRef.current;
@@ -1246,6 +1407,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 playbackHeartbeatBucketsRef.current.add(heartbeatBucket);
                 recordPlaybackLifecycleEvent("heartbeat", activeTrack);
             }
+
+            // #3012: report progress of the counted play (no consent needed).
+            countedPlayTrackerRef.current?.progress(authTokenRef.current, playbackInstanceIdRef.current, audio.currentTime);
 
             const alreadyReported =
                 !!activeTrack &&
@@ -1358,6 +1522,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         };
 
         const handleEnded = () => {
+            // A tail that was lining up for a blend is no longer needed.
+            cancelFlowRef.current();
+            endedAtRef.current = Date.now();
             const q = queueRef.current;
             const idx = currentIndexRef.current;
             const rMode = repeatModeRef.current;
@@ -1397,6 +1564,48 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         const handleError = () => {
             const e = audio.error;
             console.error("[Audio] Media error:", e?.code, e?.message, "src:", audio.src?.substring(0, 80));
+            cancelFlowRef.current();
+            void recoverOnlineCopy();
+        };
+
+        // An online copy of the listener's own file plays from an address that
+        // ends after a few hours. A track left paused overnight picks up where
+        // it was, on a new address. A second error soon after means the copy
+        // itself cannot play, so it is not tried in a loop.
+        let recovered = { trackId: "", at: 0 };
+        const recoverOnlineCopy = async () => {
+            const track = queueRef.current[currentIndexRef.current];
+            const failedUrl = currentTrackUrlRef.current;
+            if (!track || currentTrackIdRef.current !== track.id || !failedUrl || !isOnlineCopyUrl(failedUrl)) return;
+            const requestId = playbackRequestRef.current;
+            const position = audio.currentTime;
+            const resume = !audio.paused;
+            const repeated = recovered.trackId === track.id && Date.now() - recovered.at < 60_000;
+            recovered = { trackId: track.id, at: Date.now() };
+            forgetOnlineCopyUrl(failedUrl);
+            const playback = repeated ? null : await resolveTrackPlayback(track);
+            if (requestId !== playbackRequestRef.current || currentTrackUrlRef.current !== failedUrl) return;
+            if (!playback?.url) {
+                // Pressing play again starts afresh, from the same second.
+                resumeAtRef.current = { trackId: track.id, position };
+                currentTrackIdRef.current = null;
+                currentTrackUrlRef.current = null;
+                setIsPlaying(false);
+                addToast({
+                    type: "error",
+                    title: "This track can't be played",
+                    message: playbackProblemMessage(track.title, playback?.problem ?? "unreachable"),
+                });
+                return;
+            }
+            currentTrackUrlRef.current = playback.url;
+            audio.src = playback.url;
+            audio.addEventListener("loadedmetadata", () => {
+                if (currentTrackUrlRef.current !== playback.url) return;
+                audio.currentTime = position;
+                if (resume) void safePlay();
+            }, { once: true });
+            audio.load();
         };
 
         audio.addEventListener("timeupdate", handleTimeUpdate);
@@ -1488,6 +1697,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         if (mixerModeRef.current && audioRef.current) {
             audioRef.current.volume = MIXER_MASTER_SILENT_VOLUME;
         }
+        if (beforeSoloRef.current) setSoloProgress("playing");
     }, [volume]);
 
     // Sync stems with main audio
@@ -1552,6 +1762,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             devLog('[main audio] pause event fired, mixerMode:', mixerMode);
             // CRITICAL: Sync React state with actual audio state
             setIsPlaying(false);
+            flowOnPause();
             if (mixerMode) Object.values(stemAudiosRef.current).forEach(s => s.pause());
         };
         const main = audioRef.current;
@@ -1561,10 +1772,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             main.removeEventListener('play', onPlay);
             main.removeEventListener('pause', onPause);
         };
-    }, [handleStemPlaybackStarted, mixerMode, currentTrack?.id]);
+    }, [handleStemPlaybackStarted, mixerMode, currentTrack?.id, flowOnPause]);
 
     const seek = useCallback((percent: number) => {
         if (!audioRef.current) return;
+        cancelFlow();
         const requestedTime = (percent / 100) * (audioRef.current.duration || 0);
         const loop = segmentLoopRef.current;
         const targetTime = loop ? Math.max(loop.start, Math.min(requestedTime, loop.end - 0.001)) : requestedTime;
@@ -1579,7 +1791,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 s.currentTime = targetTime;
             });
         }
-    }, [mixerMode]);
+    }, [mixerMode, cancelFlow]);
+    useEffect(() => {
+        seekRef.current = seek;
+    }, [seek]);
 
     useEffect(() => {
         if (!mixerMode) {
@@ -1724,6 +1939,39 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         }
     }, []);
 
+    // A file swapped for the artist's release gives it its place in the queue (#3180),
+    // now and when a queue saved before the swap comes back.
+    useEffect(() => {
+        if (!isHydrated) return;
+        let current = true;
+        const follow = async (swaps: ReadonlyMap<string, string>) => {
+            const wanted = queueRef.current.filter((track) => swaps.has(track.id));
+            if (wanted.length === 0) return;
+            const versions = new Map<string, LocalTrack>();
+            await Promise.all(wanted.map(async (track) => {
+                const version = await getTrack(swaps.get(track.id)!, { ownFile: true }).catch(() => null);
+                // Not reachable: the file keeps its place.
+                if (version && !isLocalFileTrack(version)) versions.set(track.id, version);
+            }));
+            if (!current) return;
+            const result = replaceQueueTracks(queueRef.current, currentIndexRef.current, versions);
+            if (result.changed) applyQueueOrder(result.queue, result.currentIndex);
+        };
+        void listCatalogSwaps().then(follow).catch(() => undefined);
+        const unsubscribe = subscribeCatalogSwapsChanged((change) => {
+            void follow(new Map(change.swapped.map((swap) => [swap.trackId, swap.catalogTrackId]))).catch(() => undefined);
+        });
+        // The same swap made on another of the listener's devices.
+        const unsubscribeElsewhere = subscribeAccountChangedElsewhere("library", () => {
+            void listCatalogSwaps().then(follow).catch(() => undefined);
+        });
+        return () => {
+            current = false;
+            unsubscribe();
+            unsubscribeElsewhere();
+        };
+    }, [isHydrated, applyQueueOrder]);
+
     const moveInQueue = useCallback((from: number, gap: number) => {
         const result = moveQueueTrack(queueRef.current, currentIndexRef.current, from, gap);
         applyQueueOrder(result.queue, result.currentIndex);
@@ -1736,6 +1984,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         if (wasEmpty && result.added.length > 0) void playQueue(result.queue, 0);
         return { queue: result.queue, added: result.added, skipped: result.skipped };
     }, [applyQueueOrder, playQueue]);
+
+    const continueAfterEnd = useCallback((withinMs = Number.POSITIVE_INFINITY) => {
+        // `ended` stays true only until the listener plays, seeks or stops.
+        if (!audioRef.current?.ended || introFinishRef.current) return null;
+        if (currentTrackIdRef.current !== queueRef.current[currentIndexRef.current]?.id) return null;
+        const hasNext = shuffleRef.current
+            ? queueRef.current.length > 1
+            : currentIndexRef.current < queueRef.current.length - 1;
+        if (!hasNext) return null;
+        if (Date.now() - endedAtRef.current > withinMs) return "too_late";
+        nextTrackRef.current(true);
+        return "playing";
+    }, []);
 
     const restoreQueue = useCallback((tracks: LocalTrack[], index: number, source: QueueSource) => {
         const nextQueue = [...tracks];
@@ -1807,6 +2068,53 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         }
     }, [volume]);
 
+    const [soloing, setSoloing] = useState(false);
+    const switchMixer = useCallback((on: boolean) => {
+        mixerModeRef.current = on;
+        // The full mix stays audible until a stem really plays, so there is no gap.
+        mixerAudioActiveRef.current = false;
+        setMixerAudioActive(false);
+        setMixerMode(on);
+        if (audioRef.current) audioRef.current.volume = volume;
+    }, [volume]);
+    const soloStems = useCallback((types: string[] | null) => {
+        if (types) {
+            beforeSoloRef.current ??= { mode: mixerModeRef.current, volumes: mixerVolumesRef.current };
+            const stems = currentTrack?.stems?.map(stem => stem.type.toLowerCase()) ?? [];
+            // Stems at 0 are not downloaded, so a solo costs one part, not all of them.
+            setMixerVolumes(Object.fromEntries(stems.map(type => [type, types.includes(type) ? 1 : 0])));
+            if (!mixerModeRef.current) switchMixer(true);
+            setSoloProgress("loading");
+            setSoloFailedFor(null);
+            setSoloing(true);
+            return;
+        }
+        const before = beforeSoloRef.current;
+        if (!before) return;
+        beforeSoloRef.current = null;
+        if (!before.mode) switchMixer(false);
+        setMixerVolumes(before.volumes);
+        setSoloing(false);
+    }, [currentTrack?.stems, setMixerVolumes, switchMixer]);
+    // A part that can't be loaded gives the whole song back and says so.
+    const handleStemLoadFailed = useCallback((type: string) => {
+        if (!beforeSoloRef.current || (mixerVolumesRef.current[type] ?? 1) <= 0) return;
+        soloStems(null);
+        setSoloFailedFor(currentTrackIdRef.current);
+    }, [soloStems]);
+    const soloState: SoloState = soloing
+        ? soloProgress
+        : soloFailedFor !== null && soloFailedFor === currentTrack?.id ? "failed" : "idle";
+    const getPlaybackTime = useCallback(() => audioRef.current?.currentTime ?? 0, []);
+
+    // iPhones ignore a page's volume, so the silenced full mix would still be heard: mute it there.
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        const silenced = mixerMode && mixerAudioActive;
+        audio.muted = silenced && audio.volume > MIXER_MASTER_SILENT_VOLUME * 2;
+    }, [mixerMode, mixerAudioActive]);
+
     // Lock screen, notification, headset and media-key controls.
     const mediaSessionHandlers = React.useMemo<MediaSessionHandlers>(() => ({
         play: () => { if (!isPlaying) togglePlay(); },
@@ -1827,7 +2135,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         handlers: mediaSessionHandlers,
     });
 
-    const stemsToRender = mixerMode && currentTrack?.id
+    const stemsToRender = (mixerMode || warmTypes) && currentTrack?.id
         ? (currentTrack.stems?.filter(s => {
             const type = s.type.toUpperCase();
             return type !== 'ORIGINAL' && type !== 'MASTER';
@@ -1868,15 +2176,24 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         removeFromQueue,
         moveInQueue,
         insertTracksAt,
+        continueAfterEnd,
         removeQueueTracks,
         restoreQueue,
         setRepeatMode: setRepeatModeTo,
         mixerMode,
         toggleMixerMode,
+        soloStems,
+        soloing,
+        soloState,
+        warmStems,
+        getPlaybackTime,
         mixerVolumes,
         setMixerVolumes,
         djIntro,
         skipDjIntro,
+        flowMode,
+        setFlowMode,
+        flowSeam,
     }), [
         segmentLoop, setSegmentLoop, clearSegmentLoop, finiteRepeat, setFiniteRepeat, clearFiniteRepeat,
         setTrackRepeats, trackRepeatsFor, scheduledRepeats,
@@ -1884,8 +2201,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         duration, artworkUrl, volume, muted, shuffle, repeatMode, playQueue, nextTrack,
         prevTrack, togglePlay, toggleShuffle, toggleRepeatMode, seek, setVolume, toggleMute,
         stop, addToQueue, playNextInQueue, addTracksToQueue, playTracksNext, removeFromQueue,
-        moveInQueue, insertTracksAt, removeQueueTracks, restoreQueue, setRepeatModeTo, mixerMode, toggleMixerMode, mixerVolumes,
-        setMixerVolumes, djIntro, skipDjIntro,
+        moveInQueue, insertTracksAt, continueAfterEnd, removeQueueTracks, restoreQueue, setRepeatModeTo, mixerMode, toggleMixerMode, mixerVolumes,
+        setMixerVolumes, soloStems, soloing, soloState, warmStems, getPlaybackTime, djIntro, skipDjIntro, flowMode, setFlowMode, flowSeam,
     ]);
 
     return (
@@ -1902,9 +2219,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                             volume={volume}
                             mixerVolume={mixerVolumes[stem.type.toLowerCase()] ?? 1}
                             enabled={mixerMode}
+                            warm={warmTypes?.includes(stem.type.toLowerCase()) ?? false}
                             onMount={handleStemMount}
                             onUnmount={handleStemUnmount}
                             onPlaybackStarted={handleStemPlaybackStarted}
+                            onLoadFailed={handleStemLoadFailed}
                         />
                     ))}
                 </div>

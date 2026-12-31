@@ -473,14 +473,20 @@ export class SignupFaucetService {
     };
   }
 
+  /**
+   * `newAccount` is what the server found: this sign-in created the account.
+   * An email or Google sign-up arrives as a plain sign-in, because the browser
+   * cannot know whether the address already has an account.
+   */
   async maybeFundOnSignup(input: {
     authMode?: AuthMode;
+    newAccount?: boolean;
     requestedChainId?: number;
     verifiedChainId: number;
     userId: string;
     walletAddress: string;
   }): Promise<SignupFaucetResult> {
-    if (input.authMode !== "register") {
+    if (input.authMode !== "register" && !input.newAccount) {
       return { status: "skipped", reason: "not_signup" };
     }
     return this.fund(input);

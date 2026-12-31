@@ -4,7 +4,9 @@ import { catalogTrackIdOf } from "./trackIdentity";
 export type QueueSource = { playlistId: string; trackIds: string[]; publicPlaylist?: boolean } | null;
 export type SegmentLoop = { start: number; end: number };
 export type FiniteRepeat = { target: "track" | "queue"; configured: number; remaining: number };
-export type QueuePlayOptions = { playlistId?: string; publicPlaylist?: boolean; sourceTrackIds?: string[]; navigation?: boolean };
+export type QueuePlayOptions = { playlistId?: string; publicPlaylist?: boolean; sourceTrackIds?: string[]; navigation?: boolean;
+  /** Set by the player itself when a blend hands over to the next track. */
+  flowBlend?: boolean };
 
 export function queueSourceKind(queue: readonly LocalTrack[], source: QueueSource) {
   if (!source) return "ad_hoc" as const;

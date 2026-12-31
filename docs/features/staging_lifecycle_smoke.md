@@ -155,7 +155,7 @@ and an invited listener take, with throwaway accounts (#2672):
 | Read the release | visitor | Public release JSON, with no storage address in it |
 | Stream | new listener | The stream answers audio (waits out `503 rendition_not_ready`) |
 | Owner playback | artist | The owner's stream route answers audio; the summary counts storage locations left in the owner's JSON |
-| Stems | visitor | Every stem the public release lists plays through its backend route, signed out |
+| Stems | visitor | The public release lists the separated stems (vocals, drums, bass, other), not the original alone ([#3111](https://github.com/akoita/resonate/issues/3111)), and every stem it lists plays through its backend route, signed out |
 | Report and support | visitor | A rights report and a support request, signed out |
 | Cleanup | operator, artist | Report rejected with a step-up proof; release withdrawn unless `keep_release` |
 

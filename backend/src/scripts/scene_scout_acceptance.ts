@@ -31,6 +31,7 @@ import {
   FIRST_LISTENER_WINDOW_MS,
 } from "../modules/recommendations/first_listener.contracts";
 import { FirstListenerDiscoveryService } from "../modules/recommendations/first_listener_discovery.service";
+import { HUMAN_VERIFICATION_RECORD_SELECT } from "../modules/trust/verification-semantics";
 import {
   FirstListenerReceptionService,
   parseDiscoveryMinimumAudience,
@@ -806,13 +807,12 @@ async function resolveErasedFixtureAccounts(
 
 async function refuseIfFixturesHaveCredentials(client: AcceptanceTransaction, userIds: string[]) {
   if (userIds.length === 0) return;
-  const [wallets, sessions, passkeys, sessionKeys] = await Promise.all([
+  const [wallets, sessions, passkeys] = await Promise.all([
     client.wallet.findMany({ where: { userId: { in: userIds } }, select: { id: true }, take: 1 }),
     client.session.findMany({ where: { userId: { in: userIds } }, select: { id: true }, take: 1 }),
     client.passkeyIdentity.findMany({ where: { userId: { in: userIds } }, select: { id: true }, take: 1 }),
-    client.sessionKey.findMany({ where: { userId: { in: userIds } }, select: { id: true }, take: 1 }),
   ]);
-  if (wallets.length || sessions.length || passkeys.length || sessionKeys.length) {
+  if (wallets.length || sessions.length || passkeys.length) {
     fail("A fixture user has wallet or authentication data; refusing to delete that account");
   }
 }
@@ -1541,7 +1541,7 @@ async function loadFirstListenerReleaseFacts(
     artistUserId
       ? prisma.curatorReputation.findUnique({
           where: { walletAddress: artistUserId.toLowerCase() },
-          select: { humanVerificationStatus: true, humanVerifiedAt: true },
+          select: HUMAN_VERIFICATION_RECORD_SELECT,
         })
       : Promise.resolve(null),
   ]);
@@ -1551,7 +1551,9 @@ async function loadFirstListenerReleaseFacts(
     tracks: release.tracks.map((track) => ({ ...track, aiDisclosureLevel: String(track.aiDisclosureLevel) })),
     artistUserId,
     humanVerificationStatus: reputation?.humanVerificationStatus,
+    humanVerificationProvider: reputation?.humanVerificationProvider,
     humanVerifiedAt: reputation?.humanVerifiedAt,
+    humanVerificationExpiresAt: reputation?.humanVerificationExpiresAt,
     placementsUsed: Math.max(release.firstListenerPlacementsUsed, exposures),
     placementsNeeded,
   });

@@ -75,8 +75,6 @@ function fakeX402Config(): X402Config {
     network: "eip155:84532",
     chainId: 84532,
     rpcUrl: "https://sepolia.base.org",
-    contractSettlementEnabled: false,
-    settlementPrivateKey: null,
     licensePricing: {
       personal: { amountUsd: 0.05, feeBps: 1500 },
       remix: { amountUsd: 5, feeBps: 1000 },

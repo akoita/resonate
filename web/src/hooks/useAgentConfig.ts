@@ -7,8 +7,6 @@ import {
     getAgentConfig,
     createAgentConfig,
     updateAgentConfig,
-    mintAgentIdentity,
-    attestAgentReputation,
     startAgentSession,
     stopAgentSession,
     type AgentConfig,
@@ -23,6 +21,8 @@ export function useAgentConfig(options: { fromPage?: boolean } = {}) {
     const [config, setConfig] = useState<AgentConfig | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [showWizard, setShowWizard] = useState(false);
+    // The last read failed: a null config then means "unknown", not "no DJ yet".
+    const [loadFailed, setLoadFailed] = useState(false);
 
     const fetchConfig = useCallback(async () => {
         if (status !== "authenticated" || !token) return;
@@ -35,7 +35,9 @@ export function useAgentConfig(options: { fromPage?: boolean } = {}) {
                 : await getAgentConfig(token);
             setConfig(result);
             setShowWizard(!result);
+            setLoadFailed(false);
         } catch {
+            setLoadFailed(true);
             setShowWizard(true);
         } finally {
             setIsLoading(false);
@@ -76,20 +78,6 @@ export function useAgentConfig(options: { fromPage?: boolean } = {}) {
         return result;
     }, [config, token]);
 
-    const mintIdentity = useCallback(async () => {
-        if (!token) return;
-        const result = await mintAgentIdentity(token);
-        setConfig(result);
-        return result;
-    }, [token]);
-
-    const attestReputation = useCallback(async () => {
-        if (!token) return;
-        const result = await attestAgentReputation(token);
-        setConfig(result);
-        return result;
-    }, [token]);
-
     const stopSession = useCallback(async () => {
         if (!config || !token) return;
         const result = await stopAgentSession(token);
@@ -102,12 +90,11 @@ export function useAgentConfig(options: { fromPage?: boolean } = {}) {
     return {
         config,
         isLoading,
+        loadFailed,
         showWizard,
         setShowWizard,
         createConfig,
         updateConfig: patchConfig,
-        mintIdentity,
-        attestReputation,
         startSession,
         stopSession,
         refetch: fetchConfig,

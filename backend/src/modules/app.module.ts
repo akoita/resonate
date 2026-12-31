@@ -11,11 +11,11 @@ import { AnalyticsModule } from "./analytics/analytics.module";
 import { AgentsModule } from "./agents/agents.module";
 import { ArtistModule } from "./artist/artist.module";
 import { ArtistFollowModule } from "./artist_follows/artist_follow.module";
+import { PlaysModule } from "./plays/plays.module";
 import { AuthModule } from "./auth/auth.module";
 import { RolesGuard } from "./auth/roles.guard";
 import { CatalogModule } from "./catalog/catalog.module";
 import { CommunityModule } from "./community/community.module";
-import { CurationModule } from "./curation/curation.module";
 import { HealthModule } from "./health/health.module";
 import { ProductSurfacesModule } from "./product_surfaces/product_surfaces.module";
 import { InvitationsModule } from "./invitations/invitations.module";
@@ -25,6 +25,7 @@ import { IdentityModule } from "./identity/identity.module";
 import { IngestionModule } from "./ingestion/ingestion.module";
 import { MaintenanceModule } from "./maintenance/maintenance.module";
 import { PaymentsModule } from "./payments/payments.module";
+import { FeeSponsorshipModule } from "./fee_sponsorship/fee_sponsorship.module";
 import { RecommendationsModule } from "./recommendations/recommendations.module";
 import { CratesModule } from "./crates/crates.module";
 import { RemixModule } from "./remix/remix.module";
@@ -41,6 +42,7 @@ import { X402Module } from "./x402/x402.module";
 import { FingerprintModule } from "./fingerprint/fingerprint.module";
 import { DmcaModule } from "./dmca/dmca.module";
 import { SupportModule } from "./support/support.module";
+import { LicenseRequestModule } from "./license_requests/license-request.module";
 import { PreviewMeasuresModule } from "./preview_measures/preview_measures.module";
 import { SearchModule } from "./search/search.module";
 import { CompositionModule } from "./composition/composition.module";
@@ -66,6 +68,7 @@ import { AccountsModule } from "./accounts/accounts.module";
 import { AccountStatusInterceptor } from "./accounts/account_status.interceptor";
 import { UserActivityInterceptor } from "./accounts/user_activity.interceptor";
 import { UserActivityModule } from "./accounts/user_activity.module";
+import { AdminAccessModule } from "./admin_access/admin_access.module";
 import { AdminUsersModule } from "./admin_users/admin_users.module";
 import { AdminAgentSessionsModule } from "./admin_agent_sessions/admin_agent_sessions.module";
 import { AdminAuditModule } from "./admin_audit/admin_audit.module";
@@ -100,12 +103,13 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     AgentsModule,
     ArtistModule,
     ArtistFollowModule,
-    CurationModule,
+    PlaysModule,
     IngestionModule,
     CatalogModule,
     CommunityModule,
     SessionsModule,
     PaymentsModule,
+    FeeSponsorshipModule,
     RecommendationsModule,
     RemixModule,
     AnalyticsModule,
@@ -122,6 +126,7 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     FingerprintModule,
     DmcaModule,
     SupportModule,
+    LicenseRequestModule,
     PreviewMeasuresModule,
     SearchModule,
     CompositionModule,
@@ -146,6 +151,7 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     CratesModule,
     AccountsModule,
     UserActivityModule,
+    AdminAccessModule,
     AdminUsersModule,
     AdminAgentSessionsModule,
     AdminAuditModule,

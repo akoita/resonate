@@ -15,7 +15,9 @@ DIGEST = "sha256:" + "b" * 64
 
 
 class SubmitCloudBuildTests(unittest.TestCase):
-    def _run(self, registry_digest: str) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
+    def _run(
+        self, registry_digest: str, extra_args: list[str] | None = None
+    ) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
@@ -31,6 +33,10 @@ class SubmitCloudBuildTests(unittest.TestCase):
                 #!/usr/bin/env bash
                 set -euo pipefail
                 if [[ " $* " == *" builds submit "* ]]; then
+                  args=("$@")
+                  for i in "${{!args[@]}}"; do
+                    if [[ "${{args[$i]}}" == "--config" ]]; then cp "${{args[$((i + 1))]}}" "{root}/config.json"; fi
+                  done
                   printf '%s\\n' '{{"id":"build-123","status":"SUCCESS"}}'
                 elif [[ " $* " == *" artifacts docker images describe "* ]]; then
                   printf '%s\\n' '{registry_digest}'
@@ -59,6 +65,7 @@ class SubmitCloudBuildTests(unittest.TestCase):
                 "europe-docker.pkg.dev/project-id/repository/backend:abc123",
                 "--metadata-output",
                 str(metadata),
+                *(extra_args or []),
             ],
             check=False,
             capture_output=True,
@@ -86,6 +93,20 @@ class SubmitCloudBuildTests(unittest.TestCase):
         outputs = github_output.read_text(encoding="utf-8")
         self.assertIn(f"image_digest={DIGEST}\n", outputs)
         self.assertIn(f"image_ref={evidence['immutable_ref']}\n", outputs)
+
+    def test_passes_a_build_target_to_docker(self) -> None:
+        result, metadata, _ = self._run(DIGEST, ["--target", "aot"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        config = json.loads((metadata.parents[1] / "config.json").read_text(encoding="utf-8"))
+        args = config["steps"][0]["args"]
+        self.assertEqual(args[args.index("--target") + 1], "aot")
+        self.assertEqual(args[-1], ".")
+
+    def test_builds_the_default_target_without_one(self) -> None:
+        result, metadata, _ = self._run(DIGEST)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        config = json.loads((metadata.parents[1] / "config.json").read_text(encoding="utf-8"))
+        self.assertNotIn("--target", config["steps"][0]["args"])
 
     def test_rejects_malformed_registry_digest(self) -> None:
         result, metadata, _ = self._run("sha256:not-valid")

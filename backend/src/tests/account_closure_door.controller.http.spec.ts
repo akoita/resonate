@@ -12,7 +12,7 @@
  * for — that a signature over *different words* is refused — testing nothing
  * but a stub's return value.
  */
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { THROTTLER_TRACKER, THROTTLER_TTL } from "@nestjs/throttler/dist/throttler.constants";
 import request from "supertest";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";

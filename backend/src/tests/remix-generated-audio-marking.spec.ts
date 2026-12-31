@@ -1,3 +1,5 @@
+// @source-guard: reads source files from disk, so CI runs it on every backend change
+// (.github/scripts/select-backend-tests.sh).
 /**
  * #2602: generated audio is marked on every output path, or refuses to ship.
  * Unit level: no database and no ffmpeg. The cases that run real ffmpeg

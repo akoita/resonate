@@ -6,8 +6,6 @@
  *
  * Real WalletService (setBudget writes to real Postgres via prisma.wallet).
  * Real SessionsService, runtime boundary stub.
- * Real AgentPurchaseService (full dep chain: KernelAccountService → Anvil,
- *   ZeroDevSessionKeyService → CryptoService + KeyAuditService).
  *
  * See: backend/CHOREOGRAPHY.md (Flow 3) for sequence diagrams.
  * Run: npm run test:integration
@@ -17,12 +15,7 @@ import { prisma } from '../db/prisma';
 import { EventBus } from '../modules/shared/event_bus';
 import { WalletService } from '../modules/identity/wallet.service';
 import { SessionsService } from '../modules/sessions/sessions.service';
-import { AgentPurchaseService } from '../modules/agents/agent_purchase.service';
-import { AgentWalletService } from '../modules/agents/agent_wallet.service';
 import { KernelAccountService } from '../modules/identity/kernel_account.service';
-import { ZeroDevSessionKeyService } from '../modules/identity/zerodev_session_key.service';
-import { CryptoService } from '../modules/shared/crypto.service';
-import { KeyAuditService } from '../modules/shared/key_audit.service';
 import { ConfigService } from '@nestjs/config';
 import type { ResonateEvent } from '../events/event_types';
 
@@ -123,22 +116,10 @@ describe('Choreography Flow 3: Agent Session Lifecycle', () => {
       }),
     };
 
-    // Real AgentPurchaseService — full dep chain, no external calls in constructor
-    // purchase() is never invoked in this test (session choreography only)
-    const cryptoService = new CryptoService(configService);
-    const keyAuditService = new KeyAuditService();
-    const zeroDevService = new ZeroDevSessionKeyService(configService, cryptoService, keyAuditService);
-    const agentWalletService = new AgentWalletService(walletService, zeroDevService, eventBus);
-    const kernelAccountService = new KernelAccountService(configService);
-    const agentPurchaseService = new AgentPurchaseService(
-      walletService, agentWalletService, kernelAccountService, eventBus,
-    );
-
     sessionsService = new SessionsService(
       walletService,
       eventBus as any,
       agentRuntimeService as any,
-      agentPurchaseService,
     );
   });
 

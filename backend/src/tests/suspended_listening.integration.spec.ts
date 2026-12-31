@@ -9,7 +9,7 @@
  * nothing it plays counts: no playback fact, no taste signal. A purchase is
  * still refused.
  */
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";

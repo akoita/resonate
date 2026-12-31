@@ -29,13 +29,13 @@ export function hasClip(kind: ResonanceCardKind): boolean {
 export const CLIP_SECONDS = 7;
 const MOTION_END = 0.72;
 
-const SURFACE_HIGH = "#1B1A26";
-const HAIRLINE = "rgba(244, 242, 255, 0.12)";
-const VIOLET = "#7C5CFF";
-const VIOLET_TEXT = "#B7A6FF";
+const SURFACE_HIGH = "#1C1C1C";
+const HAIRLINE = "rgba(245, 245, 245, 0.12)";
+const GREY = "#8C8C8C";
+const GREY_SOFT = "#C8C8C8";
 const CORAL = "#FF6B4A";
-const TEXT = "#F4F2FF";
-const MUTED = "rgba(244, 242, 255, 0.7)";
+const TEXT = "#F5F5F5";
+const MUTED = "rgba(245, 245, 245, 0.7)";
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -198,8 +198,8 @@ function drawMonths(ctx: CanvasRenderingContext2D, visual: Extract<StoryImageMod
   ctx.beginPath();
   ctx.arc(cx, cy, 140 * u, 0, Math.PI * 2);
   ctx.stroke();
-  // The violet ring draws itself round.
-  ctx.strokeStyle = VIOLET;
+  // The grey ring draws itself round.
+  ctx.strokeStyle = GREY;
   ctx.lineWidth = 3 * u;
   ctx.beginPath();
   ctx.arc(cx, cy, 98 * u, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * step(t, 0.15, 0.45));
@@ -212,7 +212,7 @@ function drawMonths(ctx: CanvasRenderingContext2D, visual: Extract<StoryImageMod
     const angle = (index / 12) * Math.PI * 2 - Math.PI / 2;
     const inner = 108 * u;
     const outer = inner + (8 + (minutes / max) * 36) * u * grow;
-    ctx.strokeStyle = index === visual.peak && t > 0.6 ? CORAL : VIOLET;
+    ctx.strokeStyle = index === visual.peak && t > 0.6 ? CORAL : GREY;
     ctx.lineWidth = 13 * u;
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -252,12 +252,12 @@ function drawNeedle(ctx: CanvasRenderingContext2D, x: number, y: number, size: n
   ctx.globalAlpha = show;
   ctx.beginPath();
   ctx.arc(rx, ry, 150 * u, 0, Math.PI * 2);
-  ctx.strokeStyle = VIOLET;
+  ctx.strokeStyle = GREY;
   ctx.lineWidth = 3 * u;
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(rx, ry, 138 * u, 0, Math.PI * 2);
-  ctx.fillStyle = "#0B0A12";
+  ctx.fillStyle = "#0D0D0D";
   ctx.fill();
   ctx.strokeStyle = HAIRLINE;
   ctx.lineWidth = 2 * u;
@@ -270,26 +270,26 @@ function drawNeedle(ctx: CanvasRenderingContext2D, x: number, y: number, size: n
   for (const r of [118, 100, 82]) {
     ctx.beginPath();
     ctx.arc(0, 0, r * u, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(244, 242, 255, 0.08)";
+    ctx.strokeStyle = "rgba(245, 245, 245, 0.08)";
     ctx.lineWidth = 1.5 * u;
     ctx.stroke();
   }
   ctx.beginPath();
   ctx.arc(0, 0, 126 * u, -0.5, 0.2);
-  ctx.strokeStyle = "rgba(244, 242, 255, 0.14)";
+  ctx.strokeStyle = "rgba(245, 245, 245, 0.14)";
   ctx.lineWidth = 10 * u;
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(0, 0, 44 * u, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(217, 212, 242, 0.85)";
+  ctx.fillStyle = "rgba(212, 212, 212, 0.85)";
   ctx.fill();
   ctx.beginPath();
   ctx.arc(30 * u, 0, 4 * u, 0, Math.PI * 2);
-  ctx.fillStyle = VIOLET;
+  ctx.fillStyle = GREY;
   ctx.fill();
   ctx.beginPath();
   ctx.arc(0, 0, 5 * u, 0, Math.PI * 2);
-  ctx.fillStyle = "#08080F";
+  ctx.fillStyle = "#0A0A0A";
   ctx.fill();
   ctx.restore();
 
@@ -300,7 +300,7 @@ function drawNeedle(ctx: CanvasRenderingContext2D, x: number, y: number, size: n
   ctx.translate(x + 128 * u - (1 - slide) * 120 * u, y + 214 * u);
   ctx.rotate((-8 * Math.PI) / 180);
   const sleeve = ctx.createLinearGradient(-94 * u, -94 * u, 94 * u, 94 * u);
-  sleeve.addColorStop(0, VIOLET);
+  sleeve.addColorStop(0, GREY);
   sleeve.addColorStop(1, CORAL);
   roundRect(ctx, -94 * u, -94 * u, 188 * u, 188 * u, 12 * u);
   ctx.fillStyle = sleeve;
@@ -326,7 +326,7 @@ function drawNeedle(ctx: CanvasRenderingContext2D, x: number, y: number, size: n
   const length = Math.hypot(318 - 364, 222 - 46) * u;
   const endX = pivotX + Math.cos(angle) * length;
   const endY = pivotY + Math.sin(angle) * length;
-  ctx.strokeStyle = "#B9B3D6";
+  ctx.strokeStyle = "#B3B3B3";
   ctx.lineWidth = 12 * u;
   ctx.lineCap = "round";
   ctx.beginPath();
@@ -342,7 +342,7 @@ function drawNeedle(ctx: CanvasRenderingContext2D, x: number, y: number, size: n
   ctx.restore();
   ctx.beginPath();
   ctx.arc(pivotX, pivotY, 18 * u, 0, Math.PI * 2);
-  ctx.fillStyle = "#D9D4F2";
+  ctx.fillStyle = "#D4D4D4";
   ctx.fill();
   ctx.restore();
 }
@@ -398,8 +398,8 @@ function drawRecords(
       ctx.rotate((1 - enter) * 2.4 + Math.max(0, t - 0.4) * 1.4);
       ctx.scale(0.6 + 0.4 * enter, 0.6 + 0.4 * enter);
       const vinyl = ctx.createRadialGradient(-size * 0.15, -size * 0.2, 0, 0, 0, size * 0.5);
-      vinyl.addColorStop(0, "#2a2836");
-      vinyl.addColorStop(0.7, "#0b0a12");
+      vinyl.addColorStop(0, "#2B2B2B");
+      vinyl.addColorStop(0.7, "#0D0D0D");
       ctx.beginPath();
       ctx.arc(0, 0, size * 0.48, 0, Math.PI * 2);
       ctx.fillStyle = vinyl;
@@ -410,12 +410,12 @@ function drawRecords(
       for (const f of [0.42, 0.36, 0.3]) {
         ctx.beginPath();
         ctx.arc(0, 0, size * f, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(244, 242, 255, 0.07)";
+        ctx.strokeStyle = "rgba(245, 245, 245, 0.07)";
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
       const label = ctx.createLinearGradient(-size * 0.2, -size * 0.2, size * 0.2, size * 0.2);
-      label.addColorStop(0, VIOLET);
+      label.addColorStop(0, GREY);
       label.addColorStop(1, CORAL);
       ctx.beginPath();
       ctx.arc(0, 0, size * 0.2, 0, Math.PI * 2);
@@ -430,7 +430,7 @@ function drawRecords(
         ctx.restore();
         ctx.beginPath();
         ctx.arc(0, 0, size * 0.02, 0, Math.PI * 2);
-        ctx.fillStyle = "#08080F";
+        ctx.fillStyle = "#0A0A0A";
         ctx.fill();
       }
       ctx.restore();
@@ -466,7 +466,7 @@ function drawRecords(
   return y - top - rowGap;
 }
 
-const CHIP_DOTS = [CORAL, VIOLET, VIOLET_TEXT, "#FFB199", "#5B3DE0"];
+const CHIP_DOTS = [CORAL, GREY, GREY_SOFT, "#FFB199", "#5C5C5C"];
 
 /** Stem chips, wrapped and centred, each fading in after the last. Returns their height. */
 function drawChips(ctx: CanvasRenderingContext2D | null, words: string[], l: Layout, top: number, t: number, fonts: ShareFonts, measure: CanvasRenderingContext2D): number {
@@ -527,7 +527,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, r: number, cover: CanvasImageS
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   const g = ctx.createLinearGradient(-r, -r, r, r);
-  g.addColorStop(0, VIOLET);
+  g.addColorStop(0, GREY);
   g.addColorStop(1, CORAL);
   ctx.fillStyle = g;
   ctx.fill();
@@ -546,7 +546,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, r: number, cover: CanvasImageS
   }
   ctx.beginPath();
   ctx.arc(0, 0, Math.max(4, r * 0.06), 0, Math.PI * 2);
-  ctx.fillStyle = "#08080F";
+  ctx.fillStyle = "#0A0A0A";
   ctx.fill();
 }
 
@@ -563,12 +563,12 @@ function drawTurntable(ctx: CanvasRenderingContext2D, x: number, y: number, size
   ctx.scale(0.85 + 0.15 * show, 0.85 + 0.15 * show);
   ctx.beginPath();
   ctx.arc(0, 0, 196 * u, 0, Math.PI * 2);
-  ctx.fillStyle = "#15141d";
+  ctx.fillStyle = "#151515";
   ctx.fill();
   ctx.strokeStyle = HAIRLINE;
   ctx.lineWidth = 2 * u;
   ctx.stroke();
-  // The Tomato dashes drift one way, the violet dots the other.
+  // The Tomato dashes drift one way, the grey dots the other.
   ctx.save();
   ctx.rotate(t * 1.2);
   ctx.setLineDash([16 * u, 10 * u]);
@@ -579,8 +579,8 @@ function drawTurntable(ctx: CanvasRenderingContext2D, x: number, y: number, size
   ctx.stroke();
   ctx.restore();
   const vinyl = ctx.createRadialGradient(-40 * u, -50 * u, 0, 0, 0, 170 * u);
-  vinyl.addColorStop(0, "#22202e");
-  vinyl.addColorStop(0.75, "#0b0a12");
+  vinyl.addColorStop(0, "#222222");
+  vinyl.addColorStop(0.75, "#0D0D0D");
   ctx.beginPath();
   ctx.arc(0, 0, 170 * u, 0, Math.PI * 2);
   ctx.fillStyle = vinyl;
@@ -591,7 +591,7 @@ function drawTurntable(ctx: CanvasRenderingContext2D, x: number, y: number, size
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.arc(0, 0, 164 * u, 0, Math.PI * 2);
-  ctx.strokeStyle = VIOLET;
+  ctx.strokeStyle = GREY;
   ctx.lineWidth = 3 * u;
   ctx.stroke();
   ctx.restore();
@@ -601,14 +601,14 @@ function drawTurntable(ctx: CanvasRenderingContext2D, x: number, y: number, size
     ctx.setLineDash(i < 2 ? [10 * u, 8 * u] : []);
     ctx.beginPath();
     ctx.arc(0, 0, r * u, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(244, 242, 255, 0.08)";
+    ctx.strokeStyle = "rgba(245, 245, 245, 0.08)";
     ctx.lineWidth = 2 * u;
     ctx.stroke();
   });
   ctx.setLineDash([]);
   ctx.beginPath();
   ctx.arc(0, 0, 150 * u, -0.5, 0.25);
-  ctx.strokeStyle = "rgba(244, 242, 255, 0.12)";
+  ctx.strokeStyle = "rgba(245, 245, 245, 0.12)";
   ctx.lineWidth = 12 * u;
   ctx.stroke();
   drawLabel(ctx, 72 * u, cover, initials, fonts);
@@ -625,7 +625,7 @@ function drawTurntable(ctx: CanvasRenderingContext2D, x: number, y: number, size
   const endY = pivotY + Math.sin(angle) * length;
   ctx.save();
   ctx.globalAlpha = show;
-  ctx.strokeStyle = "#B9B3D6";
+  ctx.strokeStyle = "#B3B3B3";
   ctx.lineWidth = 12 * u;
   ctx.lineCap = "round";
   ctx.beginPath();
@@ -641,7 +641,7 @@ function drawTurntable(ctx: CanvasRenderingContext2D, x: number, y: number, size
   ctx.restore();
   ctx.beginPath();
   ctx.arc(pivotX, pivotY, 20 * u, 0, Math.PI * 2);
-  ctx.fillStyle = "#D9D4F2";
+  ctx.fillStyle = "#D4D4D4";
   ctx.fill();
   ctx.restore();
 }
@@ -655,8 +655,8 @@ function drawDeck(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: n
   ctx.save();
   ctx.rotate(Math.max(0, t - 0.25) * 12);
   const vinyl = ctx.createRadialGradient(-r * 0.3, -r * 0.4, 0, 0, 0, r);
-  vinyl.addColorStop(0, "#2a2836");
-  vinyl.addColorStop(0.7, "#0b0a12");
+  vinyl.addColorStop(0, "#2B2B2B");
+  vinyl.addColorStop(0.7, "#0D0D0D");
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.96, 0, Math.PI * 2);
   ctx.fillStyle = vinyl;
@@ -664,13 +664,13 @@ function drawDeck(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: n
   for (const f of [0.84, 0.72, 0.6]) {
     ctx.beginPath();
     ctx.arc(0, 0, r * f, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(244, 242, 255, 0.07)";
+    ctx.strokeStyle = "rgba(245, 245, 245, 0.07)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.88, -0.4, 0.3);
-  ctx.strokeStyle = "rgba(244, 242, 255, 0.12)";
+  ctx.strokeStyle = "rgba(245, 245, 245, 0.12)";
   ctx.lineWidth = r * 0.06;
   ctx.stroke();
   ctx.restore();
@@ -681,7 +681,7 @@ function drawDeck(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: n
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
-  ctx.fillStyle = "#14131C";
+  ctx.fillStyle = "#141414";
   ctx.fill();
   ctx.strokeStyle = HAIRLINE;
   ctx.lineWidth = 2;
@@ -705,7 +705,7 @@ function drawDecks(ctx: CanvasRenderingContext2D | null, visual: Extract<StoryIm
   if (!ctx) return deck;
   const x0 = (l.width - total) / 2;
   const cy = top + deck / 2;
-  drawDeck(ctx, x0 + deck / 2, cy, deck, VIOLET, visual.left.value, visual.left.label, t, step(t, 0.12, 0.3), fonts);
+  drawDeck(ctx, x0 + deck / 2, cy, deck, GREY, visual.left.value, visual.left.label, t, step(t, 0.12, 0.3), fonts);
   drawDeck(ctx, x0 + deck * 1.5 + fader + gap * 2, cy, deck, CORAL, visual.right.value, visual.right.label, t, step(t, 0.18, 0.36), fonts);
   const fx = x0 + deck + gap;
   const font = Math.max(11, deck * 0.07);
@@ -762,7 +762,7 @@ function drawOrbit(ctx: CanvasRenderingContext2D | null, visual: Extract<StoryIm
       }
       ctx.beginPath();
       ctx.arc(0, 0, f * 400 * u, 0, Math.PI * 2);
-      ctx.strokeStyle = i === 0 ? VIOLET : HAIRLINE;
+      ctx.strokeStyle = i === 0 ? GREY : HAIRLINE;
       ctx.lineWidth = 2 * u;
       ctx.stroke();
       ctx.restore();
@@ -778,12 +778,12 @@ function drawOrbit(ctx: CanvasRenderingContext2D | null, visual: Extract<StoryIm
       const dot = (i === 0 ? 11 : 4 + ((i * 7) % 5)) * u;
       ctx.beginPath();
       ctx.arc(Math.cos(angle) * r, Math.sin(angle) * r, dot * born, 0, Math.PI * 2);
-      ctx.fillStyle = i === 0 ? CORAL : i % 4 === 1 ? VIOLET_TEXT : i % 4 === 2 ? VIOLET : "rgba(244, 242, 255, 0.55)";
+      ctx.fillStyle = i === 0 ? CORAL : i % 4 === 1 ? GREY_SOFT : i % 4 === 2 ? GREY : "rgba(245, 245, 245, 0.55)";
       ctx.fill();
     }
     ctx.beginPath();
     ctx.arc(0, 0, 78 * u, 0, Math.PI * 2);
-    ctx.fillStyle = "#0B0A12";
+    ctx.fillStyle = "#0D0D0D";
     ctx.fill();
     ctx.strokeStyle = HAIRLINE;
     ctx.lineWidth = 2 * u;
@@ -793,7 +793,7 @@ function drawOrbit(ctx: CanvasRenderingContext2D | null, visual: Extract<StoryIm
     ctx.font = `800 ${size * 0.11}px ${fonts.sans}`;
     ctx.fillText(countUp(visual.value, step(t, 0.15, MOTION_END)), 0, size * 0.02);
     ctx.font = `500 ${size * 0.035}px ${fonts.mono}`;
-    ctx.fillStyle = VIOLET_TEXT;
+    ctx.fillStyle = GREY_SOFT;
     spacedText(ctx, visual.label.toUpperCase(), 0, size * 0.075, size * 0.003, "center");
     ctx.restore();
   }
@@ -810,7 +810,7 @@ function drawOrbit(ctx: CanvasRenderingContext2D | null, visual: Extract<StoryIm
       ctx.translate(0, (1 - appear) * 30 * s);
       roundRect(ctx, x, y, tile, tile, 14 * s);
       const g = ctx.createLinearGradient(x, y, x + tile, y + tile);
-      g.addColorStop(0, VIOLET);
+      g.addColorStop(0, GREY);
       g.addColorStop(1, CORAL);
       ctx.fillStyle = g;
       ctx.fill();
@@ -898,7 +898,7 @@ export function drawStoryFrame(
   ctx.fillStyle = MUTED;
   ctx.font = `400 ${26 * s}px ${fonts.sans}`;
   ctx.fillText("A music streaming app in development", padX, footBottom);
-  ctx.fillStyle = VIOLET_TEXT;
+  ctx.fillStyle = GREY_SOFT;
   ctx.font = `500 ${24 * s}px ${fonts.mono}`;
   ctx.textAlign = "right";
   ctx.fillText(options.host, l.width - padX, footBottom);

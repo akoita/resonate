@@ -28,6 +28,9 @@ EXPECTED_WORKFLOWS = {
     "desktop-release.yml": ("push", "workflow_dispatch"),
     "publish-analytics-dataflow-flex-template.yml": ("workflow_dispatch",),
     "software-release.yml": ("workflow_dispatch",),
+    # Only dispatches Release Deployment; it must never gain push or
+    # workflow_run triggers that would release on every merge.
+    "daily-staging-release.yml": ("schedule", "workflow_dispatch"),
 }
 
 

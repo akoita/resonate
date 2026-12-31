@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import type { Campaign } from "../../lib/shows";
 import {
@@ -12,6 +13,7 @@ import {
   withdrawShowInterest,
   type ShowInterestState,
 } from "../../lib/showInterest";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /**
  * Shows "I would come" (#2668). One action for the fan, an optional city they
@@ -19,6 +21,8 @@ import {
  * No payment, wallet or contract anywhere on this path.
  */
 export function ShowInterestPanel({ campaign }: { campaign: Pick<Campaign, "backendId" | "city"> }) {
+  const say = useKnownText();
+  const t = useTranslations("ShowInterest");
   const { token, status, sessionChecked, connectPrivy } = useAuth();
   const signedIn = status === "authenticated" && Boolean(token);
   const id = useId();
@@ -96,35 +100,34 @@ export function ShowInterestPanel({ campaign }: { campaign: Pick<Campaign, "back
     <article className="show-detail__pledge-panel show-interest" aria-labelledby={`${id}-title`}>
       <div className="show-detail__pledge-header">
         <span className="shows-home-section__kicker" id={`${id}-title`}>
-          Would you come?
+          {t("title")}
         </span>
-        <span className="show-detail__soon-pill">Free</span>
+        <span className="show-detail__soon-pill">{t("free")}</span>
       </div>
       <p className="show-interest__lead">
-        Tell the artist you would come to this show. It costs nothing and asks for no wallet. The artist sees how many
-        people would come, and where, to decide whether to book it.
+        {t("body")}
       </p>
 
       {mine && !editing ? (
         <div className="show-interest__done" role="status">
-          <p>{interestConfirmation(mine)}</p>
+          <p>{interestConfirmation(mine, t)}</p>
           <div className="show-interest__actions">
             <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => setEditing(true)}>
-              Change
+              {t("change")}
             </button>
             <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => void withdraw()}>
-              {busy ? "Saving…" : "I changed my mind"}
+              {busy ? t("saving") : t("changedMind")}
             </button>
           </div>
         </div>
       ) : closed ? (
         <p className="show-interest__closed" role="status">
-          This show is no longer asking who would come.
+          {t("closed")}
         </p>
       ) : (
         <form className="show-interest__form" onSubmit={submit}>
           <label className="show-interest__field">
-            <span>Your city (optional)</span>
+            <span>{t("yourCity")}</span>
             <input
               type="text"
               name="interest-city"
@@ -132,25 +135,25 @@ export function ShowInterestPanel({ campaign }: { campaign: Pick<Campaign, "back
               onChange={(event) => setCity(event.target.value)}
               maxLength={SHOW_INTEREST_CITY_MAX}
               autoComplete="address-level2"
-              placeholder={`For example ${campaign.city}`}
+              placeholder={t("example", { city: campaign.city })}
             />
             <small>
-              Only you choose this. The artist sees a city only once enough people name it, never who they are.
+              {t("cityNote")}
             </small>
           </label>
           <label className="show-interest__check">
             <input type="checkbox" checked={notify} onChange={(event) => setNotify(event.target.checked)} />
-            <span>Tell me when tickets or pledges open</span>
+            <span>{t("tellMe")}</span>
           </label>
           <button type="submit" className="ui-btn ui-btn-primary" disabled={busy || !sessionChecked}>
-            {busy ? "Saving…" : signedIn ? "I would come" : "Sign in to say you would come"}
+            {busy ? t("saving") : signedIn ? t("wouldCome") : t("signIn")}
           </button>
         </form>
       )}
 
       {error ? (
         <p className="show-interest__error" role="alert">
-          {error}
+          {say(error)}
         </p>
       ) : null}
     </article>

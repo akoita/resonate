@@ -7,6 +7,7 @@ import {
   isValidSocialProfileUrl,
   isValidHttpUrl,
   normalizeSocialUrl,
+  singleProfileLink,
   type ArtistProfileFormState,
 } from "./artistProfileForm";
 
@@ -208,5 +209,17 @@ describe("buildArtistProfileUpdatePayload (#1419)", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.body.website).toBe("");
+  });
+});
+
+describe("singleProfileLink (#3031)", () => {
+  it("files a known network under its own field and anything else as the website", () => {
+    expect(singleProfileLink("instagram.com/ayalune")).toEqual({ socialLinks: { instagram: "https://instagram.com/ayalune" } });
+    expect(singleProfileLink(" https://www.youtube.com/@aya ")).toEqual({ socialLinks: { youtube: "https://www.youtube.com/@aya" } });
+    expect(singleProfileLink("ayalune.example")).toEqual({ website: "https://ayalune.example" });
+  });
+
+  it("refuses what is not a web address", () => {
+    for (const value of ["", "nonsense", "javascript:alert(1)", "@ayalune"]) expect(singleProfileLink(value)).toBeNull();
   });
 });

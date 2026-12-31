@@ -51,6 +51,8 @@ const MARKETPLACE = `0x${"aB".repeat(20)}`;
 const DJ_WALLET = `0x${"Dd".repeat(20)}`;
 const OTHER_BUYER = `0x${"ee".repeat(20)}`;
 const USDC = `0x${"11".repeat(20)}`;
+/** A second configured stablecoin, so totals per token stay covered. */
+const USDX = `0x${"22".repeat(20)}`;
 const UNKNOWN_TOKEN = `0x${"99".repeat(20)}`;
 const ZERO = `0x${"0".repeat(40)}`;
 const SELLER = `0x${"5".repeat(40)}`;
@@ -253,7 +255,7 @@ const TRACKS: SeedTrack[] = [
     key: "tE",
     stems: ["other"],
     listings: [
-      { stemType: "other", tier: "personal", units: 10n ** 15n, chainToken: ZERO, dbToken: ZERO },
+      { stemType: "other", tier: "personal", units: 2n * USDC_UNIT, chainToken: USDX, dbToken: USDX },
     ],
   },
 ];
@@ -414,6 +416,16 @@ describe("CrateQuoteService (integration)", () => {
         enabled: true,
         pricingStrategy: "usd_pegged",
       },
+      {
+        assetId: "local:usdx",
+        chainId: CHAIN_ID,
+        symbol: "USDX",
+        kind: "stablecoin",
+        tokenAddress: USDX,
+        decimals: 6,
+        enabled: true,
+        pricingStrategy: "usd_pegged",
+      },
     ]);
 
     for (const userId of [DJ, NO_WALLET_DJ, OTHER_DJ, ARTIST_USER]) {
@@ -531,14 +543,6 @@ describe("CrateQuoteService (integration)", () => {
       const quote = await service.createQuote(DJ, crateId, {});
       expect(quote.totals).toEqual([
         {
-          paymentToken: ZERO,
-          symbol: "ETH",
-          decimals: 18,
-          totalUnits: (10n ** 15n).toString(),
-          total: "0.001",
-          totalUsd: "3",
-        },
-        {
           paymentToken: USDC,
           symbol: "USDC",
           decimals: 6,
@@ -546,21 +550,29 @@ describe("CrateQuoteService (integration)", () => {
           total: "4.5",
           totalUsd: "4.5",
         },
+        {
+          paymentToken: USDX,
+          symbol: "USDX",
+          decimals: 6,
+          totalUnits: "2000000",
+          total: "2",
+          totalUsd: "2",
+        },
       ]);
-      expect(quote.totalUsd).toBe("7.5");
+      expect(quote.totalUsd).toBe("6.5");
       expect(quote.budgetUsd).toBe(5);
       expect(quote.overBudget).toBe(true);
     });
 
     it("has a null total USD when a token's USD value is unknown", async () => {
       const previousPrices = process.env.PAYMENT_ASSET_PRICES_JSON;
-      // Native ETH keeps its fixed test price, so make an unknown-USD token via
-      // an asset with no pricing strategy and no configured price.
+      // A stablecoin that is not pegged to the dollar and has no configured
+      // price (the case of a euro stablecoin) has no USD value.
       const assets = JSON.parse(process.env.PAYMENT_ASSETS_JSON as string);
       const mystery = `0x${"77".repeat(20)}`;
       process.env.PAYMENT_ASSETS_JSON = JSON.stringify([
         ...assets,
-        { assetId: "local:mys", chainId: CHAIN_ID, symbol: "MYS", tokenAddress: mystery, decimals: 18, enabled: true },
+        { assetId: "local:mys", chainId: CHAIN_ID, symbol: "MYS", kind: "stablecoin", tokenAddress: mystery, decimals: 18, enabled: true },
       ]);
       try {
         const listing = listingFor("tB", "vocals");
@@ -688,6 +700,70 @@ describe("CrateQuoteService (integration)", () => {
         [1, id("tB")],
         [2, id("tC")],
       ]);
+    });
+
+    it("never quotes a listing priced in the native token", async () => {
+      const crateId = await makeCrate(DJ, ["tE"]);
+      fake.listings.set(listingFor("tE", "other").listingId, {
+        ...(fake.listings.get(listingFor("tE", "other").listingId) as MarketplaceListing),
+        paymentToken: ZERO,
+      });
+
+      const quote = await service.createQuote(DJ, crateId, {});
+
+      expect(itemOf(quote, "tE", "other")).toMatchObject({
+        status: "dropped",
+        reason: "token_not_supported",
+      });
+      expect(quote.totals).toEqual([]);
+      expect(quote.totalUsd).toBe("0");
+    });
+
+    it("quotes the stem's stablecoin listing when a cheaper one is priced in the native token", async () => {
+      const usdcListing = listingFor("tC", "vocals");
+      const nativeListingId = usdcListing.listingId + 500_000n;
+      const nativeUnits = 10n ** 14n; // 0.0001 ETH, cheaper than 1 USDC
+      const row = await prisma.stemListing.create({
+        data: {
+          listingId: nativeListingId,
+          stemId: usdcListing.stemId,
+          tokenId: nativeListingId + 1000n,
+          chainId: CHAIN_ID,
+          contractAddress: MARKETPLACE,
+          sellerAddress: SELLER,
+          pricePerUnit: nativeUnits.toString(),
+          amount: 3n,
+          paymentToken: ZERO,
+          expiresAt: new Date(Date.now() + 7 * 86_400_000),
+          transactionHash: hex("list_native_fallback"),
+          blockNumber: 1n,
+          licenseType: "personal",
+          status: "active",
+          listedAt: new Date(),
+        },
+      });
+      fake.listings.set(nativeListingId, {
+        seller: SELLER,
+        tokenId: nativeListingId + 1000n,
+        amount: 3n,
+        pricePerUnit: nativeUnits,
+        paymentToken: ZERO,
+        expiry: Math.floor(Date.now() / 1000) + 3600,
+      });
+      try {
+        const crateId = await makeCrate(DJ, ["tC"]);
+        const quote = await service.createQuote(DJ, crateId, {
+          lines: [{ trackId: id("tC"), stemTypes: ["vocals"] }],
+        });
+        expect(itemOf(quote, "tC", "vocals")).toMatchObject({
+          status: "quoted",
+          paymentToken: USDC,
+          symbol: "USDC",
+          total: "1",
+        });
+      } finally {
+        await prisma.stemListing.delete({ where: { id: row.id } });
+      }
     });
 
     it("drops a stem with a fixed reason instead of quoting what it cannot verify", async () => {

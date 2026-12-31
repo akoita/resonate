@@ -103,4 +103,14 @@ if (( ${#sources[@]} == 0 )); then
   run_full_suite
 fi
 
+# A spec that reads source files from disk imports none of them, so Jest's
+# related-test selection never picks it for a source change. Such specs carry a
+# "// @source-guard" line and join every selected unit run.
+if [[ "${suite}" == "unit" ]]; then
+  while IFS= read -r guard; do
+    [[ "${guard}" == *.integration.spec.ts ]] && continue
+    sources+=("src/${guard#"${repo_root}/backend/src/"}")
+  done < <(grep -rlE --include='*.spec.ts' '^// @source-guard\b' "${repo_root}/backend/src" 2>/dev/null || true)
+fi
+
 printf '%s\n' "${sources[@]}" | LC_ALL=C sort -u

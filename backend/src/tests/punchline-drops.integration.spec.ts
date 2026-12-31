@@ -34,7 +34,7 @@ import { toPrismaBytes } from "../db/bytes";
 import { EncryptionService } from "../modules/encryption/encryption.service";
 import { LocalStorageProvider } from "../modules/storage/local_storage_provider";
 import { EventBus } from "../modules/shared/event_bus";
-import { PunchlineDropPublishedEvent } from "../events/event_types";
+import { type PunchlineDropPublishedEvent } from "../events/event_types";
 import { PunchlineClipService } from "../modules/punchline/punchline-clip.service";
 import { PunchlineDropService } from "../modules/punchline/punchline-drop.service";
 import { PunchlineEligibilityService } from "../modules/punchline/punchline-eligibility.service";
@@ -404,6 +404,72 @@ describe("Punchline Drops draft + publish (integration)", () => {
         lyricText: "x".repeat(501),
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("makes a moment free and open unless the artist says otherwise (#3144)", async () => {
+    const drop = await service.createDraft(OWNER_USER, { trackId: TRACK_ELIGIBLE });
+    const { priceCents: _price, ...unpriced } = validMoment();
+    const updated = await service.addMoment(OWNER_USER, drop.id, unpriced);
+
+    expect(updated.moments[0].priceCents).toBe(0);
+    expect(updated.moments[0].claimRule).toBe("open");
+  });
+
+  it("prices a moment at $3.00 or more, or free (#3144)", async () => {
+    const drop = await service.createDraft(OWNER_USER, { trackId: TRACK_ELIGIBLE });
+
+    await expect(
+      service.addMoment(OWNER_USER, drop.id, { ...validMoment(), priceCents: 299 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    const updated = await service.addMoment(OWNER_USER, drop.id, {
+      ...validMoment(),
+      priceCents: 300,
+    });
+    expect(updated.moments[0].priceCents).toBe(300);
+  });
+
+  it("reserves only a free moment for fans who earned it (#3144)", async () => {
+    const drop = await service.createDraft(OWNER_USER, { trackId: TRACK_ELIGIBLE });
+
+    await expect(
+      service.addMoment(OWNER_USER, drop.id, {
+        ...validMoment(),
+        claimRule: "track_listeners",
+      }),
+    ).rejects.toMatchObject({ response: { code: "earned_moment_must_be_free" } });
+    await expect(
+      service.addMoment(OWNER_USER, drop.id, {
+        ...validMoment(),
+        priceCents: 0,
+        claimRule: "everyone_i_like",
+      }),
+    ).rejects.toMatchObject({ response: { code: "invalid_claim_rule" } });
+
+    const added = await service.addMoment(OWNER_USER, drop.id, {
+      ...validMoment(),
+      priceCents: 0,
+      claimRule: "show_supporters",
+    });
+    expect(added.moments[0].claimRule).toBe("show_supporters");
+
+    // Pricing it afterwards is refused while it stays reserved.
+    await expect(
+      service.updateMoment(OWNER_USER, drop.id, added.moments[0].id, { priceCents: 500 }),
+    ).rejects.toMatchObject({ response: { code: "earned_moment_must_be_free" } });
+  });
+
+  it("refuses to publish a draft priced under the floor (#3144)", async () => {
+    const drop = await service.createDraft(OWNER_USER, { trackId: TRACK_ELIGIBLE });
+    const added = await service.addMoment(OWNER_USER, drop.id, validMoment());
+    // A draft saved before the floor was raised.
+    await prisma.punchlineMoment.update({
+      where: { id: added.moments[0].id },
+      data: { priceCents: 150 },
+    });
+
+    await expect(service.publish(OWNER_USER, drop.id)).rejects.toMatchObject({
+      response: { code: "moment_price_below_floor" },
+    });
   });
 
   it("updates and removes a moment for the owner on a draft", async () => {

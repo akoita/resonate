@@ -1,10 +1,18 @@
 import { Controller, Get, Post, Delete, Body, Param, UseGuards, Req, Query, HttpCode } from "@nestjs/common";
-import { Request } from "express";
+import type { Request } from "express";
 import { AuthGuard } from "@nestjs/passport";
 import { LibraryService } from "./library.service";
 import { Throttle } from "@nestjs/throttler";
-import { DeleteLibraryTracksDto, SaveLibraryTrackDto, SaveLibraryTracksDto } from "./library.dto";
+import {
+    CatalogSwapPairsDto,
+    DeleteLibraryTracksDto,
+    RestoreOwnFilesDto,
+    SaveLibraryTrackDto,
+    SaveLibraryTracksDto,
+} from "./library.dto";
 import { AlbumLookupService } from "./album_lookup.service";
+import { CatalogMatchesService } from "./catalog_matches.service";
+import { PersonalUploadService } from "./personal_upload.service";
 import { minutes, trackByUser } from "../shared/rate_limits";
 
 
@@ -14,6 +22,8 @@ export class LibraryController {
     constructor(
         private readonly libraryService: LibraryService,
         private readonly albumLookup: AlbumLookupService,
+        private readonly personalUploads: PersonalUploadService,
+        private readonly catalogMatches: CatalogMatchesService,
     ) {}
 
     /**
@@ -49,13 +59,58 @@ export class LibraryController {
     }
 
     @Get("tracks")
-    listTracks(@Req() req: Request, @Query("source") source?: string) {
-        return this.libraryService.listTracks((req as any).user.userId, source);
+    async listTracks(@Req() req: Request, @Query("source") source?: string) {
+        const userId = (req as any).user.userId;
+        const tracks = await this.personalUploads.annotate(userId, await this.libraryService.listTracks(userId, source));
+        return this.catalogMatches.annotate(userId, tracks);
+    }
+
+    /** The artist's own releases of songs the listener brought themselves (#3081). */
+    @Throttle({ default: { limit: 30, ttl: minutes(1), getTracker: trackByUser } })
+    @Get("tracks/catalog-matches")
+    listCatalogMatches(@Req() req: Request) {
+        return this.catalogMatches.list((req as any).user.userId);
+    }
+
+    /**
+     * The listener's files whose place an artist's release takes right now
+     * (#3180), so a device can follow a playlist or a queue that names the file.
+     */
+    @Get("tracks/catalog-swaps")
+    listCatalogSwaps(@Req() req: Request) {
+        return this.catalogMatches.swaps((req as any).user.userId);
+    }
+
+    /** Play the artists' releases in place of these files. Nothing is deleted. */
+    @Throttle({ default: { limit: 30, ttl: minutes(1), getTracker: trackByUser } })
+    @Post("tracks/catalog-swaps")
+    @HttpCode(200)
+    swapForCatalog(@Req() req: Request, @Body() body: CatalogSwapPairsDto) {
+        return this.catalogMatches.swap((req as any).user.userId, body.pairs);
+    }
+
+    /** The listener's own files take their place back. */
+    @Throttle({ default: { limit: 30, ttl: minutes(1), getTracker: trackByUser } })
+    @Post("tracks/catalog-swaps/restore")
+    @HttpCode(200)
+    restoreOwnFiles(@Req() req: Request, @Body() body: RestoreOwnFilesDto) {
+        return this.catalogMatches.restore((req as any).user.userId, body.trackIds);
+    }
+
+    /** "Not the same song": these pairs are not suggested again. */
+    @Throttle({ default: { limit: 30, ttl: minutes(1), getTracker: trackByUser } })
+    @Post("tracks/catalog-matches/decline")
+    @HttpCode(200)
+    declineCatalogMatches(@Req() req: Request, @Body() body: CatalogSwapPairsDto) {
+        return this.catalogMatches.decline((req as any).user.userId, body.pairs);
     }
 
     @Get("tracks/:id")
-    getTrack(@Req() req: Request, @Param("id") id: string) {
-        return this.libraryService.getTrack((req as any).user.userId, id);
+    async getTrack(@Req() req: Request, @Param("id") id: string) {
+        const userId = (req as any).user.userId;
+        const found = await this.personalUploads.annotate(userId, [await this.libraryService.getTrack(userId, id)]);
+        const [track] = await this.catalogMatches.annotate(userId, found);
+        return track;
     }
 
     @Delete("tracks/batch")

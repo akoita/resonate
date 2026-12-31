@@ -1,39 +1,14 @@
-import type { Page } from "@playwright/test";
 import { test, expect } from "@playwright/test";
+import { signInAsStaff } from "./auth.setup";
+import { STAFF_USERS } from "./staffUsers";
 
 /**
  * Operator credit-request queue (#1885) against a mocked credits API: the
  * pending list, the self-request lock, and a confirmed quick grant.
  */
 
-const OPERATOR_ID = "0x1111111111111111111111111111111111111111";
+const OPERATOR_ID = STAFF_USERS.operator;
 const REQUESTER_ID = "0xa5369569fd24b019923bae45db8f9c0e6bf482cb";
-
-function base64Url(value: object): string {
-  return Buffer.from(JSON.stringify(value))
-    .toString("base64")
-    .replace(/=+$/, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
-}
-
-/** Unsigned mock JWT: the UI only decodes `sub` and `role`. */
-const OPERATOR_TOKEN = [
-  base64Url({ alg: "HS256", typ: "JWT" }),
-  base64Url({ sub: OPERATOR_ID, role: "operator", iat: 1700000000, exp: 1800000000 }),
-  "mock-signature",
-].join(".");
-
-async function signInAsOperator(page: Page) {
-  await page.addInitScript(
-    ({ token, address }) => {
-      localStorage.setItem("resonate.token", token);
-      localStorage.setItem("resonate.address", address);
-      localStorage.setItem("resonate.mock_auth", "true");
-    },
-    { token: OPERATOR_TOKEN, address: OPERATOR_ID },
-  );
-}
 
 function request(overrides: Record<string, unknown>) {
   return {
@@ -52,7 +27,7 @@ function request(overrides: Record<string, unknown>) {
 }
 
 test("operator reviews and grants a credit request (#1885)", async ({ page }) => {
-  await signInAsOperator(page);
+  await signInAsStaff(page, "operator");
   let pending = [
     request({}),
     request({ id: "req-self", userId: OPERATOR_ID, note: "Testing my own request" }),

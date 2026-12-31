@@ -1,5 +1,5 @@
 import { buildAnalyticsPipelineHealth } from "../modules/analytics/analytics_observability.service";
-import { AnalyticsWarehouseExport } from "../modules/analytics/analytics_warehouse";
+import { type AnalyticsWarehouseExport } from "../modules/analytics/analytics_warehouse";
 
 describe("analytics pipeline observability", () => {
   it("reports ok when facts are fresh and clean rows have required identifiers", () => {

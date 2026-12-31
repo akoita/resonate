@@ -1,5 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, Optional, NotFoundException } from "@nestjs/common";
 import { createPrismaClient } from "../../db/prisma_client";
+import { accountChanged } from "../../events/event_types";
+import { EventBus } from "../shared/event_bus";
 import {
     LOCAL_FILE_AVAILABILITY,
     REMOVED_AVAILABILITY,
@@ -337,8 +339,17 @@ async function holdingsForRows(userId: string, tracks: Array<Parameters<typeof l
 
 @Injectable()
 export class LibraryService {
+    constructor(@Optional() private readonly eventBus?: EventBus) {}
+
+    /** The listener's other open devices read their library again. */
+    private announce(userId: string): void {
+        this.eventBus?.publish(accountChanged(userId, "library"));
+    }
+
     async saveTrack(userId: string, data: SaveTrackInput) {
-        return presentLibraryTrack(await this.writeTrack(userId, data));
+        const saved = presentLibraryTrack(await this.writeTrack(userId, data));
+        this.announce(userId);
+        return saved;
     }
 
     private async writeTrack(userId: string, data: SaveTrackInput) {
@@ -445,8 +456,9 @@ export class LibraryService {
     async saveTracks(userId: string, tracks: SaveTrackInput[]) {
         const results = [];
         for (const track of tracks) {
-            results.push(await this.saveTrack(userId, track));
+            results.push(presentLibraryTrack(await this.writeTrack(userId, track)));
         }
+        if (results.length > 0) this.announce(userId);
         return results;
     }
 
@@ -483,6 +495,10 @@ export class LibraryService {
                         id: true,
                         artist: true,
                         releaseId: true,
+                        stems: {
+                            where: { isCurrent: true, durationSeconds: { gt: 0 } },
+                            select: { durationSeconds: true },
+                        },
                         release: {
                             select: {
                                 primaryArtist: true,
@@ -513,6 +529,12 @@ export class LibraryService {
         const catalogIdentities = new Map(
             existingCatalogTracks.map((track) => [track.id, resolveCatalogLibraryIdentity(track)]),
         );
+        const catalogDurations = new Map(
+            existingCatalogTracks.flatMap((track) => {
+                const seconds = Math.max(0, ...track.stems.map((stem) => stem.durationSeconds ?? 0));
+                return seconds > 0 ? [[track.id, seconds] as const] : [];
+            }),
+        );
         const existingCatalogReleaseIds = new Set(existingCatalogReleases.map((release) => release.id));
         const existingCatalogStemIds = new Set(existingCatalogStems.map((stem) => stem.id));
         const staleTracks = remoteTracks.filter((track) => {
@@ -531,7 +553,8 @@ export class LibraryService {
         const availability = await resolveTrackAvailability(catalogTrackIds);
 
         if (staleTrackIds.length === 0) {
-            return withAvailability(tracks, availability, catalogIdentities).map(presentLibraryTrack);
+            return withCatalogDurations(withAvailability(tracks, availability, catalogIdentities), catalogDurations)
+                .map(presentLibraryTrack);
         }
 
         await prisma.libraryTrack.deleteMany({
@@ -558,10 +581,13 @@ export class LibraryService {
             });
         }
 
-        return withAvailability(
-            tracks.filter((track) => !staleTrackIds.includes(track.id)),
-            availability,
-            catalogIdentities,
+        return withCatalogDurations(
+            withAvailability(
+                tracks.filter((track) => !staleTrackIds.includes(track.id)),
+                availability,
+                catalogIdentities,
+            ),
+            catalogDurations,
         ).map(presentLibraryTrack);
     }
 
@@ -593,19 +619,34 @@ export class LibraryService {
         if (!track) {
             throw new NotFoundException("Library track not found");
         }
-        return presentLibraryTrack(await prisma.libraryTrack.delete({ where: { id: track.id } }));
+        const removed = presentLibraryTrack(await prisma.libraryTrack.delete({ where: { id: track.id } }));
+        this.announce(userId);
+        return removed;
     }
 
     async deleteTracks(userId: string, ids: string[]) {
-        return prisma.libraryTrack.deleteMany({
+        const removed = await prisma.libraryTrack.deleteMany({
             where: { userId, OR: [{ id: { in: ids } }, { clientKey: { in: ids } }] },
         });
+        if (removed.count > 0) this.announce(userId);
+        return removed;
     }
 
+    /**
+     * Forgets this account's device files. Music kept online stays (#3081): it
+     * plays on the listener's other devices and may be their only copy, so it
+     * goes only when they remove it by name.
+     */
     async clearLocalTracks(userId: string) {
-        return prisma.libraryTrack.deleteMany({
-            where: { userId, source: "local" },
+        const removed = await prisma.libraryTrack.deleteMany({
+            where: {
+                userId,
+                source: "local",
+                OR: [{ personalUpload: null }, { personalUpload: { status: "failed" } }],
+            },
         });
+        if (removed.count > 0) this.announce(userId);
+        return removed;
     }
 }
 
@@ -662,12 +703,27 @@ function withAvailability<
 }
 
 /**
+ * Give a catalog row saved without a duration its track's length. Several
+ * surfaces save a catalog track in a partial shape (assistant saves, playlist
+ * copies), and the Library showed "--:--" for those rows.
+ */
+export function withCatalogDurations<
+    T extends { source: string; catalogTrackId?: string | null; duration?: number | null },
+>(tracks: T[], catalogDurations: Map<string, number>): T[] {
+    return tracks.map((track) => {
+        if (track.source !== "remote" || !track.catalogTrackId || (track.duration ?? 0) > 0) return track;
+        const seconds = catalogDurations.get(track.catalogTrackId);
+        return seconds ? { ...track, duration: seconds } : track;
+    });
+}
+
+/**
  * Resolve a LibraryTrack owned by `userId` from its per-user `id`, the
  * `clientKey` the client saved it under, or its shared `catalogTrackId`.
  * Frontend callers may still pass a catalog id for tracks added before the
  * per-user-row fix, so accept all three — always scoped to the owner.
  */
-async function findOwnedLibraryTrack(userId: string, id: string) {
+export async function findOwnedLibraryTrack(userId: string, id: string) {
     const track = await prisma.libraryTrack.findFirst({
         where: { userId, OR: [{ id }, { clientKey: id }, { catalogTrackId: id }] },
     });

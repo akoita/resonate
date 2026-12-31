@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { SNAPSHOT_SLOTS, type SnapshotSet, type SnapshotSlot } from "./remixSnapshots";
 
 /**
@@ -27,16 +28,17 @@ export function RemixSnapshotControls({
   onRecall(slot: SnapshotSlot): void;
   onClear(slot: SnapshotSlot): void;
 }) {
+  const t = useTranslations("Remix");
   const anyFilled = SNAPSHOT_SLOTS.some((slot) => snapshots[slot]);
   return (
-    <div className="flex items-center gap-1 remix-snapshots" role="group" aria-label="Snapshots">
+    <div className="flex items-center gap-1 remix-snapshots" role="group" aria-label={t("snapshot.aria")}>
       {SNAPSHOT_SLOTS.map((slot, index) => {
         const filled = snapshots[slot] !== null;
         const isActive = active === slot;
         const willSave = saving || !filled;
         const label = willSave
-          ? `Save the current mix to snapshot ${slot}${filled ? ", replacing it" : ""}`
-          : `Snapshot ${slot}, saved${isActive ? ", playing now" : ""}`;
+          ? t("snapshot.saveTo", { slot, isFilled: (filled) ? "yes" : "no" })
+          : t("snapshot.saved", { slot, isIsActive: (isActive) ? "yes" : "no" });
         return (
           <span key={slot} className="relative inline-flex">
             <button
@@ -44,14 +46,14 @@ export function RemixSnapshotControls({
               disabled={disabled}
               aria-pressed={filled && !saving ? isActive : undefined}
               aria-label={label}
-              title={`${label} (key ${index + 1})`}
+              title={t("snapshot.keyTitle", { label, index: index + 1 })}
               className={`flex h-7 w-7 items-center justify-center rounded-md border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 remix-snapshot remix-snapshot-${slot} ${
                 saving
                   ? "border-dashed border-amber-400/70 bg-amber-500/10 text-amber-100 hover:bg-amber-500/20"
                   : isActive
-                    ? "border-purple-400 bg-purple-500/40 text-white"
+                    ? "border-ds-primary bg-ds-primary-container/40 text-white"
                     : filled
-                      ? "border-purple-500/50 bg-purple-500/15 text-purple-100 hover:bg-purple-500/25"
+                      ? "border-ds-primary/50 bg-ds-primary-container/15 text-ds-primary hover:bg-ds-primary-container/25"
                       : "border-dashed border-zinc-600 bg-transparent text-zinc-500 hover:border-zinc-400 hover:text-zinc-200"
               }`}
               onClick={() => {
@@ -68,8 +70,8 @@ export function RemixSnapshotControls({
             {filled && !saving && !disabled && (
               <button
                 type="button"
-                aria-label={`Clear snapshot ${slot}`}
-                title={`Clear snapshot ${slot}`}
+                aria-label={t("snapshot.clear", { slot })}
+                title={t("snapshot.clear", { slot })}
                 className="absolute -right-1.5 -top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border-0 bg-zinc-700 text-[9px] leading-none text-zinc-200 hover:bg-red-500/80 remix-snapshot-clear"
                 onClick={() => onClear(slot)}
               >
@@ -83,7 +85,7 @@ export function RemixSnapshotControls({
         type="button"
         disabled={disabled || !anyFilled}
         aria-pressed={saving}
-        title={saving ? "Pick a slot to save to, or press again to cancel" : "Save the current mix over a snapshot"}
+        title={saving ? t("snapshot.pickSlot") : t("snapshot.saveOver")}
         className={`ml-0.5 h-7 rounded-md border px-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 remix-snapshot-save ${
           saving
             ? "border-amber-400/70 bg-amber-500/15 text-amber-100"
@@ -91,7 +93,7 @@ export function RemixSnapshotControls({
         }`}
         onClick={() => onSavingChange(!saving)}
       >
-        {saving ? "Cancel" : "Save"}
+        {saving ? t("cancel") : t("save")}
       </button>
     </div>
   );

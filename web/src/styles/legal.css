@@ -4,8 +4,8 @@
 .legal-page h1 { font-size: clamp(2rem, 6vw, 4rem); line-height: 1; letter-spacing: -.04em; margin: 0 0 32px; }
 .legal-page h2 { margin: 40px 0 12px; font-size: 1.4rem; }
 .legal-page p, .legal-page li, .legal-page td, .legal-page th { line-height: 1.7; color: var(--color-text-secondary); }
-.legal-page a, .legal-footer a, .wallet-legal-links a { color: var(--color-accent); text-underline-offset: 3px; }
-.legal-page blockquote { margin: 20px 0; padding: 4px 20px; border-left: 3px solid var(--color-accent); background: var(--color-surface); }
+.legal-page a, .legal-footer a, .wallet-legal-links a { color: var(--r-primary-soft); text-underline-offset: 3px; }
+.legal-page blockquote { margin: 20px 0; padding: 4px 20px; border-left: 3px solid var(--ds-outline-variant); background: var(--color-surface); }
 .legal-page table { width: 100%; display: block; overflow-x: auto; border-collapse: collapse; }
 .legal-page th, .legal-page td { min-width: 180px; padding: 12px; border: 1px solid var(--color-surface-hover); text-align: left; vertical-align: top; }
 .legal-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 48px; padding: 20px 0 48px; border-top: 1px solid var(--color-surface-hover); color: var(--color-text-secondary); font-size: .8rem; }
@@ -25,10 +25,10 @@
 .report-page { width: min(760px, 100%); margin: 0 auto; padding: 24px 0 64px; }
 .report-page h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.1; margin: 0 0 16px; }
 .report-page__lead { max-width: 640px; margin: 0 0 16px; line-height: 1.6; color: var(--color-muted); }
-.report-page__lead a { color: var(--color-accent); text-underline-offset: 3px; }
+.report-page__lead a { color: var(--r-primary-soft); text-underline-offset: 3px; }
 
-/* Invitation-only sign-up: the invitation dialog shows this note beside the
-   button that creates the account, so phones drop it from the top bar. */
+/* Sign-up through a dialog (invitation or email): the dialog shows this note
+   beside the button that creates the account, so phones drop it from the top bar. */
 @media (max-width: 640px) {
   .wallet-legal-links--in-dialog { display: none; }
 }
@@ -36,7 +36,7 @@
 /* #2811: Rules our agents follow (public). */
 .agent-rules-list { list-style: none; counter-reset: agent-rule; margin: 24px 0 32px; padding: 0; display: grid; gap: 12px; }
 .agent-rules-list li { counter-increment: agent-rule; position: relative; padding: 16px 16px 16px 60px; border: 1px solid var(--color-surface-hover); border-radius: 16px; background: var(--color-surface); }
-.agent-rules-list li::before { content: counter(agent-rule); position: absolute; left: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--color-accent); color: #fff; font-weight: 700; font-size: .9rem; }
+.agent-rules-list li::before { content: counter(agent-rule); position: absolute; left: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--r-surface-highest); color: var(--r-on-surface); font-weight: 700; font-size: .9rem; }
 .agent-rules-list h2 { margin: 2px 0 4px; font-size: 1.1rem; }
 .agent-rules-list p { margin: 0; }
 

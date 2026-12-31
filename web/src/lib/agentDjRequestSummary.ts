@@ -1,10 +1,10 @@
 import type { AgentNextPreferences } from "./api";
 import { chipsFromRequest } from "./agentSessionRequest";
+import { presetNameLabel } from "./djPresetLabels";
+import type { Translator } from "../i18n/translator";
 
 /** Longest summary the player queue header shows (#2312). */
 export const DJ_SET_SUMMARY_MAX_LENGTH = 60;
-/** Shown when the set's preferences say nothing the header can summarise. */
-export const DJ_SET_SUMMARY_FALLBACK = "Live session";
 
 const MAX_TERMS = 3;
 
@@ -28,13 +28,13 @@ function clean(value: unknown): string {
  * hold the typed sentence (`requestText` is stripped before storage), and it
  * ignores that field even if it were present.
  */
-export function describeDjSetRequest(preferences: AgentNextPreferences | null | undefined): string {
-    if (!preferences) return DJ_SET_SUMMARY_FALLBACK;
+export function describeDjSetRequest(preferences: AgentNextPreferences | null | undefined, t: Translator<"Dj">): string {
+    if (!preferences) return t("filter.live");
 
     const seedLabel = clean(preferences.seed?.label);
-    if (seedLabel) return clip(`From ${seedLabel}`);
+    if (seedLabel) return clip(t("filter.fromShort", { label: seedLabel }));
 
-    const fromRequest = chipsFromRequest(preferences.request)
+    const fromRequest = chipsFromRequest(preferences.request, t)
         .map((chip) => chip.label)
         .slice(0, MAX_TERMS + 2);
     if (fromRequest.length > 0) return clip(fromRequest.join(" · "));
@@ -52,10 +52,10 @@ export function describeDjSetRequest(preferences: AgentNextPreferences | null | 
         .map(titleCase);
     const parts = [...genres];
     const mood = clean(preferences.mood);
-    if (mood) parts.push(`${titleCase(mood)} mood`);
-    if (preferences.energy) parts.push(`${titleCase(preferences.energy)} energy`);
+    if (mood) parts.push(t("filter.mood", { mood: titleCase(mood) }));
+    if (preferences.energy) parts.push(t("filter.energy", { energy: preferences.energy }));
     if (parts.length > 0) return clip(parts.join(" · "));
 
     const intent = clean(preferences.sessionIntentName);
-    return intent ? clip(intent) : DJ_SET_SUMMARY_FALLBACK;
+    return intent ? clip(presetNameLabel(intent, t)) : t("filter.live");
 }

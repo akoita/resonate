@@ -7,7 +7,7 @@
 
 ## Current Alignment Plan
 
-- `/auth/nonce` issues nonce bound to address.
+- `/auth/nonce` issues nonce bound to address. It is kept in Redis for 15 minutes, so any backend instance can check it, and it can be used once.
 - `/auth/verify` verifies signature and nonce, issues JWT.
 - JWT subject = address (lowercase).
 - Admin role only if address in `ADMIN_ADDRESSES`.

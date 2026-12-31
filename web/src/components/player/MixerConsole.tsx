@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { usePlayer } from "../../lib/playerContext";
 
 interface MixerConsoleProps {
@@ -15,6 +16,8 @@ const isMixerStemType = (type?: string | null) => {
 };
 
 export function MixerConsole({ onClose, className = "", showCloseButton = true }: MixerConsoleProps) {
+    const tLabels = useTranslations("Labels");
+    const t = useTranslations("Mixer");
     const { mixerVolumes, setMixerVolumes, toggleMixerMode, isPlaying, currentTrack } = usePlayer();
     const hasStems = currentTrack?.stems?.some(s => isMixerStemType(s.type)) ?? false;
     const dragMargin = 8;
@@ -136,12 +139,12 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
     }, [clampPosition, floatingSize, position]);
 
     const stems = [
-        { id: "vocals", label: "Vocals", icon: "🎤" },
-        { id: "drums", label: "Drums", icon: "🥁" },
-        { id: "bass", label: "Bass", icon: "🎸" },
-        { id: "piano", label: "Piano", icon: "🎹" },
-        { id: "guitar", label: "Guitar", icon: "🎸" },
-        { id: "other", label: "Other", icon: "🎷" },
+        { id: "vocals", label: tLabels("stemType.vocals"), icon: "🎤" },
+        { id: "drums", label: tLabels("stemType.drums"), icon: "🥁" },
+        { id: "bass", label: tLabels("stemType.bass"), icon: "🎸" },
+        { id: "piano", label: tLabels("stemType.piano"), icon: "🎹" },
+        { id: "guitar", label: tLabels("stemType.guitar"), icon: "🎸" },
+        { id: "other", label: tLabels("stemType.other"), icon: "🎷" },
     ];
 
     const positionStyle = position ? {
@@ -174,7 +177,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                 className="mixer-drag-bar"
                 onPointerDown={handlePointerDown}
                 style={{ touchAction: 'none' }}
-                title="Drag mixer"
+                title={t("drag")}
             >
                 <div className="mixer-drag-bar-indicator" />
             </div>
@@ -183,7 +186,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                 <div className="mixer-title-area">
                     <span className="mixer-icon">🎚️</span>
                     <div className="mixer-titles">
-                        <h3 className="mixer-title">Studio Mixer</h3>
+                        <h3 className="mixer-title">{t("title")}</h3>
                         {currentTrack && <p className="mixer-track-name">{currentTrack.title}</p>}
                     </div>
                     <div className={`mixer-status-led ${isPlaying ? 'animate-pulse' : 'static'} ${hasStems ? 'led-green' : 'led-amber'}`} />
@@ -242,15 +245,15 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     <div className="mixer-overlay">
                         <div className="mixer-overlay-content">
                             <span className="mixer-overlay-icon">⏳</span>
-                            <p className="mixer-overlay-text">Stems not available for this track yet.</p>
-                            <span className="mixer-overlay-hint">Original audio playing instead.</span>
+                            <p className="mixer-overlay-text">{t("noStems")}</p>
+                            <span className="mixer-overlay-hint">{t("original")}</span>
                         </div>
                     </div>
                 )}
             </div>
 
             <div className="mixer-footer">
-                <span className="mixer-sync-text">ALL STEMS SYNCHRONIZED VIA SYSTEM CLOCK</span>
+                <span className="mixer-sync-text">{t("synced")}</span>
             </div>
 
             <style jsx>{`
@@ -260,7 +263,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     display: flex;
                     flex-direction: column;
                     gap: var(--space-4);
-                    background: rgba(15, 15, 20, 0.98);
+                    background: rgba(28, 28, 28, 0.98);
                     border: 1px solid rgba(255, 255, 255, 0.1);
                     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
                     user-select: none;
@@ -315,7 +318,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                 }
 
                 .mixer-console.dragging .mixer-drag-bar-indicator {
-                    background: var(--color-accent);
+                    background: var(--r-primary);
                     width: 70px;
                 }
 
@@ -353,7 +356,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
 
                 .mixer-track-name {
                     font-size: 10px;
-                    color: rgba(255, 255, 255, 0.5);
+                    color: var(--r-on-surface-muted);
                     font-weight: 600;
                     margin: 0;
                 }
@@ -440,7 +443,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     font-size: 9px;
                     font-weight: 800;
                     text-transform: uppercase;
-                    color: rgba(255, 255, 255, 0.5);
+                    color: var(--r-on-surface-muted);
                     letter-spacing: 0.05em;
                     white-space: nowrap;
                     overflow: hidden;
@@ -476,8 +479,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     height: 20px;
                     background: #fff;
                     border-radius: 4px;
-                    border: 2px solid var(--color-accent);
-                    box-shadow: 0 0 15px var(--color-accent);
+                    border: 2px solid var(--ds-outline-variant);
                     cursor: pointer;
                 }
 
@@ -485,8 +487,8 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     font-size: 10px;
                     font-weight: 700;
                     font-family: monospace;
-                    color: var(--color-accent);
-                    background: rgba(124, 92, 255, 0.1);
+                    color: var(--r-on-surface-variant);
+                    background: rgba(255, 255, 255, 0.05);
                     padding: 2px 6px;
                     border-radius: 4px;
                     white-space: nowrap;
@@ -498,7 +500,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    background: rgba(15, 15, 20, 0.85);
+                    background: rgba(28, 28, 28, 0.85);
                     border-radius: 12px;
                     z-index: 10;
                     backdrop-filter: blur(4px);
@@ -526,7 +528,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
 
                 .mixer-overlay-hint {
                     font-size: 11px;
-                    color: rgba(255, 255, 255, 0.4);
+                    color: var(--r-on-surface-muted);
                 }
 
                 .opacity-20 {
@@ -545,7 +547,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
 
                 .mixer-sync-text {
                     font-size: 8px;
-                    color: rgba(255, 255, 255, 0.3);
+                    color: var(--r-on-surface-muted);
                     text-transform: uppercase;
                     letter-spacing: 0.1em;
                 }

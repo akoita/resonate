@@ -1,6 +1,6 @@
 import { installWireToolNames, normalizeToolCallNames, wireText } from "./mcp_wire_names";
 import { MODEL_VOCABULARY } from "../shared/model_vocabulary";
-import { Injectable, Logger, OnModuleDestroy, Optional } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleDestroy, Optional } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import type { Request, Response } from "express";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -40,7 +40,17 @@ import { agentRulesInstructions, buildAgentRules } from "./agent_rules";
 import { runInCatalogScope } from "../../db/catalog_scope";
 import { CatalogAccessService } from "../catalog_access/catalog_access.service";
 
-const licenseTypeSchema = z.enum(["personal", "remix", "commercial"]);
+const licenseTypeSchema = z.enum(MCP_LICENSE_TIERS);
+/**
+ * Input stays a plain string so a tier that is not sold (business use, #3133)
+ * gets the LICENSE_UNAVAILABLE refusal with its reason, not a schema error.
+ */
+const licenseTypeInputSchema = z
+  .string()
+  .max(32)
+  .describe(
+    "License tier: personal or remix. Business use (adverts, films, branded content) is by request to the artist and is not sold here.",
+  );
 const stemSourceSchema = z.object({
   source: z.enum(["separated", "official"]),
   label: z.string(),
@@ -375,7 +385,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: "Search Catalog",
         description:
-          "Search public Resonate releases by title, artist, genre, or track title. Each release lists its public tracks with their ids.",
+          "Search public Resonate releases by title, artist, genre, mood or track title, in the listener's own words. When nothing matches, a word for the feel (calm, upbeat, for the gym) is answered with tracks measured at that energy, and each result says so. Each release lists its public tracks with their ids. To play a result, call catalog.card with its release or track id: it plays in the chat.",
         inputSchema: {
           query: z
             .string()
@@ -412,6 +422,10 @@ export class McpService implements OnModuleDestroy {
               tracks: z
                 .array(z.object({ id: z.string(), title: z.string(), artist: z.string() }))
                 .describe("Public tracks in release order: pass a track id to playback.play, catalog.card or focus.start."),
+              reason: z
+                .string()
+                .optional()
+                .describe("Set when the release was picked for how it feels (the artist's mood tag or measured energy), not by its title or genre: say this to the listener."),
               availableActions: z.array(availableActionSchema),
             }),
           ),
@@ -487,9 +501,7 @@ export class McpService implements OnModuleDestroy {
           "For producers licensing stems (not needed to listen): return a USDC quote and x402 payment challenge for a stem license.",
         inputSchema: {
           stemId: z.string().max(MCP_ID_MAX_LENGTH).describe("Resonate stem ID to quote."),
-          licenseType: licenseTypeSchema
-            .optional()
-            .describe("License tier to quote. Defaults to personal."),
+          licenseType: licenseTypeInputSchema.optional(),
         },
         outputSchema: {
           summary: z.string(),
@@ -580,9 +592,7 @@ export class McpService implements OnModuleDestroy {
           "For producers licensing stems (not needed to listen): validate an x402 payment proof and return the purchased stem as an MCP resource.",
         inputSchema: {
           stemId: z.string().max(MCP_ID_MAX_LENGTH).describe("Resonate stem ID to download."),
-          licenseType: licenseTypeSchema
-            .optional()
-            .describe("License tier being purchased. Defaults to personal."),
+          licenseType: licenseTypeInputSchema.optional(),
           paymentProof: z
             .string()
             .max(MCP_PAYMENT_PROOF_MAX_LENGTH)
@@ -668,15 +678,24 @@ export class McpService implements OnModuleDestroy {
         deeplink: string;
         [key: string]: unknown;
       }>;
+      matchedBy?: string;
     },
     surface: McpSurface,
   ) {
-    const summary = `Found ${result.items.length} public release${result.items.length === 1 ? "" : "s"} matching the catalog query.`;
+    const count = `${result.items.length} public release${result.items.length === 1 ? "" : "s"}`;
+    const summary = result.matchedBy?.startsWith("measured_energy:")
+      ? `No title or genre matched, so these are ${count} that fit ${result.matchedBy.split(":")[1]} energy: tagged that way by the artist, or with tracks measured at that level. Each says which in its reason; tell the listener.`
+      : result.items.length === 0
+        ? "Found 0 public releases matching the catalog query. Try a genre, an artist or one word for the feel (calm, upbeat)."
+        : `Found ${count} matching the catalog query.`;
     if (surface === "listener") {
       // The listener endpoint points at listening actions only, never at paid
       // stems (#2821).
       return {
-        summary,
+        // A request to play something ends on the card, not on this list.
+        summary: result.items.length === 0
+          ? summary
+          : `${summary} To play one, call catalog.card with its release id: it plays in the chat.`,
         availableActions: [
           {
             action: "open_release",
@@ -684,7 +703,7 @@ export class McpService implements OnModuleDestroy {
           },
           {
             action: "show_card",
-            description: "Show a release as a card the listener can play or save.",
+            description: "Play a release in the chat: show it as a player card. The default when the listener asks to play something.",
             tool: "catalog.card",
           },
         ],

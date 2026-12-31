@@ -1,10 +1,13 @@
 "use client";
 
+import { withoutReplacedFiles } from "../../../../lib/catalogSwaps";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   libraryAlbumHref,
+  libraryArtistHref,
   libraryArtistCatalogHref,
   libraryArtistsHref,
   sharedLibraryReleaseId,
@@ -19,6 +22,11 @@ import { useQueueActions } from "../../../../lib/useQueueActions";
 import { getArtworkUrl, listTracks, type LocalTrack } from "../../../../lib/localLibrary";
 import { AddToPlaylistIcon } from "../../../../components/ui/MenuIcons";
 import { CollectionPlayButton } from "../../../../components/player/CollectionPlayButton";
+import { useKnownText } from "../../../../i18n/CatalogProvider";
+import { EditArtistDialog } from "../../../../components/library/EditArtistDialog";
+import { useAuth } from "../../../../components/auth/AuthProvider";
+import { artistPictureKey, useArtistPictures } from "../../../../lib/libraryArtists";
+import { isLocalFileTrack } from "../../../../lib/trackIdentity";
 
 const UNKNOWN_ALBUM = "Unknown Album";
 
@@ -35,18 +43,31 @@ interface LibraryAlbum {
 }
 
 export default function LibraryArtistPage() {
+  const say = useKnownText();
+  const tPlayerPage = useTranslations("PlayerPage");
+  const tLibraryPage = useTranslations("LibraryPage");
+  const tLibraryArtist = useTranslations("LibraryArtist");
+  const tLabels = useTranslations("Labels");
+  const tCatalogArtist = useTranslations("CatalogArtist");
+  const tAddToPlaylist = useTranslations("AddToPlaylist");
+  const tPlaylistDetail = useTranslations("PlaylistDetail");
   const params = useParams();
   const router = useRouter();
   const artistName = typeof params.name === "string" ? decodeURIComponent(params.name) : "";
   const [tracks, setTracks] = useState<LocalTrack[]>([]);
   const [artworkUrls, setArtworkUrls] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(0);
+  const { token } = useAuth();
+  const { pictures, reload: reloadPictures } = useArtistPictures(token);
+  const picture = pictures.get(artistPictureKey(artistName)) ?? null;
 
   const { playQueue, currentTrack } = usePlayer();
   const queueActions = useQueueActions();
   const { openAddToPlaylist } = useAddToPlaylist();
   const addToPlaylistItem = (list: LocalTrack[]) => ({
-    label: "Add to Playlist",
+    label: tPlayerPage("menu.addToPlaylist"),
     icon: <AddToPlaylistIcon />,
     onClick: () => openAddToPlaylist(list),
   });
@@ -58,7 +79,7 @@ export default function LibraryArtistPage() {
 
     listTracks()
       .then(async (items) => {
-        const artistTracks = items.filter(
+        const artistTracks = withoutReplacedFiles(items).filter(
           (track) => (track.artist || "Unknown Artist") === artistName,
         );
 
@@ -92,7 +113,7 @@ export default function LibraryArtistPage() {
     return () => {
       cancelled = true;
     };
-  }, [artistName]);
+  }, [artistName, saved]);
 
   /* Albums were counted but never shown — the page listed every track flat,
    * with no cover, no way into an album and nothing to play. Group them so the
@@ -117,9 +138,16 @@ export default function LibraryArtistPage() {
     return Array.from(grouped.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [tracks, artworkUrls]);
 
-  const heroArtwork = tracks
+  const heroArtwork = picture ?? tracks
     .map((track) => track.remoteArtworkUrl || artworkUrls.get(track.id))
     .find(Boolean);
+  const ownTracks = tracks.filter(isLocalFileTrack);
+
+  const afterEdit = (name: string) => {
+    void reloadPictures();
+    if (name !== artistName) router.replace(libraryArtistHref(name));
+    else setSaved((value) => value + 1);
+  };
 
   const albumHref = (album: LibraryAlbum) =>
     libraryAlbumHref(album.name, artistName, sharedLibraryReleaseId(album.tracks));
@@ -132,11 +160,11 @@ export default function LibraryArtistPage() {
   };
 
   return (
-    <AuthGate title="Sign in to view your library.">
+    <AuthGate title={tLibraryPage("signIn")}>
       <div className="page-container artist-page">
         <div className="artist-hero glass-panel">
           <Button variant="ghost" className="back-btn" onClick={() => router.push(libraryArtistsHref())}>
-            ← Back to Artists
+            {tLibraryArtist("back")}
           </Button>
           <div className="artist-hero-content">
             {heroArtwork ? (
@@ -149,20 +177,22 @@ export default function LibraryArtistPage() {
             )}
             <div className="artist-info">
               <div className="flex items-center gap-3 mb-3">
-                <span className="artist-label mb-0">My Library · Artist</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-gray-400 border border-white/10">
-                  LOCAL LIBRARY
-                </span>
+                <span className="artist-label mb-0">{tLibraryArtist("kicker")}</span>
+                {ownTracks.length > 0 && ownTracks.length === tracks.length && (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-gray-400 border border-white/10">
+                    {tLibraryArtist("badge")}
+                  </span>
+                )}
               </div>
               <h1 className="artist-name-lg text-gradient">
-                {artistName || "Unknown Artist"}
+                {!artistName || artistName === "Unknown Artist" ? tLabels("unknownArtist") : artistName}
               </h1>
               <p className="artist-stats">
                 {loading
-                  ? "Loading local library"
-                  : `${tracks.length} local track${tracks.length !== 1 ? "s" : ""}`}
+                  ? tLibraryArtist("loading")
+                  : tLibraryArtist("count", { count: tracks.length })}
                 {!loading && albums.length > 0
-                  ? ` • ${albums.length} album${albums.length !== 1 ? "s" : ""}`
+                  ? ` ${tLibraryArtist("albumCount", { count: albums.length })}`
                   : ""}
               </p>
 
@@ -172,19 +202,24 @@ export default function LibraryArtistPage() {
                     trackIds={tracks.map((track) => track.id)}
                     collectionName={artistName}
                     onPlay={() => void playQueue(tracks, 0)}
-                    label="Play all"
+                    label={tCatalogArtist("playAll")}
                   />
                   <QueueActionsButton
                     tracks={tracks}
-                    label="Queue artist"
-                    nextLabel="Play artist next"
+                    label={tCatalogArtist("queueArtist")}
+                    nextLabel={tCatalogArtist("playNext")}
                   />
                   <Button variant="ghost" onClick={() => openAddToPlaylist(tracks)}>
-                    Add to playlist
+                    {tAddToPlaylist("title")}
                   </Button>
                   <Button variant="ghost" onClick={() => router.push(catalogHref)}>
-                    {linksToProfile ? "View Resonate profile" : "Explore in catalog"}
+                    {linksToProfile ? tLibraryArtist("viewProfile") : tLibraryArtist("explore")}
                   </Button>
+                  {ownTracks.length > 0 && (
+                    <Button variant="ghost" onClick={() => setEditing(true)}>
+                      {tLibraryArtist("editArtist")}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -197,8 +232,8 @@ export default function LibraryArtistPage() {
               <div className="flex items-center gap-3">
                 <span className="text-xl">💿</span>
                 <div>
-                  <h2 className="text-xl font-bold">Albums</h2>
-                  <p className="text-sm text-gray-400 mt-1">Grouped from your local library</p>
+                  <h2 className="text-xl font-bold">{tLibraryPage("tab.albums")}</h2>
+                  <p className="text-sm text-gray-400 mt-1">{tLibraryArtist("albumsHint")}</p>
                 </div>
               </div>
             </div>
@@ -213,10 +248,10 @@ export default function LibraryArtistPage() {
                     ) : (
                       <div className="library-card-icon">💿</div>
                     )}
-                    <div className="library-card-title">{album.name}</div>
-                    <div className="library-card-meta">{album.year || "Unknown year"}</div>
+                    <div className="library-card-title">{album.name === UNKNOWN_ALBUM ? say(album.name) : album.name}</div>
+                    <div className="library-card-meta">{album.year || tLibraryArtist("unknownYear")}</div>
                     <div className="library-card-count">
-                      {album.tracks.length} track{album.tracks.length !== 1 ? "s" : ""}
+                      {tLabels("count.tracks", { count: album.tracks.length })}
                     </div>
                   </Link>
                   <div className="library-card-actions">
@@ -238,14 +273,14 @@ export default function LibraryArtistPage() {
             <div className="flex items-center gap-3">
               <span className="text-xl">📂</span>
               <div>
-                <h2 className="text-xl font-bold">All tracks</h2>
-                <p className="text-sm text-gray-400 mt-1">Tracks grouped from local metadata</p>
+                <h2 className="text-xl font-bold">{tLibraryArtist("all")}</h2>
+                <p className="text-sm text-gray-400 mt-1">{tLibraryArtist("allHint")}</p>
               </div>
             </div>
           </div>
 
           {loading ? (
-            <div className="loading-spinner">Loading...</div>
+            <div className="loading-spinner">{tPlayerPage("loading")}</div>
           ) : tracks.length > 0 ? (
             <div className="library-list">
               {tracks.map((track) => {
@@ -257,7 +292,7 @@ export default function LibraryArtistPage() {
                     className={`library-item library-artist-track ${isCurrent ? "playing" : ""}`}
                     role="button"
                     tabIndex={0}
-                    title="Play"
+                    title={tPlaylistDetail("play")}
                     onClick={() => playFrom(tracks, track.id)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -294,14 +329,23 @@ export default function LibraryArtistPage() {
             </div>
           ) : (
             <div className="empty-state">
-              <h3>No local tracks found</h3>
+              <h3>{tLibraryArtist("none")}</h3>
               <p className="text-sm text-gray-400">
-                This library artist only exists when tracks in your local library use that artist name.
+                {tLibraryArtist("noneBody")}
               </p>
             </div>
           )}
         </section>
       </div>
+      {editing && (
+        <EditArtistDialog
+          name={artistName}
+          tracks={ownTracks}
+          picture={picture}
+          onClose={() => setEditing(false)}
+          onSaved={afterEdit}
+        />
+      )}
     </AuthGate>
   );
 }

@@ -15,9 +15,9 @@ import { AnalyticsConsentService } from "../modules/analytics/analytics_consent.
 import { AnalyticsGovernanceService } from "../modules/analytics/analytics_governance.service";
 import { pseudonymousAnalyticsActorId } from "../modules/analytics/analytics_identity";
 import {
-  AnalyticsWarehouseGovernanceTarget,
-  WarehouseErasureRequest,
-  WarehouseErasureResult,
+  type AnalyticsWarehouseGovernanceTarget,
+  type WarehouseErasureRequest,
+  type WarehouseErasureResult,
 } from "../modules/analytics/analytics_warehouse_governance";
 import {
   ANALYTICS_CONSENT_WITHDRAWN_REASON,

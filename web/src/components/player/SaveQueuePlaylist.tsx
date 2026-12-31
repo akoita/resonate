@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { ApiRequestError } from "../../lib/api";
 import { usePlayer } from "../../lib/playerContext";
 import type { LocalTrack } from "../../lib/localLibrary";
@@ -19,6 +20,8 @@ function QueueSaveIcon() {
 
 /** `compact`: an icon button with its name as a tooltip, for the console's Up next header. */
 export function SaveQueuePlaylist({ compact = false }: { compact?: boolean } = {}) {
+  const tSaveQueue = useTranslations("SaveQueue");
+  const tCommon = useTranslations("Common");
   const { queue, queueSource, queueSourceKind } = usePlayer();
   const [snapshot, setSnapshot] = useState<ReturnType<typeof queueSnapshot> & { tracks: LocalTrack[]; queueCount: number; sourceKind: "ad_hoc" | "modified_playlist" } | null>(null);
   const [name, setName] = useState("");
@@ -48,37 +51,37 @@ export function SaveQueuePlaylist({ compact = false }: { compact?: boolean } = {
         setSnapshot({ ...snapshot, trackIds: snapshot.trackIds.filter(id => !invalidIds.has(id)), invalid: [...snapshot.invalid, ...unavailable] });
         setConfirmed(false);
       }
-      setError(e instanceof Error ? e.message : "Could not save. Please try again.");
+      setError(e instanceof Error ? e.message : tSaveQueue("failed"));
     }
     finally { inFlight.current = false; setBusy(false); }
   }
   return <div className="listening-controls queue-save">
     {/* Same chip grammar as the Now Playing action row directly above it. */}
     {queue.length > 0 && (queueSourceKind === "unchanged_playlist" && queueSource
-      ? <Link className={`player-action-chip player-action-chip--available${compact ? " player-action-chip--icon" : ""}`} href={queueSource.publicPlaylist ? `/playlist/${encodeURIComponent(queueSource.playlistId)}` : `/library?tab=playlists&playlist=${encodeURIComponent(queueSource.playlistId)}`} aria-label={compact ? "View playlist" : undefined} title={compact ? "View playlist" : undefined}><QueueSaveIcon />{compact ? null : "View playlist"}</Link>
-      : <button type="button" className={`player-action-chip player-action-chip--available${compact ? " player-action-chip--icon" : ""}`} aria-label={compact ? "Save queue as playlist" : undefined} title={compact ? "Save queue as playlist" : undefined} onClick={() => {
+      ? <Link className={`player-action-chip player-action-chip--available${compact ? " player-action-chip--icon" : ""}`} href={queueSource.publicPlaylist ? `/playlist/${encodeURIComponent(queueSource.playlistId)}` : `/library?tab=playlists&playlist=${encodeURIComponent(queueSource.playlistId)}`} aria-label={compact ? tSaveQueue("view") : undefined} title={compact ? tSaveQueue("view") : undefined}><QueueSaveIcon />{compact ? null : tSaveQueue("view")}</Link>
+      : <button type="button" className={`player-action-chip player-action-chip--available${compact ? " player-action-chip--icon" : ""}`} aria-label={compact ? tSaveQueue("save") : undefined} title={compact ? tSaveQueue("save") : undefined} onClick={() => {
         setSnapshot({ ...queueSnapshot(queue), tracks: [...queue], queueCount: queue.length, sourceKind: queueSourceKind === "modified_playlist" ? "modified_playlist" : "ad_hoc" });
         setName(""); setFolder(""); setConfirmed(false); setError(""); setSaved(null);
-        void listFolders().then(setFolders).catch(() => setError("Could not load folders. You can still save in the root folder."));
-      }}><QueueSaveIcon />{compact ? null : "Save queue as playlist"}</button>)}
-    {saved && <p className="lc-status" role="status">Playlist saved. <Link href={`/library?tab=playlists&playlist=${encodeURIComponent(saved)}`}>Open playlist</Link></p>}
+        void listFolders().then(setFolders).catch(() => setError(tSaveQueue("foldersFailed")));
+      }}><QueueSaveIcon />{compact ? null : tSaveQueue("save")}</button>)}
+    {saved && <p className="lc-status" role="status">{tSaveQueue.rich("saved", { link: (chunks) => <Link href={`/library?tab=playlists&playlist=${encodeURIComponent(saved)}`}>{chunks}</Link> })}</p>}
     {snapshot && createPortal(<div className="playlist-modal-overlay">
-      <div className="playlist-modal redesigned listening-dialog listening-controls" ref={dialog} role="dialog" aria-modal="true" aria-label="Save queue as playlist">
-        <h2>Save queue as playlist</h2>
-        <p>Save {snapshot.trackIds.length} tracks in queue order. Your playlist is private by default.</p>
-        {snapshot.queueCount > snapshot.trackIds.length + snapshot.invalid.length && <p>Repeated copies of the same track are saved once, in their first position.</p>}
-        <label>Name<input ref={input} value={name} onChange={e => setName(e.target.value)} disabled={busy} /></label>
-        <label>Folder<select value={folder} onChange={e => setFolder(e.target.value)} disabled={busy}>
-          <option value="">Root folder</option>{folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+      <div className="playlist-modal redesigned listening-dialog listening-controls" ref={dialog} role="dialog" aria-modal="true" aria-label={tSaveQueue("save")}>
+        <h2>{tSaveQueue("save")}</h2>
+        <p>{tSaveQueue("lead", { count: snapshot.trackIds.length })}</p>
+        {snapshot.queueCount > snapshot.trackIds.length + snapshot.invalid.length && <p>{tSaveQueue("copies")}</p>}
+        <label>{tSaveQueue("name")}<input ref={input} value={name} onChange={e => setName(e.target.value)} disabled={busy} /></label>
+        <label>{tSaveQueue("folder")}<select value={folder} onChange={e => setFolder(e.target.value)} disabled={busy}>
+          <option value="">{tSaveQueue("root")}</option>{folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select></label>
         {snapshot.invalid.length > 0 && <div className="lc-omitted">
-          <p>These tracks cannot be saved:</p><ul>{snapshot.invalid.map(t => <li key={t.id}>{t.title}</li>)}</ul>
-          {!!snapshot.trackIds.length && <label className="lc-checkbox"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />Save without these tracks</label>}
+          <p>{tSaveQueue("cannotSave")}</p><ul>{snapshot.invalid.map(t => <li key={t.id}>{t.title}</li>)}</ul>
+          {!!snapshot.trackIds.length && <label className="lc-checkbox"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />{tSaveQueue("saveWithout")}</label>}
         </div>}
         {error && <p className="lc-error" role="alert">{error}</p>}
         <div className="lc-actions lc-actions--dialog">
-          <button type="button" className="lc-btn lc-btn--ghost" disabled={busy} onClick={close}>Cancel</button>
-          <button type="button" className="lc-btn lc-btn--primary" disabled={busy || !name.trim() || !snapshot.trackIds.length || (snapshot.invalid.length > 0 && !confirmed)} onClick={() => void save()}>{busy ? "Saving…" : "Create playlist"}</button>
+          <button type="button" className="lc-btn lc-btn--ghost" disabled={busy} onClick={close}>{tCommon("cancel")}</button>
+          <button type="button" className="lc-btn lc-btn--primary" disabled={busy || !name.trim() || !snapshot.trackIds.length || (snapshot.invalid.length > 0 && !confirmed)} onClick={() => void save()}>{busy ? tSaveQueue("saving") : tSaveQueue("create")}</button>
         </div>
       </div>
     </div>, document.body)}

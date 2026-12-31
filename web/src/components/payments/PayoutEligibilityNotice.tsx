@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { PayoutEligibility } from "../../lib/api";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /**
  * Honest, no-dead-end payout eligibility notice (#1498, ADR-BM-5).
@@ -8,7 +12,8 @@ import type { PayoutEligibility } from "../../lib/api";
  *  - eligible → a subtle confirmation;
  *  - ineligible → each reason's plain-language message and the exact
  *    resolution step, with the human-verification reason wired to an action
- *    (e.g. scroll to the Human Verification card) when a handler is provided.
+ *    (e.g. scroll to the Human Verification card) when a handler is provided,
+ *    and to Settings, Get paid, where that card lives, otherwise.
  *
  * The server gate stays authoritative — this only tells the artist what will
  * happen before they hit a paid action, so a submit never fails silently.
@@ -23,6 +28,8 @@ export function PayoutEligibilityNotice({
   onVerifyHuman?: () => void;
   className?: string;
 }) {
+  const say = useKnownText();
+  const t = useTranslations("Payouts");
   if (!eligibility) return null;
 
   if (eligibility.eligible) {
@@ -37,11 +44,10 @@ export function PayoutEligibilityNotice({
           borderRadius: 12,
           padding: "0.75rem 1rem",
           fontSize: "0.85rem",
-          color: "#065f46",
+          color: "#a7f3d0",
         }}
       >
-        <strong>Payouts enabled.</strong> This account meets every payout
-        rule: verified, and its catalog rights allow payouts.
+        {t.rich("enabled", { strong: (chunks) => <strong>{chunks}</strong> })}
       </div>
     );
   }
@@ -57,14 +63,14 @@ export function PayoutEligibilityNotice({
         borderRadius: 12,
         padding: "0.85rem 1rem",
         fontSize: "0.85rem",
-        color: "#92400e",
+        color: "#fcd9a0",
       }}
     >
-      <strong>Before you can receive payouts</strong>
+      <strong>{t("before")}</strong>
       <ul style={{ margin: "0.5rem 0 0", paddingLeft: "1.1rem" }}>
         {eligibility.reasons.map((reason) => (
           <li key={reason.code} style={{ marginBottom: "0.4rem" }}>
-            <span>{reason.message}</span>{" "}
+            <span>{say(reason.message)}</span>{" "}
             {reason.code === "human_verification_required" && onVerifyHuman ? (
               <button
                 type="button"
@@ -74,24 +80,24 @@ export function PayoutEligibilityNotice({
                   background: "none",
                   border: "none",
                   padding: 0,
-                  color: "#b45309",
+                  color: "#ffc266",
                   textDecoration: "underline",
                   cursor: "pointer",
                   font: "inherit",
                 }}
               >
-                {reason.resolution}
+                {say(reason.resolution)}
               </button>
-            ) : reason.code === "identity_verification_required" ? (
+            ) : reason.code === "identity_verification_required" || reason.code === "human_verification_required" ? (
               <Link
                 href="/settings?section=get-paid"
                 data-testid="payout-eligibility-get-paid"
-                style={{ color: "#b45309", textDecoration: "underline" }}
+                style={{ color: "#ffc266", textDecoration: "underline" }}
               >
-                {reason.resolution}
+                {say(reason.resolution)}
               </Link>
             ) : (
-              <span style={{ opacity: 0.9 }}>{reason.resolution}</span>
+              <span style={{ opacity: 0.9 }}>{say(reason.resolution)}</span>
             )}
           </li>
         ))}

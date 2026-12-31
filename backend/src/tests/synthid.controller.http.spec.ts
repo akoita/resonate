@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { SYNTHID_UPLOAD_MAX_BYTES, SynthIdController } from '../modules/generation/synthid.controller';
 import { SynthIdService } from '../modules/generation/synthid.service';
 import { authToken, createControllerTestApp } from './e2e-helpers';

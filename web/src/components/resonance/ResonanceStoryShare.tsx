@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { YearRecap } from "../../lib/api";
 import { RESONATE_TAGLINE, type ResonanceCardKind } from "../../lib/resonance";
 import { socialShareTargets } from "../../lib/resonanceSocial";
@@ -12,10 +13,10 @@ import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { useResonanceShareLink } from "./useResonanceShareLink";
 
-const FORMATS: Array<{ id: StoryImageFormat; label: string; hint: string }> = [
-  { id: "story", label: "Story", hint: "9:16, for stories and status" },
-  { id: "square", label: "Square", hint: "1:1, for feeds" },
-  { id: "wide", label: "Wide", hint: "For messages and link posts" },
+const FORMATS: Array<{ id: StoryImageFormat }> = [
+  { id: "story" },
+  { id: "square" },
+  { id: "wide" },
 ];
 
 /** What a post about one story says: the story in a line, then what Resonate is. */
@@ -41,6 +42,7 @@ export function ResonanceStoryShare({
   seed: string;
   onClose: () => void;
 }) {
+  const t = useTranslations("Resonance");
   const { token } = useAuth();
   const { addToast } = useToast();
   const { link, loaded, busy, create, urlFor } = useResonanceShareLink(recap.year);
@@ -73,9 +75,9 @@ export function ResonanceStoryShare({
       anchor.download = `resonance-${recap.year}-${kind}-${format}.${extension}`;
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(href), 1000);
-      addToast({ type: "success", title: "Clip saved", message: "A silent clip, ready to post." });
+      addToast({ type: "success", title: t("clip.saved"), message: t("clip.savedBody") });
     } catch {
-      addToast({ type: "error", title: "Couldn't make the clip", message: "Please try again, with this tab open." });
+      addToast({ type: "error", title: t("clip.failed"), message: t("clip.failedBody") });
     } finally {
       setRecording(null);
     }
@@ -95,9 +97,9 @@ export function ResonanceStoryShare({
       anchor.download = `resonance-${recap.year}-${kind}-${format}.png`;
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(href), 1000);
-      addToast({ type: "success", title: "Image saved", message: "Post it wherever you like." });
+      addToast({ type: "success", title: t("share.imageSaved"), message: t("share.postAnywhere") });
     } catch {
-      addToast({ type: "error", title: "Couldn't make the image", message: "Please try again in a moment." });
+      addToast({ type: "error", title: t("clip.imageFailed"), message: t("story.pleaseTryLater") });
     } finally {
       setDownloading(null);
     }
@@ -107,9 +109,9 @@ export function ResonanceStoryShare({
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      addToast({ type: "success", title: "Link copied", message: "It opens on this story." });
+      addToast({ type: "success", title: t("share.linkCopied"), message: t("clip.opensOnStory") });
     } catch {
-      addToast({ type: "error", title: "Couldn't copy", message: "Your browser blocked the clipboard." });
+      addToast({ type: "error", title: t("share.copyFailed"), message: t("share.clipboardBlocked") });
     }
   };
 
@@ -117,7 +119,7 @@ export function ResonanceStoryShare({
     try {
       await create();
     } catch {
-      addToast({ type: "error", title: "Couldn't make a link", message: "Please try again in a moment." });
+      addToast({ type: "error", title: t("share.linkFailed"), message: t("story.pleaseTryLater") });
     }
   };
 
@@ -129,8 +131,8 @@ export function ResonanceStoryShare({
       onClose={onClose}
     >
       <div className="rz-story-share-head">
-        <h2 id="rz-story-share-title">Share “{label}”</h2>
-        <button type="button" className="rz-icon-button" onClick={() => dialogRef.current?.close()} aria-label="Close">
+        <h2 id="rz-story-share-title">{t("clip.shareNamed", { label })}</h2>
+        <button type="button" className="rz-icon-button" onClick={() => dialogRef.current?.close()} aria-label={t("clip.close")}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="m6 6 12 12" />
             <path d="M18 6 6 18" />
@@ -139,7 +141,7 @@ export function ResonanceStoryShare({
       </div>
 
       <section className="rz-story-share-part" aria-labelledby="rz-story-download">
-        <h3 id="rz-story-download">Download this story</h3>
+        <h3 id="rz-story-download">{t("clip.download")}</h3>
         <div className="rz-share-formats">
           {FORMATS.map((format) => (
             <button
@@ -148,10 +150,10 @@ export function ResonanceStoryShare({
               className="rz-chip"
               onClick={() => void download(format.id)}
               disabled={downloading !== null}
-              title={format.hint}
+              title={t(`format.${format.id}.hint`)}
               aria-busy={downloading === format.id}
             >
-              {downloading === format.id ? "Making…" : format.label}
+              {downloading === format.id ? t("clip.making") : t(`format.${format.id}.label`)}
             </button>
           ))}
         </div>
@@ -159,7 +161,7 @@ export function ResonanceStoryShare({
 
       {clipsSupported && hasClip(kind) && (
         <section className="rz-story-share-part" aria-labelledby="rz-story-clip">
-          <h3 id="rz-story-clip">Download as a clip</h3>
+          <h3 id="rz-story-clip">{t("clip.downloadClip")}</h3>
           <div className="rz-share-formats">
             {(["story", "square"] as const).map((format) => (
               <button
@@ -171,49 +173,48 @@ export function ResonanceStoryShare({
                 aria-busy={recording?.format === format}
               >
                 {recording?.format === format
-                  ? `Recording… ${Math.round(recording.share * 100)}%`
+                  ? t("clip.recording", { share: Math.round(recording.share * 100) })
                   : format === "story"
-                    ? "Story clip"
-                    : "Square clip"}
+                    ? t("clip.storyClip")
+                    : t("clip.squareClip")}
               </button>
             ))}
           </div>
-          <p className="rz-note">A 7-second silent video of this story, made in your browser. Keep this tab open while it records.</p>
+          <p className="rz-note">{t("clip.hint")}</p>
         </section>
       )}
 
       <section className="rz-story-share-part" aria-labelledby="rz-story-link">
-        <h3 id="rz-story-link">Link to this story</h3>
+        <h3 id="rz-story-link">{t("clip.link")}</h3>
         {!loaded ? (
-          <p className="rz-note">Checking your link…</p>
+          <p className="rz-note">{t("clip.checking")}</p>
         ) : link && url ? (
           <>
             <div className="rz-link-row">
-              <input readOnly value={url} aria-label="Link to this story" onFocus={(event) => event.currentTarget.select()} />
+              <input readOnly value={url} aria-label={t("clip.link")} onFocus={(event) => event.currentTarget.select()} />
               <button type="button" className="rz-button" onClick={() => void copy()}>
-                Copy
+                {t("share.copy")}
               </button>
             </div>
-            <ul className="rz-share-social-list" aria-label="Post this story on">
+            <ul className="rz-share-social-list" aria-label={t("clip.postAria")}>
               {socialShareTargets(text, url).map((target) => (
                 <li key={target.id}>
                   <a className="rz-chip rz-social" href={target.href} target="_blank" rel="noopener noreferrer">
                     {target.label}
-                    <span className="visually-hidden"> (opens in a new tab)</span>
+                    <span className="visually-hidden">{" "}{t("clip.newTab")}</span>
                   </a>
                 </li>
               ))}
             </ul>
-            <p className="rz-note">The post shows this story as its preview image.</p>
+            <p className="rz-note">{t("clip.preview")}</p>
           </>
         ) : (
           <>
             <p className="rz-note">
-              Make a public link to your {recap.year}. Anyone with it can watch your story; it never shows your name or
-              account, and you can stop sharing at any time.
+              {t("clip.linkLead", { year: recap.year })}
             </p>
             <button type="button" className="rz-button rz-button-primary" onClick={() => void makeLink()} disabled={busy}>
-              Make a public link
+              {t("share.makeLink")}
             </button>
           </>
         )}

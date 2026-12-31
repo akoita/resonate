@@ -5,6 +5,7 @@ import {
   normalizeContractWriteError,
   formatBatchErrorMessage,
 } from "../contractErrors";
+import { FeeMoneyMissingError } from "../feeMoneyError";
 import { encodeAbiParameters, encodeErrorResult } from "viem";
 import { knownContractErrorAbi } from "../contractErrors";
 
@@ -176,7 +177,21 @@ describe("normalizeContractWriteError", () => {
       `UserOperation reverted during simulation with reason: ${errorStringData} Request Arguments: { sender: 0xabc }`,
     );
     const result = normalizeContractWriteError(raw);
-    expect(result.message).toBe("AA21 didn't pay prefund");
+    expect(result).toBeInstanceOf(FeeMoneyMissingError);
+  });
+
+  it("says in plain words that the account cannot pay the network fee", () => {
+    const raw = new Error(
+      "Smart Account does not have sufficient funds to execute the User Operation. This could arise when: - the Smart Account does not have sufficient funds to cover the required prefund, or - a Paymaster was not provided Request Arguments: { sender: 0xabc }",
+    );
+    const result = normalizeContractWriteError(raw);
+    expect(result).toBeInstanceOf(FeeMoneyMissingError);
+    expect(result.message).not.toMatch(/Smart Account|Paymaster|prefund/i);
+  });
+
+  it("keeps why the fee money is missing", () => {
+    const missing = new FeeMoneyMissingError("dailyLimit");
+    expect(normalizeContractWriteError(missing)).toBe(missing);
   });
 
   it("falls back to 'Transaction failed' for an empty message", () => {

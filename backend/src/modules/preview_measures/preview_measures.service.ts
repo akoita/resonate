@@ -277,7 +277,8 @@ export class PreviewMeasuresService {
    */
   async supportFigures(period: MeasurePeriod) {
     const requests = await prisma.supportRequest.findMany({
-      where: { createdAt: { gte: period.from, lt: period.to } },
+      // Feedback (#3034) shares the table and isn't waiting for an answer.
+      where: { kind: "request", createdAt: { gte: period.from, lt: period.to } },
       select: { createdAt: true, status: true, statusChangedAt: true },
     });
     const answered = requests.filter(

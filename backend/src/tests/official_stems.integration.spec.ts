@@ -17,6 +17,7 @@ import { EncryptionController } from "../modules/encryption/encryption.controlle
 import { EncryptionService } from "../modules/encryption/encryption.service";
 import { AesEncryptionProvider } from "../modules/encryption/providers/aes_encryption_provider";
 import { OfficialStemsService } from "../modules/ingestion/official-stems.service";
+import { releaseHeldOfficialStems } from "../modules/rights/held-official-stems";
 import { UploadRightsRoutingService } from "../modules/rights/upload-rights-routing.service";
 import { EventBus } from "../modules/shared/event_bus";
 import { LocalStorageProvider } from "../modules/storage/local_storage_provider";
@@ -298,6 +299,21 @@ describe("official stems (integration)", () => {
       expect(preview.data.subarray(0, 4).toString("ascii")).not.toBe("RIFF");
     });
 
+    it("closes the same side doors for a separated stem stored lossless", async () => {
+      const id = `${P}sep_flac`;
+      await prisma.stem.create({
+        data: { id, trackId: TRACK, type: "bass", uri: `/catalog/stems/${id}.wav/blob`, data: toPrismaBytes(basicBytes), mimeType: "audio/wav", source: "separated", isCurrent: true },
+      });
+      try {
+        expect(await catalog.getStemBlob(id)).toBeNull();
+        const preview = await catalog.getStemPreview(id);
+        expect(preview.mimeType).toBe("audio/mpeg");
+        expect(preview.data.subarray(0, 4).toString("ascii")).not.toBe("RIFF");
+      } finally {
+        await prisma.stem.delete({ where: { id } });
+      }
+    });
+
     it("prices official and separated stems separately, with no platform floor", async () => {
       const pricing = new StemPricingService();
       const sepId = `${P}sep`;
@@ -534,6 +550,179 @@ describe("official stems (integration)", () => {
       expect(error).toBeInstanceOf(ConflictException);
       expect(error.getResponse()).toEqual(expect.objectContaining({ code: "official_stems_already_minted" }));
       expect((await prisma.stem.findUniqueOrThrow({ where: { id: guitar.id } })).isCurrent).toBe(true);
+    });
+  });
+
+  describe("parts sent with the song, while it is still being separated", () => {
+    const releaseId = `${P}release_new`;
+    const trackId = `${P}track_new`;
+    const send = (files: Record<string, Express.Multer.File>) =>
+      service.uploadPackage({ releaseId, trackId, userId: OWNER, files });
+    const songFiles = (names: ReadonlyArray<(typeof PART_NAMES)[number]>, gain = 1) =>
+      Object.fromEntries(names.map((name) => [name, file(wavBuffer(scaled(song.parts[name], gain)), `${name}.wav`)]));
+
+    beforeAll(async () => {
+      // As the upload leaves it: received, its mix stored, no rights decision and no separated part yet.
+      await prisma.release.create({
+        data: { id: releaseId, artistId: OWNER_ARTIST, title: "Just uploaded", status: "processing" },
+      });
+      await prisma.track.create({ data: { id: trackId, releaseId, title: "Just uploaded", position: 1 } });
+      await prisma.stem.create({
+        data: { id: `${MIX_STEM}_n`, trackId, type: "ORIGINAL", uri: `/catalog/stems/${MIX_STEM}_n.wav/blob`, data: toPrismaBytes(wavBuffer(song.mix)), mimeType: "audio/wav", durationSeconds: 20, isCurrent: true },
+      });
+    });
+
+    afterAll(async () => {
+      const rows = await prisma.stem.findMany({ where: { trackId }, select: { uri: true } });
+      for (const row of rows) await storage.delete(row.uri).catch(() => undefined);
+      await prisma.audioFingerprint.deleteMany({ where: { trackId } });
+      await prisma.stem.deleteMany({ where: { trackId } });
+      await prisma.track.deleteMany({ where: { id: trackId } });
+      await prisma.release.deleteMany({ where: { id: releaseId } });
+    });
+
+    const waiting = () =>
+      prisma.stem.findMany({ where: { trackId, source: "official", heldForAudioCheckAt: { not: null } }, orderBy: { type: "asc" } });
+    const onRelease = () => prisma.stem.count({ where: { trackId, source: "official", isCurrent: true } });
+    const route = (rightsRoute: string, rightsFlags: string[]) =>
+      Promise.all([
+        prisma.release.update({ where: { id: releaseId }, data: { rightsRoute, rightsFlags, rightsEvaluatedAt: new Date() } }),
+        prisma.track.update({ where: { id: trackId }, data: { rightsRoute, rightsFlags } }),
+      ]);
+
+    it("waits for the release's rights decision: nothing is taken before it", async () => {
+      const early = await send(songFiles(["vocals"])).catch((error) => error);
+      expect(early).toBeInstanceOf(ConflictException);
+      expect(early.getResponse()).toEqual(expect.objectContaining({ code: "official_stems_release_not_ready" }));
+      expect(await prisma.stem.count({ where: { trackId, source: "official" } })).toBe(0);
+    });
+
+    it("refuses them while the release is under a review, as before", async () => {
+      await route("QUARANTINED_REVIEW", ["NEEDS_HUMAN_REVIEW", "RESTRICT_MARKETPLACE"]);
+      const blocked = await send(songFiles(["vocals"])).catch((error) => error);
+      expect(blocked).toBeInstanceOf(ForbiddenException);
+      expect(blocked.getResponse()).toEqual(expect.objectContaining({ code: "official_stems_rights_route" }));
+      expect(await prisma.stem.count({ where: { trackId, source: "official" } })).toBe(0);
+    });
+
+    it("checks them at once and keeps them off the release while it only waits for its audio check", async () => {
+      // What an uploader who is not verified yet gets until the song's audio has been checked.
+      await route("QUARANTINED_REVIEW", ["AWAITING_AUDIO_CHECK", "NEEDS_PROOF_OF_CONTROL", "RESTRICT_MARKETPLACE", "RESTRICT_PAYOUTS"]);
+      const late = await send({ vocals: file(wavBuffer(shifted(song.parts.vocals, 0.7)), "vocals.wav") }).catch((error) => error);
+      expect(late).toBeInstanceOf(BadRequestException);
+      expect(late.getResponse().issues).toEqual([expect.objectContaining({ code: "misaligned", stemType: "vocals" })]);
+
+      const result = await send(songFiles(["vocals", "bass"]));
+      expect(result.held).toBe(true);
+      expect(result.stems.map((stem) => stem.type).sort()).toEqual(["bass", "vocals"]);
+      // Two parts of six: nothing is compared with their sum.
+      expect(result.complete).toBe(false);
+      expect(await onRelease()).toBe(0);
+      const rows = await waiting();
+      expect(rows.map((row) => [row.type, row.isCurrent, row.isEncrypted])).toEqual([["bass", false, true], ["vocals", false, true]]);
+
+      // Sent again, a part takes the place of the one that was waiting; the other still waits.
+      const again = await send(songFiles(["vocals"]));
+      expect(again).toEqual(expect.objectContaining({ held: true, replaced: 1, kept: ["bass"] }));
+      const after = await waiting();
+      expect(after.map((row) => row.type)).toEqual(["bass", "vocals"]);
+      expect(after.find((row) => row.type === "vocals")!.id).toBe(again.stems[0].id);
+      expect(await storage.download(rows.find((row) => row.type === "vocals")!.uri).catch(() => null)).toBeFalsy();
+    });
+
+    it("leaves them waiting when the audio check holds the song", async () => {
+      await route("QUARANTINED_REVIEW", ["NEEDS_HUMAN_REVIEW", "DISPUTE_ELIGIBLE", "RESTRICT_MARKETPLACE", "RESTRICT_PAYOUTS"]);
+      expect(await releaseHeldOfficialStems(releaseId)).toBe(0);
+      expect(await onRelease()).toBe(0);
+      expect(await waiting()).toHaveLength(2);
+      await route("QUARANTINED_REVIEW", ["AWAITING_AUDIO_CHECK", "NEEDS_PROOF_OF_CONTROL", "RESTRICT_MARKETPLACE", "RESTRICT_PAYOUTS"]);
+    });
+
+    it("puts them on the release by themselves once the audio check has passed", async () => {
+      await prisma.audioFingerprint.create({
+        data: { trackId, fingerprint: `${P}fp`, fingerprintHash: `${P}fp_hash`, duration: 20, source: "upload", matchCheckedAt: new Date() },
+      });
+      const cleared = await new UploadRightsRoutingService().releaseAfterAudioCheck(releaseId);
+      expect(cleared).toBe("LIMITED_MONITORING");
+      expect(await waiting()).toHaveLength(0);
+      const current = await prisma.stem.findMany({ where: { trackId, source: "official", isCurrent: true }, orderBy: { type: "asc" } });
+      expect(current.map((row) => row.type)).toEqual(["bass", "vocals"]);
+      for (const row of current) createdStemIds.push(row.id);
+
+      // From here the release takes parts directly.
+      const direct = await send(songFiles(["drums"]));
+      expect(direct.held).toBe(false);
+      expect(direct.kept).toEqual(["bass", "vocals"]);
+      createdStemIds.push(direct.stems[0].id);
+    });
+
+    it("holds a full set to the song, although nothing has been separated yet", async () => {
+      // Every part far quieter than in the song: each passes on its own, their sum does not.
+      const refused = await send(songFiles(PART_NAMES, 0.25)).catch((error) => error);
+      expect(refused).toBeInstanceOf(BadRequestException);
+      expect(refused.getResponse().issues.map((issue: { code: string }) => issue.code)).toContain("summed_level_mismatch");
+
+      const result = await send(songFiles(PART_NAMES));
+      expect(result.complete).toBe(true);
+      expect(result.stems).toHaveLength(PART_NAMES.length);
+      for (const stem of result.stems) createdStemIds.push(stem.id);
+    });
+
+    it("keeps them when the separated parts arrive, and the release becomes ready", async () => {
+      catalog.onModuleInit();
+      eventBus.publish({
+        eventName: "stems.processed",
+        eventVersion: 1,
+        occurredAt: new Date().toISOString(),
+        releaseId,
+        artistId: OWNER_ARTIST,
+        modelVersion: "demucs-htdemucs-6s",
+        tracks: [{
+          id: trackId, title: "Just uploaded", position: 1,
+          stems: [
+            { id: `${MIX_STEM}_n`, type: "original", uri: `/catalog/stems/${MIX_STEM}_n.wav/blob`, storageProvider: "local" },
+            { id: `${P}new_vocals`, type: "vocals", uri: "mock://new-vocals.mp3", mimeType: "audio/mpeg", storageProvider: "local" },
+          ],
+        }],
+      } as any);
+      const deadline = Date.now() + 5_000;
+      while (Date.now() < deadline) {
+        const release = await prisma.release.findUnique({ where: { id: releaseId }, select: { status: true } });
+        if (release?.status === "ready") break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      expect((await prisma.release.findUniqueOrThrow({ where: { id: releaseId } })).status).toBe("ready");
+      const current = await prisma.stem.findMany({ where: { trackId, isCurrent: true }, select: { type: true, source: true } });
+      expect(current.filter((row) => row.source === "official").map((row) => row.type).sort()).toEqual([...PART_NAMES].sort());
+      // The same part from both sources, side by side.
+      expect(current.filter((row) => row.type === "vocals").map((row) => row.source).sort()).toEqual(["official", "separated"]);
+    });
+
+    it("removes a waiting part, and its file, when the release is blocked", async () => {
+      await route("QUARANTINED_REVIEW", ["AWAITING_AUDIO_CHECK", "NEEDS_PROOF_OF_CONTROL", "RESTRICT_MARKETPLACE", "RESTRICT_PAYOUTS"]);
+      const held = await send(songFiles(["guitar"]));
+      expect(held.held).toBe(true);
+      const [row] = await waiting();
+      expect(await storage.download(row.uri).catch(() => null)).toBeTruthy();
+
+      await route("BLOCKED", ["RESTRICT_MARKETPLACE", "RESTRICT_PAYOUTS"]);
+      expect(await releaseHeldOfficialStems(releaseId)).toBe(0);
+      expect(await prisma.stem.count({ where: { id: row.id } })).toBe(0);
+      expect(await storage.download(row.uri).catch(() => null)).toBeFalsy();
+      // The parts already on the release are not touched.
+      expect(await onRelease()).toBe(PART_NAMES.length);
+    });
+
+    it("removes a waiting part when the song's audio was replaced since", async () => {
+      await route("QUARANTINED_REVIEW", ["AWAITING_AUDIO_CHECK", "NEEDS_PROOF_OF_CONTROL", "RESTRICT_MARKETPLACE", "RESTRICT_PAYOUTS"]);
+      await send(songFiles(["guitar"]));
+      const [row] = await waiting();
+      await prisma.track.update({ where: { id: trackId }, data: { pendingAudioRevision: "rev_2" } });
+      expect(await releaseHeldOfficialStems(releaseId)).toBe(0);
+      expect(await prisma.stem.count({ where: { id: row.id } })).toBe(0);
+      expect(await storage.download(row.uri).catch(() => null)).toBeFalsy();
+      await prisma.track.update({ where: { id: trackId }, data: { pendingAudioRevision: null } });
+      await route("LIMITED_MONITORING", []);
     });
   });
 

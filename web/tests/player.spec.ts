@@ -28,18 +28,19 @@ test.describe("Player Page", () => {
 
     test("PLAYER-02: Now playing label is visible", async ({ page }) => {
         await page.goto("/player");
-        await expect(page.locator("#player-console .studio-label").getByText("Now playing", { exact: true })).toBeVisible();
+        await expect(page.locator("#player-console .studio-label").getByText("Now playing", { exact: true }).filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-03: Volume label is present", async ({ page }) => {
         await page.goto("/player");
-        await expect(page.locator("#player-console .studio-label").getByText("Volume", { exact: true })).toBeVisible();
+        await expect(page.locator("#player-console .studio-label").getByText("Volume", { exact: true }).filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-04: Track Title is present", async ({ page }) => {
         await page.goto("/player");
-        // Default text when no track is selected
-        await expect(page.getByText("No track selected")).toBeVisible();
+        // Default text when no track is selected. Streaming can briefly leave a
+        // hidden second copy of the page in the DOM: look at the one on screen.
+        await expect(page.getByText("No track selected").filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-05: Progress slider is present", async ({ page }) => {
@@ -71,7 +72,7 @@ test.describe("Player console layout", () => {
         await expect(stage).toHaveAttribute("data-console-dock", "left");
         await expect(panel.getByRole("button", { name: "Restore player console" })).toBeVisible();
         await panel.getByRole("button", { name: "Restore player console" }).click();
-        await expect(page.locator("#player-console .studio-label").getByText("Volume", { exact: true })).toBeVisible();
+        await expect(page.locator("#player-console .studio-label").getByText("Volume", { exact: true }).filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-07: dragging the header undocks the console and moves it", async ({ page }) => {
@@ -97,5 +98,57 @@ test.describe("Player console layout", () => {
         await panel.getByRole("button", { name: "Console layout" }).click();
         await page.getByRole("menuitem", { name: "Reset layout" }).click();
         await expect(page.locator(".player-master-stage")).toHaveAttribute("data-console-dock", "right");
+    });
+});
+
+// On a phone the console sits under the cover and the page scrolls. The queue
+// used to keep only its minimum height there: one or two tracks at a time.
+test.describe("Player queue on a phone", () => {
+    test.use({ viewport: { width: 430, height: 932 } });
+
+    test("PLAYER-10: the queue shows most of a screen of tracks", async ({ page }) => {
+        test.setTimeout(120_000);
+        const list = page.locator("#player-console .queue-list");
+        // The player may write its own (empty) state as it hydrates, after the
+        // seed: seed and look again until the seeded queue is the one shown.
+        await expect(async () => {
+            await page.goto("/library");
+            await page.waitForLoadState("networkidle").catch(() => undefined);
+            await page.evaluate(async () => {
+                const queue = Array.from({ length: 19 }, (_, i) => ({
+                    id: `q${i}`, catalogTrackId: `q${i}`, title: `Phone queue ${i + 1}`, artist: "Test Artist", album: null, albumArtist: null,
+                    genre: null, year: null, duration: 200, createdAt: "", source: "remote", remoteUrl: `${location.origin}/q-${i}.wav`,
+                }));
+                await new Promise<void>((resolve, reject) => {
+                    const open = indexedDB.open("resonate");
+                    open.onerror = () => reject(open.error);
+                    open.onsuccess = () => {
+                        const db = open.result;
+                        if (!db.objectStoreNames.contains("player")) return reject(new Error("player store not ready"));
+                        const tx = db.transaction("player", "readwrite");
+                        tx.objectStore("player").put(
+                            { queue, currentIndex: 0, volume: 0.5, shuffle: false, repeatMode: "none", queueSource: null },
+                            "current_state",
+                        );
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    };
+                });
+            });
+            await page.goto("/player");
+            await expect(list.locator(".queue-item")).toHaveCount(19, { timeout: 10_000 });
+        }).toPass({ timeout: 90_000 });
+
+        const fullyShown = await list.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            return [...el.querySelectorAll(".queue-item")].filter((row) => {
+                const r = row.getBoundingClientRect();
+                return r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+            }).length;
+        });
+        expect(fullyShown).toBeGreaterThanOrEqual(6);
+        // Still one screen at most, so Loop and repeat and Share stay in reach.
+        const height = await list.evaluate((el) => el.getBoundingClientRect().height);
+        expect(height).toBeLessThanOrEqual(932);
     });
 });

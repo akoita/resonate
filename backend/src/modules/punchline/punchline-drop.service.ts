@@ -9,7 +9,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { prisma } from "../../db/prisma";
-import { PunchlineDropPublishedEvent } from "../../events/event_types";
+import { type PunchlineDropPublishedEvent } from "../../events/event_types";
 import { EventBus } from "../shared/event_bus";
 import {
   PunchlineClipException,
@@ -74,12 +74,22 @@ const MAX_MOMENT_LYRIC_LEN = 500;
 const MAX_ARTWORK_URL_LEN = 2048;
 const MAX_MOMENTS_PER_DROP = 20;
 const MAX_EDITION_SIZE = 10_000;
-// Canonical artist-set moment price band (docs/rfc/business-model.md, #1462):
-// free is always allowed; a priced moment must be $0.50–$9.99 per edition.
-const MIN_PRICED_CENTS = 50;
+// Canonical artist-set moment price band (docs/rfc/business-model.md, #1462,
+// floor raised by #3144): free is always allowed and is the default; a priced
+// moment must be $3.00–$9.99 per edition. Moments published under the earlier
+// band keep their price: only add, edit and publish of a draft apply this.
+const MIN_PRICED_CENTS = 300;
 const MAX_PRICED_CENTS = 999;
 
 const ARTWORK_URL_PATTERN = /^(https?:\/\/|ipfs:\/\/)/i;
+
+import {
+  PUNCHLINE_CLAIM_RULES,
+  PUNCHLINE_DEFAULT_CLAIM_RULE,
+  type PunchlineClaimRule,
+  isPunchlineClaimRule,
+  readClaimRule,
+} from "./punchline-claim-rule";
 
 export interface CreateDraftInput {
   trackId: string;
@@ -116,6 +126,11 @@ export interface MomentInput {
    * add → defaults from the release genre.
    */
   momentKind?: string;
+  /**
+   * Who may claim a free moment (#3144): `open` (default), `track_listeners`,
+   * `release_listeners` or `show_supporters`. A priced moment must stay `open`.
+   */
+  claimRule?: string;
 }
 
 export interface ListDropsOptions {
@@ -137,6 +152,7 @@ interface ValidatedMomentFields {
   endMs: number;
   editionSize: number;
   priceCents: number;
+  claimRule: PunchlineClaimRule;
 }
 
 type DropWithMoments = Awaited<
@@ -261,7 +277,9 @@ export class PunchlineDropService {
       startMs: input?.startMs,
       endMs: input?.endMs,
       editionSize: input?.editionSize,
-      priceCents: input?.priceCents,
+      // #3144: a moment is free unless the artist prices it.
+      priceCents: input?.priceCents ?? 0,
+      claimRule: input?.claimRule ?? PUNCHLINE_DEFAULT_CLAIM_RULE,
     });
 
     await this.assertSourceLayerAvailable(drop.trackId, fields.sourceStemType);
@@ -319,6 +337,8 @@ export class PunchlineDropService {
         input?.priceCents !== undefined
           ? input.priceCents
           : existing.priceCents,
+      claimRule:
+        input?.claimRule !== undefined ? input.claimRule : existing.claimRule,
     });
 
     if (fields.sourceStemType !== existing.sourceStemType) {
@@ -398,6 +418,19 @@ export class PunchlineDropService {
           code: "no_source_stem",
           message: `No processed ${sourceLayerLabel(layer)} is available for this track. Change the source of the moments that use it.`,
         })),
+      });
+    }
+
+    // #3144: a draft priced under the earlier band cannot go live below the
+    // floor. Published drops are untouched; only this publish is checked.
+    const underFloor = drop.moments.filter(
+      (moment) => moment.priceCents !== 0 && moment.priceCents < MIN_PRICED_CENTS,
+    );
+    if (underFloor.length > 0) {
+      throw new BadRequestException({
+        code: "moment_price_below_floor",
+        message: `A priced moment must cost at least $${(MIN_PRICED_CENTS / 100).toFixed(2)}. Make "${underFloor[0].title}" free or raise its price.`,
+        momentIds: underFloor.map((moment) => moment.id),
       });
     }
 
@@ -1199,6 +1232,7 @@ export class PunchlineDropService {
     editionSize: number;
     priceCents: number;
     rightsLabel: string;
+    claimRule?: string;
     _count?: { collectibles: number };
   }) {
     return {
@@ -1214,6 +1248,7 @@ export class PunchlineDropService {
       editionSize: moment.editionSize,
       priceCents: moment.priceCents,
       rightsLabel: moment.rightsLabel,
+      claimRule: readClaimRule(moment.claimRule) ?? PUNCHLINE_DEFAULT_CLAIM_RULE,
       collectedCount: moment._count?.collectibles ?? 0,
     };
   }
@@ -1291,6 +1326,7 @@ export class PunchlineDropService {
     endMs: unknown;
     editionSize: unknown;
     priceCents: unknown;
+    claimRule: unknown;
   }): ValidatedMomentFields {
     const sourceStemType = normalizeSourceLayer(input.sourceStemType);
     const allowedLayers = resolvePunchlineSourceLayers(this.configService);
@@ -1402,7 +1438,7 @@ export class PunchlineDropService {
     }
     const priceCents = input.priceCents as number;
     // Free (0) is always allowed; a priced moment must sit inside the canonical
-    // $0.50–$9.99 band (#1462) so the x402 personal rail can settle it.
+    // $3.00–$9.99 band (#1462, #3144) so the x402 personal rail can settle it.
     if (
       priceCents !== 0 &&
       (priceCents < MIN_PRICED_CENTS || priceCents > MAX_PRICED_CENTS)
@@ -1410,6 +1446,21 @@ export class PunchlineDropService {
       throw new BadRequestException(
         `Moment price must be $0 (free) or between $${(MIN_PRICED_CENTS / 100).toFixed(2)} and $${(MAX_PRICED_CENTS / 100).toFixed(2)} per edition.`,
       );
+    }
+
+    if (!isPunchlineClaimRule(input.claimRule)) {
+      throw new BadRequestException({
+        code: "invalid_claim_rule",
+        message: `Moment claimRule must be one of: ${PUNCHLINE_CLAIM_RULES.join(", ")}.`,
+      });
+    }
+    // An earned moment is never sold: only a free moment can be reserved.
+    if (input.claimRule !== "open" && priceCents !== 0) {
+      throw new BadRequestException({
+        code: "earned_moment_must_be_free",
+        message:
+          "A moment reserved for fans who earned it must be free. Set its price to $0, or open it to everyone.",
+      });
     }
 
     return {
@@ -1422,6 +1473,7 @@ export class PunchlineDropService {
       endMs,
       editionSize: input.editionSize as number,
       priceCents: input.priceCents as number,
+      claimRule: input.claimRule,
     };
   }
 }

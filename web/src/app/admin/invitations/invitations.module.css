@@ -73,8 +73,8 @@
 
 .page .primary {
   border: 0;
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
   font-weight: 600;
 }
 
@@ -82,7 +82,7 @@
   margin-top: 16px;
   padding: 12px;
   border-radius: 10px;
-  background: rgb(124 92 255 / 0.1);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .code p {

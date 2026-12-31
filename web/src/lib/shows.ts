@@ -7,7 +7,7 @@
  */
 
 import { DEFAULT_LOCALE } from "../i18n/config";
-import { formatCurrency } from "../i18n/format";
+import { formatCurrency, formatNumber } from "../i18n/format";
 import { ADMIN_STEP_UP_HEADER, API_BASE, ApiRequestError, viewerAuthHeaders, type Release } from "./api";
 import { artistProfileHref, catalogArtistHref } from "./artistRoutes";
 import { getChainExplorerContractUrl } from "./explorer";
@@ -661,35 +661,38 @@ export function maskAddress(address?: string | null): string {
   return `${value.slice(0, 6)}…${value.slice(-4)}`;
 }
 
-function formatDisputeWindow(seconds?: number | null): string {
+function formatDisputeWindow(seconds: number | null | undefined, locale: string): string {
   if (!seconds || seconds <= 0) return "—";
   const days = Math.floor(seconds / 86_400);
-  if (days >= 1) return `${days} day${days === 1 ? "" : "s"}`;
+  if (days >= 1) return formatNumber(days, locale, { style: "unit", unit: "day", unitDisplay: "long" });
   const hours = Math.max(1, Math.floor(seconds / 3_600));
-  return `${hours} hour${hours === 1 ? "" : "s"}`;
+  return formatNumber(hours, locale, { style: "unit", unit: "hour", unitDisplay: "long" });
 }
 
 export type CampaignTerm = { label: string; value: string };
+
+/** How the terms are worded for the reader: their locale, and the known-sentence lookup of `useKnownText()`. */
+export type CampaignWording = { locale?: string; say?: (text: string) => string };
 
 /**
  * The immutable terms a fan must be able to read before signing a pledge.
  * Values are formatted for display; pure so it is unit-testable.
  */
-export function campaignTerms(campaign: Campaign): CampaignTerm[] {
+export function campaignTerms(campaign: Campaign, { locale = "en", say = (text) => text }: CampaignWording = {}): CampaignTerm[] {
   // Guard against malformed dates: new Date("bad").toISOString() throws, which
   // would 500 the server-rendered detail page. Fall back to the raw value.
   const fmtDate = (iso?: string | null) => {
     if (!iso) return "—";
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
-    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    return date.toLocaleDateString(locale === "en" ? "en-GB" : locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   };
   const depositPct =
     campaign.depositReleaseBps != null
       ? `${(campaign.depositReleaseBps / 100).toFixed(campaign.depositReleaseBps % 100 === 0 ? 0 : 2)}%`
       : "—";
   const terms: CampaignTerm[] = [
-    { label: "Funding goal", value: formatMoney(campaign.goalCents, campaign.currency) },
+    { label: "Funding goal", value: formatMoney(campaign.goalCents, campaign.currency, locale) },
     { label: "Funding deadline", value: fmtDate(campaign.deadline) },
     {
       label: "Minimum backers",
@@ -704,7 +707,7 @@ export function campaignTerms(campaign: Campaign): CampaignTerm[] {
     },
     { label: "Booking deadline", value: fmtDate(campaign.bookingDeadline) },
     { label: "Deposit released on booking", value: depositPct },
-    { label: "Dispute window", value: formatDisputeWindow(campaign.disputeWindowSeconds) },
+    { label: "Dispute window", value: formatDisputeWindow(campaign.disputeWindowSeconds, locale) },
     { label: "Refund policy", value: releasePolicyLabel(campaign.releasePolicy) },
   ];
   const feePercent = formatCampaignFeePercent(campaign.feeBps);
@@ -714,7 +717,7 @@ export function campaignTerms(campaign: Campaign): CampaignTerm[] {
       value: `${feePercent} success-only; refunds fee-free`,
     });
   }
-  return terms;
+  return terms.map((term) => ({ label: say(term.label), value: say(term.value) }));
 }
 
 /**
@@ -727,27 +730,33 @@ export function campaignTerms(campaign: Campaign): CampaignTerm[] {
 export function pledgeConfirmSummary(
   campaign: Campaign,
   tier: Pick<CampaignTier, "title" | "amountCents" | "currency">,
+  wording: CampaignWording = {},
 ): string {
-  const terms = campaignTerms(campaign);
-  const pick = (label: string) => terms.find((term) => term.label === label)?.value;
-  const lines = [`You're pledging ${formatMoney(tier.amountCents, tier.currency)} — ${tier.title}.`, ""];
+  const { locale = "en", say = (text: string) => text } = wording;
+  const terms = campaignTerms(campaign, wording);
+  const pick = (label: string) => terms.find((term) => term.label === say(label))?.value;
+  const lines = [say(`You're pledging ${formatMoney(tier.amountCents, tier.currency, locale)} — ${say(tier.title)}.`), ""];
+  // "Payment: …": French puts a space before the colon.
+  const line = (label: string, value: string) => lines.push(`${say(label)}${locale === "fr" ? "\u00a0" : ""}: ${value}`);
   for (const label of ["Payment", "Deposit released on booking", "Refund policy", "Dispute window"]) {
     const value = pick(label);
     if (value && value !== "—") {
-      lines.push(`${label}: ${value}`);
+      line(label, value);
     }
   }
   const feeNotice = campaignFeeNotice(campaign);
   if (feeNotice) {
-    lines.push(`Platform fee: ${feeNotice}`);
+    line("Platform fee", say(feeNotice));
   }
   const refundNotice = refundDisclosure(campaign);
   if (refundNotice) {
-    lines.push(`Refund after a deposit: ${refundNotice}`);
+    line("Refund after a deposit", say(refundNotice));
   }
   lines.push("");
   lines.push(
-    "Your money is held safely until the show is booked. Funding never guarantees a ticket: if the show isn't confirmed, refunds open automatically and you claim your pledge back.",
+    say(
+      "Your money is held safely until the show is booked. Funding never guarantees a ticket: if the show isn't confirmed, refunds open automatically and you claim your pledge back.",
+    ),
   );
   return lines.join("\n");
 }

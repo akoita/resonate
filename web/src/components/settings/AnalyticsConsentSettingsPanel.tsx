@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   getAnalyticsConsentState,
   loadAnalyticsConsent,
@@ -25,6 +26,7 @@ type Props = {
  * asked again unprompted.
  */
 export default function AnalyticsConsentSettingsPanel({ token, addToast }: Props) {
+  const t = useTranslations("UsageConsent");
   const [consent, setConsent] = useState<AnalyticsConsentState>(() => getAnalyticsConsentState());
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState<"granted" | "refused" | null>(null);
@@ -54,23 +56,23 @@ export default function AnalyticsConsentSettingsPanel({ token, addToast }: Props
         // has not read. The app shell will ask again with the current text.
         addToast({
           type: "info",
-          title: "This has been updated",
-          message: "What we collect has changed, so we will ask you again with the new wording.",
+          title: t("changed.title"),
+          message: t("changed.message"),
         });
         return;
       }
       addToast({
         type: "success",
-        title: productAnalytics ? "Usage measurement on" : "Usage measurement off",
+        title: productAnalytics ? t("turnedOn") : t("turnedOff"),
         message: productAnalytics
-          ? "Thank you — this helps us see what works."
-          : "We will not record how you use Resonate.",
+          ? t("thanks")
+          : t("notRecorded"),
       });
     } catch {
       addToast({
         type: "error",
-        title: "Choice not saved",
-        message: "We could not save your answer. Please try again.",
+        title: t("notSaved.title"),
+        message: t("notSaved.message"),
       });
     } finally {
       setSaving(null);
@@ -118,47 +120,40 @@ export function AnalyticsConsentSettingsView({
   onRefresh,
   onDecide,
 }: AnalyticsConsentSettingsViewProps) {
+  const t = useTranslations("UsageConsent");
   const selected = selectedConsentChoice(consent);
   const currentLabel = !consent.known
     ? consent.checkFailed
-      ? "Could not be checked"
-      : "Checking..."
+      ? t("current.unknown")
+      : t("current.checking")
     : !consent.decided
-      ? "Not chosen yet — nothing is being recorded"
+      ? t("current.unset")
       : consent.productAnalytics
-        ? "On — thank you"
-        : "Off — nothing is being recorded";
+        ? t("current.on")
+        : t("current.off");
 
   return (
     <div className="settings-section">
       <div className="settings-section-header">
         <div>
-          <span className="settings-kicker">Privacy</span>
-          <h2 className="settings-section-title">Usage measurement</h2>
+          <span className="settings-kicker">{t("kicker")}</span>
+          <h2 className="settings-section-title">{t("title")}</h2>
           <p className="settings-copy">
-            With your permission we record which parts of Resonate you use — starting a track, saving
-            to your library, searching, opening a listing — so we can see what helps and fix what does
-            not. It is optional, and Resonate works exactly the same either way. Your purchases,
-            uploads, and payouts are kept whatever you choose here, because they are records of what
-            happened. If you choose to share your city with a show pledge, that city and the confirmed
-            pledge can contribute to aggregate artist demand insights. We do not infer your location
-            from your wallet, IP address or the campaign city. The city declaration expires after
-            28 days and is removed when you turn measurement off.
+            {t("lead")}
           </p>
         </div>
         <Button variant="ghost" onClick={onRefresh} disabled={loading || !canAct}>
-          {loading ? "Refreshing..." : "Refresh"}
+          {loading ? t("refreshing") : t("refresh")}
         </Button>
       </div>
 
       <div className="analytics-consent-settings">
         <p className="analytics-consent-settings__state">
-          <strong>Current choice:</strong> <span>{currentLabel}</span>
+          <strong>{t("currentChoice")}</strong> <span>{currentLabel}</span>
         </p>
         {!consent.known && consent.checkFailed ? (
           <p className="settings-copy analytics-consent-settings__note" role="status">
-            We couldn&apos;t check your choice; nothing is being recorded right now. We keep trying
-            in the background.
+            {t("unknownHint")}
           </p>
         ) : null}
         <div className="analytics-consent-actions analytics-consent-actions--inline">
@@ -169,7 +164,7 @@ export function AnalyticsConsentSettingsView({
             disabled={!canAct || saving !== null}
             aria-pressed={selected === "refused"}
           >
-            {saving === "refused" ? "Saving..." : "Do not measure"}
+            {saving === "refused" ? t("saving") : t("deny")}
           </button>
           <button
             type="button"
@@ -178,7 +173,7 @@ export function AnalyticsConsentSettingsView({
             disabled={!canAct || saving !== null}
             aria-pressed={selected === "granted"}
           >
-            {saving === "granted" ? "Saving..." : "Measure my use"}
+            {saving === "granted" ? t("saving") : t("allow")}
           </button>
         </div>
       </div>

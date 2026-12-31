@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../../../../components/auth/AuthProvider";
 import {
   classifyProjectLoadError,
@@ -23,6 +24,7 @@ type LoadState =
  * friendly 403/404 states around the RemixStudioEditor.
  */
 export default function RemixStudioPage() {
+  const t = useTranslations("Remix");
   const params = useParams();
   const projectId = params.projectId as string;
   const { token, login } = useAuth();
@@ -55,7 +57,7 @@ export default function RemixStudioPage() {
         kind: "remixDraft",
         id: project.id,
         title: project.title,
-        subtitle: `Remix of ${project.source.trackTitle}`,
+        subtitle: t("page.remixOf", { trackTitle: project.source.trackTitle }),
         href: `/remix/studio/${encodeURIComponent(project.id)}`,
       }
       : null,
@@ -63,20 +65,20 @@ export default function RemixStudioPage() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-ds-surface flex items-center justify-center">
         <div className="text-center max-w-md px-4">
           <h1 className="text-2xl font-bold text-white mb-2">
-            Sign in to open this remix project
+            {t("page.signInTitle")}
           </h1>
           <p className="text-zinc-400 mb-4">
-            Remix projects are private drafts visible only to their creator.
+            {t("page.private")}
           </p>
           <button
             type="button"
             className="ui-btn ui-btn-primary"
             onClick={() => void login?.()}
           >
-            Sign in
+            {t("page.signIn")}
           </button>
         </div>
       </div>
@@ -85,7 +87,7 @@ export default function RemixStudioPage() {
 
   if (state.kind === "loading") {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-ds-surface flex items-center justify-center">
         <div className="animate-pulse space-y-4 text-center" aria-busy="true">
           <div className="w-16 h-16 rounded-full bg-zinc-800 mx-auto" />
           <div className="h-4 bg-zinc-800 rounded w-40 mx-auto" />
@@ -98,25 +100,25 @@ export default function RemixStudioPage() {
     const copy =
       state.kind === "forbidden"
         ? {
-            title: "This remix project is private",
-            body: "Only the creator of a remix draft can open it.",
+            title: t("page.privateTitle"),
+            body: t("page.privateBody"),
           }
         : state.kind === "missing"
           ? {
-              title: "Remix project not found",
-              body: "This draft may have been removed.",
+              title: t("page.notFound"),
+              body: t("page.notFoundBody"),
             }
           : {
-              title: "Could not load remix project",
-              body: "Something went wrong. Please try again.",
+              title: t("page.loadFailed"),
+              body: t("page.loadFailedBody"),
             };
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-ds-surface flex items-center justify-center">
         <div className="text-center max-w-md px-4">
           <h1 className="text-2xl font-bold text-white mb-2">{copy.title}</h1>
           <p className="text-zinc-400 mb-4">{copy.body}</p>
           <Link href="/" className="text-emerald-500 hover:text-emerald-400">
-            Back to Home →
+            {t("page.home")}
           </Link>
         </div>
       </div>

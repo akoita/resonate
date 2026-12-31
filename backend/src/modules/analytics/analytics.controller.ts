@@ -15,7 +15,7 @@ import {
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { AllowWhileSuspended } from "../accounts/allow_while_suspended.decorator";
-import { Response } from "express";
+import type { Response } from "express";
 import { AnalyticsAuthorizationService } from "./analytics_authorization.service";
 import {
   ANALYTICS_CONSENT_POLICY_VERSION,
@@ -24,14 +24,14 @@ import {
 } from "./analytics_consent.service";
 import { AnalyticsIngestService } from "./analytics_ingest.service";
 import { AnalyticsService } from "./analytics.service";
-import { AnalyticsEventInput, normalizeAnalyticsGeoDimension } from "./analytics_event";
+import { type AnalyticsEventInput, normalizeAnalyticsGeoDimension } from "./analytics_event";
 import { AnalyticsWarehouseExportService } from "./analytics_warehouse";
 import {
   AnalyticsInstrumentationService,
-  PlaybackCompletedAnalyticsInput,
-  PlaybackLifecycleAction,
-  PlaybackLifecycleAnalyticsInput,
-  ProductAnalyticsInput,
+  type PlaybackCompletedAnalyticsInput,
+  type PlaybackLifecycleAction,
+  type PlaybackLifecycleAnalyticsInput,
+  type ProductAnalyticsInput,
 } from "./analytics_instrumentation.service";
 import { pseudonymousAnalyticsActorId } from "./analytics_identity";
 import { writeStructuredLog } from "../shared/structured_logging";

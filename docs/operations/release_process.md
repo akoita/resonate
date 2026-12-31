@@ -105,7 +105,7 @@ confirm it does not apply to the release source, before dispatching.
 | Input | Contract |
 | --- | --- |
 | `mode` | `preview` or `publish`. |
-| `release_kind` | `planned` or `on-demand`; this is release audit metadata, not an automatic schedule. |
+| `release_kind` | `planned` or `on-demand`; this is release audit metadata. Daily Staging Release dispatches use `planned`. |
 | `source_sha` | Required full 40-character source SHA. Moving or ambiguous refs are rejected. |
 | `ci_run_id` | Required successful CI run ID for exactly `source_sha`. |
 | `environment` | `dev` or `staging`; `dev` maps to `develop`, and `staging` maps to `main`. |
@@ -174,6 +174,40 @@ identity; the source SHA is checked separately against the dispatch revision
 and immutable image build metadata. A commit SHA in place of the certificate
 ref rejects valid signatures before template publication.
 
+## Daily Staging Release
+
+Staging releases are batched: merges to `main` no longer get one Release
+Deployment each. **Daily Staging Release**
+(`.github/workflows/daily-staging-release.yml`) runs at 03:30 UTC, after
+Nightly Full Validation and before the daily Staging Lifecycle Smoke. It
+dispatches Release Deployment with `mode=publish`, `release_kind=planned`,
+`environment=staging`, `services=auto` and `deploy=true` for the current `main`
+head, so every gate above still applies. It never publishes or deploys by
+itself.
+
+It skips the day when:
+
+- the last successful (or still running) staging publish already used the
+  current `main` head. It reads the inputs from the Release Deployment run name,
+  `Release Deployment (<mode>, <environment>, deploy=<bool>, <sha>)`;
+- every file changed since that release is under `docs/`, `.agents/` or
+  `.claude/`, or is a Markdown file at the repository root.
+
+It waits up to about 45 minutes for the `main` push CI run of that exact SHA,
+and fails (so the owner is notified) if that CI run fails or `main` moves while
+it waits.
+
+Operators and agents:
+
+- Do not dispatch Release Deployment for staging after each merge. Let the daily
+  run pick the merges up.
+- For an urgent staging fix, dispatch Daily Staging Release by hand once the
+  fix is on `main`; set `force=true` to release even when nothing deployable
+  changed. A direct Release Deployment dispatch, as described above, still
+  works.
+- To pause the schedule, set the repository variable `DAILY_STAGING_RELEASE` to
+  `off`. Manual dispatch keeps working.
+
 ## Protected Controls And Credential Boundaries
 
 Release Deployment and Analytics publication use the target GitHub environment
@@ -185,7 +219,10 @@ build variables, and the optional Cloud Build controls
 `GCP_BILLING_QUOTA_PROJECT`, `GCP_CLOUD_BUILD_SOURCE_STAGING_DIR`, and
 `GCP_CLOUD_BUILD_POLLING_INTERVAL_SECONDS`. `CI_FORCE_IMAGE_REBUILD` may be
 set as an environment variable when an operator must bypass content-addressed
-image reuse. Analytics additionally reads
+image reuse. `BACKEND_IMAGE_TARGET` picks the backend image: `aot` (the
+default when unset) builds the Bun ahead-of-time compiled image, and `node`
+falls back to the Node image (see `docs/engineering/bun-aot-backend.md`).
+Analytics additionally reads
 `ANALYTICS_DATAFLOW_ARTIFACT_REGISTRY_REPOSITORY`,
 `ANALYTICS_DATAFLOW_TEMPLATE_BUCKET`,
 `ANALYTICS_DATAFLOW_TEMPLATE_PREFIX`, and
@@ -356,6 +393,28 @@ include the GitHub Actions app; without it, the owner runs the same
 `gh release create` command with their own login.
 
 Never use `v*` for a sprint report.
+
+## Publish A Desktop Preview
+
+Testers get desktop installers from a GitHub pre-release, separate from the
+software release train:
+
+1. Run **Desktop Release Artifacts** on `main` with `platform` set to `all`,
+   the `desktop_web_url` to open, and `publish_release` off.
+2. Check the notes in `desktop/PREVIEW_NOTES.md`.
+3. Run **Desktop Preview** (`.github/workflows/desktop-preview.yml`) on `main`
+   with that run's id and the next preview number.
+
+It publishes those exact files as `desktop-preview-<number>`, marked as a
+pre-release and never as the latest release. Then it copies them to
+`desktop-latest` under fixed names, for the web app's Download page, and
+replaces the update feed there (`latest*.yml`). **From that moment every
+installed app offers this version.** A build's version is the package's
+`major.minor` with the build run's number, so a newer build always wins.
+
+Don't delete `desktop-latest`. To withdraw a bad preview, publish a fixed one:
+apps never go back to a lower version. It builds and deploys nothing.
+Publish only when the owner asks. Never use `v*` for a preview.
 
 ## Hotfix
 

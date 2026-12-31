@@ -17,7 +17,7 @@ owner: "@akoita"
 | Service              | Responsibility                         | Dependencies                                                       |
 | -------------------- | -------------------------------------- | ------------------------------------------------------------------ |
 | Identity & Wallet    | Auth, account abstraction, budget caps | ZeroDev (passkeys), ERC-4337                                       |
-| Ingestion & AI       | Upload, stem separation, storage       | Storage (Local/IPFS/GCS), Demucs Worker, GCP Pub/Sub, Redis/BullMQ |
+| Ingestion & AI       | Upload, stem separation, storage       | Storage (Local/GCS), Demucs Worker, GCP Pub/Sub, Redis/BullMQ      |
 | Catalog & Rights     | Metadata, licensing, indexing          | Indexer, chain events                                              |
 | Session Orchestrator | AI DJ session and negotiation          | Catalog, Wallet, Payments                                          |
 | Payments             | On-chain settlement and splits         | Payment splitter contract                                          |
@@ -50,7 +50,6 @@ owner: "@akoita"
 ### Storage
 
 - GCS for raw uploads and processed outputs.
-- IPFS for content-addressable distribution.
 
 ### Real-Time / WebSocket
 

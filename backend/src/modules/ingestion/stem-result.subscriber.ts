@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleInit, type OnModuleDestroy } from "@nestjs/common";
 import { PubSub, Subscription, Message } from "@google-cloud/pubsub";
 import { EventBus } from "../shared/event_bus";
 import { StorageProvider } from "../storage/storage_provider";
@@ -17,7 +17,10 @@ import {
   type StoredStemAudioFeatures,
 } from "./stem-audio-features";
 import { resolveContainedPath } from "../storage/path_containment";
-import { resolvePubSubRuntimeConfig } from "./pubsub-runtime";
+import { StorageUriPolicyError } from "../storage/storage_uri_policy";
+import { isPubSubPermissionDenied, resolvePubSubRuntimeConfig } from "./pubsub-runtime";
+import { separatedStemMedia } from "../shared/stem-media";
+import { separationModelFrom } from "../shared/stem-source";
 import { CatalogService } from "../catalog/catalog.service";
 
 const TOPIC_RESULTS = "stem-results";
@@ -81,7 +84,11 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
         this.logger.log(`Created Pub/Sub subscription: ${SUBSCRIPTION_RESULTS}`);
       }
     } catch (err) {
-      this.logger.warn(`Pub/Sub subscription init (may be expected in emulator): ${err}`);
+      if (isPubSubPermissionDenied(err)) {
+        this.logger.log("Pub/Sub subscription is managed outside the app (no permission to look it up); using it as it is");
+      } else {
+        this.logger.warn(`Pub/Sub subscription init (may be expected in emulator): ${err}`);
+      }
       this.subscription = this.pubsub.subscription(SUBSCRIPTION_RESULTS);
     }
 
@@ -279,14 +286,8 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
         // Download stem data
         let data: Buffer | null = null;
         if (stemUri.startsWith("http://") || stemUri.startsWith("https://")) {
-          const response = await fetch(stemUri, { signal: AbortSignal.timeout(120_000) });
-          if (response.ok) {
-            const arrayBuffer = await response.arrayBuffer();
-            data = Buffer.from(new Uint8Array(arrayBuffer));
-          } else {
-            this.logger.error(`Failed to download stem ${type}: HTTP ${response.status}`);
-            continue;
-          }
+          data = await this.downloadWorkerStem(type, stemUri);
+          if (!data) continue;
         } else if (stemUri.startsWith("gs://")) {
           // GCS storage provider download (production)
           data = await this.storageProvider.download(stemUri);
@@ -341,14 +342,14 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
         }
 
         // Upload encrypted stem
-        const storage = await this.storageProvider.upload(data, `${stemId}.mp3`, "audio/mpeg");
+        const media = separatedStemMedia(stemUri);
+        const storage = await this.storageProvider.upload(data, `${stemId}.${media.extension}`, media.mimeType);
 
         stems.push({
           id: stemId,
           uri: storage.uri,
           type,
-          data,
-          mimeType: "audio/mpeg",
+          mimeType: media.mimeType,
           durationSeconds: result.originalStemMeta?.durationSeconds,
           audioFeatures,
           isEncrypted,
@@ -361,8 +362,11 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
     }
 
     // Emit 'complete' stage
-    if (result.audioRevision && !stems.some((stem) => stem.type !== "original")) {
-      await this.processFailedSeparation({ ...result, status: "failed", error: "No separated stems were produced" });
+    // A result that stores no separated stem is a failure, for a first
+    // upload as for a replacement: publishing the track with the original
+    // alone hides the fault until someone opens the stems.
+    if (!stems.some((stem) => stem.type !== "original")) {
+      await this.processFailedSeparation({ ...result, status: "failed", error: "No separated stems could be stored" });
       return;
     }
     if (!result.audioRevision) {
@@ -370,8 +374,8 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
     }
 
     // Publish stems.processed event
-    // IMPORTANT: Do NOT include raw `data` buffers — they cause OOM.
-    // In pubsub mode, stems are already uploaded to GCS; only URIs are needed.
+    // The stems carry URIs only: raw buffers in the event (or kept until here,
+    // six per track) cause OOM.
     const processedEvent = {
       eventName: "stems.processed",
       eventVersion: 1,
@@ -379,13 +383,13 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
       releaseId: result.releaseId,
       artistId: result.artistId,
       audioRevision: result.audioRevision,
-      modelVersion: "demucs-htdemucs-6s",
+      modelVersion: separationModelFrom(result.separationModel),
       tracks: [
         {
           id: result.trackId,
           title: result.trackTitle || result.trackId,
           position: result.trackPosition || 0,
-          stems: stems.map(({ data, ...rest }) => rest),
+          stems,
         },
       ] as any,
     } as const;
@@ -396,6 +400,28 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
     }
 
     this.logger.log(`Published stems.processed for release ${result.releaseId}`);
+  }
+
+  /**
+   * Reads a stem the worker left at an absolute address. The storage provider
+   * goes first: it signs the request with the backend's own credentials, which
+   * a bucket without public read requires. An address the provider does not
+   * own (another host or bucket) falls back to a plain fetch.
+   */
+  private async downloadWorkerStem(type: string, stemUri: string): Promise<Buffer | null> {
+    try {
+      const stored = await this.storageProvider.download(stemUri);
+      if (stored) return stored;
+      this.logger.warn(`Storage provider returned no data for stem ${type}, trying a plain fetch`);
+    } catch (err) {
+      if (!(err instanceof StorageUriPolicyError)) throw err;
+    }
+    const response = await fetch(stemUri, { signal: AbortSignal.timeout(120_000) });
+    if (!response.ok) {
+      this.logger.error(`Failed to download stem ${type}: HTTP ${response.status}`);
+      return null;
+    }
+    return Buffer.from(new Uint8Array(await response.arrayBuffer()));
   }
 
   private async processFailedSeparation(result: StemResultMessage) {

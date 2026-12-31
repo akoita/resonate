@@ -1,6 +1,8 @@
+import { AgentRuntimeExecutorService } from "../modules/agents/agent_runtime.executor.service";
 import { AgentRuntimeService } from "../modules/agents/agent_runtime.service";
 import {
   firstBatchOf,
+  runResultOffRequestIds,
   runResultTrackIds,
   settleWithin,
   withoutRunTracks,
@@ -44,6 +46,22 @@ describe("AgentRuntimeService.runFirstBatch (#2749)", () => {
     expect(executor.run).toHaveBeenCalled();
   });
 
+  it("picks a swapped track by the rules, never the model", async () => {
+    delete process.env.AGENT_RUNTIME;
+    const { executor, runtime } = service();
+    await runtime.run({ ...input, serveCount: 1 });
+    expect(executor.runDeterministic).toHaveBeenCalledWith(expect.objectContaining({ serveCount: 1 }));
+    expect(executor.run).not.toHaveBeenCalled();
+  });
+
+  it("carries the swap count through to the selection, on every rules route", async () => {
+    const orchestrator = { orchestrate: jest.fn().mockResolvedValue(orchestrated) };
+    const executor = new AgentRuntimeExecutorService(orchestrator as any, {} as any);
+    await new AgentRuntimeService(executor).run({ ...input, serveCount: 1 });
+    await executor.runWithSingleProfile({ ...input, serveCount: 1 });
+    expect(orchestrator.orchestrate.mock.calls.map(([call]) => call.serveCount)).toEqual([1, 1]);
+  });
+
   it("keeps the full run on the model route", async () => {
     delete process.env.AGENT_RUNTIME;
     const { executor, runtime } = service();
@@ -62,6 +80,15 @@ describe("first batch helpers (#2749)", () => {
     expect(runResultTrackIds(firstBatchOf(picks, 2))).toEqual(["a", "b"]);
     expect(runResultTrackIds({ status: "approved", trackId: "z" } as any)).toEqual(["z"]);
     expect(runResultTrackIds({ status: "rejected" } as any)).toEqual([]);
+  });
+
+  it("reads the picks marked as outside the request from either result shape", () => {
+    const marked = { status: "approved", tracks: [
+      { trackId: "a", pick: { requestMatch: true } }, { trackId: "b", pick: { requestMatch: false } }, { trackId: "c" },
+    ] } as any;
+    expect(runResultOffRequestIds(marked)).toEqual(["b"]);
+    expect(runResultOffRequestIds({ status: "approved", picks: [{ trackId: "d", requestMatch: false }] } as any)).toEqual(["d"]);
+    expect(runResultOffRequestIds({ status: "rejected" } as any)).toEqual([]);
   });
 
   it("drops tracks the session already holds", () => {

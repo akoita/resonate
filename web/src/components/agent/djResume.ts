@@ -1,12 +1,13 @@
 import type { AgentSession } from "../../lib/api";
 import type { AgentSessionRequest } from "../../lib/api";
+import type { Translator } from "../../i18n/translator";
 import { describeSessionFilters } from "./AgentHistoryCard";
 import { SESSION_PRESETS, plainPresetLabel, type SessionPreset } from "./sessionPresetData";
 
 /** One tap to start again from the last session's filters (#2750). */
 export type ResumePlan = {
     sessionId: string;
-    /** The filters as Session History names them, e.g. "Late night · Energy low". */
+    /** The filters as Session History names them, e.g. "Late night · Low energy". */
     label: string;
     /** The starter it used, when it was one of today's starters. */
     preset: SessionPreset | null;
@@ -22,10 +23,10 @@ export type ResumePlan = {
  * (its seed id is never stored), My Mix (its lanes are shaped first), a session from before
  * filters were stored, and a starter that no longer exists are not offered.
  */
-export function replayPlanFor(session: AgentSession): ResumePlan | null {
+export function replayPlanFor(session: AgentSession, t: Translator<"Dj">): ResumePlan | null {
     const filters = session.filters;
     if (!filters || filters.seed || filters.myMix) return null;
-    const summary = describeSessionFilters(filters);
+    const summary = describeSessionFilters(filters, t);
     if (!summary) return null;
     const presetName = filters.presetName?.trim() ? plainPresetLabel(filters.presetName.trim()) : null;
     const preset = presetName ? SESSION_PRESETS.find((candidate) => candidate.name === presetName) ?? null : null;
@@ -40,7 +41,7 @@ export function replayPlanFor(session: AgentSession): ResumePlan | null {
 }
 
 /** The newest ended session, when it can be started again (#2750). */
-export function resumePlanFrom(sessions: readonly AgentSession[]): ResumePlan | null {
+export function resumePlanFrom(sessions: readonly AgentSession[], t: Translator<"Dj">): ResumePlan | null {
     const last = sessions.find((session) => Boolean(session.endedAt));
-    return last ? replayPlanFor(last) : null;
+    return last ? replayPlanFor(last, t) : null;
 }

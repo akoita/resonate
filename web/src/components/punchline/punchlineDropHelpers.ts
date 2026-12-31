@@ -8,6 +8,7 @@
  */
 
 import type { PunchlineDrop, PunchlineMomentInput } from "../../lib/api";
+import { activeLocale } from "../../i18n/format";
 
 // Mirror of the backend limits (punchline-drop.service.ts).
 export const MOMENT_TITLE_MAX = 120;
@@ -15,9 +16,9 @@ export const MOMENT_LYRIC_MAX = 500;
 export const ARTWORK_URL_MAX = 2048;
 export const EDITION_MIN = 1;
 export const EDITION_MAX = 10_000;
-// Canonical artist-set moment price band (#1462): free, or $0.50–$9.99 per
+// Canonical artist-set moment price band (#1462): free, or $3.00–$9.99 (floor raised by #3144) per
 // edition. Mirrors the backend validation in punchline-drop.service.ts.
-export const MIN_PRICED_CENTS = 50;
+export const MIN_PRICED_CENTS = 300;
 export const MAX_PRICED_CENTS = 999;
 
 const ARTWORK_URL_PATTERN = /^(https?:\/\/|ipfs:\/\/)/i;
@@ -28,6 +29,20 @@ const ARTWORK_URL_PATTERN = /^(https?:\/\/|ipfs:\/\/)/i;
  * (Crescendo, Hook, Solo…) arrive with #1476, which wires this to data.
  */
 export const DROP_KIND_LABEL = "Punchline";
+
+/**
+ * #3131: the rights class reaches the client as a code name
+ * (`NON_COMMERCIAL_COLLECTIBLE`). Show a plain label instead; an unknown
+ * class falls back to a readable form of its code, never the raw code.
+ */
+export function rightsLabelText(
+  rightsLabel: string,
+  t: (key: "rights.nonCommercial") => string,
+): string {
+  if (rightsLabel === "NON_COMMERCIAL_COLLECTIBLE") return t("rights.nonCommercial");
+  const words = rightsLabel.replace(/_/g, " ").trim().toLowerCase();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "";
+}
 
 /**
  * Clip length label ("9.9s"). Lives in this PURE module (not the "use client"
@@ -88,7 +103,7 @@ export function parsePriceDollarsToCents(input: string): PriceParseResult {
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
     return {
       ok: false,
-      error: "Enter a dollar amount like 1.50 (or 0 for free).",
+      error: "Enter a dollar amount like 3.00 (or 0 for free).",
     };
   }
   const cents = Math.round(Number.parseFloat(trimmed) * 100);
@@ -123,14 +138,35 @@ export function centsToPriceDollars(cents: number): string {
 
 /** "Limited edition of 100" — the only edition model in the MVP. */
 export function formatEditionLabel(size: number): string {
-  return `Limited edition of ${size.toLocaleString()}`;
+  return `Limited edition of ${size.toLocaleString(activeLocale())}`;
 }
 
 // ---------------------------------------------------------------------------
 // Moment input validation
 // ---------------------------------------------------------------------------
 
+/**
+ * Who may claim a free moment (#3144). Mirrors the server list; `open` is the
+ * default and the only rule a priced moment can carry.
+ */
+export const CLAIM_RULES = [
+  "open",
+  "track_listeners",
+  "release_listeners",
+  "show_supporters",
+] as const;
+export type ClaimRule = (typeof CLAIM_RULES)[number];
+
+/** A stored rule read for display. Unknown or missing values show as open. */
+export function readClaimRule(value: string | null | undefined): ClaimRule {
+  return (CLAIM_RULES as readonly string[]).includes(value ?? "")
+    ? (value as ClaimRule)
+    : "open";
+}
+
 export interface MomentInputFields {
+  /** Omitted = open to everyone. */
+  claimRule?: string;
   title: string;
   lyricText: string;
   artworkUrl: string;
@@ -239,14 +275,18 @@ export function validateMomentInput(
   } else {
     editionSize = Number.parseInt(editionRaw, 10);
     if (editionSize < EDITION_MIN || editionSize > EDITION_MAX) {
-      errors.editionSize = `Editions must be between ${EDITION_MIN} and ${EDITION_MAX.toLocaleString()}.`;
+      errors.editionSize = `Editions must be between ${EDITION_MIN} and ${EDITION_MAX.toLocaleString(activeLocale())}.`;
     }
   }
 
   let priceCents = 0;
   const price = parsePriceDollarsToCents(fields.priceDollars);
+  const claimRule = readClaimRule(fields.claimRule);
   if (!price.ok) {
     errors.price = price.error;
+  } else if (claimRule !== "open" && price.cents !== 0) {
+    // An earned moment is never sold.
+    errors.price = "A moment reserved for fans who earned it must be free.";
   } else {
     priceCents = price.cents;
   }
@@ -279,6 +319,7 @@ export function validateMomentInput(
       endMs: endMs as number,
       editionSize,
       priceCents,
+      claimRule,
     },
   };
 }

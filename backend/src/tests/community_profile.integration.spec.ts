@@ -169,6 +169,29 @@ describe("CommunityService public profile integration", () => {
     await prisma.$disconnect();
   });
 
+  it("never names a new profile by its account address (#3030)", async () => {
+    const newcomerId = `0x${Date.now().toString(16).padStart(40, "0")}`;
+    try {
+      const mine = await service.getMyProfile(newcomerId);
+      expect(mine.profile.displayName).toBe("Community member");
+    } finally {
+      await prisma.user.deleteMany({ where: { id: newcomerId } });
+    }
+  });
+
+  it("opens for a new account whose first page asks several times at once", async () => {
+    const newcomerId = `0x${(Date.now() + 1).toString(16).padStart(40, "0")}`;
+    try {
+      const answers = await Promise.all(Array.from({ length: 8 }, () => service.getMyProfile(newcomerId)));
+      expect(answers.every((answer) => answer.profile.displayName === "Community member")).toBe(true);
+      await expect(prisma.communityProfile.count({ where: { userId: newcomerId } })).resolves.toBe(1);
+    } finally {
+      await prisma.communityVisibilitySettings.deleteMany({ where: { userId: newcomerId } });
+      await prisma.communityProfile.deleteMany({ where: { userId: newcomerId } });
+      await prisma.user.deleteMany({ where: { id: newcomerId } });
+    }
+  });
+
   it("shows opted-in campaign support from trusted pledges without badge sync", async () => {
     const profile = await service.getPublicProfile(userId);
 

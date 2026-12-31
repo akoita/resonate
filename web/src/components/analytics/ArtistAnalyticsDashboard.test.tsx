@@ -207,15 +207,13 @@ describe("ArtistAnalyticsDashboard", () => {
       <ArtistAnalyticsDashboard
         status="error"
         days={30}
-        message="API 500: BigQuery unavailable"
         onRetry={() => {}}
         onDaysChange={() => {}}
       />,
     );
 
-    expect(html).toContain("Could not load artist metrics");
-    expect(html).toContain("API 500: BigQuery unavailable");
-    expect(html).toContain("Retry");
+    expect(html).toContain("We couldn&#x27;t load your numbers");
+    expect(html).toContain("Try again");
   });
 
   it("renders an empty real-data state without fake metrics", () => {
@@ -255,7 +253,7 @@ describe("ArtistAnalyticsDashboard", () => {
     );
 
     expect(html).toContain("No plays or sales in the last 30 days");
-    expect(html).toContain("No events yet");
+    expect(html).toContain('href="/artist/catalog"');
     expect(html).not.toContain("11,480");
     expect(html).not.toContain("3,420");
   });
@@ -272,8 +270,9 @@ describe("ArtistAnalyticsDashboard", () => {
     );
 
     expect(html).toContain("Aya Lune Analytics");
-    expect(html).toContain("Source:");
-    expect(html).toContain("BigQueryFactTable");
+    // Where the numbers are stored is no use to an artist.
+    expect(html).not.toContain("BigQuery");
+    expect(html).not.toContain("Cache:");
     expect(html).toContain("2 hr delayed");
     expect(html).toContain("12,345");
     expect(html).toContain("$87.65");
@@ -354,7 +353,7 @@ describe("ArtistAnalyticsDashboard", () => {
       <ArtistAnalyticsDashboard status="no-artist" days={30} onDaysChange={() => {}} />,
     );
 
-    expect(html).toContain("Create an artist profile to see analytics");
+    expect(html).toContain("Set up your artist profile first");
     expect(html).toContain("/artist/onboarding");
   });
   it("groups Scene Scout signals that are still gathering into one panel", () => {

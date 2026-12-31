@@ -102,4 +102,15 @@ describe("Scene Scout unmet-demand derivation", () => {
     }]);
     expect(deriveSessionUnmetDemand({ ...args, shortfall: 0 }).candidates).toEqual([]);
   });
+
+  it("does not credit other artists when a session asked for a genre outside the upload vocabulary", () => {
+    const track = (trackId: string, genre: string | null) => ({ trackId, genre, moods: [], tempoBpm: 110, energy: 0.9 });
+    const result = deriveSessionUnmetDemand({
+      request: { genres: ["African"], moods: [], energy: "low", bpm: null },
+      candidates: [track("rap", "French Rap"), track("unlabelled", null), track("mbalax", "Mbalax")],
+      shortfall: 2,
+    });
+    expect(result.candidates.map((draft) => draft.candidateTrackId)).toEqual(["mbalax"]);
+    expect(result.requestedGenres).toEqual([]);
+  });
 });

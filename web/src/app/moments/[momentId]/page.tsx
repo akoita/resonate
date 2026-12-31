@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import {
   editionsRemaining,
   fetchPublicCollectible,
@@ -13,7 +14,7 @@ import {
 import { MomentPermalinkCard } from "../../../components/punchline/MomentPermalinkCard";
 import { MomentShareButton } from "../../../components/punchline/MomentShareButton";
 import { dropShareMessage, type DropShareInput } from "../../../lib/collectibleShare";
-import { formatPriceCents } from "../../../components/punchline/punchlineDropHelpers";
+import { formatPriceCents, rightsLabelText } from "../../../components/punchline/punchlineDropHelpers";
 import { resolveClipUrl } from "../../../components/punchline/punchlineCollectHelpers";
 import {
   canonicalPath,
@@ -85,6 +86,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 }
 
 export default async function MomentPermalinkPage({ params, searchParams }: Props) {
+  const t = await getTranslations("Drops");
   const { momentId } = await params;
   const { c } = await searchParams;
   const decodedMomentId = decodePathSegment(momentId);
@@ -118,31 +120,30 @@ export default async function MomentPermalinkPage({ params, searchParams }: Prop
         gap: 24,
       }}
     >
-      <span className="punchline-collect-eyebrow">🎤 Drops · Punchline</span>
+      <span className="punchline-collect-eyebrow">{t("permalink.eyebrow")}</span>
 
       <MomentPermalinkCard share={share} clipUrl={clipUrl} />
 
       <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {edition ? (
           <p style={{ fontWeight: 700, margin: 0 }}>
-            № {edition.editionNumber} of {share.moment.editionSize} — collected by{" "}
-            {edition.collectorDisplayName}
+            {t("permalink.collectedBy", { editionNumber: edition.editionNumber, editionSize: share.moment.editionSize, collectorDisplayName: edition.collectorDisplayName })}
           </p>
         ) : null}
         {footer ? <p style={{ opacity: 0.85, margin: 0 }}>{footer}</p> : null}
         <p style={{ opacity: 0.85, margin: 0 }}>
           {left > 0
-            ? `${left} of ${share.moment.editionSize} editions left`
-            : "Sold out"}{" "}
+            ? t("permalink.left", { left, editionSize: share.moment.editionSize })
+            : t("soldOut")}{" "}
           · {formatPriceCents(share.moment.priceCents)}
         </p>
-        <p style={{ opacity: 0.7, fontSize: 13, margin: 0 }}>{share.moment.rightsLabel}</p>
+        <p style={{ opacity: 0.7, fontSize: 13, margin: 0 }}>{rightsLabelText(share.moment.rightsLabel, t)}</p>
         <Link
           href={`/release/${encodeURIComponent(share.release.id)}?focus=moments`}
           className="punchline-btn-primary"
           style={{ marginTop: 8, textAlign: "center" }}
         >
-          Collect this moment
+          {t("permalink.collect")}
         </Link>
         <div className="punchline-collect-actions" style={{ justifyContent: "center" }}>
           <MomentShareButton
@@ -153,7 +154,7 @@ export default async function MomentPermalinkPage({ params, searchParams }: Prop
             shareTitle={nativeShare.title}
             shareText={nativeShare.text}
             xText={dropShareMessage(shareInput, "x").text}
-            label="Share this moment"
+            label={t("permalink.share")}
           />
         </div>
       </section>

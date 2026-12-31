@@ -58,7 +58,7 @@ describe("ListStemModal", () => {
     expect(html).toContain("License tiers");
     expect(html).toContain("Personal (NFT)");
     expect(html).toContain("Remix License");
-    expect(html).toContain("Commercial License");
+    expect(html).not.toContain("Commercial License");
     expect(html).toContain("Use in derivative works, publish remixes");
     expect(html).toContain("A remix license is what unlocks Remix Studio for this stem.");
     // Personal is selected by default with a price and edition input.
@@ -69,6 +69,19 @@ describe("ListStemModal", () => {
     // Balance 1 covers one personal edition: nothing to mint.
     expect(html).toContain("Lists 1 license tier (1 edition) in one confirmation.");
     expect(html).toContain("List for Sale");
+  });
+
+  it("lists a part separated from the mix for remix only (#3134)", () => {
+    const html = renderToStaticMarkup(
+      <ListStemModal tokenId={75n} stemSource="separated" isOpen onClose={() => {}} />,
+    );
+    expect(html).toContain("Remix License");
+    expect(html).not.toContain("Personal (NFT)");
+    expect(html).not.toContain('id="list-75-personal-price"');
+    // Remix is the only tier, so it is already selected.
+    expect(html).toContain('id="list-75-remix-price"');
+    expect(html).toContain("separated from the mix, so it is listed for remix only");
+    expect(html).toContain("Lists 1 license tier (1 edition) in one confirmation.");
   });
 
   it("renders nothing when closed", () => {

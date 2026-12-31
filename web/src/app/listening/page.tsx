@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { AnalyticsConsentChoice, useAnalyticsConsentDecision } from "../../components/analytics/AnalyticsConsentPrompt";
 import AuthGate from "../../components/auth/AuthGate";
 import { useAuth } from "../../components/auth/AuthProvider";
 import { useToast } from "../../components/ui/Toast";
@@ -16,18 +18,13 @@ import {
 import {
   changeAgainst,
   formatDay,
-  formatListeningTime,
-  headlineInsight,
   LISTENING_WINDOW_OPTIONS,
   type LocalDays,
   localDays,
-  MOMENT_LABELS,
   MOMENT_ORDER,
-  pluralize,
   topMoment,
   trendAxis,
   trendBars,
-  windowPhrase,
 } from "../../lib/listeningStats";
 import { usePlayer } from "../../lib/playerContext";
 import { RESONANCE_HREF } from "../../lib/resonance";
@@ -66,6 +63,7 @@ function readStoredWindow(): ListeningStatsWindow {
 }
 
 function useListeningStats(days: ListeningStatsWindow | null) {
+  const t = useTranslations("Listening");
   const { status, token, sessionChecked } = useAuth();
   const [stats, setStats] = useState<ListeningStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -78,11 +76,11 @@ function useListeningStats(days: ListeningStatsWindow | null) {
     try {
       setStats(await getListeningStats(token, { days }));
     } catch {
-      setError("We could not load your listening. Try again in a moment.");
+      setError(t("loadFailed"));
     } finally {
       setIsLoading(false);
     }
-  }, [days, sessionChecked, status, token]);
+  }, [days, sessionChecked, status, token, t]);
 
   useEffect(() => {
     void load();
@@ -121,9 +119,39 @@ function Cover({ src, name, className }: { src: string | null; name: string; cla
   );
 }
 
+/** The counts, durations and periods of this page, worded in the reader's language. */
+function useListeningWords() {
+  const t = useTranslations("Listening");
+  const locale = useLocale();
+  const number = (value: number) => value.toLocaleString(locale);
+  return {
+    plays: (count: number) => t("count.plays", { count }),
+    days: (count: number) => t("count.days", { count }),
+    phrase: (days: ListeningStatsWindow) => t(`window.d${days}.phrase`),
+    time(minutes: number): { value: string; unit: string; text: string } {
+      const total = Math.max(0, Math.round(minutes));
+      if (total < 60) return { value: String(total), unit: "min", text: t("time.minutes", { minutes: total }) };
+      const hours = Math.floor(total / 60);
+      const rest = total % 60;
+      if (hours >= 100 || rest === 0) return { value: number(hours), unit: "h", text: t("time.hours", { hours: number(hours) }) };
+      return { value: t("time.bothValue", { hours, minutes: rest }), unit: "min", text: t("time.both", { hours, minutes: rest }) };
+    },
+    insight(stats: ListeningStats): string | null {
+      if (stats.summary.plays === 0) return null;
+      const name = stats.topArtists[0]?.name;
+      const moment = topMoment(stats.moments);
+      const phrase = t(`window.d${stats.windowDays}.phrase`);
+      if (name && moment) return t("insight.both", { name, phrase, moment });
+      if (name) return t("insight.artist", { name, phrase });
+      return moment ? t("insight.moment", { moment }) : null;
+    },
+  };
+}
+
 function WindowPicker({ value, onChange }: { value: ListeningStatsWindow; onChange: (days: ListeningStatsWindow) => void }) {
+  const t = useTranslations("Listening");
   return (
-    <div className="ls-window" role="group" aria-label="Time range">
+    <div className="ls-window" role="group" aria-label={t("range")}>
       {LISTENING_WINDOW_OPTIONS.map((option) => (
         <button
           key={option.days}
@@ -132,7 +160,7 @@ function WindowPicker({ value, onChange }: { value: ListeningStatsWindow; onChan
           aria-pressed={value === option.days}
           onClick={() => onChange(option.days)}
         >
-          {option.label}
+          {t(`window.d${option.days}.label`)}
         </button>
       ))}
     </div>
@@ -140,14 +168,15 @@ function WindowPicker({ value, onChange }: { value: ListeningStatsWindow; onChan
 }
 
 function Change({ current, previous, noun }: { current: number; previous: number; noun: string }) {
+  const t = useTranslations("Listening");
   const change = changeAgainst(current, previous);
   if (!change && current === 0) return null;
-  if (!change) return <span className="ls-change is-flat">First {noun} on record</span>;
-  if (change.direction === "flat") return <span className="ls-change is-flat">Same as the {noun} before</span>;
+  if (!change) return <span className="ls-change is-flat">{t("change.first", { period: noun })}</span>;
+  if (change.direction === "flat") return <span className="ls-change is-flat">{t("change.same", { period: noun })}</span>;
   return (
     <span className={`ls-change is-${change.direction}`}>
       <span aria-hidden="true">{change.direction === "up" ? "↑" : "↓"}</span> {change.percent}%{" "}
-      <span className="ls-change-note">{change.direction === "up" ? "more" : "less"} than the {noun} before</span>
+      <span className="ls-change-note">{t("change.diff", { isDirection: (change.direction === "up") ? "yes" : "no", period: noun })}</span>
     </span>
   );
 }
@@ -163,20 +192,22 @@ function Hero({
   days: ListeningStatsWindow;
   onDays: (days: ListeningStatsWindow) => void;
 }) {
-  const time = formatListeningTime(stats?.summary.minutes ?? 0);
-  const insight = stats ? headlineInsight(stats) : null;
+  const words = useListeningWords();
+  const t = useTranslations("Listening");
+  const time = words.time(stats?.summary.minutes ?? 0);
+  const insight = stats ? words.insight(stats) : null;
   const period = days === 7 ? "week" : days === 365 ? "year" : `${days} days`;
   return (
     <section className="ls-hero" aria-labelledby="ls-title">
       <div className="ls-hero-glow" aria-hidden="true" />
       <div className="ls-hero-top">
         <div>
-          <p className="ls-kicker">Your listening</p>
+          <p className="ls-kicker">{t("kicker")}</p>
           <h1 id="ls-title" className="ls-title">
-            Your sound, {windowPhrase(days)}
+            {t("title", { windowPhrase: words.phrase(days) })}
           </h1>
           <Link href={RESONANCE_HREF} className="ls-resonance-link">
-            Hear your year in Resonance
+            {t("resonance")}
           </Link>
         </div>
         <WindowPicker value={days} onChange={onDays} />
@@ -187,33 +218,33 @@ function Hero({
             {time.value}
             <span className="ls-hero-unit"> {time.unit}</span>
           </span>
-          <span className="ls-hero-label">listened</span>
+          <span className="ls-hero-label">{t("listened")}</span>
           {stats && <Change current={stats.summary.minutes} previous={stats.summary.previous.minutes} noun={period} />}
         </div>
         {insight && <p className="ls-insight">{insight}</p>}
       </div>
       <dl className="ls-tiles">
         <div className="ls-tile">
-          <dt>Plays</dt>
+          <dt>{t("plays")}</dt>
           <dd>{(stats?.summary.plays ?? 0).toLocaleString("en")}</dd>
         </div>
         <div className="ls-tile">
-          <dt>Tracks</dt>
+          <dt>{t("tracks")}</dt>
           <dd>{(stats?.summary.tracks ?? 0).toLocaleString("en")}</dd>
         </div>
         <div className="ls-tile">
-          <dt>Artists</dt>
+          <dt>{t("artists")}</dt>
           <dd>
             {(stats?.summary.artists ?? 0).toLocaleString("en")}
-            {stats && stats.summary.newArtists > 0 && <span className="ls-tile-note">{stats.summary.newArtists} new to you</span>}
+            {stats && stats.summary.newArtists > 0 && <span className="ls-tile-note">{t("newArtists", { newArtists: stats.summary.newArtists })}</span>}
           </dd>
         </div>
         <div className="ls-tile">
-          <dt>Streak</dt>
+          <dt>{t("streak")}</dt>
           <dd>
-            {pluralize(local?.currentStreakDays ?? 0, "day")}
+            {words.days(local?.currentStreakDays ?? 0)}
             {local && local.longestStreakDays > local.currentStreakDays && (
-              <span className="ls-tile-note">Best here: {pluralize(local.longestStreakDays, "day")}</span>
+              <span className="ls-tile-note">{t("bestStreak", { pluralize: words.days(local.longestStreakDays) })}</span>
             )}
           </dd>
         </div>
@@ -223,6 +254,8 @@ function Hero({
 }
 
 function Trend({ stats, local }: { stats: ListeningStats; local: LocalDays }) {
+  const words = useListeningWords();
+  const t = useTranslations("Listening");
   const bars = trendBars(local.days);
   const max = Math.max(1, ...bars.map((bar) => bar.minutes));
   const axis = trendAxis(bars);
@@ -232,31 +265,31 @@ function Trend({ stats, local }: { stats: ListeningStats; local: LocalDays }) {
     <section className="ls-card ls-trend" aria-labelledby="ls-trend-title">
       <header className="ls-card-head">
         <div>
-          <h2 id="ls-trend-title">Your rhythm</h2>
-          <p>Minutes listened {weekly ? "each week" : "each day"}</p>
+          <h2 id="ls-trend-title">{t("rhythm")}</h2>
+          <p>{t("minutesPer", { isWeekly: (weekly) ? "yes" : "no" })}</p>
         </div>
         <dl className="ls-trend-facts">
           <div>
-            <dt>Active days</dt>
+            <dt>{t("activeDays")}</dt>
             <dd>{local.activeDays}</dd>
           </div>
           <div>
-            <dt>On a listening day</dt>
-            <dd>{formatListeningTime(average).text}</dd>
+            <dt>{t("onListeningDay")}</dt>
+            <dd>{words.time(average).text}</dd>
           </div>
           {local.peakDay && (
             <div>
-              <dt>Biggest day</dt>
+              <dt>{t("biggestDay")}</dt>
               <dd>{formatDay(local.peakDay.date, { day: "numeric", month: "short" })}</dd>
             </div>
           )}
         </dl>
       </header>
-      <div className="ls-bars" role="list" aria-label={`Minutes listened ${weekly ? "each week" : "each day"}`}>
+      <div className="ls-bars" role="list" aria-label={t("minutesPer", { isWeekly: (weekly) ? "yes" : "no" })}>
         {bars.map((bar) => {
           const height = bar.minutes > 0 ? Math.max(4, (bar.minutes / max) * 100) : 0;
           const isPeak = !weekly && local.peakDay?.date === bar.key;
-          const label = `${bar.label}: ${formatListeningTime(bar.minutes).text}, ${pluralize(bar.plays, "play")}`;
+          const label = t("barLabel", { label: bar.label, time: words.time(bar.minutes).text, plays: words.plays(bar.plays) });
           return (
             <div key={bar.key} className="ls-bar-slot" role="listitem" tabIndex={0} aria-label={label} data-tip={label}>
               <span
@@ -269,7 +302,7 @@ function Trend({ stats, local }: { stats: ListeningStats; local: LocalDays }) {
       </div>
       <div className="ls-axis" aria-hidden="true">
         {axis.map((label, index) => (
-          <span key={`${label}-${index}`}>{label}</span>
+          <span key={`${label}-${index}`}>{label === "Today" ? t("today") : label}</span>
         ))}
       </div>
     </section>
@@ -277,6 +310,8 @@ function Trend({ stats, local }: { stats: ListeningStats; local: LocalDays }) {
 }
 
 function TopArtists({ artists, totalPlays }: { artists: ListeningStatsArtist[]; totalPlays: number }) {
+  const words = useListeningWords();
+  const t = useTranslations("Listening");
   if (artists.length === 0) return null;
   const [first, ...rest] = artists;
   const max = first.plays;
@@ -286,11 +321,10 @@ function TopArtists({ artists, totalPlays }: { artists: ListeningStatsArtist[]; 
     <>
       <Cover src={first.artworkUrl} name={first.name} className="ls-cover-xl" />
       <span className="ls-top-artist-text">
-        <span className="ls-rank-badge">#1 artist</span>
+        <span className="ls-rank-badge">{t("topArtistBadge")}</span>
         <span className="ls-top-artist-name">{first.name}</span>
         <span className="ls-top-artist-meta">
-          {pluralize(first.plays, "play")} · {formatListeningTime(first.minutes).text} ·{" "}
-          {totalPlays > 0 ? Math.round((first.plays / totalPlays) * 100) : 0}% of your plays
+          {t("topArtistMeta", { pluralize: words.plays(first.plays), text: words.time(first.minutes).text, plays: totalPlays > 0 ? Math.round((first.plays / totalPlays) * 100) : 0 })}
         </span>
       </span>
     </>
@@ -299,8 +333,8 @@ function TopArtists({ artists, totalPlays }: { artists: ListeningStatsArtist[]; 
     <section className="ls-card ls-artists" aria-labelledby="ls-artists-title">
       <header className="ls-card-head">
         <div>
-          <h2 id="ls-artists-title">Top artists</h2>
-          <p>Who you came back to most</p>
+          <h2 id="ls-artists-title">{t("topArtists")}</h2>
+          <p>{t("topArtistsHint")}</p>
         </div>
       </header>
       {firstHref ? (
@@ -333,7 +367,7 @@ function TopArtists({ artists, totalPlays }: { artists: ListeningStatsArtist[]; 
                     <span style={{ width: `${(artist.plays / max) * 100}%` }} />
                   </span>
                 </span>
-                <span className="ls-rank-value">{pluralize(artist.plays, "play")}</span>
+                <span className="ls-rank-value">{words.plays(artist.plays)}</span>
               </li>
             );
           })}
@@ -344,6 +378,9 @@ function TopArtists({ artists, totalPlays }: { artists: ListeningStatsArtist[]; 
 }
 
 function TopTracks({ tracks }: { tracks: ListeningStatsTrack[] }) {
+  const words = useListeningWords();
+  const t = useTranslations("Listening");
+  const tCommon = useTranslations("Common");
   const { playQueue } = usePlayer();
   const { addToast } = useToast();
   if (tracks.length === 0) return null;
@@ -364,20 +401,20 @@ function TopTracks({ tracks }: { tracks: ListeningStatsTrack[] }) {
       const start = from ? playable.findIndex((track) => track.trackId === from.trackId) : 0;
       await playQueue(queue, Math.max(0, start));
     } catch {
-      addToast({ type: "error", title: "Couldn't play", message: "Please try again." });
+      addToast({ type: "error", title: t("playFailed"), message: tCommon("pleaseTryAgain") });
     }
   };
   return (
     <section className="ls-card ls-tracks" aria-labelledby="ls-tracks-title">
       <header className="ls-card-head">
         <div>
-          <h2 id="ls-tracks-title">Top tracks</h2>
-          <p>Your most played</p>
+          <h2 id="ls-tracks-title">{t("topTracks")}</h2>
+          <p>{t("topTracksHint")}</p>
         </div>
         {playable.length > 0 && (
           <button type="button" className="ls-play-all" onClick={() => void play(null)}>
             {PLAY_ICON}
-            Play these
+            {t("playThese")}
           </button>
         )}
       </header>
@@ -393,7 +430,7 @@ function TopTracks({ tracks }: { tracks: ListeningStatsTrack[] }) {
                 <button
                   type="button"
                   className="ls-track-play"
-                  aria-label={`Play ${track.title} by ${track.artistName}`}
+                  aria-label={t("playNamed", { title: track.title, artistName: track.artistName })}
                   onClick={() => void play(track)}
                 >
                   {PLAY_ICON}
@@ -410,10 +447,10 @@ function TopTracks({ tracks }: { tracks: ListeningStatsTrack[] }) {
               )}
               <span className="ls-track-artist">
                 {track.artistName}
-                {!track.available && " · no longer streaming"}
+                {!track.available && t("notStreaming")}
               </span>
             </span>
-            <span className="ls-rank-value">{pluralize(track.plays, "play")}</span>
+            <span className="ls-rank-value">{words.plays(track.plays)}</span>
           </li>
         ))}
       </ol>
@@ -422,12 +459,13 @@ function TopTracks({ tracks }: { tracks: ListeningStatsTrack[] }) {
 }
 
 function TagBars({ title, subtitle, tags, id, tone }: { title: string; subtitle: string; tags: ListeningStatsTag[]; id: string; tone: "violet" | "coral" }) {
+  const t = useTranslations("Listening");
   return (
     <div className="ls-tags">
       <h3 id={id}>{title}</h3>
       <p>{subtitle}</p>
       {tags.length === 0 ? (
-        <p className="ls-empty-note">Nothing tagged yet.</p>
+        <p className="ls-empty-note">{t("nothingTagged")}</p>
       ) : (
         <ul className={`ls-tag-list is-${tone}`} aria-labelledby={id}>
           {tags.map((tag) => (
@@ -446,23 +484,25 @@ function TagBars({ title, subtitle, tags, id, tone }: { title: string; subtitle:
 }
 
 function SoundProfile({ stats }: { stats: ListeningStats }) {
+  const t = useTranslations("Listening");
   return (
     <section className="ls-card ls-profile" aria-labelledby="ls-profile-title">
       <header className="ls-card-head">
         <div>
-          <h2 id="ls-profile-title">Your sound profile</h2>
-          <p>Share of your plays, by the genre and mood artists gave their releases</p>
+          <h2 id="ls-profile-title">{t("profile")}</h2>
+          <p>{t("profileHint")}</p>
         </div>
       </header>
       <div className="ls-profile-grid">
-        <TagBars title="Genres" subtitle="What you played" tags={stats.genres} id="ls-genres-title" tone="violet" />
-        <TagBars title="Moods" subtitle="How it felt" tags={stats.moods} id="ls-moods-title" tone="coral" />
+        <TagBars title={t("genres")} subtitle={t("genresHint")} tags={stats.genres} id="ls-genres-title" tone="violet" />
+        <TagBars title={t("moods")} subtitle={t("moodsHint")} tags={stats.moods} id="ls-moods-title" tone="coral" />
       </div>
     </section>
   );
 }
 
 function PlayedThroughRing({ rate }: { rate: number | null }) {
+  const t = useTranslations("Listening");
   const percent = rate === null ? 0 : Math.round(rate * 100);
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
@@ -480,13 +520,14 @@ function PlayedThroughRing({ rate }: { rate: number | null }) {
       </svg>
       <span className="ls-ring-label">
         <strong>{rate === null ? "–" : `${percent}%`}</strong>
-        <span>played to the end</span>
+        <span>{t("playedThrough")}</span>
       </span>
     </div>
   );
 }
 
 function WhenYouListen({ stats }: { stats: ListeningStats }) {
+  const t = useTranslations("Listening");
   const total = MOMENT_ORDER.reduce((sum, moment) => sum + stats.moments[moment], 0);
   const best = topMoment(stats.moments);
   const max = Math.max(1, ...MOMENT_ORDER.map((moment) => stats.moments[moment]));
@@ -496,8 +537,8 @@ function WhenYouListen({ stats }: { stats: ListeningStats }) {
     <section className="ls-card ls-when" aria-labelledby="ls-when-title">
       <header className="ls-card-head">
         <div>
-          <h2 id="ls-when-title">When you listen</h2>
-          <p>{best ? `Mostly in the ${MOMENT_LABELS[best].label.toLowerCase()}` : "By the time of day on your device"}</p>
+          <h2 id="ls-when-title">{t("when")}</h2>
+          <p>{best ? t("mostlyIn", { moment: best }) : t("byDeviceTime")}</p>
         </div>
       </header>
       <div className="ls-when-grid">
@@ -511,8 +552,8 @@ function WhenYouListen({ stats }: { stats: ListeningStats }) {
                   <span style={{ height: `${count > 0 ? Math.max(6, (count / max) * 100) : 0}%` }} />
                 </span>
                 <span className="ls-moment-share">{share}%</span>
-                <span className="ls-moment-name">{MOMENT_LABELS[moment].label}</span>
-                <span className="ls-moment-hours">{MOMENT_LABELS[moment].hours}</span>
+                <span className="ls-moment-name">{t(`moment.${moment}`)}</span>
+                <span className="ls-moment-hours">{t(`hours.${moment}`)}</span>
               </li>
             );
           })}
@@ -522,8 +563,8 @@ function WhenYouListen({ stats }: { stats: ListeningStats }) {
           {split > 0 && (
             <div className="ls-split">
               <div className="ls-split-labels">
-                <span>Weekdays {100 - weekendShare}%</span>
-                <span>Weekends {weekendShare}%</span>
+                <span>{t("weekdays", { value: 100 - weekendShare })}</span>
+                <span>{t("weekends", { weekendShare })}</span>
               </div>
               <span className="ls-split-bar" aria-hidden="true">
                 <span style={{ width: `${100 - weekendShare}%` }} />
@@ -532,7 +573,7 @@ function WhenYouListen({ stats }: { stats: ListeningStats }) {
           )}
           <p className="ls-saves">
             {HEART_ICON}
-            {pluralize(stats.summary.saves, "track")} saved to your library
+            {t("saved", { count: stats.summary.saves })}
           </p>
         </div>
       </div>
@@ -541,30 +582,42 @@ function WhenYouListen({ stats }: { stats: ListeningStats }) {
 }
 
 function RecordingNote({ stats }: { stats: ListeningStats | null }) {
+  const t = useTranslations("Listening");
   return (
     <footer className="ls-note">
       {LOCK_ICON}
       <p>
-        Only you can see this page. It is built from the plays you let Resonate remember, so files from your own device are
-        not counted.{" "}
+        {t("onlyYou")}{" "}
         {stats && !stats.recording ? (
           <>
-            New plays are not being remembered right now. You can change that in{" "}
-            <Link href="/settings?section=privacy">Privacy settings</Link>.
+            {t.rich("notRemembered", { link: (chunks) => <Link href="/settings?section=privacy">{chunks}</Link> })}
           </>
         ) : (
           <>
-            You can stop it in <Link href="/settings?section=privacy">Privacy settings</Link> or start fresh in{" "}
-            <Link href="/settings?section=taste">Taste Memory</Link>.
+            {t.rich("stopIt", { link: (chunks) => <Link href="/settings?section=privacy">{chunks}</Link>, link2: (chunks) => <Link href="/settings?section=taste">{chunks}</Link> })}
           </>
         )}
-        {stats?.truncated && " This range is very busy, so only your most recent plays are counted."}
+        {stats?.truncated && t("busy")}
       </p>
     </footer>
   );
 }
 
-function EmptyState({ stats, days }: { stats: ListeningStats; days: ListeningStatsWindow }) {
+function EmptyState({
+  stats,
+  days,
+  onAllowed,
+}: {
+  stats: ListeningStats;
+  days: ListeningStatsWindow;
+  onAllowed: () => void;
+}) {
+  const words = useListeningWords();
+  const t = useTranslations("Listening");
+  const { consent, submitting, textChanged, decide } = useAnalyticsConsentDecision();
+  // Not remembered because usage measurement is off or unanswered: ask here
+  // (#3027). When it is on, taste memory is what stopped it: that is in Settings.
+  const askHere = !stats.recording && consent.known && (consent.needsDecision || !consent.productAnalytics);
   return (
     <section className="ls-card ls-empty" aria-labelledby="ls-empty-title">
       <div className="ls-empty-visual" aria-hidden="true">
@@ -572,19 +625,34 @@ function EmptyState({ stats, days }: { stats: ListeningStats; days: ListeningSta
           <span key={index} style={{ height: `${height}%` }} />
         ))}
       </div>
-      <h2 id="ls-empty-title">No plays {windowPhrase(days)} yet</h2>
+      <h2 id="ls-empty-title">{t("empty.title", { windowPhrase: words.phrase(days) })}</h2>
       <p>
         {stats.recording
-          ? "Play something from the catalog and it shows up here: your top artists, tracks, genres and the times you listen."
-          : "Resonate is not remembering your plays, so there is nothing to show. Allow it in Privacy settings to start your stats."}
+          ? t("empty.play")
+          : askHere
+            ? t("empty.off")
+            : t("empty.denied")}
       </p>
+      {askHere && (
+        <div className="ls-consent">
+          <AnalyticsConsentChoice
+            textChanged={textChanged}
+            submitting={submitting}
+            onDecide={(allow) => {
+              void decide(allow).then((recorded) => {
+                if (recorded && allow) onAllowed();
+              });
+            }}
+          />
+        </div>
+      )}
       <div className="ls-empty-actions">
         <Link href="/" className="ls-primary-link">
-          Find something to play
+          {t("empty.find")}
         </Link>
-        {!stats.recording && (
+        {!stats.recording && !askHere && (
           <Link href="/settings?section=privacy" className="ls-secondary-link">
-            Open Privacy settings
+            {t("empty.privacy")}
           </Link>
         )}
       </div>
@@ -603,6 +671,8 @@ function Skeleton() {
 }
 
 export default function ListeningStatsPage() {
+  const t = useTranslations("Listening");
+  const tCommon = useTranslations("Common");
   // The stored window is read once the page runs in the browser; until then
   // (and on the server) nothing loads, so the first fetch is the right one.
   const storedDays = useSyncExternalStore(noSubscribe, readStoredWindow, () => null);
@@ -622,19 +692,19 @@ export default function ListeningStatsPage() {
   const shown = days ?? 30;
 
   return (
-    <AuthGate title="Sign in to see your listening.">
+    <AuthGate title={t("signIn")}>
       <main className="ls-page" aria-busy={isLoading}>
         <Hero stats={current} local={local} days={shown} onDays={chooseDays} />
         {error && (
           <div className="ls-error" role="alert">
             <span>{error}</span>
             <button type="button" onClick={() => void retry()}>
-              Try again
+              {tCommon("tryAgain")}
             </button>
           </div>
         )}
         {!current && isLoading && <Skeleton />}
-        {current && current.summary.plays === 0 && <EmptyState stats={current} days={shown} />}
+        {current && current.summary.plays === 0 && <EmptyState stats={current} days={shown} onAllowed={() => void retry()} />}
         {current && current.summary.plays > 0 && (
           <div className="ls-grid">
             {local && <Trend stats={current} local={local} />}

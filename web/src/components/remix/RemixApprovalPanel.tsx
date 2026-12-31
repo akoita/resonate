@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   getRemixProjectApproval,
   requestRemixApproval,
   REMIX_APPROVAL_TEXT_MAX,
   type RemixProjectApprovalState,
 } from "../../lib/api";
+import type { Translator } from "../../i18n/translator";
 
 /**
  * Artist approval of this remix version (#2682). Shown in the studio when
@@ -15,9 +17,9 @@ import {
  * approval covers this version only, so a new draft needs a new one.
  */
 
-function names(list: Array<{ displayName: string }>): string {
-  const all = list.map((item) => item.displayName.trim() || "The artist");
-  if (all.length <= 1) return all[0] ?? "The artist";
+function names(list: Array<{ displayName: string }>, t: Translator<"Remix">): string {
+  const all = list.map((item) => item.displayName.trim() || t("approval.theArtist"));
+  if (all.length <= 1) return all[0] ?? t("approval.theArtist");
   return `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}`;
 }
 
@@ -58,6 +60,7 @@ export function RemixApprovalPanel({
   /** Called after the state changes, so eligibility is checked again. */
   onChanged: () => void;
 }) {
+  const t = useTranslations("Remix");
   const [state, setState] = useState<RemixProjectApprovalState | null>(null);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -68,9 +71,9 @@ export function RemixApprovalPanel({
       setState(await getRemixProjectApproval(token, projectId));
       setError(null);
     } catch {
-      setError("Could not load the artist's approval. Try again in a moment.");
+      setError(t("approval.loadFailed"));
     }
-  }, [token, projectId]);
+  }, [token, projectId, t]);
 
   useEffect(() => {
     void load();
@@ -86,7 +89,7 @@ export function RemixApprovalPanel({
 
   if (summary.kind === "none" && !error) return null;
 
-  const who = state ? names(state.requiredArtists) : "The artist";
+  const who = state ? names(state.requiredArtists, t) : t("approval.theArtist");
 
   const ask = async () => {
     setSending(true);
@@ -99,8 +102,8 @@ export function RemixApprovalPanel({
       const text = err instanceof Error ? err.message : "";
       setError(
         text.includes("version_declined")
-          ? "The artist declined this version. Make a new draft to ask again."
-          : "The request could not be sent. Try again in a moment.",
+          ? t("approval.declinedError")
+          : t("approval.sendFailed"),
       );
     } finally {
       setSending(false);
@@ -113,24 +116,22 @@ export function RemixApprovalPanel({
       className="mt-4 bg-zinc-900 border border-zinc-800 rounded-lg p-5 remix-approval-panel"
     >
       <h3 id="remix-approval-heading" className="text-sm font-semibold text-zinc-100">
-        Artist approval
+        {t("approval.title")}
       </h3>
 
       {summary.kind === "no_version" && (
         <p className="mt-2 text-sm text-zinc-400">
-          {who} approves remixes of their music before they are shared. Finish a draft, then ask
-          them to approve it.
+          {t("approval.finishFirst", { who })}
         </p>
       )}
 
       {summary.kind === "not_asked" && (
         <>
           <p className="mt-2 text-sm text-zinc-400">
-            {who} approves remixes of their music before they are shared. Until they approve this
-            version, it stays a private draft. They can listen to it before they answer.
+            {t("approval.private", { who })}
           </p>
           <label className="mt-3 block text-xs text-zinc-400" htmlFor="remix-approval-message">
-            A note for the artist (optional)
+            {t("approval.note")}
           </label>
           <textarea
             id="remix-approval-message"
@@ -146,35 +147,34 @@ export function RemixApprovalPanel({
             disabled={sending}
             onClick={() => void ask()}
           >
-            {sending ? "Sending…" : `Ask ${who} to approve`}
+            {sending ? t("approval.sending") : t("approval.ask", { who })}
           </button>
         </>
       )}
 
       {summary.kind === "pending" && (
         <p role="status" className="mt-2 text-sm text-zinc-300 remix-approval-pending">
-          Waiting for {who} to answer. You will get a notice when they do. A new draft would need a
-          new approval.
+          {t("approval.waiting", { who })}
         </p>
       )}
 
       {summary.kind === "approved" && (
         <p role="status" className="mt-2 text-sm text-emerald-300 remix-approval-approved">
-          {who} approved this version. You can publish it. A new draft needs a new approval.
+          {t("approval.approved", { who })}
         </p>
       )}
 
       {summary.kind === "declined" && (
         <div role="status" className="mt-2 text-sm remix-approval-declined">
           <p className="text-zinc-300">
-            {summary.artist} declined this version, so it stays a private draft.
+            {t("approval.declined", { artist: summary.artist })}
           </p>
           {summary.reason && (
             <p className="mt-1 text-zinc-400">
-              Their note: <q>{summary.reason}</q>
+              {t("approval.theirNote")}{" "}<q>{summary.reason}</q>
             </p>
           )}
-          <p className="mt-1 text-xs text-zinc-500">You can make a new draft and ask again.</p>
+          <p className="mt-1 text-xs text-zinc-500">{t("approval.again")}</p>
         </div>
       )}
 

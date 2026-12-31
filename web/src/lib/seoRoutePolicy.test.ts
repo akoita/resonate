@@ -52,8 +52,10 @@ describe("SEO route policy", () => {
   it("keeps every required private surface on the shared noindex metadata policy", () => {
     for (const route of PRIVATE_LAYOUTS) {
       const source = readRoute(route);
-      expect(source, route).toMatch(/privateMetadata/);
-      expect(source, route).toMatch(/export const metadata\s*=\s*privateMetadata/);
+      // Either the policy itself, or the same policy with a translated tab title (#838).
+      expect(source, route).toMatch(
+        /export const (metadata\s*=\s*privateMetadata|generateMetadata\s*=\s*privatePageMetadata)\(/,
+      );
     }
 
     expect(PRIVATE_ROBOTS).toEqual({

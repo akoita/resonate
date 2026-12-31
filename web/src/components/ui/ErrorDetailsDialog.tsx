@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 
 interface ErrorDetailsDialogProps {
     isOpen: boolean;
@@ -11,6 +12,7 @@ interface ErrorDetailsDialogProps {
 }
 
 export function ErrorDetailsDialog({ isOpen, title, message, onClose }: ErrorDetailsDialogProps) {
+    const t = useTranslations("ErrorDetails");
     const [mounted, setMounted] = useState(false);
     const [animating, setAnimating] = useState(false);
 
@@ -151,12 +153,12 @@ export function ErrorDetailsDialog({ isOpen, title, message, onClose }: ErrorDet
                                 fontFamily: "inherit",
                             }}
                         >
-                            Copy
+                            {t("copy")}
                         </button>
                         <button
                             type="button"
                             onClick={onClose}
-                            aria-label="Close"
+                            aria-label={t("close")}
                             style={{
                                 padding: "6px 12px",
                                 borderRadius: 8,
@@ -169,7 +171,7 @@ export function ErrorDetailsDialog({ isOpen, title, message, onClose }: ErrorDet
                                 fontFamily: "inherit",
                             }}
                         >
-                            Close
+                            {t("close")}
                         </button>
                     </div>
                 </div>

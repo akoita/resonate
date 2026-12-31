@@ -12,6 +12,7 @@ Usage: submit-cloud-build.sh \
   --dockerfile <dockerfile-relative-to-context> \
   --metadata-output <path> \
   [--build-args-file <path>] \
+  [--target <stage>] \
   [--content-tag <tag>] \
   [--force-rebuild] \
   [--git-source-url <https-repo-url>] \
@@ -50,6 +51,7 @@ context_dir=""
 dockerfile=""
 metadata_output=""
 build_args_file=""
+target=""
 content_tag=""
 force_rebuild="false"
 if is_truthy "${CI_FORCE_IMAGE_REBUILD:-}"; then
@@ -84,6 +86,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --build-args-file)
       build_args_file="${2:-}"
+      shift 2
+      ;;
+    --target)
+      target="${2:-}"
       shift 2
       ;;
     --content-tag)
@@ -338,6 +344,7 @@ IMAGE="${image}" \
 CONTENT_IMAGE="${content_image}" \
 DOCKERFILE="${dockerfile}" \
 BUILD_ARGS_FILE="${build_args_file}" \
+TARGET="${target}" \
 CONTEXT_DIR="${context_dir}" \
 REMOTE_SOURCE="${remote_source}" \
 SERVICE_ACCOUNT="${normalized_service_account}" \
@@ -349,6 +356,7 @@ image = os.environ["IMAGE"]
 content_image = os.environ.get("CONTENT_IMAGE", "")
 dockerfile = os.environ["DOCKERFILE"]
 build_args_file = os.environ.get("BUILD_ARGS_FILE", "")
+target = os.environ.get("TARGET", "")
 context_dir = os.environ["CONTEXT_DIR"]
 remote_source = os.environ["REMOTE_SOURCE"] == "true"
 service_account = os.environ.get("SERVICE_ACCOUNT", "")
@@ -372,6 +380,9 @@ if build_args_file:
             if not line or line.startswith("#"):
                 continue
             args.extend(["--build-arg", line])
+
+if target:
+    args.extend(["--target", target])
 
 args.append(build_context)
 

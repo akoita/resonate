@@ -1,4 +1,4 @@
-import { INestApplication, NotFoundException } from "@nestjs/common";
+import { type INestApplication, NotFoundException } from "@nestjs/common";
 import { THROTTLER_TRACKER, THROTTLER_TTL } from "@nestjs/throttler/dist/throttler.constants";
 import request from "supertest";
 import { AccountClosureService } from "../modules/privacy/account_closure.service";

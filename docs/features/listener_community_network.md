@@ -289,6 +289,8 @@ The M1 profile foundation provides:
 
 - `CommunityProfile` persistence with display name, short bio, optional avatar
   URL, and `private`, `community`, `followers`, or `public` profile visibility;
+- a default name, "Community member", until the owner chooses one; the account
+  address is never used as a name;
 - `CommunityVisibilitySettings` persistence with opt-in flags for taste badges,
   owned items, campaign support, show attendance, playlists, wallet address,
   supporter badges, collector badges, future taste matching, and future

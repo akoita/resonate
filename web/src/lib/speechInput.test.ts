@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SPEECH_ERROR_TEXT, speechErrorOf, speechRecognitionOf, transcriptOf } from "./speechInput";
+import { SPEECH_ERROR_KEYS, speechErrorOf, speechRecognitionOf, transcriptOf } from "./speechInput";
+import { testTranslator } from "../i18n/testTranslator";
 
 class FakeRecognition {}
 
@@ -31,6 +32,6 @@ describe("voice input for Ask the DJ (#2774)", () => {
     expect(speechErrorOf("no-speech")).toBe("no_speech");
     expect(speechErrorOf("network")).toBe("unavailable");
     expect(speechErrorOf("aborted")).toBeNull();
-    expect(SPEECH_ERROR_TEXT.denied).toMatch(/type instead/);
+    expect(testTranslator("Dj")(SPEECH_ERROR_KEYS.denied)).toMatch(/type instead/);
   });
 });

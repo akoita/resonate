@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { X402Config } from '../modules/x402/x402.config';
 
@@ -90,23 +91,17 @@ describe('X402Config', () => {
     }).toThrow('X402_FACILITATOR_URL must be set explicitly for Base mainnet');
   });
 
-  it('requires a settlement private key when contract settlement is enabled', () => {
-    expect(() => {
-      createConfig({
-        X402_ENABLED: 'true',
-        X402_CONTRACT_SETTLEMENT_ENABLED: 'true',
-      });
-    }).toThrow('X402_SETTLEMENT_PRIVATE_KEY is required');
-  });
+  it('warns about a leftover settlement key without reading or printing it', () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      const key = '1'.repeat(64);
+      const cfg = createConfig({ X402_ENABLED: 'true', X402_SETTLEMENT_PRIVATE_KEY: key });
 
-  it('normalizes settlement private keys when contract settlement is enabled', () => {
-    const cfg = createConfig({
-      X402_ENABLED: 'true',
-      X402_CONTRACT_SETTLEMENT_ENABLED: 'true',
-      X402_SETTLEMENT_PRIVATE_KEY: '1'.repeat(64),
-    });
-
-    expect(cfg.contractSettlementEnabled).toBe(true);
-    expect(cfg.settlementPrivateKey).toBe(`0x${'1'.repeat(64)}`);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('X402_SETTLEMENT_PRIVATE_KEY is set but no longer read'));
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(key);
+      expect(cfg).not.toHaveProperty('settlementPrivateKey');
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

@@ -1,20 +1,22 @@
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useTranslations } from "next-intl";
 
 const LINKS = [
-  ["/terms", "Terms"],
-  ["/privacy", "Privacy"],
-  ["/refunds", "Refunds"],
-  ["/imprint", "Imprint & contact"],
-  ["/report", "Report content"],
+  ["/terms", "terms"],
+  ["/privacy", "privacy"],
+  ["/refunds", "refunds"],
+  ["/imprint", "imprint"],
+  ["/report", "report"],
 ] as const;
 
 export function LegalPage({ markdown }: { markdown: string }) {
+  const t = useTranslations("LegalNav");
   return (
     <article className="legal-page">
-      <nav className="legal-page__nav" aria-label="Legal documents">
-        {LINKS.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
+      <nav className="legal-page__nav" aria-label={t("label")}>
+        {LINKS.map(([href, label]) => <Link key={href} href={href}>{t(label)}</Link>)}
       </nav>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}

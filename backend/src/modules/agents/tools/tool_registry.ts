@@ -2,7 +2,12 @@ import { PLAYABLE_TRACK_WHERE } from "../../catalog/track-availability";
 import { Injectable, Optional } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../../db/prisma";
-import { calculatePrice, PricingInput } from "../../../pricing/pricing";
+import { calculatePrice, type PricingInput } from "../../../pricing/pricing";
+import {
+  isSelfServeLicenseTier,
+  LICENSE_BY_REQUEST_CODE,
+  LICENSE_BY_REQUEST_MESSAGE,
+} from "../../contracts/stem_license_tier";
 import { EmbeddingService } from "../../embeddings/embedding.service";
 import { EmbeddingStore } from "../../embeddings/embedding.store";
 import { TrackEmbeddingService, TRACK_EMBEDDABLE_WHERE } from "../../embeddings/track_embedding.service";
@@ -16,7 +21,8 @@ import {
 import { DiscoveryPopularityService } from "../../catalog/discovery-popularity.service";
 import { AgentObservabilityService } from "../agent_observability.service";
 import { calibratedSemanticFloor, getAgentSemanticMinSimilarity } from "../agent_runtime.config";
-import { MEASURED_TEMPO_MIN_CONFIDENCE } from "../measured_track_features";
+import { ENERGY_TARGET } from "../agent_session_request";
+import { MEASURED_TEMPO_MIN_CONFIDENCE, measuredTrackFeatures } from "../measured_track_features";
 import {
   expandGenreSearchTerms,
   genreFamiliesFor,
@@ -27,6 +33,9 @@ import { isLocalFileClientId } from "../../library/local_file_id";
 
 /** Upper bound on candidates lazily embedded / ranked per tool call. */
 const EMBEDDINGS_SIMILARITY_MAX_CANDIDATES = 100;
+
+/** Most tracks of one energy band read to find the ones nearest a requested energy. */
+const NEAREST_ENERGY_SCAN = 1_000;
 
 /** Artist seeds (#2241): own tracks read per artist, tracks whose vectors form the centroid, cache. */
 const ARTIST_SEED_OWN_TRACKS = 8;
@@ -616,6 +625,34 @@ export class ToolRegistry {
             },
           });
         }
+        // `nearestTo`: the band's tracks closest in measured energy, not the newest.
+        const nearestTo = input.nearestTo === "low" || input.nearestTo === "medium" || input.nearestTo === "high"
+          ? ENERGY_TARGET[input.nearestTo]
+          : undefined;
+        if (nearestTo !== undefined) {
+          const measured = await prisma.track.findMany({
+            where: {
+              ...(explicitAllowed ? {} : { explicit: false }),
+              ...AI_PROMOTIONAL_ELIGIBILITY_WHERE,
+              AND: [PLAYABLE_TRACK_WHERE, ...and],
+            },
+            select: {
+              id: true,
+              stems: { where: { type: "original", isCurrent: true }, select: { audioFeatures: true }, take: 1 },
+            },
+            orderBy: { createdAt: "desc" },
+            take: NEAREST_ENERGY_SCAN,
+          });
+          const nearest = measured
+            .flatMap(({ id, stems }) => {
+              const energy = measuredTrackFeatures(stems[0]?.audioFeatures).energy;
+              return energy === null ? [] : [{ id, distance: Math.abs(energy - nearestTo) }];
+            })
+            .sort((a, b) => a.distance - b.distance)
+            .slice(0, limit)
+            .map(({ id }) => id);
+          and.push({ id: { in: nearest } });
+        }
         const items = await this.loadCandidateTracks({
           explicitAllowed,
           take: limit,
@@ -702,6 +739,11 @@ export class ToolRegistry {
       name: "pricing.quote",
       run: async (input) => {
         const licenseType = (input.licenseType as any) ?? "personal";
+        // Business use has no fixed price: it is a request to the artist
+        // (ADR-LD-12 §5, #3133).
+        if (!isSelfServeLicenseTier(licenseType)) {
+          return { error: LICENSE_BY_REQUEST_CODE, message: LICENSE_BY_REQUEST_MESSAGE };
+        }
         const base: PricingInput = {
           basePlayPriceUsd: 0.02,
           remixSurchargeMultiplier: 3,

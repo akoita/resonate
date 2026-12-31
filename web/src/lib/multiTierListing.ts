@@ -19,6 +19,7 @@ import {
 } from "./listingPricing";
 import { resolveStakeSafeListingPriceUnits } from "./stakeSafeListingPrice";
 import type { ReleaseContentProtectionData, TrustTier } from "./api";
+import type { Translator } from "../i18n/translator";
 
 /**
  * Multi-tier listing planner (#2041).
@@ -36,12 +37,57 @@ import type { ReleaseContentProtectionData, TrustTier } from "./api";
  * of a listing that could never be filled.
  *
  * Calls are ordered approval → mintMore → one list() per tier, with tiers in
- * the stable order personal, remix, commercial. A tier's `ordinal` is its
+ * the stable order personal, remix. A tier's `ordinal` is its
  * position among this token's list() calls in that transaction, which is how
  * the backend matches each license tier to its on-chain listing.
  */
 
-export const TIER_ORDER: readonly LicenseType[] = ["personal", "remix", "commercial"];
+/**
+ * Tiers a seller can list, in order. Business use ("commercial") is by request
+ * to the artist (#3133): it has no fixed price, so it is never listed. People
+ * who bought it before keep it; `TIER_LABELS` still names it for them.
+ */
+export const TIER_ORDER = ["personal", "remix"] as const;
+export type ListableTier = (typeof TIER_ORDER)[number];
+
+export function isListableTier(value: unknown): value is ListableTier {
+  return (TIER_ORDER as readonly unknown[]).includes(value);
+}
+
+/**
+ * Tiers a stem can be listed under, from its resolved source (#3134). A part
+ * separated from the mix is not sold for personal use, which would be a paid
+ * download: it is listed for remix only. An official stem, a full mix and a
+ * stem whose source is unknown keep both; the server refuses what the client
+ * could not know.
+ */
+export const SEPARATED_STEM_TIERS: readonly ListableTier[] = ["remix"];
+
+export function listableTiersForSource(source: string | null | undefined): readonly ListableTier[] {
+  return source === "separated" ? SEPARATED_STEM_TIERS : TIER_ORDER;
+}
+
+/** A batch that holds a separated part needs the Remix tier: its only one. */
+export const SEPARATED_NEEDS_REMIX_MESSAGE =
+  "Parts separated from the mix are listed for remix only. Add the Remix tier, or leave those parts out.";
+
+/**
+ * The tiers of a plan that apply to one stem, renumbered: a batch lists
+ * every stem under the chosen tiers, and a separated part skips Personal.
+ */
+export function tiersForStemSource(
+  tiers: PlannedTierListing[],
+  source: string | null | undefined,
+): PlannedTierListing[] {
+  const allowed = listableTiersForSource(source) as readonly LicenseType[];
+  return tiers
+    .filter((tier) => allowed.includes(tier.licenseType))
+    .map((tier, ordinal) => ({ ...tier, ordinal }));
+}
+
+function tierRank(value: LicenseType): number {
+  return (TIER_ORDER as readonly LicenseType[]).indexOf(value);
+}
 
 export const TIER_LABELS: Record<LicenseType, string> = {
   personal: "Personal",
@@ -81,11 +127,11 @@ export function orderTiers(tiers: TierListingInput[]): OrderedTiersResult {
     return { ok: false, reason: "no_tiers", message: "Choose at least one license tier." };
   }
   if (tiers.length > TIER_ORDER.length) {
-    return { ok: false, reason: "too_many_tiers", message: "Choose at most three license tiers." };
+    return { ok: false, reason: "too_many_tiers", message: "Choose at most two license tiers." };
   }
   const seen = new Set<LicenseType>();
   for (const tier of tiers) {
-    if (!TIER_ORDER.includes(tier.licenseType) || seen.has(tier.licenseType)) {
+    if (!isListableTier(tier.licenseType) || seen.has(tier.licenseType)) {
       return {
         ok: false,
         reason: "duplicate_tier",
@@ -109,7 +155,7 @@ export function orderTiers(tiers: TierListingInput[]): OrderedTiersResult {
     }
   }
   const ordered = [...tiers].sort(
-    (a, b) => TIER_ORDER.indexOf(a.licenseType) - TIER_ORDER.indexOf(b.licenseType),
+    (a, b) => tierRank(a.licenseType) - tierRank(b.licenseType),
   );
   return {
     ok: true,
@@ -362,21 +408,19 @@ export function buildTierNotifyPayload(
 }
 
 /** One plain-language line describing what the confirmation will do. */
-export function describeTierPlan(input: {
-  tierCount: number;
-  totalAmount: bigint;
-  mintAmount: bigint;
-  mode: "list" | "mint";
-}): string {
-  const tiers = `${input.tierCount} license tier${input.tierCount === 1 ? "" : "s"}`;
-  const editions = (n: bigint) => `${n} edition${n === 1n ? "" : "s"}`;
-  if (input.mode === "mint") {
-    return `Mints ${editions(input.totalAmount)} and lists ${tiers} in one confirmation.`;
-  }
-  if (input.mintAmount > 0n) {
-    return `Lists ${tiers} (${editions(input.totalAmount)}); mints ${input.mintAmount} more edition${input.mintAmount === 1n ? "" : "s"} to cover them, in one confirmation.`;
-  }
-  return `Lists ${tiers} (${editions(input.totalAmount)}) in one confirmation.`;
+export function describeTierPlan(
+  input: {
+    tierCount: number;
+    totalAmount: bigint;
+    mintAmount: bigint;
+    mode: "list" | "mint";
+  },
+  t: Translator<"Listing">,
+): string {
+  const values = { tiers: input.tierCount, editions: Number(input.totalAmount), minted: Number(input.mintAmount) };
+  if (input.mode === "mint") return t("plan.mint", values);
+  if (input.mintAmount > 0n) return t("plan.listAndMint", values);
+  return t("plan.list", values);
 }
 
 // ---------------------------------------------------------------------------
@@ -384,8 +428,8 @@ export function describeTierPlan(input: {
 // ---------------------------------------------------------------------------
 
 export type TierDraft = { selected: boolean; price: string; amount: string };
-export type TierDrafts = Record<LicenseType, TierDraft>;
-export type TierDraftErrors = Partial<Record<LicenseType, { price?: string; amount?: string }>>;
+export type TierDrafts = Record<ListableTier, TierDraft>;
+export type TierDraftErrors = Partial<Record<ListableTier, { price?: string; amount?: string }>>;
 
 /** Format asset units as a plain decimal string for a price input. */
 export function formatPriceInput(units: bigint, asset: MarketplaceListingAsset): string {
@@ -404,6 +448,8 @@ export function initialTierDrafts(input: {
   pricing?: StemTierPricing | null;
   initialTier?: LicenseType;
   maxPriceUnits?: bigint | null;
+  /** Tiers this stem can be listed under; both when omitted. */
+  tiers?: readonly ListableTier[];
 }): TierDrafts {
   const usd = (input.asset?.symbol ?? "ETH").toUpperCase().includes("USD");
   const capped = (price: string): string => {
@@ -419,11 +465,14 @@ export function initialTierDrafts(input: {
     const defaultUsd = tierDefaultPriceUsd(input.pricing ?? null, tier);
     return capped(usd && defaultUsd != null ? String(defaultUsd) : input.personalPrice);
   };
-  const initial = input.initialTier ?? "personal";
+  // A tier that is not listable (business use) starts on Personal instead,
+  // and a stem that cannot be listed for personal use starts on its first tier.
+  const allowed = input.tiers ?? TIER_ORDER;
+  const wanted = isListableTier(input.initialTier) ? input.initialTier : "personal";
+  const initial = allowed.includes(wanted) ? wanted : allowed[0];
   return {
     personal: { selected: initial === "personal", price: capped(input.personalPrice), amount: "1" },
     remix: { selected: initial === "remix", price: priceFor("remix"), amount: "1" },
-    commercial: { selected: initial === "commercial", price: priceFor("commercial"), amount: "1" },
   };
 }
 
@@ -438,11 +487,18 @@ export type ValidatedTierDrafts = {
 /** Inline validation: price > 0 (and within the cap), whole edition count ≥ 1. */
 export function validateTierDrafts(
   drafts: TierDrafts,
-  options: { asset: MarketplaceListingAsset; maxPriceUnits?: bigint | null; maxPriceLabel?: string },
+  options: {
+    asset: MarketplaceListingAsset;
+    maxPriceUnits?: bigint | null;
+    maxPriceLabel?: string;
+    /** Tiers this stem can be listed under; a draft of any other tier is ignored. */
+    tiers?: readonly ListableTier[];
+  },
 ): ValidatedTierDrafts {
   const tiers: TierListingInput[] = [];
   const errors: TierDraftErrors = {};
-  for (const tier of TIER_ORDER) {
+  const allowed = options.tiers ?? TIER_ORDER;
+  for (const tier of allowed) {
     const draft = drafts[tier];
     if (!draft.selected) continue;
     const tierErrors: { price?: string; amount?: string } = {};
@@ -469,7 +525,7 @@ export function validateTierDrafts(
     }
     tiers.push({ licenseType: tier, pricePerUnit: priceUnits, amount: BigInt(amountText) });
   }
-  const anySelected = TIER_ORDER.some((tier) => drafts[tier].selected);
+  const anySelected = allowed.some((tier) => drafts[tier].selected);
   const formError = anySelected ? null : "Choose at least one license tier.";
   return {
     tiers,

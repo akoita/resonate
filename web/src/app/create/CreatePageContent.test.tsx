@@ -124,6 +124,13 @@ vi.mock("../../hooks/useGeneration", () => ({
 import CreatePageContent from "./CreatePageContent";
 
 describe("CreatePageContent (#2990 Lyria 4)", () => {
+  it("never asks a listener for an artist profile (#3000)", () => {
+    mockedHookState = { ...mockedHookState, state: "idle", result: null, error: null };
+    const html = renderToStaticMarkup(<CreatePageContent />);
+    expect(html).toContain("Generate Track");
+    expect(html).not.toContain("artist profile");
+  });
+
   it("renders Lyria 4 copy, durations up to 5 min, and preserves Made for fun, not for sale policy", () => {
     mockedHookState = {
       state: "idle",

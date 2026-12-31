@@ -181,39 +181,6 @@ You can run the helpers directly if needed:
 ./contracts/scripts/update-protocol-config.sh
 ```
 
-## ERC-8004 Identity Mint
-
-> **Frozen (ADR-TE-6, 2026-09-30).** ERC-8004 identity and reputation publishing and on-chain curator agents proved the technology but serve no current customer. The code stays behind `ERC8004_ENABLED` and `ERC8004_REPUTATION_SCHEDULER_ENABLED` (both default off); no new work without a new ADR naming a user and a revenue line. This section stays as a runbook for the shipped code only. See [ADR-TE-6](../strategy/taste-engine-decisions.md).
-
-Issue #261 uses the public ERC-8004 Identity Registry instead of deploying a
-Resonate-owned registry. The backend defaults to the official mainnet or
-testnet registry address for supported public chain IDs, and
-`ERC8004_IDENTITY_REGISTRY_ADDRESS` remains available for local forks or custom
-deployments.
-
-Use the standalone script when you need to mint/link an agent identity outside
-the web dashboard:
-
-```bash
-cd backend
-
-export ERC8004_RPC_URL="$SEPOLIA_RPC_URL"
-export ERC8004_PRIVATE_KEY="0x..."
-
-npx ts-node-dev --transpile-only scripts/mint-agent-identity.ts \
-  --network sepolia \
-  --smart-account 0xYourKernelSmartAccount \
-  --name "Resonate DJ Agent" \
-  --capabilities curation,negotiation,mcp.catalog.search \
-  --mock-ipfs
-```
-
-`--mock-ipfs` prints the registration JSON and sets a deterministic `ipfs://`
-placeholder so local reviewers can verify the registry link before pinning the
-file. Without `--mock-ipfs`, the script stores the registration file as a
-`data:application/json` URI. Pass `--agent-uri ipfs://...` once the metadata is
-pinned.
-
 ## Local App Commands
 
 | Command | Purpose |

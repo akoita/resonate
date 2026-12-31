@@ -4,7 +4,7 @@
  * the webhook refusing an unsigned call. Prisma is never reached: every request
  * here stops before the service reads the database.
  */
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import {
   PayeeVerificationController,

@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 /*
  * Shows wedge smoke — home page leads with the featured campaign, the
  * CTA lands on a real detail page (not a 404), sidebar exposes the
- * Shows nav with a "NEW" pill. Covered on chromium-desktop only; the
+ * Shows nav entry. Covered on chromium-desktop only; the
  * existing responsive.spec.ts already covers no-horizontal-overflow
  * across all three viewport projects.
  *
@@ -42,33 +42,48 @@ test("home hero features the SennaRin campaign and links to its detail page", as
   await expect(cta).toHaveAttribute("href", "/shows/sennarin-paris");
 });
 
-test("home hero shows an honest empty state when no campaign is open", async ({ page }) => {
+test("with no open show, one tap on the first screen starts music", async ({ page }) => {
   // The API answers successfully with no campaigns: the hero must not fall
-  // back to built-in sample campaigns (#1869).
+  // back to built-in sample campaigns (#1869); the music leads instead (#3026).
   await page.route(
     (url) => url.pathname === "/shows/campaigns" && url.port === "3000",
     (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
-  await page.goto("/");
-  await page.waitForLoadState("domcontentloaded");
+  const track = (id: string, level: "none" | "all") => ({
+    id: `e2e-${id}`, releaseId: `e2e-${id}`, title: `Song ${id}`, position: 1, explicit: false,
+    createdAt: "2026-12-01T00:00:00.000Z", processingStatus: "complete", stems: [],
+    aiDisclosure: { level, facets: [] },
+  });
+  const release = (id: string, level: "none" | "all") => ({
+    id: `e2e-${id}`, artistId: id, title: `Album ${id}`, primaryArtist: `Artist ${id}`, status: "published",
+    type: "SINGLE", explicit: false, createdAt: "2026-12-01T00:00:00.000Z", tracks: [track(id, level)],
+  });
+  await page.route(
+    (url) => url.pathname === "/catalog/published" && url.port === "3000",
+    (route) => route.fulfill({ json: [release("one", "none"), release("machine", "all"), release("two", "none")] }),
+  );
 
-  const hero = page.locator(".ng-hero--empty");
-  await expect(hero).toBeVisible();
-  await expect(hero.locator(".ng-hero__title")).toHaveText("Fans bring the show.");
-  await expect(hero.getByText(/No shows are open right now/)).toBeVisible();
-  await expect(hero.getByText(/escrow/i)).toHaveCount(0);
-  await expect(hero.getByRole("link", { name: /Start a campaign/ })).toHaveAttribute("href", "/shows/create");
-  await expect(hero.getByRole("link", { name: /Browse shows/ })).toHaveAttribute("href", "/shows");
-  await expect(page.locator(".ng-hero").getByText(/Featured Campaign|SennaRin/)).toHaveCount(0);
+  for (const viewport of [{ width: 390, height: 740 }, { width: 1366, height: 768 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const hero = page.locator(".ng-hero--play");
+    await expect(hero.getByText(/2 songs from the artists/)).toBeVisible();
+    await expect(page.locator(".ng-hero").getByText(/Featured Campaign|SennaRin/)).toHaveCount(0);
+    const play = hero.getByRole("button", { name: "Play a first set" });
+    const button = (await play.boundingBox())!;
+    // On the first screen, clear of where the player bar sits.
+    expect(button.y + button.height).toBeLessThan(viewport.height - 110);
+  }
+  await page.locator(".ng-play-hero__play").click();
+  await expect(page.locator(".player-track-info").getByText(/Song (one|two)/).first()).toBeVisible();
 });
 
-test("sidebar exposes a Shows nav entry with a NEW pill", async ({ page }) => {
+test("sidebar exposes a Shows nav entry", async ({ page }) => {
   await page.goto("/");
   await page.waitForLoadState("domcontentloaded");
 
   const showsLink = page.locator(".app-sidebar").getByRole("link", { name: /Shows/ }).first();
   await expect(showsLink).toBeVisible();
-  await expect(showsLink.locator(".sidebar-link__new")).toHaveText("NEW");
   await expect(showsLink).toHaveAttribute("href", "/shows");
 });
 

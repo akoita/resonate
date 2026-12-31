@@ -1,8 +1,10 @@
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { LibraryController } from '../modules/library/library.controller';
 import { LibraryService } from '../modules/library/library.service';
 import { AlbumLookupService } from '../modules/library/album_lookup.service';
+import { PersonalUploadService } from '../modules/library/personal_upload.service';
+import { CatalogMatchesService } from '../modules/library/catalog_matches.service';
 import { authToken, createControllerTestApp } from './e2e-helpers';
 
 const mockLibraryService = {
@@ -10,6 +12,15 @@ const mockLibraryService = {
   deleteTrack: jest.fn().mockResolvedValue({ id: 'track-1' }),
   deleteTracks: jest.fn().mockResolvedValue({ count: 2 }),
   clearLocalTracks: jest.fn().mockResolvedValue({ count: 1 }),
+};
+
+const mockCatalogMatches = {
+  list: jest.fn().mockResolvedValue({ matches: [] }),
+  swaps: jest.fn().mockResolvedValue({ swaps: [{ trackId: 'local_1', catalogTrackId: 'trk_1' }] }),
+  swap: jest.fn().mockResolvedValue({ swapped: ['local_1'] }),
+  restore: jest.fn().mockResolvedValue({ restored: ['local_1'] }),
+  decline: jest.fn().mockResolvedValue({ declined: ['local_1'] }),
+  annotate: jest.fn(async (_userId: string, rows: unknown[]) => rows),
 };
 
 const mockAlbumLookup = {
@@ -25,6 +36,8 @@ describe('LibraryController (HTTP)', () => {
     app = await createControllerTestApp(LibraryController, [
       { provide: LibraryService, useValue: mockLibraryService },
       { provide: AlbumLookupService, useValue: mockAlbumLookup },
+      { provide: CatalogMatchesService, useValue: mockCatalogMatches },
+      { provide: PersonalUploadService, useValue: { annotate: jest.fn(async (_userId: string, rows: unknown[]) => rows) } },
     ]);
   });
 
@@ -33,6 +46,59 @@ describe('LibraryController (HTTP)', () => {
   });
 
   beforeEach(() => jest.clearAllMocks());
+
+  describe('playing the artist\'s release in place of a file (#3180)', () => {
+    const pairs = [{ trackId: 'local_1', catalogTrackId: 'trk_1' }];
+    const post = (path: string, body: unknown, bearer: string | null = token) => {
+      const call = request(app.getHttpServer()).post(path);
+      return (bearer ? call.set('Authorization', `Bearer ${bearer}`) : call).send(body as object);
+    };
+
+    it('lists the swaps in force, not a track called "catalog-swaps"', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/library/tracks/catalog-swaps')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toEqual({ swaps: pairs });
+      expect(mockCatalogMatches.swaps).toHaveBeenCalledWith('user-1');
+    });
+
+    it('swaps, takes back and declines for the signed-in listener only', async () => {
+      expect((await post('/library/tracks/catalog-swaps', { pairs }).expect(200)).body).toEqual({ swapped: ['local_1'] });
+      expect(mockCatalogMatches.swap).toHaveBeenCalledWith('user-1', pairs);
+      expect((await post('/library/tracks/catalog-swaps/restore', { trackIds: ['local_1'] }).expect(200)).body)
+        .toEqual({ restored: ['local_1'] });
+      expect(mockCatalogMatches.restore).toHaveBeenCalledWith('user-1', ['local_1']);
+      expect((await post('/library/tracks/catalog-matches/decline', { pairs }).expect(200)).body).toEqual({ declined: ['local_1'] });
+      expect(mockCatalogMatches.decline).toHaveBeenCalledWith('user-1', pairs);
+    });
+
+    it('needs a session', async () => {
+      await request(app.getHttpServer()).get('/library/tracks/catalog-swaps').expect(401);
+      await post('/library/tracks/catalog-swaps', { pairs }, null).expect(401);
+      await post('/library/tracks/catalog-swaps/restore', { trackIds: ['local_1'] }, null).expect(401);
+      await post('/library/tracks/catalog-matches/decline', { pairs }, null).expect(401);
+      expect(mockCatalogMatches.swap).not.toHaveBeenCalled();
+    });
+
+    it('refuses a body that is not a list of pairs, or is too long', async () => {
+      const tooMany = Array.from({ length: 1001 }, (_unused, index) => ({ trackId: `local_${index}`, catalogTrackId: 'trk_1' }));
+      for (const path of ['/library/tracks/catalog-swaps', '/library/tracks/catalog-matches/decline']) {
+        await post(path, {}).expect(400);
+        await post(path, { pairs: 'local_1' }).expect(400);
+        await post(path, { pairs: [{ trackId: 'local_1' }] }).expect(400);
+        await post(path, { pairs: [{ trackId: 1, catalogTrackId: 'trk_1' }] }).expect(400);
+        await post(path, { pairs: [{ trackId: 'x'.repeat(201), catalogTrackId: 'trk_1' }] }).expect(400);
+        await post(path, { pairs: tooMany }).expect(400);
+      }
+      await post('/library/tracks/catalog-swaps/restore', {}).expect(400);
+      await post('/library/tracks/catalog-swaps/restore', { trackIds: [1] }).expect(400);
+      await post('/library/tracks/catalog-swaps/restore', { trackIds: tooMany.map((pair) => pair.trackId) }).expect(400);
+      expect(mockCatalogMatches.swap).not.toHaveBeenCalled();
+      expect(mockCatalogMatches.restore).not.toHaveBeenCalled();
+      expect(mockCatalogMatches.decline).not.toHaveBeenCalled();
+    });
+  });
 
   it('routes DELETE /library/tracks/batch to the batch handler', async () => {
     const res = await request(app.getHttpServer())

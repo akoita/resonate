@@ -5,7 +5,7 @@
   --text-primary: #000;
   --text-secondary: #666;
 
-  --button-primary-hover: #383838;
+  --button-primary-hover: #3A3A3A;
   --button-secondary-hover: #f2f2f2;
   --button-secondary-border: #ebebeb;
 
@@ -135,7 +135,7 @@ a.secondary {
     --text-secondary: #999;
 
     --button-primary-hover: #ccc;
-    --button-secondary-hover: #1a1a1a;
-    --button-secondary-border: #1a1a1a;
+    --button-secondary-hover: #232323;
+    --button-secondary-border: #232323;
   }
 }

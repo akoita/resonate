@@ -30,6 +30,7 @@ const SERVICE_AUDITED: Record<string, string> = {
 
 /** Deliberately not recorded. Each reason is a decision a reviewer can challenge. */
 const NOT_AUDITED: Record<string, string> = {
+  "AdminAccessController.check": "Answers whether the caller may open staff pages; reads no one's data.",
   "AdminAuditController.list": "Reading the audit log is not itself logged (#2173).",
   "AdminStepUpController.challenge": "A challenge changes nothing; the answer to it is recorded by verify.",
   "AdminUsersController.overview": "Aggregate counts only, no person's record (#2166 audits the detail view).",
@@ -46,10 +47,6 @@ const NOT_AUDITED: Record<string, string> = {
   "ShowsController.listReconciliationMismatches": "Escrow drift facts by campaign, no person's data.",
   "ShowsController.listUnclaimedRefunds": "Refund amounts by campaign, no person's data.",
   "WalletController.getPaymasterStatus": "Paymaster configuration status.",
-  "WalletController.validateSessionKey": "Checks a token the caller already holds; changes nothing.",
-  "CurationController.stake": "Curator-role action (curators and admins), recorded by the curation audit service, not an operator action.",
-  "CurationController.getStake": "Curator-role read of a curator's own stake.",
-  "CurationController.report": "Curator-role action recorded by the curation audit service, not an operator action.",
 };
 
 type Found = { key: string; roles: string[] };

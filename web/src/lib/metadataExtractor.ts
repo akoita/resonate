@@ -56,6 +56,15 @@ function positionFrom(value: number | null | undefined, max: number): number | n
     return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= max ? value : null;
 }
 
+/** The longest tags the library keeps; some files hold a whole legal notice in one. */
+const MAX_LINE = 255;
+const MAX_CREDITS = 500;
+const MAX_ISRC = 32;
+
+function shortened(value: string | null, max: number): string | null {
+    return value && value.length > max ? value.slice(0, max).trim() : value;
+}
+
 function text(value: string | string[] | null | undefined): string | null {
     const first = Array.isArray(value) ? value.find((v) => v && v.trim()) : value;
     const trimmed = first?.trim();
@@ -82,13 +91,13 @@ export function tagsFromCommon(common: Partial<ICommonTagsResult>, fileName: str
         year: yearFrom(common.year) ?? yearFrom(common.date) ?? yearFrom(common.releasedate)
             ?? yearFrom(common.originalyear) ?? yearFrom(common.originaldate),
         genre: text(common.genre),
-        label: text(common.label),
-        isrc: text(common.isrc),
+        label: shortened(text(common.label), MAX_LINE),
+        isrc: shortened(text(common.isrc), MAX_ISRC),
         trackNumber: positionFrom(common.track?.no, 999),
         discNumber: positionFrom(common.disk?.no, 99),
-        copyright: text(common.copyright),
-        composer: credit(common.composer),
-        producer: credit(common.producer),
+        copyright: shortened(text(common.copyright), MAX_LINE),
+        composer: shortened(credit(common.composer), MAX_CREDITS),
+        producer: shortened(credit(common.producer), MAX_CREDITS),
     };
 }
 

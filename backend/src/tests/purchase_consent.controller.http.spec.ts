@@ -1,5 +1,5 @@
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { PurchaseConsentController } from "../modules/purchase_consent/purchase_consent.controller";
 import { PurchaseConsentService } from "../modules/purchase_consent/purchase_consent.service";
 import { PURCHASE_CONSENT_WORDING } from "../modules/purchase_consent/purchase_consent.constants";

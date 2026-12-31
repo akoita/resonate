@@ -6,7 +6,18 @@
  * alone finds nothing, the search matches each meaningful
  * word on its own and ranks releases by how many of the words they match:
  * genre and moods first, then titles and credited names.
+ *
+ * When the words fit no title, genre or mood tag at all, a word about how the
+ * music should feel ("calm", "upbeat", "for the gym") is read as an energy
+ * level, and the search answers with tracks measured at that level.
  */
+import {
+  ENERGY_IMPLYING_ACTIVITY_WORDS,
+  LISTENER_HIGH_ENERGY_WORDS,
+  LISTENER_LOW_ENERGY_WORDS,
+  LISTENER_MEDIUM_ENERGY_WORDS,
+  foldListenerText,
+} from "../agents/agent_session_listener_words";
 
 /** Filler words a listener says around what they want. Never searched alone. */
 const FILLER_WORDS = new Set([
@@ -14,6 +25,9 @@ const FILLER_WORDS = new Set([
   "i", "in", "is", "it", "like", "me", "music", "my", "of", "on", "or", "play", "please", "put",
   "resonate", "show", "some", "something", "song", "songs", "sound", "sounds", "that", "the",
   "to", "track", "tracks", "want", "with", "you", "your",
+  // French.
+  "de", "des", "du", "et", "je", "joue", "la", "le", "les", "mets", "moi", "musique", "pour",
+  "quelque", "chose", "un", "une", "veux",
 ]);
 
 /** At most this many words are searched, so a long sentence stays one cheap query. */
@@ -66,6 +80,70 @@ export function mcpTermScore(fields: McpSearchFields, terms: string[]): number {
   return Math.max(score, 1);
 }
 
+/**
+ * True when at least one of the words stands as a whole word in one of the
+ * texts. The database matches inside words ("late" in "Chocolate"); a request
+ * for a feel keeps only releases that really carry one of its words.
+ */
+export function mcpFitsAWholeWord(texts: string[], terms: string[]): boolean {
+  const present = new Set(texts.flatMap(words));
+  return terms.some((term) => {
+    const parts = words(term);
+    return parts.length > 0 && parts.every((part) => present.has(part));
+  });
+}
+
 function words(text: string): string[] {
   return text.toLowerCase().split(/[^\p{L}\p{N}&']+/u).filter(Boolean);
+}
+
+export type McpEnergyBand = "low" | "medium" | "high";
+
+/** The energy level a listener asked for, and the word of theirs that said so. */
+export type McpEnergyAsk = { band: McpEnergyBand; word: string };
+
+/**
+ * Moods an artist can tag a release with that say the same as an energy
+ * level: a request for calm music also finds releases tagged Chill.
+ */
+export const MCP_ENERGY_MOODS: Readonly<Record<McpEnergyBand, readonly string[]>> = {
+  low: ["Chill", "Zen", "Late Night"],
+  medium: [],
+  high: ["Hype", "Club"],
+};
+
+/** Times of day and settings that ask for quiet music without naming it. */
+const QUIET_SETTING_WORDS: readonly string[] = [
+  "late evening", "late night", "late at night", "evening", "tonight", "night time", "nighttime",
+  "before bed", "rainy day", "sunday morning", "reading", "to read", "study", "studying",
+  "meditation", "meditate", "yoga", "soiree", "ce soir", "pour lire", "pour dormir",
+];
+
+const ENERGY_PHRASES: ReadonlyArray<{ phrase: string; band: McpEnergyBand }> = [
+  // Words that name the energy come before settings that only imply it.
+  ...byLength(LISTENER_LOW_ENERGY_WORDS).map((phrase) => ({ phrase, band: "low" as const })),
+  ...byLength(LISTENER_HIGH_ENERGY_WORDS).map((phrase) => ({ phrase, band: "high" as const })),
+  ...byLength(LISTENER_MEDIUM_ENERGY_WORDS).map((phrase) => ({ phrase, band: "medium" as const })),
+  ...byLength(ENERGY_IMPLYING_ACTIVITY_WORDS).map((phrase) => ({ phrase, band: "high" as const })),
+  ...byLength(QUIET_SETTING_WORDS).map((phrase) => ({ phrase, band: "low" as const })),
+];
+
+function byLength(phrases: readonly string[]): string[] {
+  return [...new Set(phrases.map((phrase) => foldListenerText(phrase).trim()))]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+}
+
+/**
+ * The energy a request asks for: "something calm for a late evening" is low,
+ * "pump me up for the gym" is high. Whole words only, English and French, with
+ * or without accents. Null when the words say nothing about energy.
+ */
+export function mcpEnergyAsk(query: string): McpEnergyAsk | null {
+  const text = ` ${foldListenerText(query).split(/[^\p{L}\p{N}&]+/u).filter(Boolean).join(" ")} `;
+  for (const { phrase, band } of ENERGY_PHRASES) {
+    const spaced = ` ${phrase.split(/[\s-]+/).join(" ")} `;
+    if (text.includes(spaced)) return { band, word: phrase };
+  }
+  return null;
 }

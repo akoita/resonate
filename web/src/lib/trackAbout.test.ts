@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { TrackAbout } from "./api";
-import { TRACK_ABOUT_UNKNOWN, trackAboutGroups, trackAboutPickCaption, trackAboutSourceLabel } from "./trackAbout";
+import { trackAboutGroups, trackAboutPickCaption, trackAboutSourceLabel } from "./trackAbout";
+import { testTranslator } from "../i18n/testTranslator";
+
+const tAbout = testTranslator("TrackAbout");
 
 function aboutFixture(overrides: Partial<TrackAbout> = {}): TrackAbout {
   return {
@@ -24,7 +27,7 @@ function aboutFixture(overrides: Partial<TrackAbout> = {}): TrackAbout {
 
 describe("trackAbout wording (#2771)", () => {
   it("groups facts by source with a caption for each", () => {
-    const groups = trackAboutGroups(aboutFixture());
+    const groups = trackAboutGroups(aboutFixture(), tAbout);
     expect(groups.map((group) => group.source)).toEqual(["release", "measurement", "artist_declaration"]);
     expect(groups[1].caption).toBe("Measured from the full mix");
     const rows = Object.fromEntries(groups.flatMap((group) => group.rows).map((row) => [row.key, row]));
@@ -38,17 +41,15 @@ describe("trackAbout wording (#2771)", () => {
 
   it("keeps unknown facts null so the view says they are not known yet", () => {
     const groups = trackAboutGroups(
-      aboutFixture({ tempoBpm: { value: null, source: "measurement" }, aiDisclosure: { value: null, source: "artist_declaration" } }),
-    );
+      aboutFixture({ tempoBpm: { value: null, source: "measurement" }, aiDisclosure: { value: null, source: "artist_declaration" } }), tAbout);
     const rows = groups.flatMap((group) => group.rows);
     expect(rows.find((row) => row.key === "tempo")?.value).toBeNull();
     expect(rows.find((row) => row.key === "ai")?.value).toBeNull();
-    expect(TRACK_ABOUT_UNKNOWN).toBe("Not known yet");
   });
 
   it("never calls a rule-based pick an AI pick", () => {
-    expect(trackAboutPickCaption("llm")).toBe("Why the AI DJ picked it for you");
-    expect(trackAboutPickCaption("rules")).not.toMatch(/AI/);
-    expect(trackAboutSourceLabel("pick_note")).toMatch(/DJ picked it/);
+    expect(trackAboutPickCaption("llm", tAbout)).toBe("Why the AI DJ picked it for you");
+    expect(trackAboutPickCaption("rules", tAbout)).not.toMatch(/AI/);
+    expect(trackAboutSourceLabel("pick_note", tAbout)).toMatch(/DJ picked it/);
   });
 });

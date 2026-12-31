@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { Release } from "../../lib/api";
 import type { CatalogArtistSummary } from "../../lib/catalogDisplay";
 import { mapReleaseToLocalTracks } from "../../lib/catalogReleaseTracks";
@@ -14,6 +15,7 @@ import {
   useSavedTrackIndex,
 } from "../../lib/savedTrackIndex";
 import { useAuth } from "../auth/AuthProvider";
+import { useRequireSignIn } from "../auth/useRequireSignIn";
 import { useAddToPlaylist } from "../library/useAddToPlaylist";
 import { useToast } from "../ui/Toast";
 import type { CatalogCardAction } from "./CatalogReleaseCard";
@@ -36,10 +38,12 @@ export function artistLibraryTracks(artist: Pick<CatalogArtistSummary, "releases
  * library the button shows as saved and offers Remove from library.
  */
 export function useCatalogReleaseActions() {
+  const t = useTranslations("CatalogCards");
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const { addToast } = useToast();
   const { openAddToPlaylist } = useAddToPlaylist();
   const { token } = useAuth();
+  const requireSignIn = useRequireSignIn();
   const saved = useSavedTrackIndex(token);
 
   const saveToLibrary = useCallback(
@@ -47,32 +51,34 @@ export function useCatalogReleaseActions() {
       if (tracks.length === 0) {
         addToast({
           type: "info",
-          title: "No tracks yet",
-          message: `${title} does not have playable tracks in the catalog yet.`,
+          title: t("noTracksTitle"),
+          message: t("noTracks", { title }),
         });
         return;
       }
+
+      if (!requireSignIn("library")) return;
 
       setSavingKey(key);
       try {
         addSavedTracks(await saveTracksMetadata(tracks, "remote"));
         addToast({
           type: "success",
-          title: "Saved to Library",
-          message: `Saved ${tracks.length} track${tracks.length > 1 ? "s" : ""} from ${title}.`,
+          title: t("savedTitle"),
+          message: t("saved", { count: tracks.length, title }),
         });
       } catch (error) {
         console.error("Failed to save catalog tracks to library:", error);
         addToast({
           type: "error",
-          title: "Save failed",
-          message: `Could not save ${title} to your library.`,
+          title: t("saveFailedTitle"),
+          message: t("saveFailed", { title }),
         });
       } finally {
         setSavingKey(null);
       }
     },
-    [addToast],
+    [addToast, requireSignIn, t],
   );
 
   const removeFromLibrary = useCallback(
@@ -82,15 +88,15 @@ export function useCatalogReleaseActions() {
       try {
         await deleteTracks(savedRowIds(readSavedTrackIndex(), ids));
         removeSavedTracks(ids);
-        addToast({ type: "success", title: "Removed", message: `${title} is no longer in your library.` });
+        addToast({ type: "success", title: t("removedTitle"), message: t("removed", { title }) });
       } catch (error) {
         console.error("Failed to remove catalog tracks from library:", error);
-        addToast({ type: "error", title: "Couldn't remove", message: "Please try again." });
+        addToast({ type: "error", title: t("removeFailedTitle"), message: t("tryAgain") });
       } finally {
         setSavingKey(null);
       }
     },
-    [addToast],
+    [addToast, t],
   );
 
   const libraryAction = useCallback(
@@ -99,7 +105,7 @@ export function useCatalogReleaseActions() {
       return isSaved
         ? {
             icon: "library_add_check",
-            label: `Remove ${labelTitle} from library`,
+            label: t("removeNamed", { labelTitle }),
             onClick: () => void removeFromLibrary(key, title, tracks),
             disabled,
             busy: savingKey === key,
@@ -107,25 +113,25 @@ export function useCatalogReleaseActions() {
           }
         : {
             icon: "library_add",
-            label: `Save ${labelTitle} to library`,
+            label: t("saveNamed", { labelTitle }),
             onClick: () => void saveToLibrary(key, title, tracks),
             disabled,
             busy: savingKey === key,
             pressed: false,
           };
     },
-    [removeFromLibrary, saveToLibrary, saved, savingKey],
+    [removeFromLibrary, saveToLibrary, saved, savingKey, t],
   );
 
   const releaseActions = useCallback(
     (release: Release): CatalogCardAction[] => [
       {
         icon: "playlist_add",
-        label: `Add ${release.title} to playlist`,
+        label: t("addToPlaylist", { title: release.title }),
         onClick: () =>
           openAddToPlaylist(
             mapReleaseToLocalTracks(release),
-            `${release.title} does not have playable tracks in the catalog yet.`,
+            t("noTracks", { title: release.title }),
           ),
         disabled: !release.tracks?.length,
       },
@@ -137,7 +143,7 @@ export function useCatalogReleaseActions() {
         !release.tracks?.length,
       ),
     ],
-    [libraryAction, openAddToPlaylist],
+    [libraryAction, openAddToPlaylist, t],
   );
 
   const artistActions = useCallback(
@@ -146,18 +152,18 @@ export function useCatalogReleaseActions() {
       return [
         {
           icon: "playlist_add",
-          label: `Add ${artist.name}'s tracks to playlist`,
+          label: t("addArtistToPlaylist", { name: artist.name }),
           onClick: () =>
             openAddToPlaylist(
               artistLibraryTracks(artist),
-              `${artist.name} does not have playable tracks in the catalog yet.`,
+              t("noTracks", { title: artist.name }),
             ),
           disabled: empty,
         },
-        libraryAction(`artist:${artist.key}`, artist.name, `${artist.name}'s tracks`, artistLibraryTracks(artist), empty),
+        libraryAction(`artist:${artist.key}`, artist.name, t("artistTracks", { name: artist.name }), artistLibraryTracks(artist), empty),
       ];
     },
-    [libraryAction, openAddToPlaylist],
+    [libraryAction, openAddToPlaylist, t],
   );
 
   return { releaseActions, artistActions };

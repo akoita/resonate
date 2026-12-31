@@ -5,6 +5,10 @@ FROM pytorch/pytorch:2.1.0-cuda12.1-cudnn8-runtime@sha256:e4aaefef0c96318759160f
 
 # Build argument to control model pre-caching
 ARG CACHE_MODEL=1
+# Set to 1 to also store the SCNet-large checkpoint (about 170 MB) in the image.
+# Without it, a worker started with SEPARATION_MODEL=scnet_large downloads it on
+# first use.
+ARG CACHE_SCNET=0
 
 # Prevent interactive prompts during apt-get
 ENV DEBIAN_FRONTEND=noninteractive
@@ -40,6 +44,8 @@ RUN if [ "$CACHE_MODEL" = "1" ]; then \
     else echo "Skipping model cache (CACHE_MODEL=0)"; fi
 
 COPY . .
+
+RUN if [ "$CACHE_SCNET" = "1" ]; then python scnet_separate.py --fetch-only; fi
 
 # Ensure the output directory exists and is writable
 RUN mkdir -p /outputs && chmod 777 /outputs

@@ -181,7 +181,11 @@ export type Release = {
     payoutAddress?: string | null;
     /** #2666: "disabled" when the artist chose not to offer stems as collectibles. */
     stemListing?: "allowed" | "disabled";
+    /** #3163: "restricted" when only approved accounts see this artist's music. */
+    catalogVisibility?: "public" | "restricted";
   };
+  /** #3163: an operator opened this release to everyone, whatever the artist's visibility. */
+  openToEveryone?: boolean;
   artistCredits?: ReleaseArtistCredit[];
   /** Present for `type === "remix"` releases published from the studio (#1196). */
   remix?: RemixReleaseProvenance | null;
@@ -339,6 +343,8 @@ export type PublicPlaylistTrack = {
   catalogTrackId: string | null;
   releaseId: string | null;
   playable: boolean;
+  /** The track's AI declaration; null for local files, absent on older responses. */
+  aiDisclosure?: AiDisclosure | null;
   /**
    * Why the entry is (not) playable (#1793). Absent on older responses, in
    * which case `playable` alone decides.
@@ -362,6 +368,11 @@ export type PublicPlaylistView = {
    * older responses.
    */
   privateTrackCount?: number;
+  /**
+   * Catalog tracks left out because this viewer sees only the open catalog
+   * (#2836). Never named, only counted. Optional for older responses.
+   */
+  restrictedTrackCount?: number;
   tracks: PublicPlaylistTrack[];
   createdAt: string;
   updatedAt: string;
@@ -416,7 +427,12 @@ export type ArtistProfile = {
   website?: string | null;
   socialLinks?: ArtistSocialLinks | null;
   remixConsent?: ArtistRemixConsent | null;
+  /** Whose music the account uploads. Only the owner's own view carries it; null when never answered. */
+  uploadsFor?: ArtistUploadsFor | null;
 };
+
+/** "own": the account is the artist. "managed": a manager or label credits each release's artist. */
+export type ArtistUploadsFor = "own" | "managed";
 
 export type ArtistRemixConsent = "allowed" | "disabled";
 
@@ -424,6 +440,7 @@ export type ArtistSettingsResponse = {
   schemaVersion: "artist-settings/v1";
   artistId: string;
   remixConsent: ArtistRemixConsent;
+  uploadsFor: ArtistUploadsFor | null;
   updatedAt: string;
 };
 
@@ -1652,7 +1669,8 @@ export type UploadAllowance = {
 };
 
 /** #1968: private follow state of the signed-in listener; there is no public follower count. */
-export type ArtistFollowStatus = { following: boolean };
+/** `own`: the caller owns or manages this profile, so there is nothing to follow. */
+export type ArtistFollowStatus = { following: boolean; own?: true };
 
 /** Where the listener was when they followed; only used if it belongs to the artist. */
 export type ArtistFollowContext = {
@@ -1791,6 +1809,11 @@ export type PunchlineMoment = {
   editionSize: number;
   priceCents: number;
   rightsLabel: string;
+  /**
+   * Who may claim a free moment (#3144): open, track_listeners,
+   * release_listeners or show_supporters. Absent on older payloads = open.
+   */
+  claimRule?: string;
   collectedCount: number;
 };
 
@@ -1911,6 +1934,15 @@ export type PunchlineMomentInput = {
   sourceStemType?: string;
   /** Presentation kind (#1476): punchline, crescendo, hook or solo. */
   momentKind?: string;
+  /** Who may claim a free moment (#3144). Omitted = open to everyone. */
+  claimRule?: string;
+};
+
+/** Whether the signed-in fan has earned a reserved free moment (#3144). */
+export type PunchlineClaimStatus = {
+  momentId: string;
+  claimRule: string;
+  earned: boolean;
 };
 
 export type PunchlineDropListResult = {
@@ -2041,6 +2073,30 @@ export type PunchlineDropMetrics = {
     collected: number;
     editionSize: number;
     soldOut: boolean;
+  }>;
+};
+
+/** Who holds a drop's moments, for its artist (#3146). */
+export type PunchlineDropHolders = {
+  dropId: string;
+  collectors: number;
+  completeSets: number;
+  moments: Array<{
+    momentId: string;
+    title: string;
+    editionSize: number;
+    holders: number;
+    pending: number;
+    freeClaims: number;
+    paidCollects: number;
+    /** Only fans who already show their collection on a public profile. */
+    publicHolders: Array<{
+      userId: string;
+      displayName: string;
+      avatarUrl: string | null;
+      editionNumber: number;
+    }>;
+    privateHolders: number;
   }>;
 };
 
@@ -2295,6 +2351,8 @@ export type TasteMemorySettings = {
   socialMatchingEnabled: boolean;
   citySceneDiscoveryEnabled: boolean;
   agentPlaybackTrainingEnabled: boolean;
+  /** Home and the catalog list fully AI-generated releases. Older servers omit it. */
+  showAiGeneratedMusic?: boolean;
   recommendationExplanationPreference: "compact" | "balanced" | "detailed";
   resetAt: string | null;
 };
@@ -3154,6 +3212,11 @@ export type OfficialStemUploadResponse = {
   complete?: boolean;
   /** Stem types of the earlier official package that this one left on sale. */
   kept?: string[];
+  /**
+   * True when the release still waits for its audio check: the parts are kept
+   * and go on the release by themselves once the check has passed.
+   */
+  held?: boolean;
 };
 
 export type OfficialStemWithdrawResponse = {
@@ -3310,8 +3373,6 @@ export type AgentConfig = {
   stemTypes: string[];
   /** Always runs as curate; a stored legacy "buy" is read as curate (ADR-TE-1.4). */
   sessionMode: "curate" | "buy";
-  /** Operator flag: ERC-8004 identity and reputation publishing (frozen, ADR-TE-6). */
-  erc8004Enabled?: boolean;
   monthlyCapUsd: number;
   isActive: boolean;
   /** Include tracks flagged explicit in the DJ's picks. Off unless the listener turns it on (#2088). */
@@ -3366,14 +3427,6 @@ export type AgentConfig = {
   reputationTxHash: string | null;
   createdAt: string;
   updatedAt: string;
-  onchain?: {
-    status: AgentIdentityStatus;
-    chainId: number | null;
-    registry: string | null;
-    txHash: string | null;
-    tokenId: string | null;
-    reason?: "erc8004_disabled" | "missing_session_key" | "already_minted" | "missing_token_id";
-  };
 };
 
 export interface AgentSessionLicense {
@@ -3823,31 +3876,7 @@ export type DiscoveryJournal = {
   newFromDiscovered?: DiscoveryJournalNewReleaseItem[];
 };
 
-// ========== Agent Wallet API ==========
-
-export type SessionKeyPermissions = {
-  target: string;
-  function: string;
-  totalCapWei: string;
-  perTxCapWei: string;
-  rateLimit: number;
-};
-
-export type AgentWalletStatus = {
-  enabled: boolean;
-  walletAddress: string | null;
-  accountType: string;
-  sessionKeyValid: boolean;
-  sessionKeyExpiresAt: number | null;
-  budgetCapUsd: number;
-  spentUsd: number;
-  remainingUsd: number;
-  alertLevel: "none" | "warning" | "critical" | "exhausted";
-  // On-chain session key fields (self-custodial)
-  sessionKeyTxHash: string | null;
-  sessionKeyExplorerUrl: string | null;
-  sessionKeyPermissions: SessionKeyPermissions | null;
-};
+// ========== Agent Session History ==========
 
 export type AgentTransaction = {
   id: string;
@@ -3866,11 +3895,6 @@ export type AgentTransaction = {
   trackId: string | null;
   trackTitle: string | null;
   trackArtist: string | null;
-};
-
-export type EnableAgentWalletResponse = {
-  agentAddress: string;
-  status: AgentWalletStatus;
 };
 
 // ========== Library API ==========
@@ -3911,8 +3935,98 @@ export type APILibraryTrack = {
   purchaseDate?: string | null;
   isOwned?: boolean;
   previewUrl?: string | null;
+  /** Local files only: the listener's private online copy, when they made one (#3081). */
+  onlineCopy?: PersonalUpload | null;
+  /** Own files only: the artist's release that plays in its place right now (#3180). */
+  replacedBy?: { catalogTrackId: string };
   createdAt: string;
   updatedAt: string;
+};
+
+/** Where a file the listener put online stands. */
+/**
+ * How sure a match is (#3180). `sure`: the same recording code, sound or
+ * names. `likely`: names a person would call the same at a glance. `check`:
+ * only the listener can tell.
+ */
+export type CatalogMatchConfidence = "sure" | "likely" | "check";
+
+/** A song the listener brought themselves that its artist released on Resonate. */
+export type CatalogMatch = {
+  /** The listener's own library row. */
+  trackId: string;
+  catalogTrackId: string;
+  releaseId: string;
+  title: string;
+  artist: string;
+  releaseTitle: string;
+  /** Its place on the release. */
+  position: number | null;
+  duration: number | null;
+  /** A path on the API, or null when the release has no cover. */
+  artworkPath: string | null;
+  /** The listener's song as they have it. */
+  own: { title: string; artist: string | null; album: string | null; duration: number | null };
+  confidence: CatalogMatchConfidence;
+  /** What the match rests on: the recording code, the sound, or the names. */
+  reason: "code" | "sound" | "names";
+  namesDiffer: boolean;
+  /** The artist's version is already in the listener's library. */
+  inLibrary: boolean;
+};
+
+/** One of the listener's own files and the artist's release that plays in its place (#3180). */
+export type CatalogSwap = { trackId: string; catalogTrackId: string };
+
+export type PersonalUploadStatus = "uploading" | "processing" | "ready" | "failed";
+
+/** A private online copy of one of the listener's own files (#3081). */
+export type PersonalUpload = {
+  id: string;
+  /** The library row the copy belongs to. */
+  trackId: string;
+  status: PersonalUploadStatus;
+  failureCode: string | null;
+  durationSeconds: number;
+  partBytes: number;
+  partCount: number;
+  receivedParts: number;
+  /** Signed path on the API, readable without a session. */
+  artworkUrl: string | null;
+};
+
+export type PersonalUploadOverview = {
+  enabled: boolean;
+  /** An operator stopped this account from adding more. What is online keeps playing. */
+  blocked?: boolean;
+  usedSeconds: number;
+  limitSeconds: number;
+  maxFileBytes: number;
+  maxTrackSeconds: number;
+  extensions: string[];
+  uploads: PersonalUpload[];
+};
+
+/** One listener on the operator's view of listeners' own music (#3081). */
+export type AdminPersonalUploadListener = {
+  userId: string;
+  displayName: string | null;
+  email: string | null;
+  usedSeconds: number;
+  files: number;
+  lastAddedAt: string | null;
+  blockedAt: string | null;
+};
+
+/** Room used by listeners' own music. Never what the music is. */
+export type AdminPersonalUploadReport = {
+  enabled: boolean;
+  usedSeconds: number;
+  totalSeconds: number;
+  perListenerSeconds: number;
+  listenerCount: number;
+  files: { ready: number; sending: number; preparing: number; failed: number; waitingDeletion: number };
+  listeners: AdminPersonalUploadListener[];
 };
 
 /** A MusicBrainz release offered by "Look up details" in Edit album (#2538). */
@@ -4792,6 +4906,34 @@ export interface AdminSupportRequest {
   replyTo: string | null;
   createdAt: string;
   statusChangedAt: string | null;
+  kind: SupportKind;
+  feeling: FeedbackFeeling | null;
+  /** The page's route, such as `/release/[id]`: never which release. */
+  page: string | null;
+  appVersion: string | null;
+  moment: FeedbackMoment | null;
+  hasScreenshot: boolean;
+}
+
+/** "Tell us" feedback (#3034) shares the support queue as its own kind. */
+export type SupportKind = "request" | "feedback";
+export type FeedbackFeeling = "love" | "confusing" | "broken";
+export type FeedbackMoment = "dj_session" | "release_live";
+
+export interface FeedbackInput {
+  feeling: FeedbackFeeling;
+  message: string;
+  page: string;
+  appVersion: string;
+  moment?: FeedbackMoment;
+  screenshot: File | null;
+}
+
+export interface AdminSupportList {
+  requests: AdminSupportRequest[];
+  counts: Record<SupportRequestStatus, number>;
+  /** Feedback only: how many each page received. */
+  pages: Array<{ page: string; count: number }>;
 }
 
 // ============ Email notices (#2169) ============
@@ -4879,6 +5021,11 @@ export type AdminAuditAction =
   | "entitlement_grant.created"
   | "entitlement_grant.revoked"
   | "dmca.reports_viewed"
+  | "disputes.queue_viewed"
+  | "dispute.review_started"
+  | "dispute.resolved"
+  | "dispute.escalated_to_jury"
+  | "dispute.jury_finalized"
   | "dmca.report_resolved"
   | "trust.artist_verified"
   | "trust.upload_limits_changed"
@@ -4894,7 +5041,12 @@ export type AdminAuditAction =
   | "catalog_visibility.viewed"
   | "catalog_visibility.artist_set"
   | "catalog_visibility.all_set"
+  | "catalog_visibility.releases_viewed"
+  | "catalog_visibility.release_set"
   | "assistant_client.revoked"
+  | "personal_uploads.viewed"
+  | "personal_uploads.block_set"
+  | "personal_uploads.files_removed"
   | "curation.reports_viewed"
   | "catalog_credit.identity_reviewed"
   | "catalog.artist_note_removed"
@@ -4970,6 +5122,7 @@ export type AdminAuditAction =
   | "remix_watermark.evidence_attached"
   | "support.requests_viewed"
   | "support.request_status_changed"
+  | "support.screenshot_viewed"
   | "preview_measures.viewed"
   | "composition.usage_exported"
   | "composition.support_viewed";
@@ -5716,6 +5869,11 @@ export type ListeningRecent = {
   schemaVersion: string;
   recording: boolean;
   items: RecentPlayItem[];
+  /** Pages opened on any device (`RecentView` entries). Absent from an older backend. */
+  pages?: unknown[];
+  /** Last Clear or taste reset; hides everything up to it, plays included. */
+  clearedAt?: string | null;
+  serverTime?: string;
 };
 
 export type TrustTier = {

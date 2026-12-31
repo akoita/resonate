@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
 import type { Address } from "viem";
@@ -13,12 +14,14 @@ import { getBalance, getStemData } from "../../lib/contracts";
 import {
     buildTierNotifyPayload,
     describeTierPlan,
+    listableTiersForSource,
     orderTiers,
     planTierListings,
     resolveListingPriceCapUnits,
     type PlannedTierListing,
     type TierListingInput,
 } from "../../lib/multiTierListing";
+import type { StemSource } from "../../shared/stemSource";
 import { TierPickerDialog, type TierDialogPlanCheck } from "./TierPickerDialog";
 import { NOTIFY_LISTING_DELAYED_MESSAGE, postNotifyListing } from "../../lib/listingTiers";
 import {
@@ -41,12 +44,14 @@ import {
     selectDefaultMarketplaceListingAsset,
 } from "../../lib/listingPricing";
 import { resolveStakeSafeListingPriceUnits } from "../../lib/stakeSafeListingPrice";
+import type { Translator } from "../../i18n/translator";
 
 // Poll backend until the minted token ID is indexed (max ~30s)
 async function pollForMintedTokenId(
     stemId: string,
+    t: Translator<"Listing">,
     maxAttempts = 15,
-    intervalMs = 2000
+    intervalMs = 2000,
 ): Promise<bigint> {
     for (let i = 0; i < maxAttempts; i++) {
         try {
@@ -61,7 +66,7 @@ async function pollForMintedTokenId(
             await new Promise((r) => setTimeout(r, intervalMs));
         }
     }
-    throw new Error("Timed out waiting for mint confirmation from backend");
+    throw new Error(t("mint.timeout"));
 }
 
 // Poll backend until the listing is indexed (max ~30s)
@@ -89,6 +94,11 @@ async function pollForListing(
 interface MintStemButtonProps {
     stemId: string;
     stemType: string;
+    /**
+     * The stem's resolved source. A part separated from the mix is listed for
+     * remix only (#3134).
+     */
+    stemSource?: StemSource | null;
     listingPricePerUnit: bigint;
     /** License tier recorded on the listing intent; defaults to personal. */
     licenseType?: "personal" | "remix" | "commercial";
@@ -109,6 +119,7 @@ type MintStemButtonState = "idle" | "confirming_mint" | "minted" | "confirming_l
 export function MintStemButton({
     stemId,
     stemType,
+    stemSource,
     listingPricePerUnit,
     licenseType = "personal",
     releaseProtection,
@@ -118,6 +129,7 @@ export function MintStemButton({
     disabledReason,
     disabledLabel,
 }: MintStemButtonProps) {
+    const t = useTranslations("Listing");
     const { address, status, smartAccountAddress, token } = useAuth();
     const { chainId, publicClient } = useZeroDev();
     const {
@@ -143,7 +155,8 @@ export function MintStemButton({
         priceUnits: listingPriceUnits,
         asset: listingAsset,
     });
-    const listingPriceUnavailable = !paymentAssetsLoading && listingPriceUnits <= 0n;
+    // Prices are in stablecoins only: with none set up, nothing can be listed.
+    const listingPriceUnavailable = !paymentAssetsLoading && (!listingAsset || listingPriceUnits <= 0n);
     // Per-edition price limit for this release (stake or trust-tier cap);
     // every tier price must stay within it.
     const maxPriceUnits = resolveListingPriceCapUnits({
@@ -155,6 +168,7 @@ export function MintStemButton({
     // minted stem. Price defaults come from the stem's catalog pricing.
     const [tierDialog, setTierDialog] = useState<"mint" | "list" | null>(null);
     const tierPricing = useStemTierPricing(tierDialog ? stemId : null);
+    const listableTiers = listableTiersForSource(stemSource ?? tierPricing?.source);
     // State machine: "idle" -> "minted" -> "listing_pending" -> "listed"
     // "confirming_mint" and "confirming_list" are transient states while polling the backend
     const [state, setState] = useState<MintStemButtonState>("idle");
@@ -185,9 +199,9 @@ export function MintStemButton({
         if (!result.ok) {
             // Non-blocking: the listing exists on-chain and the indexer
             // still records it; only the tier label may lag.
-            addToast({ type: "warning", title: "Listing created", message: NOTIFY_LISTING_DELAYED_MESSAGE });
+            addToast({ type: "warning", title: t("created"), message: NOTIFY_LISTING_DELAYED_MESSAGE });
         }
-    }, [addToast, address, chainId, listingToken, smartAccountAddress, stemId, token]);
+    }, [addToast, address, chainId, listingToken, smartAccountAddress, stemId, token, t]);
     const applyStatusDetail = useCallback((detail: StemMarketplaceStatusEventDetail) => {
         if (detail.stemId !== stemId) return;
 
@@ -315,8 +329,8 @@ export function MintStemButton({
         if (!seller || !mintedTokenId) {
             addToast({
                 type: "error",
-                title: "Error",
-                message: "No minted token to list",
+                title: t("error"),
+                message: t("mint.noToken"),
             });
             return;
         }
@@ -336,7 +350,7 @@ export function MintStemButton({
                 canMintMore: stemData.creator.toLowerCase() === seller.toLowerCase(),
             });
             if (!plan.ok) {
-                addToast({ type: "error", title: "Cannot list these tiers", message: plan.message });
+                addToast({ type: "error", title: t("cannotTiers"), message: plan.message });
                 return;
             }
             setTierDialog(null);
@@ -366,37 +380,37 @@ export function MintStemButton({
                 persistStemMarketplaceStatus(stemId, "listed", mintedTokenId);
                 addToast({
                     type: "success",
-                    title: "Listed for Sale!",
-                    message: `${stemType} stem (Token #${mintedTokenId}) is now on the marketplace in ${plan.tiers.length} license tier${plan.tiers.length === 1 ? "" : "s"}`,
+                    title: t("mint.listedTitle"),
+                    message: t("mint.listedTiers", { stemType, mintedTokenId: mintedTokenId.toString(), count: plan.tiers.length }),
                 });
             } else {
                 setState("listing_pending");
                 addToast({
                     type: "warning",
-                    title: "Listing Indexing",
-                    message: "Transaction succeeded. The listing will appear once the marketplace indexer confirms it.",
+                    title: t("indexingTitle"),
+                    message: t("indexingBody"),
                 });
             }
         } catch (error) {
             console.error("List failed:", error);
             addToast({
                 type: "error",
-                title: "List Failed",
-                message: error instanceof Error ? error.message : "Transaction failed",
+                title: t("mint.listFailed"),
+                message: error instanceof Error ? error.message : t("txFailed"),
             });
         }
     };
 
     const openTierDialog = (mode: "mint" | "list") => {
         if (!address) {
-            addToast({ type: "error", title: "Sign in required", message: "Sign in to continue." });
+            addToast({ type: "error", title: t("signInRequired"), message: t("signInContinue") });
             return;
         }
         if (listingPriceUnits <= 0n) {
             addToast({
                 type: "error",
-                title: "Listing price unavailable",
-                message: "Marketplace listing price must be greater than zero.",
+                title: t("priceUnavailableTitle"),
+                message: t("priceAboveZero"),
             });
             return;
         }
@@ -421,7 +435,7 @@ export function MintStemButton({
                         totalAmount: plan.totalAmount,
                         mintAmount: plan.mintAmount,
                         mode: "list",
-                    }),
+                    }, t),
                 }
                 : { ok: false, message: plan.message };
         }
@@ -434,19 +448,19 @@ export function MintStemButton({
                     totalAmount: ordered.totalAmount,
                     mintAmount: ordered.totalAmount,
                     mode: "mint",
-                }),
+                }, t),
             }
             : { ok: false, message: ordered.message };
     };
 
     const handleMintAndList = async (tierInputs: TierListingInput[]) => {
         if (!address) {
-            addToast({ type: "error", title: "Sign in required", message: "Sign in to continue." });
+            addToast({ type: "error", title: t("signInRequired"), message: t("signInContinue") });
             return;
         }
         const ordered = orderTiers(tierInputs);
         if (!ordered.ok) {
-            addToast({ type: "error", title: "Cannot list these tiers", message: ordered.message });
+            addToast({ type: "error", title: t("cannotTiers"), message: ordered.message });
             return;
         }
         setTierDialog(null);
@@ -483,7 +497,7 @@ export function MintStemButton({
                 tiers: ordered.tiers,
             });
 
-            const actualTokenId = tokenId ?? await pollForMintedTokenId(stemId);
+            const actualTokenId = tokenId ?? await pollForMintedTokenId(stemId, t);
 
             setMintedTokenId(actualTokenId);
             setState("confirming_list");
@@ -507,17 +521,17 @@ export function MintStemButton({
                 persistStemMarketplaceStatus(stemId, "listed", actualTokenId);
                 addToast({
                     type: "success",
-                    title: "Minted & Listed!",
+                    title: t("mint.mintedListed"),
                     message: ordered.tiers.length > 1
-                        ? `${stemType} stem (Token #${actualTokenId}) is now on the marketplace in ${ordered.tiers.length} license tiers`
-                        : `${stemType} stem (Token #${actualTokenId}) is now on the marketplace for ${formatListingPrice({ priceUnits: ordered.tiers[0].pricePerUnit, asset: listingAsset })}`,
+                        ? t("mint.nowTiers", { stemType, actualTokenId: actualTokenId.toString(), count: ordered.tiers.length })
+                        : t("mint.nowPrice", { stemType, actualTokenId: actualTokenId.toString(), listingPrice: formatListingPrice({ priceUnits: ordered.tiers[0].pricePerUnit, asset: listingAsset }) }),
                 });
             } else {
                 setState("listing_pending");
                 addToast({
                     type: "warning",
-                    title: "Listing Indexing",
-                    message: "Transaction succeeded. The listing will appear once the marketplace indexer confirms it.",
+                    title: t("indexingTitle"),
+                    message: t("indexingBody"),
                 });
             }
         } catch (error) {
@@ -527,8 +541,8 @@ export function MintStemButton({
             clearStemMarketplaceStatus(stemId);
             addToast({
                 type: "error",
-                title: "Transaction Failed",
-                message: error instanceof Error ? error.message : "Transaction failed",
+                title: t("mint.txFailedTitle"),
+                message: error instanceof Error ? error.message : t("txFailed"),
             });
         }
     };
@@ -549,7 +563,7 @@ export function MintStemButton({
                     cursor: "not-allowed",
                 }}
             >
-                Sign in
+                {t("signIn")}
             </button>
         );
     }
@@ -571,7 +585,7 @@ export function MintStemButton({
                     transition: "all 0.2s",
                 }}
             >
-                ✓ Listed
+                {t("mint.listed")}
             </button>
         );
     }
@@ -580,13 +594,13 @@ export function MintStemButton({
         return (
             <button
                 disabled
-                title="The wallet transaction succeeded. Waiting for the marketplace indexer to confirm the public listing."
+                title={t("mint.indexingHint")}
                 style={{
                     width: "100%",
                     padding: "8px 12px",
-                    background: "rgba(139,92,246,0.12)",
-                    color: "#c4b5fd",
-                    border: "1px solid rgba(139,92,246,0.3)",
+                    background: "rgba(255, 255, 255, 0.06)",
+                    color: "var(--r-on-surface-variant)",
+                    border: "1px solid rgba(255, 255, 255, 0.15)",
                     borderRadius: 10,
                     fontSize: 13,
                     fontWeight: 600,
@@ -594,7 +608,7 @@ export function MintStemButton({
                     transition: "all 0.2s",
                 }}
             >
-                Indexing listing...
+                {t("mint.indexing")}
             </button>
         );
     }
@@ -617,7 +631,7 @@ export function MintStemButton({
                     opacity: 0.7,
                 }}
             >
-                {disabledLabel || "Attestation Required"}
+                {disabledLabel || t("mint.attestation")}
             </button>
         );
     }
@@ -629,9 +643,9 @@ export function MintStemButton({
                 style={{
                     width: "100%",
                     padding: "8px 12px",
-                    background: "rgba(139,92,246,0.1)",
-                    color: "#a78bfa",
-                    border: "1px solid rgba(139,92,246,0.2)",
+                    background: "rgba(255, 255, 255, 0.05)",
+                    color: "var(--r-primary-soft)",
+                    border: "1px solid rgba(255, 255, 255, 0.1)",
                     borderRadius: 10,
                     fontSize: 13,
                     fontWeight: 600,
@@ -640,19 +654,20 @@ export function MintStemButton({
                 }}
             >
                 <style>{`@keyframes mint-pulse { 0%,100% { opacity:0.7; } 50% { opacity:1; } }`}</style>
-                {state === "confirming_mint" ? "Confirming transaction..." : "Confirming listing..."}
+                {state === "confirming_mint" ? t("mint.confirmingTx") : t("mint.confirmingListing")}
             </button>
         );
     }
 
     const tierDialogNode = tierDialog ? (
         <TierPickerDialog
-            title={tierDialog === "mint" ? `Mint & list ${stemType}` : `List ${stemType} for sale`}
-            confirmLabel={tierDialog === "mint" ? "Mint & list" : "List for sale"}
+            title={tierDialog === "mint" ? t("mint.mintListTitle", { stemType }) : t("mint.listTitle", { stemType })}
+            confirmLabel={tierDialog === "mint" ? t("mint.mintList") : t("listForSaleLower")}
             asset={listingAsset}
             personalPriceUnits={listingPriceUnits}
             pricing={tierPricing}
             initialTier={licenseType}
+            tiers={listableTiers}
             maxPriceUnits={maxPriceUnits}
             checkPlan={checkTierPlan}
             onConfirm={(tiers) => {
@@ -664,8 +679,8 @@ export function MintStemButton({
             notice={
                 <p className="text-xs text-zinc-400">
                     {maxPriceUnits != null
-                        ? `Suggested price ${listingPriceLabel} per edition. This release's current limit is ${formatListingPrice({ priceUnits: maxPriceUnits, asset: listingAsset })} per edition.`
-                        : `Suggested price ${listingPriceLabel} per edition. Listings run for 7 days.`}
+                        ? t("mint.suggestedLimit", { listingPriceLabel, listingPrice: formatListingPrice({ priceUnits: maxPriceUnits, asset: listingAsset }) })
+                        : t("mint.suggested", { listingPriceLabel })}
                 </p>
             }
         />
@@ -681,8 +696,8 @@ export function MintStemButton({
                 style={{
                     width: "100%",
                     padding: "8px 12px",
-                    background: listPending || paymentAssetsLoading || listingPriceUnavailable ? "rgba(63,63,70,0.5)" : "#8b5cf6",
-                    color: "#fff",
+                    background: listPending || paymentAssetsLoading || listingPriceUnavailable ? "rgba(63,63,70,0.5)" : "var(--r-primary)",
+                    color: listPending || paymentAssetsLoading || listingPriceUnavailable ? "#fff" : "var(--r-on-primary)",
                     border: "none",
                     borderRadius: 10,
                     fontSize: 13,
@@ -692,7 +707,7 @@ export function MintStemButton({
                     transition: "all 0.2s",
                 }}
             >
-                {paymentAssetsLoading ? "Loading asset..." : listPending ? "Listing..." : listingPriceUnavailable ? "Price unavailable" : "List for Sale"}
+                {paymentAssetsLoading ? t("loadingAsset") : listPending ? t("listing") : listingPriceUnavailable ? t("priceUnavailable") : t("listForSale")}
             </button>
             </>
         );
@@ -707,8 +722,8 @@ export function MintStemButton({
             style={{
                 width: "100%",
                 padding: "8px 12px",
-                background: mintAndListPending || paymentAssetsLoading || listingPriceUnavailable ? "rgba(63,63,70,0.5)" : "#8b5cf6",
-                color: "#fff",
+                background: mintAndListPending || paymentAssetsLoading || listingPriceUnavailable ? "rgba(63,63,70,0.5)" : "var(--r-primary)",
+                color: mintAndListPending || paymentAssetsLoading || listingPriceUnavailable ? "#fff" : "var(--r-on-primary)",
                 border: "none",
                 borderRadius: 10,
                 fontSize: 13,
@@ -718,7 +733,7 @@ export function MintStemButton({
                 transition: "all 0.2s",
             }}
         >
-            {paymentAssetsLoading ? "Loading asset..." : mintAndListPending ? "Processing..." : listingPriceUnavailable ? "Price unavailable" : "Mint & List"}
+            {paymentAssetsLoading ? t("loadingAsset") : mintAndListPending ? t("processing") : listingPriceUnavailable ? t("priceUnavailable") : t("mint.mintListButton")}
         </button>
         </>
     );

@@ -1,6 +1,6 @@
-import { privateMetadata } from "../../../../lib/seo";
+import { privatePageMetadata } from "../../../../i18n/pageMetadata";
 
-export const metadata = privateMetadata({ title: "Remix Studio" });
+export const generateMetadata = privatePageMetadata("remixStudio");
 
 export default function RemixStudioLayout({ children }: { children: React.ReactNode }) {
   return children;

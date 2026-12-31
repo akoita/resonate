@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { StorageProvider, StorageRangeResult, StorageResult } from './storage_provider';
+import { StorageProvider, type StorageRangeResult, type StorageResult } from './storage_provider';
 import { openSync, readSync, closeSync, statSync } from 'fs';
 import { parseByteRange } from './byte_range';
 import { join } from 'path';

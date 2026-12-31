@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   getWithdrawalState,
   submitWithdrawal,
@@ -11,6 +12,8 @@ import {
 } from "../../lib/api";
 import { formatMoney, type BillingCurrency } from "../../lib/billingCurrency";
 import { Button } from "../ui/Button";
+import type { Translator } from "../../i18n/translator";
+import { activeLocale } from "../../i18n/format";
 
 type ToastFn = (toast: { type: "success" | "error" | "info" | "warning"; title: string; message: string }) => void;
 
@@ -32,15 +35,20 @@ function money(cents: number, currency: string): string {
 function day(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  return date.toLocaleDateString(activeLocale(), { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-const REFUND_STATUS: Record<string, string> = {
-  pending: "refund starting",
-  refunded: "refund sent to your card",
-  failed: "refund being retried",
-  not_needed: "nothing to refund",
+const REFUND_STATUS: Record<string, Parameters<Translator<"Billing">>[0]> = {
+  pending: "refund.pending",
+  refunded: "refund.refunded",
+  failed: "refund.failed",
+  not_needed: "refund.notNeeded",
 };
+
+function refundStatus(status: string, t: Translator<"Billing">): string {
+  const key = REFUND_STATUS[status];
+  return key ? t(key) : status;
+}
 
 export function refundLine(labels: WithdrawalLabels, contract: WithdrawableContract): string {
   const template = contract.contract === "artist_pro" ? labels.refundArtistPro : labels.refundCreditPack;
@@ -75,6 +83,7 @@ export function WithdrawContractView({
   onBack,
   onConfirm,
 }: WithdrawContractViewProps) {
+  const t = useTranslations("Billing");
   const { labels, contracts, withdrawals } = state;
   const chosen = contracts.find((c) => c.subjectId === selected) ?? null;
   if (contracts.length === 0 && withdrawals.length === 0 && step !== "done") return null;
@@ -99,7 +108,7 @@ export function WithdrawContractView({
           <ul className="withdraw-contract-list">
             {contracts.map((contract) => (
               <li key={contract.subjectId}>
-                {contract.label}, bought {day(contract.boughtAt)}: you can withdraw until {day(contract.rightEndsAt)}.
+                {t("withdraw.until", { label: contract.label, day: day(contract.boughtAt), day2: day(contract.rightEndsAt) })}
               </li>
             ))}
           </ul>
@@ -181,11 +190,10 @@ export function WithdrawContractView({
       ) : null}
 
       {withdrawals.length > 0 ? (
-        <ul className="withdraw-contract-list" aria-label="Your withdrawals">
+        <ul className="withdraw-contract-list" aria-label={t("withdraw.list")}>
           {withdrawals.map((w: ContractWithdrawalView) => (
             <li key={w.id}>
-              Withdrew from {w.label} on {day(w.withdrawnAt)}: {money(w.refundCents, w.currency)},{" "}
-              {REFUND_STATUS[w.refundStatus] ?? w.refundStatus}.
+              {t("withdraw.done", { label: w.label, day: day(w.withdrawnAt), money: money(w.refundCents, w.currency), REFUND_STATUS: refundStatus(w.refundStatus, t) })}
             </li>
           ))}
         </ul>
@@ -206,6 +214,7 @@ export function WithdrawContractSection({
   refreshKey?: number;
   onWithdrawn?: () => void;
 }) {
+  const t = useTranslations("Billing");
   const [state, setState] = useState<WithdrawalState | null>(null);
   const [step, setStep] = useState<WithdrawStep>("closed");
   const [name, setName] = useState("");
@@ -249,8 +258,8 @@ export function WithdrawContractSection({
     } catch {
       addToast({
         type: "error",
-        title: "Withdrawal not recorded",
-        message: `Something went wrong, so nothing was recorded. Please try again. ${state.labels.fallback}`,
+        title: t("withdraw.failed.title"),
+        message: t("withdraw.failed.message", { fallback: state.labels.fallback }),
       });
       setStep("form");
     } finally {

@@ -82,9 +82,30 @@ describe("PaymentRouterService x402 rail (integration)", () => {
         uri: "/uploads/router-x402.mp3",
         title: "Router x402 Vocals",
         mimeType: "audio/mpeg",
+        // Only an official stem is sold as a file (#3134).
+        source: "official",
       },
     });
     stemId = stem.id;
+    await prisma.stem.create({
+      data: {
+        id: `${TEST_PREFIX}stem_separated`,
+        trackId: `${TEST_PREFIX}track`,
+        type: "drums",
+        uri: "/uploads/router-x402-separated.mp3",
+        title: "Router x402 Separated Drums",
+        mimeType: "audio/mpeg",
+        source: "separated",
+      },
+    });
+    await prisma.stemPricing.create({
+      data: {
+        stemId: `${TEST_PREFIX}stem_separated`,
+        basePlayPriceUsd: 0.25,
+        remixLicenseUsd: 5,
+        commercialLicenseUsd: 25,
+      },
+    });
     await prisma.stemPricing.create({
       data: {
         stemId,
@@ -99,8 +120,12 @@ describe("PaymentRouterService x402 rail (integration)", () => {
     await prisma.contractEvent.deleteMany({
       where: { transactionHash: { startsWith: `x402:agent:${stemId}:` } },
     }).catch(() => {});
-    await prisma.stemPricing.deleteMany({ where: { stemId } }).catch(() => {});
-    await prisma.stem.deleteMany({ where: { id: stemId } }).catch(() => {});
+    await prisma.stemPricing
+      .deleteMany({ where: { stemId: { startsWith: `${TEST_PREFIX}stem` } } })
+      .catch(() => {});
+    await prisma.stem
+      .deleteMany({ where: { id: { startsWith: `${TEST_PREFIX}stem` } } })
+      .catch(() => {});
     await prisma.track.deleteMany({ where: { id: `${TEST_PREFIX}track` } }).catch(() => {});
     await prisma.release.deleteMany({ where: { id: `${TEST_PREFIX}release` } }).catch(() => {});
     await prisma.artist.deleteMany({ where: { id: `${TEST_PREFIX}artist` } }).catch(() => {});
@@ -128,7 +153,6 @@ describe("PaymentRouterService x402 rail (integration)", () => {
       x402Rail,
       service: new PaymentRouterService(
         new PolicyGuardService(),
-        { purchase: jest.fn() } as any,
         x402Rail as any,
         x402Config as any,
         paymentsService as any,
@@ -173,8 +197,8 @@ describe("PaymentRouterService x402 rail (integration)", () => {
       userId: `${TEST_PREFIX}user`,
       rail: "x402",
       stemId,
-      licenseType: "commercial",
-      budgetRemainingUsd: 10,
+      licenseType: "remix",
+      budgetRemainingUsd: 2,
       paymentProof: "proof",
     });
 
@@ -184,10 +208,75 @@ describe("PaymentRouterService x402 rail (integration)", () => {
         rail: "x402",
         status: "rejected",
         reason: "budget_exceeded",
-        priceUsd: 25,
+        priceUsd: 5,
       }),
     );
     expect(x402Rail.verifyAndSettle).not.toHaveBeenCalled();
+  });
+
+  it("never buys business use: no challenge is built and nothing is charged (#3133)", async () => {
+    const { service, x402Rail } = makeService();
+
+    const result = await service.purchase({
+      sessionId: `${TEST_PREFIX}session`,
+      userId: `${TEST_PREFIX}user`,
+      rail: "x402",
+      stemId,
+      licenseType: "commercial",
+      budgetRemainingUsd: 1000,
+      allowedLicenseTypes: ["personal", "remix", "commercial"],
+      paymentProof: "proof",
+    });
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: false,
+        rail: "x402",
+        status: "rejected",
+        reason: "license_not_allowed",
+        message: expect.stringContaining("Ask the artist"),
+      }),
+    );
+    expect(x402Rail.buildPaymentChallenge).not.toHaveBeenCalled();
+    expect(x402Rail.verifyAndSettle).not.toHaveBeenCalled();
+  });
+
+  it("never buys a separated part, under any licence: it is not sold as a file (#3134)", async () => {
+    const { service, x402Rail } = makeService();
+
+    for (const licenseType of ["personal", "remix"] as const) {
+      // With and without a proof: neither a challenge nor a settlement.
+      for (const paymentProof of [undefined, "proof"]) {
+        const result = await service.purchase({
+          sessionId: `${TEST_PREFIX}session`,
+          userId: `${TEST_PREFIX}user`,
+          rail: "x402",
+          stemId: `${TEST_PREFIX}stem_separated`,
+          licenseType,
+          budgetRemainingUsd: 1000,
+          allowedLicenseTypes: ["personal", "remix"],
+          paymentProof,
+        });
+
+        expect(result).toEqual(
+          expect.objectContaining({
+            success: false,
+            rail: "x402",
+            status: "rejected",
+            reason: "separated_stem_not_sold",
+            message: expect.stringContaining("not sold as a file"),
+            stemId: `${TEST_PREFIX}stem_separated`,
+          }),
+        );
+      }
+    }
+    expect(x402Rail.buildPaymentChallenge).not.toHaveBeenCalled();
+    expect(x402Rail.verifyAndSettle).not.toHaveBeenCalled();
+    expect(
+      await prisma.contractEvent.count({
+        where: { transactionHash: { startsWith: `x402:agent:${TEST_PREFIX}stem_separated:` } },
+      }),
+    ).toBe(0);
   });
 
   it("normalizes x402 verification failures", async () => {

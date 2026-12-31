@@ -232,9 +232,21 @@ artist discovery:
 - Trending rankings;
 - engagement used to rank Top Artists.
 
+Browsing lists leave them out by default too. `GET /catalog/published`, which
+feeds Home and `/catalog` (releases, artists and stems), drops a release when
+every one of its tracks is `ALL`; a mixed release stays. A signed-in listener
+can turn on **Show AI-generated music** in Settings → Taste memory
+(`ListenerTasteMemorySettings.showAiGeneratedMusic`, default off) to list them.
+The choice affects those lists only, never the promotional surfaces above. A
+visitor always gets the default. The same route with `primaryArtist` stays
+complete, because the listener went to that artist's page, and management forms
+(the show campaign form) pass `includeAiGenerated=true` to pick from every
+artist. Releases whose recorded source is Resonate's own generation tools are
+left out too, even when a legacy copy's tracks are still `UNDECLARED`.
+
 This promotion rule is not a delisting. Fully AI-generated tracks remain
-available through direct catalog/search, artist pages, owned playlists,
-release links and playback. Since 2026-12-05 they are also never paid (see
+available through search, artist pages, owned playlists, release links and
+playback. Since 2026-12-05 they are also never paid (see
 [Never paid](#never-paid-fully-ai-generated-music)). `PARTLY` tracks remain
 promotion-eligible with disclosure.
 `UNDECLARED` legacy tracks remain available and honestly labeled while the
@@ -285,8 +297,10 @@ craft:
   `properties.ai_disclosure_level`); the Library hides Resell Stem. The helper
   is `web/src/lib/fullyAiNotForSale.ts`.
 
-Not yet done (tracked in #2884): opening generation tools to listeners
-without an artist profile, the creator tier price for AI tools, cancelling
+Generation tools are open to listeners without an artist profile (#3000); see
+[AI Music Generation](ai_music_generation.md#who-can-use-it).
+
+Not yet done (tracked in #2884): the creator tier price for AI tools, cancelling
 on-chain listings minted before this rule (they are hidden, not cancelled),
 Listener Pro allocation, and a declaration dispute path for a track wrongly
 declared as human-made.
@@ -338,6 +352,8 @@ Focused validation should cover:
   eligibility in `backend/src/tests/ai-disclosure.policy.spec.ts`;
 - required upload declarations, native/remix provenance, honest legacy state,
   public response redaction, and direct catalog/marketplace availability;
+- the default browsing filter, the opt-in and the artist-page exception in
+  `backend/src/tests/catalog_ai_browse.integration.spec.ts`;
 - exclusion of `ALL` from recommendations, AI DJ, Trending, and Top Artists;
 - continued promotion eligibility and labels for `PARTLY`;
 - upload controls and shared badge copy in web tests;
@@ -374,7 +390,7 @@ Tracked by the [AI Music Integrity epic
   artist identity, project files/stems, session evidence, or third-party
   verification), planned separately under the epic;
 - general-purpose DDEX XML import/export;
-- listener access to generation tools, the creator-tier price, and removal of
+- the creator-tier price, and removal of
   marketplace listings minted before the 2026-12-05 never-paid rule.
 
 ## References

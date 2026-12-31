@@ -38,6 +38,11 @@ export const ADMIN_AUDIT_ACTIONS = [
   "entitlement_grant.created",
   "entitlement_grant.revoked",
   "dmca.reports_viewed",
+  "disputes.queue_viewed",
+  "dispute.review_started",
+  "dispute.resolved",
+  "dispute.escalated_to_jury",
+  "dispute.jury_finalized",
   "dmca.report_resolved",
   "trust.artist_verified",
   "trust.upload_limits_changed",
@@ -55,6 +60,13 @@ export const ADMIN_AUDIT_ACTIONS = [
   "catalog_visibility.viewed",
   "catalog_visibility.artist_set",
   "catalog_visibility.all_set",
+  /** #3163: one release of a restricted artist opened to everyone, or closed again (release id and the new state). */
+  "catalog_visibility.releases_viewed",
+  "catalog_visibility.release_set",
+  /** #3081: listeners' own music: room used, a listener blocked or unblocked, copies taken offline (ids and counts). */
+  "personal_uploads.viewed",
+  "personal_uploads.block_set",
+  "personal_uploads.files_removed",
   /** #2863: an admin took one outside assistant's access away from every listener (client id and count). */
   "assistant_client.revoked",
   "curation.reports_viewed",
@@ -144,6 +156,7 @@ export const ADMIN_AUDIT_ACTIONS = [
   /** #2667: the support queue (ids and status codes; never the message or an address). */
   "support.requests_viewed",
   "support.request_status_changed",
+  "support.screenshot_viewed",
   "preview_measures.viewed",
   "composition.usage_exported",
   "composition.support_viewed",

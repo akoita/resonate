@@ -199,6 +199,8 @@ export class CrateExportService {
             where: {
               buyerAddress: wallet.address.toLowerCase(),
               listing: { stemId: { in: stemIds } },
+              // A licence without its file exports nothing (#3134).
+              deliversFile: true,
             },
             select: {
               licenseType: true,

@@ -7,7 +7,7 @@
  */
 
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { SessionsController } from '../modules/sessions/sessions.controller';
 import { PlaybackIntentsService } from '../modules/sessions/playback_intents.service';
 import { SessionsService } from '../modules/sessions/sessions.service';

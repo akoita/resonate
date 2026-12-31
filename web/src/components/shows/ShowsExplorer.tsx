@@ -31,6 +31,7 @@ export function ShowsExplorer({
   activeFilter: ShowsExplorerFilter;
   options: CampaignListOptions;
 }) {
+  const tShowsPage = useTranslations("ShowsPage");
   const { token } = useAuth();
   const t = useTranslations("Shows");
   const locale = useLocale();
@@ -59,13 +60,10 @@ export function ShowsExplorer({
       {/* ── Cinematic intro banner ── */}
       <header className="shows-page__intro">
         <div className="shows-page__intro-body">
-          <span className="shows-home-section__kicker">Resonate Shows</span>
-          <h1 className="shows-page__title">Fans bring the&nbsp;show.</h1>
+          <span className="shows-home-section__kicker">{tShowsPage("kicker")}</span>
+          <h1 className="shows-page__title">{tShowsPage("title")}</h1>
           <p className="shows-page__lede">
-            Pick an artist and a city, and pledge toward the show. Your pledge
-            is held safely until the show is booked. When enough fans join in,
-            the artist&apos;s team sees real demand, not just likes. If the show
-            doesn&apos;t happen, every backer can claim their pledge back.
+            {tShowsPage("lead")}
           </p>
         </div>
 
@@ -98,12 +96,12 @@ export function ShowsExplorer({
       </header>
 
       {/* ── Campaign grid ── */}
-      <section aria-label="All campaigns">
+      <section aria-label={tShowsPage("all")}>
         <div className="shows-page__toolbar" style={{ marginBottom: 20 }}>
-          <h2 className="shows-page__toolbar-heading">All campaigns</h2>
+          <h2 className="shows-page__toolbar-heading">{tShowsPage("all")}</h2>
           <ShowsCampaignFilters activeFilter={activeFilter} />
           <Link href="/shows/create" className="shows-page__create-link">
-            Create campaign
+            {tShowsPage("create")}
           </Link>
         </div>
         {campaigns.length > 0 ? (
@@ -116,16 +114,14 @@ export function ShowsExplorer({
           <div className="shows-page__empty" role="status">
             <strong>
               {activeFilter === "default"
-                ? "No campaigns are open for pledges right now."
-                : "No campaigns match this filter."}
+                ? tShowsPage("none")
+                : tShowsPage("noMatch")}
             </strong>
             <p>
-              Propose a show for an artist in your city. Pledges are held
-              safely, and backers can claim them back if the show doesn&apos;t
-              happen.
+              {tShowsPage("propose")}
             </p>
             <Link href="/shows/create" className="shows-page__create-link">
-              Create campaign
+              {tShowsPage("create")}
             </Link>
           </div>
         )}

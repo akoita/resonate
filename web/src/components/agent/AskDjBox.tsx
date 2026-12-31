@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type SyntheticEvent } from "react";
 import { askDj, previewTasteEdits, type AskDjAnswerLine, type AskDjResponse, type ProposedTasteEdit } from "../../lib/api";
 import { recordProductAnalytics, type ProductAnalyticsPayload } from "../../lib/productAnalytics";
 import { createSessionPlaylist } from "../../lib/playlistStore";
-import { SPEECH_ERROR_TEXT } from "../../lib/speechInput";
+import { SPEECH_ERROR_KEYS } from "../../lib/speechInput";
+import { formatDate } from "../../i18n/format";
 import { trackAboutSourceLabel } from "../../lib/trackAbout";
 import TasteEditSection from "../settings/TasteEditSection";
 import { useToast } from "../ui/Toast";
@@ -49,10 +51,6 @@ export const ASK_DJ_OPEN_KEY = "resonate.askDj.open.v1";
 /** Set once the listener has read the microphone notice and chosen to use it. */
 export const ASK_DJ_VOICE_NOTICE_KEY = "resonate.askDj.voiceNotice.v1";
 
-/** Shown once, before the first use of the microphone. */
-export const VOICE_NOTICE =
-  "The microphone uses your browser\u2019s own speech recognition, which may send your voice to the browser maker\u2019s speech service. Resonate never receives the audio, and nothing is sent until you press Ask.";
-
 function readFlag(key: string): boolean {
   try {
     return typeof window !== "undefined" && window.localStorage.getItem(key) === "1";
@@ -69,9 +67,6 @@ function writeFlag(key: string, on: boolean) {
     // Private mode or storage off: the choice lasts for this page only.
   }
 }
-
-const UNCLEAR =
-  "I didn't catch that. Ask who this is or what key it's in, say \"a bit slower\" or \"no more drill\", or describe what you want to hear.";
 
 /**
  * What an "Ask the DJ" sentence is counted as (#2773, #2776): labels, flags and the playing
@@ -112,6 +107,8 @@ export function AskDjBox({
   collapsible = false,
   className = "",
 }: Props) {
+  const t = useTranslations("Dj");
+  const locale = useLocale();
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState(false);
@@ -125,6 +122,8 @@ export function AskDjBox({
   // #2774: optional voice input; heard words fill the box for the listener to check and send.
   const voice = useSpeechInput({
     maxLength: ASK_DJ_MAX_LENGTH,
+    // Ask the DJ reads English only, whatever the page's language.
+    lang: "en",
     onText: setText,
     onEnd: () => inputRef.current?.focus(),
   });
@@ -177,7 +176,7 @@ export function AskDjBox({
     // The sentence is on its way: a late result must not refill the box.
     if (voice.listening) voice.cancel();
     if (!token) {
-      setReply({ kind: "note", text: "Sign in to ask the DJ." });
+      setReply({ kind: "note", text: t("ask.signIn") });
       return;
     }
     setBusy(true);
@@ -201,38 +200,36 @@ export function AskDjBox({
           } else if (onHandOff) {
             onHandOff("steer", sentence);
           } else {
-            setReply({ kind: "note", text: "Steering works while an AI DJ session is live.", href: { label: "Open AI DJ", to: "/dj" } });
+            setReply({ kind: "note", text: t("ask.steerNeedsSession"), href: { label: t("ask.openDj"), to: "/dj" } });
           }
           break;
         case "start":
           if (onStart) {
             onStart(sentence);
-            setReply({ kind: "note", text: sessionId
-              ? "I put that in the session box. Press Update session to play it."
-              : "I put that in the session box. Press Start session to play it." });
+            setReply({ kind: "note", text: t("ask.putInBox", { live: sessionId ? "yes" : "no" }) });
           } else if (onHandOff) {
             onHandOff("start", sentence);
           } else {
-            setReply({ kind: "note", text: "Start a session on the AI DJ page.", href: { label: "Open AI DJ", to: "/dj" } });
+            setReply({ kind: "note", text: t("ask.startOnPage"), href: { label: t("ask.openDj"), to: "/dj" } });
           }
           break;
         case "playlist":
           setReply(sessionTrackIds.length > 0
             ? { kind: "playlist", status: "confirm" }
-            : { kind: "note", text: "There's no DJ session with tracks to save yet." });
+            : { kind: "note", text: t("ask.nothingToSave") });
           break;
         case "remember": {
           const preview = await previewTasteEdits(token, sentence);
           setReply(preview.items.length > 0
             ? { kind: "remember", proposal: { key: `${Date.now()}`, items: preview.items } }
-            : { kind: "note", text: "I couldn't find a taste to remember in that. Try \"less drill\" or \"more jazz\"." });
+            : { kind: "note", text: t("ask.noTaste") });
           break;
         }
         default:
-          setReply({ kind: "note", text: UNCLEAR });
+          setReply({ kind: "note", text: t("ask.unclear") });
       }
     } catch {
-      setReply({ kind: "note", text: "The DJ couldn't answer just now. Your music keeps playing; try again in a moment." });
+      setReply({ kind: "note", text: t("ask.failed") });
     } finally {
       setBusy(false);
     }
@@ -241,29 +238,31 @@ export function AskDjBox({
   const savePlaylist = async () => {
     setReply({ kind: "playlist", status: "saving" });
     try {
-      const name = `AI DJ session, ${new Date().toLocaleDateString()}`;
+      const name = t("ask.playlistName", {
+        date: formatDate(new Date(), { year: "numeric", month: "numeric", day: "numeric" }, locale),
+      });
       const playlist = await createSessionPlaylist(name, sessionTrackIds);
       setReply({ kind: "playlist", status: "saved", playlistId: playlist.id });
     } catch (error) {
       setReply({
         kind: "playlist",
         status: "error",
-        message: error instanceof Error && error.message ? error.message : "Could not save. Please try again.",
+        message: error instanceof Error && error.message ? error.message : t("ask.saveFailed"),
       });
     }
   };
 
   const voiceStatus = voice.listening
-    ? "Listening\u2026 Check the words, then press Ask."
+    ? t("ask.listening")
     : voice.error
-      ? SPEECH_ERROR_TEXT[voice.error]
+      ? t(SPEECH_ERROR_KEYS[voice.error])
       : "";
 
   const form = (
     <form className="ask-dj__form" onSubmit={(event) => void submit(event)} onKeyDown={onFormKeyDown}>
       {collapsible ? null : (
         <label className="ask-dj__label" htmlFor={inputId}>
-          Ask the DJ
+          {t("ask.label")}
         </label>
       )}
       <div className="ask-dj__row">
@@ -275,10 +274,10 @@ export function AskDjBox({
           value={text}
           onChange={(event) => setText(event.target.value)}
           maxLength={ASK_DJ_MAX_LENGTH}
-          placeholder="Who is this? A bit slower…"
+          placeholder={t("ask.placeholder")}
           autoComplete="off"
           enterKeyHint="send"
-          aria-label={collapsible ? "Ask the DJ" : undefined}
+          aria-label={collapsible ? t("ask.label") : undefined}
           aria-describedby={hintId}
           disabled={busy}
         />
@@ -287,9 +286,9 @@ export function AskDjBox({
             type="button"
             className="ask-dj__mic"
             aria-pressed={voice.listening}
-            aria-label="Voice input"
+            aria-label={t("ask.voice")}
             aria-describedby={voiceHintId}
-            title={voice.listening ? "Stop listening (Escape)" : "Speak instead of typing"}
+            title={t(voice.listening ? "ask.voiceStop" : "ask.voiceStart")}
             onClick={onMic}
             disabled={busy}
           >
@@ -297,21 +296,21 @@ export function AskDjBox({
           </button>
         ) : null}
         <button type="submit" className="ask-dj__send" disabled={busy || text.trim().length === 0} aria-busy={busy}>
-          {busy ? "Asking…" : "Ask"}
+          {t(busy ? "ask.sending" : "ask.send")}
         </button>
       </div>
       <p id={hintId} className="ask-dj__hint">
-        Ask about the track, steer the mix or save it as a playlist. Nothing you type is kept.
+        {t("ask.hint")}
       </p>
       {voice.supported && voiceNotice ? (
         <div className="ask-dj__voice-notice">
-          <p className="ask-dj__hint">{VOICE_NOTICE}</p>
+          <p className="ask-dj__hint">{t("ask.voiceNotice")}</p>
           <div className="ask-dj__actions">
             <button type="button" className="ask-dj__secondary" onClick={acceptVoiceNotice}>
-              Use the microphone
+              {t("ask.voiceAccept")}
             </button>
             <button type="button" className="ask-dj__link" onClick={() => setVoiceNotice(false)}>
-              Not now
+              {t("ask.notNow")}
             </button>
           </div>
         </div>
@@ -345,7 +344,7 @@ export function AskDjBox({
       >
         <summary className="ask-dj__summary">
           <ChatIcon />
-          <span>Ask the DJ</span>
+          <span>{t("ask.label")}</span>
         </summary>
         <div className="ask-dj__body">
           {form}
@@ -378,6 +377,8 @@ export function AskDjReplyView({
   onDismiss: () => void;
   addToast: Parameters<typeof TasteEditSection>[0]["addToast"];
 }) {
+  const t = useTranslations("Dj");
+  const tAbout = useTranslations("TrackAbout");
   return (
     <div className="ask-dj__reply" role="status" aria-live="polite">
       {reply?.kind === "answer" ? (
@@ -385,7 +386,7 @@ export function AskDjReplyView({
           {reply.lines.map((line, index) => (
             <li key={index}>
               <span>{line.text}</span>
-              {line.source ? <span className="ask-dj__source">{trackAboutSourceLabel(line.source)}</span> : null}
+              {line.source ? <span className="ask-dj__source">{trackAboutSourceLabel(line.source, tAbout)}</span> : null}
             </li>
           ))}
         </ul>
@@ -397,29 +398,29 @@ export function AskDjReplyView({
       ) : reply?.kind === "playlist" ? (
         reply.status === "saved" ? (
           <p className="ask-dj__note">
-            Saved as a playlist.{" "}
-            {reply.playlistId ? <Link href={`/playlist/${encodeURIComponent(reply.playlistId)}`}>Open it</Link> : null}
+            {t("ask.saved")}{" "}
+            {reply.playlistId ? <Link href={`/playlist/${encodeURIComponent(reply.playlistId)}`}>{t("ask.openIt")}</Link> : null}
           </p>
         ) : reply.status === "error" ? (
           <p className="ask-dj__note">{reply.message}</p>
         ) : (
           <div className="ask-dj__confirm">
             <p className="ask-dj__note">
-              Save the {trackCount} track{trackCount === 1 ? "" : "s"} of this session as a playlist?
+              {t("ask.confirmSave", { count: trackCount })}
             </p>
             <div className="ask-dj__actions">
               <button type="button" className="ask-dj__send" onClick={onSave} disabled={reply.status === "saving"}>
-                {reply.status === "saving" ? "Saving…" : "Save playlist"}
+                {t(reply.status === "saving" ? "ask.saving" : "ask.savePlaylist")}
               </button>
               <button type="button" className="ask-dj__secondary" onClick={onDismiss} disabled={reply.status === "saving"}>
-                Not now
+                {t("ask.notNow")}
               </button>
             </div>
           </div>
         )
       ) : reply?.kind === "remember" ? (
         <div className="ask-dj__remember">
-          <p className="ask-dj__note">Here&apos;s what I would remember about your taste. Nothing changes until you apply it.</p>
+          <p className="ask-dj__note">{t("ask.remember")}</p>
           <TasteEditSection token={token} addToast={addToast} onApplied={onDismiss} proposal={reply.proposal} />
         </div>
       ) : null}

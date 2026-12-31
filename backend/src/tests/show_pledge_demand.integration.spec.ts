@@ -1,6 +1,6 @@
 import { prisma } from "../db/prisma";
 import { AnalyticsConsentService, ANALYTICS_CONSENT_POLICY_VERSION } from "../modules/analytics/analytics_consent.service";
-import { AnalyticsEventStore, PrismaAnalyticsEventStore } from "../modules/analytics/analytics_event_store";
+import { type AnalyticsEventStore, PrismaAnalyticsEventStore } from "../modules/analytics/analytics_event_store";
 import { AnalyticsIngestService } from "../modules/analytics/analytics_ingest.service";
 import { AnalyticsInstrumentationService } from "../modules/analytics/analytics_instrumentation.service";
 import { SceneScoutService } from "../modules/scene_scout/scene_scout.service";

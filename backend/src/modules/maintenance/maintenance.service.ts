@@ -2,9 +2,9 @@ import { Injectable, Logger, Optional } from "@nestjs/common";
 import { createPrismaClient } from "../../db/prisma_client";
 import { AnalyticsGovernanceService } from "../analytics/analytics_governance.service";
 import { AnalyticsPipelineObservabilityService } from "../analytics/analytics_observability.service";
-import { AnalyticsWarehouseLoadRequest, AnalyticsWarehouseLoaderService } from "../analytics/analytics_warehouse_loader";
+import { type AnalyticsWarehouseLoadRequest, AnalyticsWarehouseLoaderService } from "../analytics/analytics_warehouse_loader";
 import {
-  CommunityCohortGenerationRequest,
+  type CommunityCohortGenerationRequest,
   CommunityCohortGenerationService,
 } from "../community/community_cohort_generation.service";
 import { CommunityCohortQualityService } from "../community/community_cohort_quality.service";

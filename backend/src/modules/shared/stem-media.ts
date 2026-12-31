@@ -1,7 +1,7 @@
 /**
  * Audio formats a stem can be stored and delivered in (#1976).
  *
- * Separated stems are MP3 320 kbps; official stems are lossless WAV or FLAC and
+ * Separated stems are MP3 320 kbps or FLAC; official stems are lossless WAV or FLAC and
  * are delivered as uploaded. Every place that names a downloaded stem or sets
  * its Content-Type reads `Stem.mimeType` through this module instead of
  * assuming MP3. Pure; no I/O.
@@ -83,7 +83,17 @@ export function rekordboxKind(mimeType: string | null | undefined): string {
   return REKORDBOX_KIND[stemFileExtension(mimeType)] ?? "MP3 File";
 }
 
-/** Whether a stored MIME type is one of the lossless official-stem formats. */
+/**
+ * The format of a stem file the separation worker produced, read from its file
+ * name. Workers that predate FLAC output only write MP3, the default.
+ */
+export function separatedStemMedia(uri: string): { extension: "mp3" | "flac"; mimeType: string } {
+  return /\.flac(?:$|[?#])/i.test(uri)
+    ? { extension: "flac", mimeType: "audio/flac" }
+    : { extension: "mp3", mimeType: MP3_MIME_TYPE };
+}
+
+/** Whether a stored MIME type is one of the lossless stem formats. */
 export function isLosslessStemMime(mimeType: string | null | undefined): boolean {
   const extension = EXTENSION_BY_MIME[baseMime(mimeType)];
   return extension === "wav" || extension === "flac";

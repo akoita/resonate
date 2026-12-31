@@ -1,0 +1,12 @@
+[profile.default]
+src = "vendor/kernel-7579-plugins/src"
+test = "test"
+out = "out"
+libs = ["vendor/kernel-7579-plugins/dependencies"]
+solc_version = "0.8.30"
+via_ir = true
+optimizer = true
+optimizer_runs = 200
+evm_version = "prague"
+# The test contract embeds Kernel, the factory and every module.
+disable_code_size_limit = true

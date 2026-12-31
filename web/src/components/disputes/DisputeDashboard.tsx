@@ -3,9 +3,13 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
+import AuthGate from "../auth/AuthGate";
+import { castDisputeJuryVote } from "../../lib/api";
 import { useDisputeNotifications } from "../../hooks/useDisputeNotifications";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { activeLocale } from "../../i18n/format";
 
 interface DisputeEvidence {
   id: string;
@@ -148,7 +152,7 @@ function IconUser({ size = 12 }: { size?: number }) {
 
 /* ── Lifecycle Stepper ─────────────────────────────────────────── */
 
-const LIFECYCLE_STEPS = ["Filed", "Evidence", "Review", "Jury", "Resolved"] as const;
+const LIFECYCLE_STEPS = ["stage.filed", "stage.evidence", "stage.review", "stage.jury", "stage.resolved"] as const;
 const LIFECYCLE_INDEX: Record<string, number> = {
   filed: 0,
   evidence: 1,
@@ -160,6 +164,7 @@ const LIFECYCLE_INDEX: Record<string, number> = {
 };
 
 function LifecycleStepper({ status }: { status: string }) {
+  const tStage = useTranslations("Disputes");
   const currentIdx = LIFECYCLE_INDEX[status.toLowerCase()] ?? 0;
   const isAppealed = status.toLowerCase() === "appealed";
 
@@ -199,7 +204,7 @@ function LifecycleStepper({ status }: { status: string }) {
                 letterSpacing: "0.5px",
                 whiteSpace: "nowrap",
               }}>
-                {step}
+                {tStage(step)}
               </span>
             </div>
             {i < LIFECYCLE_STEPS.length - 1 && (
@@ -258,7 +263,7 @@ function ScoreRing({ score, maxScore = 50 }: { score: number; maxScore?: number 
 const statusColorMap: Record<string, string> = {
   filed: "#f59e0b",
   evidence: "#3b82f6",
-  review: "#8b5cf6",
+  review: "#D4D4D4",
   escalated: "#ec4899",
   jury_voting: "#14b8a6",
   resolved: "#10b981",
@@ -272,6 +277,7 @@ const outcomeColorMap: Record<string, string> = {
 };
 
 export default function DisputeDashboard() {
+  const tDisputes = useTranslations("Disputes");
   const { address, status: authStatus, token } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -448,35 +454,30 @@ export default function DisputeDashboard() {
 
   const castJuryVote = useCallback(
     async (disputeId: string, vote: "reporter" | "creator") => {
-      if (!address) return;
+      if (!address || !token) return;
       setVotePendingId(disputeId);
       try {
-        const res = await fetch(`/api/metadata/disputes/${disputeId}/jury-vote`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jurorAddr: address, vote }),
-        });
-        if (!res.ok) throw new Error("Vote failed");
+        await castDisputeJuryVote(token, disputeId, { jurorAddr: address, vote });
         await fetchDisputes();
       } catch {
-        window.alert("Unable to submit jury vote.");
+        window.alert(tDisputes("voteFailed"));
       } finally {
         setVotePendingId(null);
       }
     },
-    [address, fetchDisputes],
+    [address, token, fetchDisputes, tDisputes],
   );
 
   /* ── Render helpers ──────────────────────────────────────────── */
 
   const renderTimeline = (d: Dispute) => {
     const events: { label: string; date: string; color: string }[] = [
-      { label: "Filed", date: d.createdAt, color: "#f59e0b" },
+      { label: tDisputes("timeline.filed"), date: d.createdAt, color: "#f59e0b" },
     ];
-    if (d.escalatedToJuryAt) events.push({ label: "Escalated to jury", date: d.escalatedToJuryAt, color: "#ec4899" });
-    if (d.juryDeadlineAt) events.push({ label: "Voting deadline", date: d.juryDeadlineAt, color: "#14b8a6" });
-    if (d.juryFinalizedAt) events.push({ label: "Jury finalized", date: d.juryFinalizedAt, color: "#10b981" });
-    if (d.resolvedAt) events.push({ label: "Resolved", date: d.resolvedAt, color: "#10b981" });
+    if (d.escalatedToJuryAt) events.push({ label: tDisputes("timeline.escalated"), date: d.escalatedToJuryAt, color: "#ec4899" });
+    if (d.juryDeadlineAt) events.push({ label: tDisputes("timeline.deadline"), date: d.juryDeadlineAt, color: "#14b8a6" });
+    if (d.juryFinalizedAt) events.push({ label: tDisputes("timeline.finalized"), date: d.juryFinalizedAt, color: "#10b981" });
+    if (d.resolvedAt) events.push({ label: tDisputes("timeline.resolved"), date: d.resolvedAt, color: "#10b981" });
 
     return (
       <div style={{ position: "relative", paddingLeft: "20px" }}>
@@ -505,8 +506,8 @@ export default function DisputeDashboard() {
             }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
               <span style={{ fontSize: "12px", color: "rgba(255,255,255,0.75)", fontWeight: 500 }}>{event.label}</span>
-              <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", whiteSpace: "nowrap" }}>
-                {new Date(event.date).toLocaleString()}
+              <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)", whiteSpace: "nowrap" }}>
+                {new Date(event.date).toLocaleString(activeLocale())}
               </span>
             </div>
           </div>
@@ -526,9 +527,9 @@ export default function DisputeDashboard() {
     return (
       <div style={{ marginBottom: "12px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", marginBottom: "4px" }}>
-          <span style={{ color: "#10b981" }}>Reporter {forReporter}</span>
-          <span style={{ color: "rgba(255,255,255,0.35)" }}>{total - forReporter - forCreator} pending</span>
-          <span style={{ color: "#ef4444" }}>Creator {forCreator}</span>
+          <span style={{ color: "#10b981" }}>{tDisputes("reporterVotes", { forReporter })}</span>
+          <span style={{ color: "var(--r-on-surface-muted)" }}>{tDisputes("pendingVotes", { total: total - forReporter - forCreator })}</span>
+          <span style={{ color: "#ef4444" }}>{tDisputes("creatorVotes", { forCreator })}</span>
         </div>
         <div style={{ display: "flex", height: "6px", borderRadius: "3px", overflow: "hidden", background: "rgba(255,255,255,0.06)" }}>
           {pctReporter > 0 && (
@@ -549,18 +550,18 @@ export default function DisputeDashboard() {
     const config = {
       reporter: {
         icon: <IconMegaphone size={32} />,
-        title: "No reports filed yet",
-        description: "When you report content, your disputes will appear here",
+        title: tDisputes("empty.reports"),
+        description: tDisputes("empty.reportsBody"),
       },
       creator: {
         icon: <IconShield size={32} />,
-        title: "No disputes against your content",
-        description: "Your content is clear of any disputes",
+        title: tDisputes("empty.against"),
+        description: tDisputes("empty.againstBody"),
       },
       juror: {
         icon: <IconBallot size={32} />,
-        title: "No jury assignments yet",
-        description: "When you're selected for jury duty, cases will appear here",
+        title: tDisputes("empty.jury"),
+        description: tDisputes("empty.juryBody"),
       },
     }[tab];
 
@@ -579,8 +580,8 @@ export default function DisputeDashboard() {
         }}>
           {config.icon}
         </div>
-        <div style={{ fontSize: "16px", fontWeight: 600, color: "rgba(255,255,255,0.5)" }}>{config.title}</div>
-        <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.3)" }}>{config.description}</div>
+        <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--r-on-surface-muted)" }}>{config.title}</div>
+        <div style={{ fontSize: "13px", color: "var(--r-on-surface-muted)" }}>{config.description}</div>
       </div>
     );
   };
@@ -616,22 +617,7 @@ export default function DisputeDashboard() {
   if (!address) {
     return (
       <div style={containerStyle}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "80px 20px", gap: "16px" }}>
-          <div style={{
-            width: "72px",
-            height: "72px",
-            borderRadius: "18px",
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.06)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "rgba(255,255,255,0.2)",
-          }}>
-            <IconScale />
-          </div>
-          <p style={{ opacity: 0.4, fontSize: "14px" }}>Sign in to view disputes</p>
-        </div>
+        <AuthGate title={tDisputes("signIn")}>{null}</AuthGate>
       </div>
     );
   }
@@ -673,13 +659,13 @@ export default function DisputeDashboard() {
       <div style={headerStyle}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-            <div style={{ color: "#7c5cff" }}><IconScale /></div>
+            <div style={{ color: "var(--r-on-surface-variant)" }}><IconScale /></div>
             <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>
-              Dispute Center
+              {tDisputes("title")}
             </h1>
           </div>
-          <p style={{ margin: 0, fontSize: "13px", color: "rgba(255,255,255,0.4)" }}>
-            Manage disputes, review evidence, serve on juries
+          <p style={{ margin: 0, fontSize: "13px", color: "var(--r-on-surface-muted)" }}>
+            {tDisputes("lead")}
           </p>
         </div>
 
@@ -687,8 +673,8 @@ export default function DisputeDashboard() {
           <div style={repBadgeStyle}>
             <ScoreRing score={reputation.effectiveScore} />
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                Reputation
+              <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                {tDisputes("reputation")}
               </span>
               <div style={{ display: "flex", gap: "8px" }}>
                 <span style={{
@@ -702,7 +688,7 @@ export default function DisputeDashboard() {
                   background: "rgba(16,185,129,0.1)",
                   color: "#10b981",
                 }}>
-                  {reputation.successfulFlags} upheld
+                  {tDisputes("upheld", { successfulFlags: reputation.successfulFlags })}
                 </span>
                 <span style={{
                   display: "inline-flex",
@@ -715,7 +701,7 @@ export default function DisputeDashboard() {
                   background: "rgba(239,68,68,0.1)",
                   color: "#ef4444",
                 }}>
-                  {reputation.rejectedFlags} rejected
+                  {tDisputes("rejected", { rejectedFlags: reputation.rejectedFlags })}
                 </span>
               </div>
               {reputation.requiresHumanVerification && (
@@ -727,7 +713,7 @@ export default function DisputeDashboard() {
                     background: "#f59e0b",
                     animation: "stepper-pulse 2s ease-in-out infinite",
                   }} />
-                  Verification required
+                  {tDisputes("verificationRequired")}
                 </div>
               )}
             </div>
@@ -738,9 +724,9 @@ export default function DisputeDashboard() {
       {/* ── Tab Bar ───────────────────────────────────────────── */}
       <div style={tabBarStyle}>
         {([
-          { id: "reporter" as Tab, label: "My Reports", icon: <IconMegaphone />, count: tabCounts.reporter },
-          { id: "creator" as Tab, label: "Against My Content", icon: <IconShield />, count: tabCounts.creator },
-          { id: "juror" as Tab, label: "Jury Duty", icon: <IconBallot />, count: tabCounts.juror },
+          { id: "reporter" as Tab, label: tDisputes("tab.reports"), icon: <IconMegaphone />, count: tabCounts.reporter },
+          { id: "creator" as Tab, label: tDisputes("tab.against"), icon: <IconShield />, count: tabCounts.creator },
+          { id: "juror" as Tab, label: tDisputes("tab.jury"), icon: <IconBallot />, count: tabCounts.juror },
         ]).map((t) => (
           <button
             key={t.id}
@@ -755,8 +741,8 @@ export default function DisputeDashboard() {
             {t.count > 0 && (
               <span style={{
                 ...countBadgeStyle,
-                background: tab === t.id ? "rgba(124,92,255,0.2)" : "rgba(255,255,255,0.08)",
-                color: tab === t.id ? "#c4b5fd" : "rgba(255,255,255,0.5)",
+                background: tab === t.id ? "rgba(255, 255, 255, 0.1)" : "rgba(255,255,255,0.08)",
+                color: tab === t.id ? "var(--r-on-surface-variant)" : "rgba(255,255,255,0.5)",
               }}>
                 {t.count}
               </span>
@@ -768,9 +754,9 @@ export default function DisputeDashboard() {
       {/* ── Focus banner ──────────────────────────────────────── */}
       {highlightedDisputeId && (
         <div style={contextBannerStyle}>
-          <span style={{ fontWeight: 600 }}>Focused dispute</span>
+          <span style={{ fontWeight: 600 }}>{tDisputes("focused")}</span>
           <span style={{ opacity: 0.7 }}>
-            Showing the dispute opened from your notification.
+            {tDisputes("focusedBody")}
           </span>
         </div>
       )}
@@ -804,17 +790,17 @@ export default function DisputeDashboard() {
                 <div style={cardHeaderStyle}>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                     <span style={{ fontWeight: 600, fontSize: "14px", fontFamily: "monospace" }}>
-                      Token #{d.tokenId.length > 16 ? `${d.tokenId.slice(0, 8)}...${d.tokenId.slice(-4)}` : d.tokenId}
+                      {tDisputes("token", { value: d.tokenId.length > 16 ? `${d.tokenId.slice(0, 8)}...${d.tokenId.slice(-4)}` : d.tokenId })}
                     </span>
                     <button
                       onClick={() => copyToClipboard(d.tokenId, `token-${d.id}`)}
                       style={copyBtnStyle}
-                      title="Copy token ID"
+                      title={tDisputes("copyToken")}
                     >
                       {copiedId === `token-${d.id}` ? <IconCheck /> : <IconCopy />}
                     </button>
                     {isHighlighted && (
-                      <span style={focusedBadgeStyle}>From notification</span>
+                      <span style={focusedBadgeStyle}>{tDisputes("fromNotification")}</span>
                     )}
                     <span style={{
                       ...statusBadgeStyle,
@@ -835,7 +821,7 @@ export default function DisputeDashboard() {
                     )}
                   </div>
                   <span style={{ fontSize: "12px", opacity: 0.35, whiteSpace: "nowrap" }}>
-                    {new Date(d.createdAt).toLocaleDateString()}
+                    {new Date(d.createdAt).toLocaleDateString(activeLocale())}
                   </span>
                 </div>
 
@@ -844,12 +830,12 @@ export default function DisputeDashboard() {
                   {d.evidenceURI ? (
                     <a href={d.evidenceURI} target="_blank" rel="noopener noreferrer" style={linkStyle}>
                       <IconLink />
-                      <span>Initial Evidence</span>
+                      <span>{tDisputes("initialEvidence")}</span>
                     </a>
                   ) : (
                     <span style={{ ...linkStyle, opacity: 0.45 }}>
                       <IconLink />
-                      <span>Initial Evidence Pending</span>
+                      <span>{tDisputes("initialPending")}</span>
                     </span>
                   )}
                   {d.evidences.length > 0 && !isEvidenceExpanded && (
@@ -857,7 +843,7 @@ export default function DisputeDashboard() {
                       onClick={() => toggleSet(expandedEvidence, setExpandedEvidence, d.id)}
                       style={expandBtnStyle}
                     >
-                      +{d.evidences.length} more
+                      {tDisputes("more", { count: d.evidences.length })}
                     </button>
                   )}
                   {d.evidences.length > 0 && isEvidenceExpanded && (
@@ -865,7 +851,7 @@ export default function DisputeDashboard() {
                       onClick={() => toggleSet(expandedEvidence, setExpandedEvidence, d.id)}
                       style={expandBtnStyle}
                     >
-                      collapse
+                      {tDisputes("collapse")}
                     </button>
                   )}
                 </div>
@@ -905,11 +891,11 @@ export default function DisputeDashboard() {
                         <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", flex: 1, minWidth: 0 }}>
                           {e.evidenceURI ? (
                             <a href={e.evidenceURI} target="_blank" rel="noopener noreferrer" style={{ color: "#60a5fa", textDecoration: "none" }}>
-                              {e.title || e.description || "Evidence"}
+                              {e.title || e.description || tDisputes("evidence")}
                             </a>
                           ) : (
                             <span style={{ color: "#cbd5e1" }}>
-                              {e.title || e.description || "Evidence"}
+                              {e.title || e.description || tDisputes("evidence")}
                             </span>
                           )}
                           {e.kind && (
@@ -959,7 +945,7 @@ export default function DisputeDashboard() {
                     onClick={() => toggleSet(expandedTimelines, setExpandedTimelines, d.id)}
                     style={sectionToggleStyle}
                   >
-                    <span style={{ fontSize: "12px", fontWeight: 600 }}>Arbitration Timeline</span>
+                    <span style={{ fontSize: "12px", fontWeight: 600 }}>{tDisputes("arbitration")}</span>
                     <IconChevron down={isTimelineExpanded} />
                   </button>
                   {isTimelineExpanded && (
@@ -982,9 +968,9 @@ export default function DisputeDashboard() {
                       style={sectionToggleStyle}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontSize: "12px", fontWeight: 600 }}>Jury Panel</span>
+                        <span style={{ fontSize: "12px", fontWeight: 600 }}>{tDisputes("juryPanel")}</span>
                         <span style={{ fontSize: "11px", opacity: 0.45 }}>
-                          {(d.juryVotesForReporter || 0) + (d.juryVotesForCreator || 0)}/{d.jurySize || d.juryAssignments.length} voted
+                          {tDisputes("voted", { juryVotesForReporter: (d.juryVotesForReporter || 0) + (d.juryVotesForCreator || 0), jurySize: d.jurySize || d.juryAssignments.length })}
                         </span>
                       </div>
                       <IconChevron down={isJuryExpanded} />
@@ -1014,17 +1000,17 @@ export default function DisputeDashboard() {
                                         textTransform: "uppercase",
                                         padding: "1px 6px",
                                         borderRadius: "4px",
-                                        background: "rgba(124,92,255,0.15)",
-                                        color: "#a78bfa",
+                                        background: "rgba(255, 255, 255, 0.08)",
+                                        color: "var(--r-primary-soft)",
                                       }}>
-                                        you
+                                        {tDisputes("you")}
                                       </span>
                                     )}
                                   </div>
                                   <div style={{ fontSize: "11px", opacity: 0.4, marginTop: "2px" }}>
                                     {assignment.vote
-                                      ? `Voted for ${assignment.vote}`
-                                      : "Awaiting vote"}
+                                      ? tDisputes("votedFor", { vote: assignment.vote })
+                                      : tDisputes("awaiting")}
                                   </div>
                                 </div>
                                 {canVote ? (
@@ -1046,7 +1032,7 @@ export default function DisputeDashboard() {
                                       disabled={votePendingId === d.id}
                                       onClick={() => castJuryVote(d.id, "reporter")}
                                     >
-                                      {votePendingId === d.id ? "..." : "Uphold"}
+                                      {votePendingId === d.id ? "..." : tDisputes("uphold")}
                                     </button>
                                     <button
                                       className="dd-vote-btn"
@@ -1060,7 +1046,7 @@ export default function DisputeDashboard() {
                                       disabled={votePendingId === d.id}
                                       onClick={() => castJuryVote(d.id, "creator")}
                                     >
-                                      {votePendingId === d.id ? "..." : "Reject"}
+                                      {votePendingId === d.id ? "..." : tDisputes("reject")}
                                     </button>
                                   </div>
                                 ) : (
@@ -1071,7 +1057,7 @@ export default function DisputeDashboard() {
                                     background: assignment.vote ? "rgba(16,185,129,0.08)" : "rgba(255,255,255,0.04)",
                                     color: assignment.vote ? "#10b981" : "rgba(255,255,255,0.4)",
                                   }}>
-                                    {assignment.vote ? "Recorded" : "Pending"}
+                                    {assignment.vote ? tDisputes("recorded") : tDisputes("pending")}
                                   </span>
                                 )}
                               </div>
@@ -1087,17 +1073,17 @@ export default function DisputeDashboard() {
                 <div style={partiesStyle}>
                   <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                     <IconUser />
-                    <span style={partyLabelStyle}>Reporter</span>
+                    <span style={partyLabelStyle}>{tDisputes("reporter")}</span>
                     <span style={addressStyle}>{d.reporterAddr.slice(0, 6)}...{d.reporterAddr.slice(-4)}</span>
-                    <button onClick={() => copyToClipboard(d.reporterAddr, `reporter-${d.id}`)} style={copyBtnStyle} title="Copy address">
+                    <button onClick={() => copyToClipboard(d.reporterAddr, `reporter-${d.id}`)} style={copyBtnStyle} title={tDisputes("copyAddress")}>
                       {copiedId === `reporter-${d.id}` ? <IconCheck /> : <IconCopy />}
                     </button>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                     <IconUser />
-                    <span style={partyLabelStyle}>Creator</span>
+                    <span style={partyLabelStyle}>{tDisputes("creator")}</span>
                     <span style={addressStyle}>{d.creatorAddr.slice(0, 6)}...{d.creatorAddr.slice(-4)}</span>
-                    <button onClick={() => copyToClipboard(d.creatorAddr, `creator-${d.id}`)} style={copyBtnStyle} title="Copy address">
+                    <button onClick={() => copyToClipboard(d.creatorAddr, `creator-${d.id}`)} style={copyBtnStyle} title={tDisputes("copyAddress")}>
                       {copiedId === `creator-${d.id}` ? <IconCheck /> : <IconCopy />}
                     </button>
                   </div>
@@ -1108,11 +1094,11 @@ export default function DisputeDashboard() {
                   <div style={appealSectionStyle}>
                     <button
                       style={appealBtnStyle}
-                      onClick={() => window.alert("Appeal requires submitting a 2x counter-stake (in the creator's stake currency) via the smart contract. Use the Contract UI or CLI.")}
+                      onClick={() => window.alert(tDisputes("appealAlert"))}
                     >
-                      Appeal Decision
+                      {tDisputes("appeal")}
                     </button>
-                    <span style={{ fontSize: "11px", opacity: 0.4 }}>Requires a 2x counter-stake in the creator&apos;s stake currency</span>
+                    <span style={{ fontSize: "11px", opacity: 0.4 }}>{tDisputes("appealNote")}</span>
                   </div>
                 )}
               </div>
@@ -1172,7 +1158,7 @@ const tabStyle: React.CSSProperties = {
   border: "none",
   borderRadius: "10px",
   padding: "12px 14px",
-  color: "rgba(255,255,255,0.45)",
+  color: "var(--r-on-surface-muted)",
   fontSize: "13px",
   fontWeight: 500,
   cursor: "pointer",
@@ -1187,7 +1173,7 @@ const activeTabStyle: React.CSSProperties = {
   background: "rgba(255,255,255,0.08)",
   color: "#fff",
   boxShadow: "0 1px 4px rgba(0,0,0,0.2)",
-  borderBottom: "2px solid #7c5cff",
+  borderBottom: "2px solid rgba(255, 255, 255, 0.55)",
 };
 
 const countBadgeStyle: React.CSSProperties = {
@@ -1210,8 +1196,8 @@ const contextBannerStyle: React.CSSProperties = {
   padding: "10px 14px",
   marginBottom: "16px",
   borderRadius: "12px",
-  background: "rgba(167, 139, 250, 0.1)",
-  border: "1px solid rgba(167, 139, 250, 0.22)",
+  background: "rgba(255, 255, 255, 0.05)",
+  border: "1px solid rgba(255, 255, 255, 0.11)",
   color: "rgba(255,255,255,0.92)",
   fontSize: "12px",
 };
@@ -1226,10 +1212,10 @@ const cardStyle: React.CSSProperties = {
 };
 
 const highlightedCardStyle: React.CSSProperties = {
-  borderColor: "rgba(167, 139, 250, 0.65)",
-  borderLeftColor: "rgba(167, 139, 250, 0.65)",
-  background: "rgba(167, 139, 250, 0.06)",
-  boxShadow: "0 0 0 1px rgba(167, 139, 250, 0.16), 0 18px 40px rgba(15, 10, 25, 0.3)",
+  borderColor: "rgba(255, 255, 255, 0.55)",
+  borderLeftColor: "rgba(255, 255, 255, 0.55)",
+  background: "rgba(255, 255, 255, 0.03)",
+  boxShadow: "0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 40px rgba(0, 0, 0, 0.3)",
 };
 
 const cardHeaderStyle: React.CSSProperties = {
@@ -1256,9 +1242,9 @@ const focusedBadgeStyle: React.CSSProperties = {
   borderRadius: "999px",
   fontSize: "10px",
   fontWeight: 700,
-  color: "#c4b5fd",
-  background: "rgba(167, 139, 250, 0.16)",
-  border: "1px solid rgba(167, 139, 250, 0.24)",
+  color: "var(--r-on-surface-variant)",
+  background: "rgba(255, 255, 255, 0.08)",
+  border: "1px solid rgba(255, 255, 255, 0.12)",
 };
 
 const copyBtnStyle: React.CSSProperties = {
@@ -1266,7 +1252,7 @@ const copyBtnStyle: React.CSSProperties = {
   border: "none",
   cursor: "pointer",
   padding: "2px",
-  color: "rgba(255,255,255,0.3)",
+  color: "var(--r-on-surface-muted)",
   display: "inline-flex",
   alignItems: "center",
   borderRadius: "4px",
@@ -1288,7 +1274,7 @@ const expandBtnStyle: React.CSSProperties = {
   borderRadius: "6px",
   padding: "2px 10px",
   fontSize: "11px",
-  color: "rgba(255,255,255,0.5)",
+  color: "var(--r-on-surface-muted)",
   cursor: "pointer",
   transition: "all 0.15s",
 };

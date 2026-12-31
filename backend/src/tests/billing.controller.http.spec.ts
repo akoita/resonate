@@ -4,7 +4,7 @@
  * webhook's signature check over the raw body (valid / invalid / missing).
  * Stripe is never called: the webhook uses the SDK's local signature check.
  */
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import Stripe from "stripe";
 import { BillingConfig } from "../modules/billing/billing_config";

@@ -18,7 +18,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
-import { Response } from "express";
+import type { Response } from "express";
 import { RemixService } from "./remix.service";
 import { CreateLegacyRemixDto } from "./remix-legacy.dto";
 import { RemixEligibilityService } from "./remix-eligibility.service";

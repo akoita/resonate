@@ -3,6 +3,7 @@
 import { useErrorText } from "../../i18n/errors";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { getContactEmail, setContactEmail, type ContactEmailState } from "../../lib/api";
 import {
   CONTACT_EMAIL_MAX_LENGTH,
@@ -54,6 +55,8 @@ export type EmailPromptCardViewProps = {
 
 /** Presentational, so every state can be asserted statically. */
 export function EmailPromptCardView(props: EmailPromptCardViewProps) {
+  const t = useTranslations("EmailPrompt");
+  const tSignupEmail = useTranslations("SignupEmail");
   const { context, inline, expanded, busy, sent } = props;
   const copy = EMAIL_PROMPT_COPY[context];
   const headingId = `email-prompt-${context}-title`;
@@ -62,15 +65,14 @@ export function EmailPromptCardView(props: EmailPromptCardViewProps) {
     return (
       <section className="email-prompt" data-context={context} data-state="sent" aria-labelledby={headingId}>
         <div className="email-prompt__text">
-          <strong id={headingId}>Check your inbox</strong>
+          <strong id={headingId}>{t("checkInbox")}</strong>
           <p>
-            We sent a link to confirm your address. Until you open it, nothing is emailed to you. You can
-            change this any time in Settings.
+            {t("sent")}
           </p>
         </div>
         <div className="email-prompt__actions">
           <button type="button" className="ui-btn ui-btn-ghost" onClick={props.onDismiss}>
-            Done
+            {tSignupEmail("done")}
           </button>
         </div>
       </section>
@@ -97,7 +99,7 @@ export function EmailPromptCardView(props: EmailPromptCardViewProps) {
       {inline && expanded ? (
         <form className="email-prompt__form" onSubmit={handleSubmit} noValidate>
           <label className="email-prompt__label" htmlFor={`email-prompt-${context}-address`}>
-            Email address
+            {tSignupEmail("emailLabel")}
           </label>
           <input
             id={`email-prompt-${context}-address`}
@@ -106,7 +108,7 @@ export function EmailPromptCardView(props: EmailPromptCardViewProps) {
             inputMode="email"
             autoComplete="email"
             maxLength={CONTACT_EMAIL_MAX_LENGTH}
-            placeholder="you@example.com"
+            placeholder={t("placeholder")}
             value={props.draft}
             onChange={(event) => props.onDraftChange(event.target.value)}
             aria-invalid={props.draftError ? true : undefined}
@@ -126,10 +128,10 @@ export function EmailPromptCardView(props: EmailPromptCardViewProps) {
           <p className="email-prompt__disclosure">{EMAIL_PROMPT_DISCLOSURE}</p>
           <div className="email-prompt__actions">
             <button type="submit" className="ui-btn ui-btn-primary" disabled={busy}>
-              {busy ? "Sending..." : "Send confirmation"}
+              {busy ? tSignupEmail("sending") : t("send")}
             </button>
             <button type="button" className="ui-btn ui-btn-ghost" onClick={props.onDismiss} disabled={busy}>
-              Skip
+              {t("skip")}
             </button>
           </div>
         </form>
@@ -137,7 +139,7 @@ export function EmailPromptCardView(props: EmailPromptCardViewProps) {
         <div className="email-prompt__actions">
           {inline ? (
             <button type="button" className="ui-btn ui-btn-primary" onClick={props.onExpand}>
-              Add an email
+              {t("add")}
             </button>
           ) : (
             <Link
@@ -145,11 +147,11 @@ export function EmailPromptCardView(props: EmailPromptCardViewProps) {
               className="ui-btn ui-btn-primary"
               onClick={props.onOpenSettings}
             >
-              Add an email
+              {t("add")}
             </Link>
           )}
           <button type="button" className="ui-btn ui-btn-ghost" onClick={props.onDismiss}>
-            {inline ? "Skip" : "Not now"}
+            {inline ? t("skip") : t("notNow")}
           </button>
         </div>
       )}

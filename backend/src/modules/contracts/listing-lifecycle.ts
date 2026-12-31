@@ -1,4 +1,6 @@
-import { isEarningEligible } from "../catalog/ai-disclosure.policy";
+import { FULLY_AI_NOT_PAID_REFUSAL, isEarningEligible } from "../catalog/ai-disclosure.policy";
+import { isTierListableForStem, SEPARATED_STEM_NOT_SOLD_CODE } from "../shared/stem-source";
+import { LICENSE_BY_REQUEST_CODE, STANDARD_LICENSE_TIERS, isSelfServeLicenseTier } from "./stem_license_tier";
 
 export const LISTING_EXPIRING_SOON_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -18,6 +20,39 @@ export const REFUSED_LISTING_STATUS = "refused";
  */
 export function indexedListingStatus(trackAiDisclosureLevel: unknown): "active" | typeof REFUSED_LISTING_STATUS {
   return isEarningEligible(trackAiDisclosureLevel) ? "active" : REFUSED_LISTING_STATUS;
+}
+
+/**
+ * Whether a listing's license tier is one Resonate still offers at a fixed
+ * price (ADR-LD-12 §5, #3133). A standard tier that is by request only
+ * (`commercial`) is indexed as refused, like a fully AI-generated stem: the
+ * row keeps the on-chain facts, and it is never shown or quoted.
+ */
+export function isListableLicenseTier(licenseType: unknown): boolean {
+  const key = String(licenseType ?? "").trim().toLowerCase();
+  if (!(STANDARD_LICENSE_TIERS as readonly string[]).includes(key)) return true;
+  return isSelfServeLicenseTier(key);
+}
+
+/**
+ * Why Resonate does not offer a listing, or null when it does. The chain
+ * knows none of these facts, so the indexer decides and stores a refused
+ * listing with status `refused`: kept for audit, never shown or quoted.
+ *
+ * - the tier is by request only (ADR-LD-12 §5, #3133);
+ * - the track is fully AI-generated (ADR-BM-5 amendment);
+ * - the Personal tier of a separated part, which would be a paid download
+ *   (ADR-LD-11 §2, #3134).
+ */
+export function listingRefusalCode(input: {
+  licenseType: unknown;
+  stem?: { type?: string | null; source?: string | null } | null;
+  trackAiDisclosureLevel?: unknown;
+}): string | null {
+  if (!isListableLicenseTier(input.licenseType)) return LICENSE_BY_REQUEST_CODE;
+  if (!isEarningEligible(input.trackAiDisclosureLevel)) return FULLY_AI_NOT_PAID_REFUSAL.code;
+  if (!isTierListableForStem(input.stem, input.licenseType)) return SEPARATED_STEM_NOT_SOLD_CODE;
+  return null;
 }
 
 export type ListingLifecycleStatus =
@@ -63,4 +98,19 @@ export function isPubliclyPurchasableListing(
     listing.amount > 0n &&
     listing.expiresAt > now
   );
+}
+
+/**
+ * Whether a listing's seller is the creator of the stem it sells. A license is
+ * a receipt tied to its buyer, so only the creator lists a stem again: a buyer's
+ * older resale listing can be cancelled, not relisted or edited. With no
+ * recorded mint the seller is taken for the creator, so an artist is never
+ * held back by a missing index row.
+ */
+export function isSellerStemCreator(
+  sellerAddress: string,
+  creatorAddress?: string | null,
+): boolean {
+  if (!creatorAddress) return true;
+  return creatorAddress.toLowerCase() === sellerAddress.toLowerCase();
 }

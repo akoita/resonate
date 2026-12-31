@@ -1,8 +1,8 @@
 import { BadRequestException, Injectable, Optional } from "@nestjs/common";
 import { createHash } from "crypto";
 import {
-  AnalyticsEventInput,
-  AnalyticsGeoDimension,
+  type AnalyticsEventInput,
+  type AnalyticsGeoDimension,
   resolveAnalyticsEnvironment,
 } from "./analytics_event";
 import { AccountStandingService } from "../accounts/account_standing.service";

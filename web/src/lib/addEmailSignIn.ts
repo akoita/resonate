@@ -4,8 +4,11 @@
  * The person's passkey approves one transaction on their own smart account
  * that installs the email signer as a second key. From then on either the
  * passkey or the email can sign in and pay; the account address is unchanged.
+ * The passkey can remove the email again the same way; replacing it is a
+ * removal, then adding the new address.
  */
 import { concatHex, encodeAbiParameters, encodeFunctionData, zeroAddress, type Address, type Hex, type PublicClient } from "viem";
+import { MAIN_KEY_VALIDATOR, validatorRemoveData } from "./addedPasskey";
 
 /** `execute(bytes32,bytes)`: what the second key is allowed to call, like every payment. */
 export const EXECUTE_SELECTOR = "0xe9ae5c53" as const;
@@ -71,17 +74,30 @@ export async function installedEmailSigner(publicClient: PublicClient, validator
   return owner.toLowerCase() === zeroAddress ? null : owner;
 }
 
-/** Waits until the chain shows `signer` on `account`; false when it never does. */
+/**
+ * The call a passkey account makes on itself so its email signer stops
+ * signing for it. The email validator is the same contract that is the main
+ * key of an account created with email; there it is the root validator, which
+ * Kernel refuses to uninstall, so this only ever removes a second key.
+ */
+export function emailSignerRemoveData(validator: Address = MAIN_KEY_VALIDATOR): Hex {
+  return validatorRemoveData(validator);
+}
+
+/**
+ * Waits until the chain shows `signer` on `account`, or no email signer at
+ * all when `signer` is null; false when it never does.
+ */
 export async function waitForEmailSigner(
   publicClient: PublicClient,
   validator: Address,
   account: Address,
-  signer: Address,
+  signer: Address | null,
   { tries = 30, delayMs = 2000, sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms)) } = {},
 ): Promise<boolean> {
   for (let attempt = 0; attempt < tries; attempt += 1) {
     const installed = await installedEmailSigner(publicClient, validator, account).catch(() => null);
-    if (installed?.toLowerCase() === signer.toLowerCase()) return true;
+    if (signer === null ? installed === null : installed?.toLowerCase() === signer.toLowerCase()) return true;
     await sleep(delayMs);
   }
   return false;
@@ -101,6 +117,7 @@ const ADD_EMAIL_MESSAGES: Record<string, string> = {
   email_in_use: "This email address is already a sign-in method of another account.",
   passkey_mismatch: "Sign out, sign in again with your passkey on this browser, then add the email.",
   not_installed: "Your passkey's approval has not reached the account yet. Wait a minute and try again.",
+  still_installed: "The removal has not reached the account yet. Wait a minute, then try again.",
 };
 
 export function addEmailProblem(error: unknown): string {

@@ -22,7 +22,7 @@ import {
   ERASED_NOTICE_TITLE,
   ERASURE_RULES,
   ERASURE_RULES_BY_MODEL,
-  ErasureDisposition,
+  type ErasureDisposition,
   PERSON_ID_COLUMN_PATTERNS,
   RETAINED_BUT_NOT_EXPORTED,
   REVIEWED_NON_PERSON_ID_COLUMNS,
@@ -454,7 +454,6 @@ describe("personal data erasure manifest", () => {
         "Wallet",
         "PasskeyIdentity",
         "WebAuthnCredential",
-        "SessionKey",
         "SignupFaucetAttempt",
       ]) {
         expect(ERASURE_RULES_BY_MODEL[model].disposition).toBe("delete");

@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from "@nestjs/common";
+import { Injectable, type OnModuleInit, type OnModuleDestroy, Logger } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { shouldRunBackgroundLoop } from "../../config/runtime_mode";

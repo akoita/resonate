@@ -18,7 +18,7 @@ import { mkdirSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import {
   AgentAudioFeatureService,
-  AgentAudioFeatureResult,
+  type AgentAudioFeatureResult,
 } from "../../modules/agents/agent_audio_feature.service";
 import {
   AgentSelectorService,
@@ -55,10 +55,10 @@ import {
   GOLDEN_CASES,
   GOLDEN_CATALOG,
   HELD_BACK_CATALOG,
-  GoldenCase,
-  GoldenRequest,
-  GoldenTrack,
-  MeasuredStemFeatures,
+  type GoldenCase,
+  type GoldenRequest,
+  type GoldenTrack,
+  type MeasuredStemFeatures,
 } from "./fixtures";
 
 export const GOLDEN_REPORT_SCHEMA_VERSION = "dj-retrieval-golden/v1";

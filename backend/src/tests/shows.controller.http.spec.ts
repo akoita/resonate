@@ -1,5 +1,5 @@
 import request from "supertest";
-import { BadRequestException, ForbiddenException, INestApplication } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, type INestApplication } from "@nestjs/common";
 import { RolesGuard } from "../modules/auth/roles.guard";
 import { CommunityRoomsService } from "../modules/community/community_rooms.service";
 import { ShowsController } from "../modules/shows/shows.controller";

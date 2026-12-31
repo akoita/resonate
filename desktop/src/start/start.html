@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'"
+    />
+    <title>Resonate</title>
+    <link rel="stylesheet" href="start.css" />
+  </head>
+  <body data-state="connecting">
+    <main>
+      <div class="mark" aria-hidden="true">
+        <span class="ring"></span>
+        <span class="ring ring--late"></span>
+        <svg viewBox="0 0 64 64" width="88" height="88" fill="none">
+          <path d="M17 10V54" stroke="#7C5CFF" stroke-width="7" stroke-linecap="round" />
+          <path d="M17 10H24A14 14 0 0 1 24 38H17" stroke="#7C5CFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M24 19A5 5 0 0 1 24 29" stroke="#fff" stroke-opacity=".9" stroke-width="4" stroke-linecap="round" />
+          <path d="M31 41L46 54" stroke="#FF6B4A" stroke-width="7" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="message" role="status" aria-live="polite">
+        <h1 id="title"></h1>
+        <p id="detail"></p>
+      </div>
+      <button id="retry" type="button"></button>
+    </main>
+    <script src="start.js"></script>
+  </body>
+</html>

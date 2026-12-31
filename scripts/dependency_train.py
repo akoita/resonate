@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild a review-only pull request from safe Dependabot pull requests.
+"""Rebuild one consolidation pull request from safe Dependabot pull requests.
 
 The command is intentionally small and uses only the Python standard library.
 It fetches pull-request refs as objects, inspects their metadata and diff
@@ -16,7 +16,9 @@ the generated train description; other eligible pull requests can still be
 included.  Heads
 without a completed, non-failing source check are skipped, and the final
 number/SHA/disposition set is fingerprinted so a repeated run does not rewrite
-an unchanged train branch.
+an unchanged train branch, unless that train failed on an older base.  The
+train pull request itself is queued by Mergify once its full CI is green
+(see .mergify.yml).
 """
 
 from __future__ import annotations
@@ -44,6 +46,7 @@ TRAIN_MARKER_END = "<!-- dependency-train:end -->"
 TRAIN_TITLE = "chore(deps): consolidate Dependabot updates"
 SHA_PATTERN = re.compile(r"^[0-9a-fA-F]{40}$")
 FINGERPRINT_PATTERN = re.compile(r"^- Source-set fingerprint: `([0-9a-f]{64})`$", re.MULTILINE)
+BASE_COMMIT_PATTERN = re.compile(r"^- Base commit: `([0-9a-fA-F]{40})`$", re.MULTILINE)
 BRANCH_PATTERN = re.compile(r"^[A-Za-z0-9._/-]+$")
 REMOTE_PATTERN = re.compile(r"^[A-Za-z0-9._-]+$")
 REPOSITORY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -73,6 +76,16 @@ RISKY_LABELS = {
     "major-update",
     "major update",
 }
+# npm install-script decisions reviewed in scripts/npm-lifecycle-policy.json.
+# A routine bump changes a tuple's version and leaves the reviewed entry stale;
+# the train carries a "deny" decision forward to the new version of the same
+# package path, because denying an install script is the conservative choice
+# and the train's full CI proves the package still works without it.  An
+# "execute" decision is never carried forward: a new script that will run on
+# developer and CI hosts needs a person to review it, so such a train stays red.
+LIFECYCLE_POLICY_PATH = "scripts/npm-lifecycle-policy.json"
+LIFECYCLE_CARRY_FORWARD_SUBJECT = "chore(deps): carry denied npm lifecycle decisions forward"
+
 CHECK_PENDING_STATUSES = {"queued", "in_progress", "pending", "requested", "waiting"}
 CHECK_ALLOWED_CONCLUSIONS = {"success", "neutral", "skipped"}
 STATUS_SUCCESS = "success"
@@ -431,6 +444,13 @@ def extract_source_set_fingerprint(body: str) -> str | None:
     return match.group(1) if match else None
 
 
+def extract_base_commit(body: str) -> str | None:
+    """Read the base commit an existing train body was built from."""
+
+    match = BASE_COMMIT_PATTERN.search(body)
+    return match.group(1).lower() if match else None
+
+
 def _valid_branch_name(branch: str) -> bool:
     return bool(
         BRANCH_PATTERN.fullmatch(branch)
@@ -663,6 +683,7 @@ def render_train_section(
     conflicting: Sequence[TrainItem],
     risky: Sequence[TrainItem],
     source_fingerprint: str | None = None,
+    carried_lifecycles: Sequence[str] = (),
 ) -> str:
     """Render the managed Markdown section for the consolidation PR."""
 
@@ -672,9 +693,10 @@ def render_train_section(
         TRAIN_MARKER_START,
         "## Dependency train",
         "",
-        "This review-only branch is rebuilt from the current `main` commit. "
-        "No source Dependabot pull request is merged automatically; one is closed "
-        "only when its update is already on `main`.",
+        "This branch is rebuilt from the current `main` commit. Mergify queues "
+        "it once every check is green; merging it closes the source Dependabot "
+        "pull requests, and a source is otherwise closed only when its update is "
+        "already on `main`.",
         "Source heads must report at least one completed, non-failing check. "
         "Zero reported checks are treated as pending and remain skipped.",
         "",
@@ -690,6 +712,10 @@ def render_train_section(
     lines.extend(_render_items("Skipped Dependabot PRs", skipped))
     lines.extend(_render_items("Conflicting Dependabot PRs", conflicting))
     lines.extend(_render_items("Risky Dependabot PRs", risky))
+    if carried_lifecycles:
+        lines.extend(["### npm lifecycle decisions carried forward", ""])
+        lines.extend(f"- `{line}`" for line in carried_lifecycles)
+        lines.append("")
     lines.append(TRAIN_MARKER_END)
     return "\n".join(lines).rstrip()
 
@@ -800,20 +826,48 @@ def _current_train_pr(
     repository: str,
     base_branch: str,
     train_branch: str,
-) -> tuple[int | None, str, str]:
+) -> tuple[int | None, str, str, str]:
     records = _train_pull_requests(repository_root, repository, base_branch, train_branch)
     if len(records) > 1:
         numbers = ", ".join(str(record.get("number")) for record in records)
         raise DependencyTrainError(f"more than one open train PR exists: {numbers}")
     if not records:
-        return None, "", ""
+        return None, "", "", ""
     record = records[0]
     number = record.get("number")
     if isinstance(number, bool) or not isinstance(number, int) or number <= 0:
         raise DependencyTrainError("existing train PR has an invalid number")
     body = record.get("body") if isinstance(record.get("body"), str) else ""
     url = record.get("html_url") if isinstance(record.get("html_url"), str) else ""
-    return number, body, url
+    head = record.get("head") if isinstance(record.get("head"), Mapping) else {}
+    head_sha = head.get("sha") if isinstance(head.get("sha"), str) else ""
+    return number, body, url, head_sha
+
+
+def _existing_train_needs_rebuild(
+    repository_root: Path,
+    repository: str,
+    existing_body: str,
+    existing_head_sha: str,
+    base_sha: str,
+) -> bool:
+    """Rebuild an unchanged source set only when its train failed on an older main.
+
+    A green or still-running train is left alone (Mergify refreshes it against
+    main when it queues), so main moving does not re-run the full CI.  A red
+    train built on an older main is rebuilt, because main may have fixed what
+    failed and nothing else would ever retry it.
+    """
+
+    if extract_base_commit(existing_body) == base_sha.lower():
+        return False
+    if not SHA_PATTERN.fullmatch(existing_head_sha):
+        return True
+    try:
+        checks = _commit_checks(repository_root, repository, existing_head_sha)
+    except DependencyTrainError:
+        return False
+    return checks.disposition == "failed"
 
 
 def _write_body_file(body: str) -> Path:
@@ -916,6 +970,102 @@ def _write_train_pr(
             pass
 
 
+def _split_lifecycle_key(key: str) -> tuple[str, str] | None:
+    package_path, separator, version = key.rpartition("@")
+    if not separator or not package_path or not version:
+        return None
+    return package_path, version
+
+
+def carry_forward_denied_lifecycles(repository_root: Path) -> tuple[str, ...]:
+    """Move "deny" lifecycle decisions from a stale version to the new one.
+
+    Returns one human-readable line per carried-forward decision and rewrites
+    the policy file only when something changed.  Only data files are read;
+    nothing from the merged dependency heads is executed.
+    """
+
+    policy_path = repository_root / LIFECYCLE_POLICY_PATH
+    if not policy_path.is_file():
+        return ()
+    original_text = policy_path.read_text(encoding="utf-8")
+    policy = json.loads(original_text)
+    projects = policy.get("projects")
+    if not isinstance(projects, dict):
+        return ()
+
+    carried: list[str] = []
+    for project_policy in projects.values():
+        if not isinstance(project_policy, dict):
+            continue
+        lockfile_path = project_policy.get("lockfile")
+        decisions = project_policy.get("packageLifecycles")
+        if not isinstance(lockfile_path, str) or not isinstance(decisions, dict):
+            continue
+        lockfile_file = repository_root / lockfile_path
+        if not lockfile_file.is_file():
+            continue
+        packages = json.loads(lockfile_file.read_text(encoding="utf-8")).get("packages") or {}
+        expected = {
+            f"{package_path}@{metadata['version']}"
+            for package_path, metadata in packages.items()
+            if package_path
+            and isinstance(metadata, dict)
+            and metadata.get("hasInstallScript")
+            and isinstance(metadata.get("version"), str)
+            and metadata["version"]
+        }
+        stale_by_path: dict[str, list[str]] = {}
+        for key in decisions:
+            if key in expected:
+                continue
+            parts = _split_lifecycle_key(key)
+            if parts:
+                stale_by_path.setdefault(parts[0], []).append(key)
+
+        renames: dict[str, str] = {}
+        for key in sorted(expected - set(decisions)):
+            parts = _split_lifecycle_key(key)
+            if not parts:
+                continue
+            stale = stale_by_path.get(parts[0], [])
+            if len(stale) != 1:
+                continue
+            decision = decisions[stale[0]]
+            if not isinstance(decision, dict) or decision.get("disposition") != "deny":
+                continue
+            renames[stale[0]] = key
+
+        if not renames:
+            continue
+        rebuilt = {renames.get(key, key): value for key, value in decisions.items()}
+        project_policy["packageLifecycles"] = dict(sorted(rebuilt.items()))
+        carried.extend(f"{lockfile_path}: {old} -> {new} (deny)" for old, new in sorted(renames.items()))
+
+    if carried:
+        policy_path.write_text(json.dumps(policy, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return tuple(carried)
+
+
+def _commit_lifecycle_carry_forward(repository_root: Path) -> tuple[str, ...]:
+    carried = carry_forward_denied_lifecycles(repository_root)
+    if not carried:
+        return ()
+    _git(repository_root, ["add", "--", LIFECYCLE_POLICY_PATH])
+    _git(
+        repository_root,
+        [
+            "commit",
+            "--no-verify",
+            "-m",
+            LIFECYCLE_CARRY_FORWARD_SUBJECT,
+            "-m",
+            "\n".join(carried),
+        ],
+    )
+    return carried
+
+
 def rebuild_train(
     *,
     repository_root: Path,
@@ -949,7 +1099,7 @@ def rebuild_train(
     _ensure_commit_identity(repository_root)
 
     base_sha = _fetch_base(repository_root, remote, base_branch)
-    existing_number, existing_body, existing_url = _current_train_pr(
+    existing_number, existing_body, existing_url, existing_head_sha = _current_train_pr(
         repository_root, repository, base_branch, train_branch
     )
     pull_requests = tuple(
@@ -1064,6 +1214,7 @@ def rebuild_train(
 
     included: list[TrainItem] = []
     conflicting: list[TrainItem] = []
+    carried_lifecycles: tuple[str, ...] = ()
     train_pr_number: int | None = existing_number
     train_pr_url: str | None = existing_url or None
 
@@ -1077,6 +1228,8 @@ def rebuild_train(
                 conflicting.append(TrainItem(pull_request, "conflicting", reason, changed_files))
             else:
                 skipped.append(TrainItem(pull_request, "skipped", reason, changed_files))
+        if included:
+            carried_lifecycles = _commit_lifecycle_carry_forward(repository_root)
 
         # Never publish a train based on a stale default branch.  A later run
         # can rebuild from the new base without rewriting a just-pushed branch.
@@ -1093,6 +1246,9 @@ def rebuild_train(
             if (
                 existing_number is not None
                 and extract_source_set_fingerprint(existing_body) == source_fingerprint
+                and not _existing_train_needs_rebuild(
+                    repository_root, repository, existing_body, existing_head_sha, base_sha
+                )
             ):
                 return TrainResult(
                     base_sha=base_sha,
@@ -1112,6 +1268,7 @@ def rebuild_train(
                 conflicting=conflicting,
                 source_fingerprint=source_fingerprint,
                 risky=risky,
+                carried_lifecycles=carried_lifecycles,
             )
             body = update_managed_body(existing_body, managed)
             _push_train_branch(repository_root, remote, train_branch)
@@ -1147,6 +1304,7 @@ def rebuild_train(
                 conflicting=conflicting,
                 risky=risky,
                 source_fingerprint=source_fingerprint,
+                carried_lifecycles=carried_lifecycles,
             )
         )
     return result

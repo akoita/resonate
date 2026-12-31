@@ -66,6 +66,8 @@ function measuredFeatures(tempoBpm: number, camelot: string) {
 
 type SeedStem = {
   type: string;
+  /** Unset = a separated part, as for rows written before sources were stored. */
+  source?: "official" | "separated";
   pricing?: { base: number; remix: number; commercial: number };
 };
 
@@ -119,7 +121,13 @@ async function seedTrack(spec: SeedTrack) {
   for (const stem of spec.stems ?? []) {
     const stemId = id(`${spec.key}_${stem.type}`);
     await prisma.stem.create({
-      data: { id: stemId, trackId, type: stem.type, uri: `local://${spec.key}-${stem.type}.mp3` },
+      data: {
+        id: stemId,
+        trackId,
+        type: stem.type,
+        uri: `local://${spec.key}-${stem.type}.mp3`,
+        ...(stem.source ? { source: stem.source } : {}),
+      },
     });
     if (stem.pricing) {
       await prisma.stemPricing.create({
@@ -181,15 +189,17 @@ describe("CratesService (integration)", () => {
       },
     });
 
-    // t1: the reference track. Verified-human artist, priced drums.
+    // t1: the reference track. Verified-human artist, priced official drums.
     await seedTrack({
       key: "t1",
       artistId: A_HUMAN,
       day: 20,
       features: { tempoBpm: 128, camelot: "8A" },
-      stems: [{ type: "drums", pricing: { base: 0.05, remix: 8, commercial: 20 } }],
+      stems: [
+        { type: "drums", source: "official", pricing: { base: 0.05, remix: 8, commercial: 20 } },
+      ],
     });
-    // t2: same key, plain artist, priced vocals.
+    // t2: same key, plain artist, priced vocals separated from the mix.
     await seedTrack({
       key: "t2",
       artistId: A_PLAIN,
@@ -543,12 +553,14 @@ describe("CratesService (integration)", () => {
 
       const byId = new Map(response.crate.items.map((item) => [item.trackId, item]));
       expect(byId.get(id("t1"))).toMatchObject({
-        indicativePriceUsd: { personal: 0.05, remix: 8, commercial: 20 },
+        indicativePriceUsd: { personal: 0.05, remix: 8 },
         linePriceUsd: 8,
         listedLicenseTypes: [],
       });
       expect(byId.get(id("t2"))).toMatchObject({
-        indicativePriceUsd: { personal: 0.1, remix: 12, commercial: 30 },
+        // A separated part is not sold as a file, so its Personal price is
+        // not reported (#3134).
+        indicativePriceUsd: { remix: 12 },
         linePriceUsd: 12,
         // The expired listing does not count.
         listedLicenseTypes: [],
@@ -558,6 +570,10 @@ describe("CratesService (integration)", () => {
         listedLicenseTypes: ["remix"],
       });
       expect(byId.get(id("t3"))?.indicativePriceUsd).toEqual({});
+      // Business use is a request to the artist: a stored Commercial price is
+      // never reported as a price (#3133).
+      expect(byId.get(id("t1"))?.indicativePriceUsd).not.toHaveProperty("commercial");
+      expect(byId.get(id("t2"))?.indicativePriceUsd).not.toHaveProperty("commercial");
     });
 
     it("a per-item budget drops lines that cannot be shown to fit", async () => {
@@ -750,7 +766,7 @@ describe("CratesService (integration)", () => {
         const t1 = byId.get(id("t1"));
         expect(t1?.originalStemId).toBe(id("t1_original"));
         // The mean of 80 and 91, rounded; the original stem is never listed.
-        expect(t1?.stems).toEqual([{ type: "drums", source: "separated", qualityScore: 86 }]);
+        expect(t1?.stems).toEqual([{ type: "drums", source: "official", qualityScore: 86 }]);
         expect(t1?.licenseOptions).toEqual([
           {
             licenseType: "personal",
@@ -766,24 +782,15 @@ describe("CratesService (integration)", () => {
             standardTerms: true,
             grants: [...CRATE_LICENSE_RIGHTS.remix],
           },
-          {
-            licenseType: "commercial",
-            listed: false,
-            indicativePriceUsd: 20,
-            standardTerms: true,
-            grants: [...CRATE_LICENSE_RIGHTS.commercial],
-          },
         ]);
 
-        // Unrated stem: null score. Expired commercial listing: not an option.
+        // Unrated stem: null score. Business use is by request, so the stored
+        // Commercial price and the expired listing make no option (#3133).
         const t2 = byId.get(id("t2"));
         expect(t2?.originalStemId).toBe(id("t2_original"));
         expect(t2?.stems).toEqual([{ type: "vocals", source: "separated", qualityScore: null }]);
-        expect(t2?.licenseOptions.map((option) => option.licenseType)).toEqual([
-          "personal",
-          "remix",
-          "commercial",
-        ]);
+        // A separated part has no Personal option either (#3134).
+        expect(t2?.licenseOptions.map((option) => option.licenseType)).toEqual(["remix"]);
         expect(t2?.licenseOptions.every((option) => !option.listed)).toBe(true);
 
         // Listed but unpriced tier: an option with a null price.
@@ -1024,11 +1031,10 @@ describe("CratesService (integration)", () => {
         const response = await service.updateCrate(EDITOR, crate.id, { title: "enriched" });
         const t1 = response.crate.items.find((item) => item.trackId === id("t1"));
         expect(t1?.originalStemId).toBe(id("t1_original"));
-        expect(t1?.stems).toEqual([{ type: "drums", source: "separated", qualityScore: 86 }]);
+        expect(t1?.stems).toEqual([{ type: "drums", source: "official", qualityScore: 86 }]);
         expect(t1?.licenseOptions.map((option) => option.licenseType)).toEqual([
           "personal",
           "remix",
-          "commercial",
         ]);
       });
     });

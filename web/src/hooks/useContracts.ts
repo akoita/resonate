@@ -32,8 +32,10 @@ import {
 } from "../lib/api";
 import { CurationRewardsABI, DisputeResolutionABI } from "../contracts_abi/index";
 import { normalizeContractWriteError } from "../lib/contractErrors";
+import { ensureFeeMoney } from "../lib/feeMoney";
+import { sponsoringPaymaster, withFeeSponsorship, type SponsoredAction } from "../lib/feeSponsorship";
 import { persistStemMarketplaceStatus } from "../lib/stemMarketplaceStatus";
-import { getBundlerUrl, isLocalDevEnvironment, isPaymasterEnabled } from "../lib/bundlerConfig";
+import { getBundlerUrl, isLocalDevEnvironment } from "../lib/bundlerConfig";
 import { getPasskeyRpId, getPasskeyServerUrl, getZeroDevProjectId } from "../lib/passkeyConfig";
 import { buildPasskeyKernelAccount, rememberedAddedPasskeyTarget } from "../lib/addedPasskey";
 import { passkeyHintHeaders, rememberedPasskeyKey } from "../lib/passkeyDevice";
@@ -49,6 +51,8 @@ import {
   buildListTiersCalls,
   buildTierNotifyPayload,
   listingIdsFromReceipt,
+  SEPARATED_NEEDS_REMIX_MESSAGE,
+  tiersForStemSource,
   type ListTiersPlan,
   type PlannedTierListing,
 } from "../lib/multiTierListing";
@@ -329,9 +333,16 @@ async function ensureLocalFunding(
  * Send a transaction via the authenticated Kernel smart account.
  * Uses the same code path for both local dev and production:
  * - Local: passkey-signed UserOp → local Alto bundler (no paymaster)
- * - Testnet/production: passkey-signed UserOp → configured bundler,
- *   optionally with paymaster sponsorship when enabled by environment config.
+ * - Testnet/production: passkey-signed UserOp → configured bundler. The
+ *   network fee is sponsored for the named actions (`feeSponsorship.ts`) when
+ *   the deployment sponsors fees; every other action, and a sponsored one that
+ *   was not given sponsoring, pays it from the account's own fee money.
  */
+export type ContractSendOptions = {
+  /** Names the action when it is one Resonate pays the network fee for. */
+  sponsoredAction?: SponsoredAction;
+};
+
 /**
  * #2876: a person who signed in with email has no passkey to prompt for. After
  * a reload their account comes back from the email session, or they are asked
@@ -352,7 +363,8 @@ export async function sendContractTransaction(
   value: bigint = BigInt(0),
   userAddress?: Address,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  kernelAccount?: any
+  kernelAccount?: any,
+  options: ContractSendOptions = {},
 ): Promise<string> {
   const sdk = await import("@zerodev/sdk");
   const { createKernelAccountClient } = sdk;
@@ -387,35 +399,33 @@ export async function sendContractTransaction(
   await ensureLocalFunding(publicClient, account.address as Address, value);
 
   const bundlerUrl = getBundlerUrl(chainId);
-  const mappedTransport = createMappedTransport(bundlerUrl);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const clientOpts: any = {
-    account,
-    chain: publicClient.chain,
-    bundlerTransport: mappedTransport,
-  };
-
-  if (isPaymasterEnabled(chainId)) {
-    const { createZeroDevPaymasterClient } = await import("@zerodev/sdk");
-    clientOpts.paymaster = createZeroDevPaymasterClient({
-      chain: publicClient.chain,
-      transport: http(bundlerUrl),
-    });
-  }
-
-  const kernelClient = await createKernelAccountClient(clientOpts);
   const finalData = typeof data === 'function' ? data(account.address as Address) : data;
 
-  let hash: string;
-  try {
+  const send = async (sponsored: boolean): Promise<string> => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    hash = await (kernelClient as any).sendTransaction({
+    const clientOpts: any = {
+      account,
+      chain: publicClient.chain,
+      bundlerTransport: createMappedTransport(bundlerUrl),
+    };
+    if (sponsored) {
+      clientOpts.paymaster = await sponsoringPaymaster(publicClient.chain);
+    } else {
+      await ensureFeeMoney({ client: publicClient, chainId, address: account.address as Address });
+    }
+    const kernelClient = await createKernelAccountClient(clientOpts);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (kernelClient as any).sendTransaction({
       to,
       data: finalData,
       value,
       chain: publicClient.chain,
     });
+  };
+
+  let hash: string;
+  try {
+    hash = await withFeeSponsorship({ chainId, action: options.sponsoredAction, send });
   } catch (error) {
     throw normalizeContractWriteError(error);
   }
@@ -1190,7 +1200,8 @@ export function useAttestAndStake() {
           chainId,
           calls,
           address as Address,
-          signingAccount
+          signingAccount,
+          { sponsoredAction: "anchor_release" },
         );
 
         setTxHash(hash);
@@ -1909,6 +1920,11 @@ export function useMintAndListStem() {
 export interface BatchStemItem {
   stemId: string;
   stemType: string;
+  /**
+   * The stem's resolved source. A part separated from the mix is listed for
+   * remix only, so it skips the Personal tier of the batch (#3134).
+   */
+  source?: "official" | "separated" | null;
   trackTitle: string;
   metadataUri?: string;
 }
@@ -1975,7 +1991,14 @@ export function useBatchMintAndList() {
             amount: BigInt(1),
             ordinal: 0,
           }];
-      const editionsPerStem = tiers.reduce((sum, tier) => sum + tier.amount, BigInt(0));
+      // Each stem lists the chosen tiers it can carry (#3134).
+      const tiersByStem = stems.map((stem) => tiersForStemSource(tiers, stem.source));
+      if (tiersByStem.some((stemTiers) => stemTiers.length === 0)) {
+        throw new Error(SEPARATED_NEEDS_REMIX_MESSAGE);
+      }
+      const editionsByStem = tiersByStem.map((stemTiers) =>
+        stemTiers.reduce((sum, tier) => sum + tier.amount, BigInt(0)),
+      );
 
       // Initialize all stems as pending
       const initialResults: BatchStemResult[] = stems.map(s => ({
@@ -1998,12 +2021,12 @@ export function useBatchMintAndList() {
         // 1. Build approval + N×2 calls array
         const calls: { to: Address; data: Hex | ((addr: Address) => Hex); value?: bigint }[] = [];
         const { authorizations } = await createBatchStemMintAuthorizations(token, {
-          authorizations: stems.map((stem) => ({
+          authorizations: stems.map((stem, index) => ({
             stemId: stem.stemId,
             chainId,
             minterAddress: callerAddress,
             to: callerAddress,
-            amount: editionsPerStem.toString(),
+            amount: editionsByStem[index].toString(),
             royaltyReceiver: callerAddress,
             royaltyBps: 500,
             remixable: true,
@@ -2053,7 +2076,7 @@ export function useBatchMintAndList() {
 
           // List call(s): one listLastMint per license tier
           calls.push(
-            ...buildListLastMintTierCalls(tiers, {
+            ...buildListLastMintTierCalls(tiersByStem[i], {
               paymentToken,
               durationSeconds,
               releaseProtectionId: authorization.protectionId,
@@ -2130,7 +2153,7 @@ export function useBatchMintAndList() {
               durationSeconds,
               transactionHash: hash,
               stemId: stems[i].stemId,
-              tiers,
+              tiers: tiersByStem[i],
               listingIds: listingIdsFromReceipt(
                 receiptLogs,
                 tokenId,
@@ -2177,7 +2200,8 @@ export async function sendBatchContractTransactions(
   calls: { to: Address; data: Hex | ((addr: Address) => Hex); value?: bigint }[],
   userAddress?: Address,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  kernelAccount?: any
+  kernelAccount?: any,
+  options: ContractSendOptions = {},
 ): Promise<string> {
   const sdk = await import("@zerodev/sdk");
   const { createKernelAccountClient } = sdk;
@@ -2212,36 +2236,34 @@ export async function sendBatchContractTransactions(
   await ensureLocalFunding(publicClient, account.address as Address, totalValue);
 
   const bundlerUrl = getBundlerUrl(chainId);
-  const mappedTransport = createMappedTransport(bundlerUrl);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const clientOpts: any = {
-    account,
-    chain: publicClient.chain,
-    bundlerTransport: mappedTransport,
-  };
-
-  if (isPaymasterEnabled(chainId)) {
-    const { createZeroDevPaymasterClient } = await import("@zerodev/sdk");
-    clientOpts.paymaster = createZeroDevPaymasterClient({
-      chain: publicClient.chain,
-      transport: http(bundlerUrl),
-    });
-  }
-
-  const kernelClient = await createKernelAccountClient(clientOpts);
+  const finalCalls = calls.map(c => ({
+    to: c.to,
+    data: typeof c.data === 'function' ? c.data(account.address as Address) : c.data,
+    value: c.value || BigInt(0),
+  }));
 
   // Send batch as a single UserOperation
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let kernelClient: any;
+  const send = async (sponsored: boolean): Promise<string> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const clientOpts: any = {
+      account,
+      chain: publicClient.chain,
+      bundlerTransport: createMappedTransport(bundlerUrl),
+    };
+    if (sponsored) {
+      clientOpts.paymaster = await sponsoringPaymaster(publicClient.chain);
+    } else {
+      await ensureFeeMoney({ client: publicClient, chainId, address: account.address as Address });
+    }
+    kernelClient = await createKernelAccountClient(clientOpts);
+    return kernelClient.sendUserOperation({ calls: finalCalls });
+  };
+
   let userOpHash: string;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    userOpHash = await (kernelClient as any).sendUserOperation({
-      calls: calls.map(c => ({
-        to: c.to,
-        data: typeof c.data === 'function' ? c.data(account.address as Address) : c.data,
-        value: c.value || BigInt(0),
-      })),
-    });
+    userOpHash = await withFeeSponsorship({ chainId, action: options.sponsoredAction, send });
   } catch (error) {
     throw normalizeContractWriteError(error);
   }
@@ -2267,79 +2289,6 @@ export async function sendBatchContractTransactions(
 
   console.log("[AA] Batch Transaction submitted! Hash:", hash);
   return hash;
-}
-
-// ... existing code ...
-
-/**
- * Hook to list a stem on the marketplace
- */
-export function useListStem() {
-  const { publicClient, chainId } = useZeroDev();
-  const { address, status, kernelAccount } = useAuth();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const [txHash, setTxHash] = useState<string | null>(null);
-
-  const list = useCallback(
-    async (params: ListParams) => {
-      if (status !== "authenticated" || !address) {
-        throw new Error("Wallet not connected");
-      }
-
-      setPending(true);
-      setError(null);
-      setTxHash(null);
-
-      try {
-        const addresses = getContractAddresses(chainId);
-
-        // First, approve marketplace to transfer NFTs
-        const approveData = encodeFunctionData({
-          abi: StemNFTABI,
-          functionName: "setApprovalForAll",
-          args: [addresses.marketplace, true],
-        });
-
-        // Then create listing
-        const listData = encodeFunctionData({
-          abi: StemMarketplaceABI,
-          functionName: "list",
-          args: [
-            params.tokenId,
-            params.amount,
-            params.pricePerUnit,
-            params.paymentToken,
-            params.durationSeconds,
-          ],
-        });
-
-        // Batch both approval and listing into a single UserOperation
-        const hash = await sendBatchContractTransactions(
-          publicClient,
-          chainId,
-          [
-            { to: addresses.stemNFT, data: approveData },
-            { to: addresses.marketplace, data: listData }
-          ],
-          address as Address,
-          kernelAccount
-        );
-
-        setTxHash(hash);
-        return hash;
-      } catch (err) {
-        const error = err instanceof Error ? err : new Error(String(err));
-        setError(error);
-        throw error;
-      } finally {
-        setPending(false);
-      }
-    },
-    [publicClient, address, status, chainId, kernelAccount]
-  );
-
-  return { list, pending, error, txHash };
 }
 
 /**
@@ -2666,7 +2615,8 @@ export function useBuyStem() {
                 ...plan.calls,
               ],
               address as Address,
-              kernelAccount
+              kernelAccount,
+              { sponsoredAction: "buy" },
             );
 
         setTxHash(hash);

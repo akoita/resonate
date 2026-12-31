@@ -4,6 +4,7 @@ import {
   changedChoices,
   choiceIsOn,
   describeChange,
+  groupStateLine,
   withChoice,
 } from "./participationChoices";
 
@@ -52,5 +53,11 @@ describe("participation choices", () => {
       .toBe("Offer my stems as collectibles: off → on");
     expect(describeChange({ setting: "remixConsent", previousValue: null, value: "allowed" }))
       .toContain("not set → on");
+  });
+
+  it("names every folded agent choice with its state, defaults included (#3031)", () => {
+    expect(groupStateLine(SAFE, "agents")).toBe(
+      "Assistant focus sessions: on · Licensing requests: on · AI and training requests: off",
+    );
   });
 });

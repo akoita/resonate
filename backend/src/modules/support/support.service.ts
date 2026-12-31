@@ -1,16 +1,33 @@
 import { randomUUID } from "crypto";
-import { BadRequestException, HttpException, Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import {
+  BadRequestException,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  Optional,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { EmailConfig } from "../email/email_config";
 import { renderSupportReceiptEmail } from "../email/email_templates";
 import { EMAIL_TRANSPORT, emailErrorCode, type EmailTransport } from "../email/email_transport";
+import { validateArtworkUpload, type ArtworkUpload } from "../shared/artwork-validation";
 import { writeStructuredLog } from "../shared/structured_logging";
+import { StorageProvider } from "../storage/storage_provider";
 import {
+  FEEDBACK_FEELINGS,
+  FEEDBACK_MESSAGE_MAX,
+  FEEDBACK_PAGE_PATTERN,
+  SUPPORT_KINDS,
   SUPPORT_MESSAGE_MAX,
   SUPPORT_MESSAGE_MIN,
   SUPPORT_STATUSES,
   SUPPORT_TOPICS,
+  type FeedbackFeeling,
+  type FeedbackMoment,
+  type SupportKind,
   type SupportStatus,
   type SupportTopic,
 } from "./support.dto";
@@ -21,6 +38,8 @@ import {
  * slow drip from one account or the form being used to flood an inbox.
  */
 export const SUPPORT_REQUESTS_PER_DAY = 5;
+/** Feedback one person may send per day (#3034): counted apart, so it never uses up their support messages. */
+export const FEEDBACK_PER_DAY = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LIST_LIMIT = 200;
 
@@ -49,6 +68,21 @@ export interface SupportRequestView {
   replyTo: string | null;
   createdAt: string;
   statusChangedAt: string | null;
+  kind: string;
+  /** Feedback (#3034): the feeling, the page's route, the build and the question it answered. */
+  feeling: string | null;
+  page: string | null;
+  appVersion: string | null;
+  moment: string | null;
+  hasScreenshot: boolean;
+}
+
+export interface CreateFeedbackInput {
+  feeling: FeedbackFeeling;
+  message?: string;
+  page: string;
+  appVersion?: string;
+  moment?: FeedbackMoment;
 }
 
 function tooMany(): HttpException {
@@ -66,6 +100,7 @@ export class SupportService {
   constructor(
     @Optional() @Inject(EMAIL_TRANSPORT) private readonly transport?: EmailTransport | null,
     @Optional() private readonly emailConfig?: EmailConfig,
+    @Optional() private readonly storage?: StorageProvider,
   ) {}
 
   /**
@@ -96,7 +131,7 @@ export class SupportService {
         ? { email: { equals: email, mode: "insensitive" } }
         : null;
     if (scope) {
-      const recent = await prisma.supportRequest.count({ where: { AND: [scope, { createdAt: { gt: since } }] } });
+      const recent = await prisma.supportRequest.count({ where: { AND: [scope, { kind: "request", createdAt: { gt: since } }] } });
       if (recent >= SUPPORT_REQUESTS_PER_DAY) throw tooMany();
     }
 
@@ -117,20 +152,114 @@ export class SupportService {
     return { id: row.id, status: row.status as SupportStatus, createdAt: row.createdAt, receiptSent };
   }
 
-  /** Requests for the operator page, newest first; `status` narrows the list. */
-  async list(status?: string): Promise<{ requests: SupportRequestView[]; counts: Record<SupportStatus, number> }> {
+  /** "Tell us" (#3034): stored in the same queue, as its own kind. No receipt is sent. */
+  async createFeedback(
+    userId: string,
+    input: CreateFeedbackInput,
+    screenshot?: ArtworkUpload,
+  ): Promise<{ id: string; createdAt: Date }> {
+    if (!(FEEDBACK_FEELINGS as readonly string[]).includes(input?.feeling)) {
+      throw new BadRequestException("feeling is not recognised");
+    }
+    if (typeof input.page !== "string" || input.page.length > 200 || !FEEDBACK_PAGE_PATTERN.test(input.page)) {
+      throw new BadRequestException("page must be a page route");
+    }
+    const message = typeof input.message === "string" ? input.message.trim().slice(0, FEEDBACK_MESSAGE_MAX) : "";
+    const image = screenshot ? validateArtworkUpload(screenshot, { field: "Picture" }) : null;
+
+    const recent = await prisma.supportRequest.count({
+      where: { userId, kind: "feedback", createdAt: { gt: new Date(Date.now() - DAY_MS) } },
+    });
+    if (recent >= FEEDBACK_PER_DAY) {
+      throw new HttpException(
+        { code: "feedback_rate_limited", message: "Thank you, that is a lot of feedback for one day. Please come back tomorrow." },
+        429,
+      );
+    }
+
+    const id = randomUUID();
+    let screenshotUri: string | null = null;
+    if (screenshot && image) {
+      if (!this.storage) throw new ServiceUnavailableException("Pictures can't be stored right now");
+      const stored = await this.storage.upload(
+        screenshot.buffer,
+        `feedback-${id}.${image.mimeType.split("/")[1]}`,
+        image.mimeType,
+      );
+      screenshotUri = stored.uri;
+    }
+    let row;
+    try {
+      row = await prisma.supportRequest.create({
+        data: {
+          id,
+          userId,
+          kind: "feedback",
+          topic: "other",
+          message,
+          feeling: input.feeling,
+          page: input.page,
+          appVersion: input.appVersion ?? null,
+          moment: input.moment ?? null,
+          screenshotUri,
+          screenshotMimeType: image?.mimeType ?? null,
+        },
+      });
+    } catch (error) {
+      if (screenshotUri) await this.storage?.delete(screenshotUri).catch(() => undefined);
+      throw error;
+    }
+    writeStructuredLog({
+      level: "info",
+      event: "support.feedback_created",
+      message: "Feedback received",
+      requestId: row.id,
+      feeling: row.feeling,
+      page: row.page,
+    });
+    return { id: row.id, createdAt: row.createdAt };
+  }
+
+  /** The picture added to a piece of feedback, for the operator queue. */
+  async getScreenshot(id: string): Promise<{ data: Buffer; mimeType: string } | null> {
+    const row = await prisma.supportRequest.findUnique({
+      where: { id },
+      select: { screenshotUri: true, screenshotMimeType: true },
+    });
+    if (!row?.screenshotUri || !row.screenshotMimeType || !this.storage) return null;
+    const data = await this.storage.download(row.screenshotUri);
+    return data ? { data, mimeType: row.screenshotMimeType } : null;
+  }
+
+  /**
+   * One kind of entry for the operator page, newest first: support requests
+   * unless `kind` says feedback. `status` and `page` narrow the list; `pages`
+   * counts the feedback received per page.
+   */
+  async list(filter: { status?: string; kind?: string; page?: string } = {}): Promise<{
+    requests: SupportRequestView[];
+    counts: Record<SupportStatus, number>;
+    pages: Array<{ page: string; count: number }>;
+  }> {
+    const { status, page } = filter;
+    const kind = (filter.kind || "request") as SupportKind;
+    if (!SUPPORT_KINDS.includes(kind)) throw new BadRequestException("kind is not recognised");
     if (status !== undefined && status !== "" && !(SUPPORT_STATUSES as readonly string[]).includes(status)) {
       throw new BadRequestException("status is not recognised");
     }
-    const where: Prisma.SupportRequestWhereInput = status ? { status } : {};
-    const [rows, grouped] = await Promise.all([
+    const scope: Prisma.SupportRequestWhereInput = { kind, ...(page ? { page } : {}) };
+    const where: Prisma.SupportRequestWhereInput = { ...scope, ...(status ? { status } : {}) };
+    const [rows, grouped, byPage] = await Promise.all([
       prisma.supportRequest.findMany({
         where,
         orderBy: { createdAt: "desc" },
         take: LIST_LIMIT,
         include: { user: { select: { contactEmail: { select: { address: true, status: true } } } } },
       }),
-      prisma.supportRequest.groupBy({ by: ["status"], _count: { _all: true } }),
+      prisma.supportRequest.groupBy({ by: ["status"], where: scope, _count: { _all: true } }),
+      kind === "feedback"
+        ? prisma.supportRequest.groupBy({ by: ["page"], where: { kind, page: { not: null } }, _count: { _all: true } })
+        : [],
     ]);
     const counts = { new: 0, answered: 0, closed: 0 } as Record<SupportStatus, number>;
     for (const group of grouped) {
@@ -140,6 +269,9 @@ export class SupportService {
     }
     return {
       counts,
+      pages: byPage
+        .flatMap((group) => (group.page ? [{ page: group.page, count: group._count._all }] : []))
+        .sort((a, b) => b.count - a.count || a.page.localeCompare(b.page)),
       requests: rows.map((row) => {
         const contact = row.user?.contactEmail;
         return {
@@ -152,6 +284,12 @@ export class SupportService {
           replyTo: row.email ?? (contact?.status === "confirmed" ? contact.address : null),
           createdAt: row.createdAt.toISOString(),
           statusChangedAt: row.statusChangedAt?.toISOString() ?? null,
+          kind: row.kind,
+          feeling: row.feeling,
+          page: row.page,
+          appVersion: row.appVersion,
+          moment: row.moment,
+          hasScreenshot: Boolean(row.screenshotUri),
         };
       }),
     };

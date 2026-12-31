@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { publicReleaseHref } from "../../lib/artistRoutes";
-import {
-  formatCount,
-  formatStemType,
-  type CatalogStemTrackGroup,
-} from "../../lib/catalogDisplay";
+import { useTranslations } from "next-intl";
+import { useLabels } from "../../i18n/useLabels";
+import type { CatalogStemTrackGroup } from "../../lib/catalogDisplay";
 import { CatalogMonogram } from "./CatalogReleaseCard";
 
 /**
@@ -18,6 +16,8 @@ export function CatalogStemTrackRow({
   group: CatalogStemTrackGroup;
   onSelect?: (group: CatalogStemTrackGroup) => void;
 }) {
+  const t = useTranslations("Labels");
+  const { stemType } = useLabels();
   return (
     <Link
       href={`${publicReleaseHref(group.releaseId)}?mixer=true`}
@@ -38,10 +38,10 @@ export function CatalogStemTrackRow({
       </span>
       <span className="ng-cat-stem__tags">
         {group.stemTypes.map((type) => (
-          <span key={type} className="ng-cat-stem__tag">{formatStemType(type)}</span>
+          <span key={type} className="ng-cat-stem__tag">{stemType(type)}</span>
         ))}
       </span>
-      <span className="ng-cat-stem__count">{formatCount(group.stemCount, "stem")}</span>
+      <span className="ng-cat-stem__count">{t("count.stems", { count: group.stemCount })}</span>
     </Link>
   );
 }

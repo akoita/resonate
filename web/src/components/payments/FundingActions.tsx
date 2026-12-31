@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   fundLocalDevWallet,
   groupFundingOptions,
   type FundingOption,
 } from "../../lib/payments";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type FundingActionsProps = {
   options: FundingOption[];
@@ -22,6 +24,8 @@ export function FundingActions({
   disabled = false,
   onFunded,
 }: FundingActionsProps) {
+  const say = useKnownText();
+  const t = useTranslations("Funding");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const groups = groupFundingOptions(options);
@@ -30,7 +34,7 @@ export function FundingActions({
 
   const runEndpoint = async (option: FundingOption) => {
     if (!wallet) {
-      setStatus("Sign in to use funding actions.");
+      setStatus(t("signInUse"));
       return;
     }
     try {
@@ -42,7 +46,7 @@ export function FundingActions({
         token,
         endpoint: option.endpoint,
       });
-      setStatus(result.status === "funded" ? `Funded ${result.amount ?? option.label}` : result.status);
+      setStatus(result.status === "funded" ? t("funded", { amount: result.amount ?? option.label }) : result.status);
       onFunded?.();
     } catch (err) {
       setStatus(err instanceof Error ? err.message : String(err));
@@ -53,18 +57,18 @@ export function FundingActions({
 
   const copyWallet = async (option: FundingOption) => {
     if (!wallet) {
-      setStatus("Sign in to copy a funding address.");
+      setStatus(t("signInCopy"));
       return;
     }
     await navigator.clipboard.writeText(wallet);
-    setStatus(`${option.label}: address copied.`);
+    setStatus(t("copied", { label: option.label }));
   };
 
   const disabledReason = (option: FundingOption) => {
     if (option.disabledReason) return option.disabledReason;
-    if (option.requiresWallet && !wallet) return "Sign in first.";
+    if (option.requiresWallet && !wallet) return t("signInFirst");
     if ((option.kind === "onramp" || option.kind === "offramp") && !option.url && !option.endpoint) {
-      return "Provider not configured.";
+      return t("notConfigured");
     }
     return null;
   };
@@ -72,15 +76,15 @@ export function FundingActions({
   return (
     <div className="vault-funding-actions">
       <div className="vault-funding-actions__header">
-        <span className="vault-funding-actions__title">Funding</span>
-        <span className="vault-funding-actions__hint">Gas and settlement assets</span>
+        <span className="vault-funding-actions__title">{t("title")}</span>
+        <span className="vault-funding-actions__hint">{t("assets")}</span>
       </div>
       <div className="vault-funding-actions__groups">
         {groups.map((group) => (
           <div key={group.kind} className="vault-funding-group">
             <div className="vault-funding-group__heading">
-              <span className="vault-funding-group__eyebrow">{group.eyebrow}</span>
-              <span className="vault-funding-group__title">{group.title}</span>
+              <span className="vault-funding-group__eyebrow">{say(group.eyebrow)}</span>
+              <span className="vault-funding-group__title">{say(group.title)}</span>
             </div>
             <div className="vault-funding-group__options">
               {group.options.map((option) => {
@@ -90,10 +94,10 @@ export function FundingActions({
                 return (
                   <div key={option.id} className="vault-funding-option">
                     <div className="vault-funding-option__copy">
-                      <span className="vault-funding-option__label">{option.label}</span>
+                      <span className="vault-funding-option__label">{say(option.label)}</span>
                       {(option.description || meta || reason) && (
                         <span className="vault-funding-option__description">
-                          {reason ?? option.description ?? meta}
+                          {reason ?? (option.description ? say(option.description) : meta)}
                           {!reason && option.description && meta ? ` · ${meta}` : ""}
                         </span>
                       )}
@@ -105,7 +109,7 @@ export function FundingActions({
                         onClick={() => runEndpoint(option)}
                         type="button"
                       >
-                        {pendingId === option.id ? "Funding..." : "Fund"}
+                        {pendingId === option.id ? t("busy") : t("fund")}
                       </button>
                     ) : option.url ? (
                       <a
@@ -116,7 +120,7 @@ export function FundingActions({
                         aria-disabled={buttonDisabled}
                         style={{ textDecoration: "none" }}
                       >
-                        Open
+                        {t("open")}
                       </a>
                     ) : option.kind === "transfer" ? (
                       <button
@@ -125,7 +129,7 @@ export function FundingActions({
                         onClick={() => copyWallet(option)}
                         type="button"
                       >
-                        Copy address
+                        {t("copyAddress")}
                       </button>
                     ) : (
                       <button
@@ -133,7 +137,7 @@ export function FundingActions({
                         disabled
                         type="button"
                       >
-                        Unavailable
+                        {t("unavailable")}
                       </button>
                     )}
                   </div>

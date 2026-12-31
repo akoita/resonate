@@ -52,3 +52,12 @@ describe("rememberedAccount", () => {
     expect(shortAccount(ADDRESS)).toBe("0x1234…5678");
   });
 });
+
+describe("rememberedAccount with Google (#2876)", () => {
+  it("offers Google when Google was used last, and keeps no address for it", () => {
+    const s = store({ [LAST_PASSKEY_KEY]: passkey });
+    rememberSignIn({ kind: "google" }, s);
+    expect(rememberedAccount(s)).toEqual({ kind: "google", label: "Google" });
+    expect(s.getItem("resonate.signIn.last")).toBe(JSON.stringify({ kind: "google" }));
+  });
+});

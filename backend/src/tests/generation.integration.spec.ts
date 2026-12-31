@@ -7,6 +7,8 @@
  * Run: npm run test:integration
  */
 
+import { ArtistService } from '../modules/artist/artist.service';
+import { AdultConfirmationService, AdultConfirmedGuard } from '../modules/generation/adult-confirmation';
 import { prisma } from '../db/prisma';
 import { EventBus } from '../modules/shared/event_bus';
 import { GenerationService } from '../modules/generation/generation.service';
@@ -274,6 +276,76 @@ describe('GenerationService (integration)', () => {
       expect(debit).toHaveBeenCalledTimes(1);
       const job = await generationQueue!.getJob(result.jobId);
       expect(job?.data.artistId).toBeUndefined();
+    });
+  });
+
+  describe('listener without an artist profile (#3000)', () => {
+    const listener = `${TEST_PREFIX}listener`;
+    const artists = new ArtistService(new EventBus());
+
+    beforeAll(async () => {
+      await prisma.user.create({ data: { id: listener, email: `${TEST_PREFIX}listener@test.resonate` } });
+    });
+
+    afterAll(async () => {
+      const releases = await prisma.release.findMany({ where: { artist: { userId: listener } }, select: { id: true } });
+      const ids = releases.map(({ id }) => id);
+      await prisma.rightsEvidence.deleteMany({ where: { subjectId: { in: ids } } });
+      await prisma.rightsEvidenceBundle.deleteMany({ where: { subjectId: { in: ids } } });
+      await prisma.releaseRightsUpgradeRequest.deleteMany({ where: { releaseId: { in: ids } } });
+      await prisma.stem.deleteMany({ where: { track: { releaseId: { in: ids } } } });
+      await prisma.track.deleteMany({ where: { releaseId: { in: ids } } });
+      await prisma.generationJobOutcome.deleteMany({ where: { userId: listener } });
+      await prisma.generationCostRecord.deleteMany({ where: { userId: listener } });
+      await prisma.release.deleteMany({ where: { id: { in: ids } } });
+      await prisma.artist.deleteMany({ where: { userId: listener } });
+      await prisma.user.delete({ where: { id: listener } });
+    });
+
+    it('keeps the date of the first 18+ confirmation, and refuses until there is one', async () => {
+      const confirmations = new AdultConfirmationService();
+      const guard = new AdultConfirmedGuard(confirmations);
+      const context = {
+        switchToHttp: () => ({ getRequest: () => ({ user: { userId: listener } }) }),
+      } as any;
+
+      await expect(guard.canActivate(context)).rejects.toMatchObject({
+        response: { code: 'adult_confirmation_required' },
+      });
+      const first = await confirmations.confirm(listener);
+      expect(first).toBeInstanceOf(Date);
+      expect(await confirmations.confirm(listener)).toEqual(first);
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+
+    it('generates, stays a listener, and keeps the track when an artist profile is set up later', async () => {
+      const jobId = `${TEST_PREFIX}listener-job`;
+      await prisma.generationJobOutcome.create({
+        data: { jobId, userId: listener, status: 'in_flight', attemptCount: 1 },
+      });
+      const { trackId } = await service.processGenerationJob({ jobId, userId: listener, prompt: 'Rainy night piano' });
+
+      const track = await prisma.track.findUniqueOrThrow({
+        where: { id: trackId },
+        include: { release: { include: { artist: true } } },
+      });
+      expect(track.aiDisclosureLevel).toBe('ALL');
+      expect(track.release.artist).toMatchObject({ userId: listener, profileType: 'creator', payoutAddress: null });
+      expect(await artists.getProfile(listener)).toBeNull();
+      expect(await service.listUserGenerations(listener)).toHaveLength(1);
+      await expect(service.listTrackVersionsForCaller(trackId, listener)).resolves.toHaveLength(1);
+      await expect(
+        service.publishGeneration(trackId, { title: 'Rainy night', artist: 'AI (Lyria)' }, listener),
+      ).resolves.toMatchObject({ success: true });
+
+      const profile = await artists.createProfile(listener, { displayName: 'Nora' });
+      expect(profile).toMatchObject({
+        id: track.release.artistId,
+        displayName: 'Nora',
+        profileType: 'manager',
+      });
+      expect(await artists.getProfile(listener)).toMatchObject({ id: profile.id });
+      await expect(artists.createProfile(listener, { displayName: 'Again' })).rejects.toThrow('already exists');
     });
   });
 

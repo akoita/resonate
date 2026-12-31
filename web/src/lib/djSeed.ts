@@ -58,12 +58,3 @@ export function takeDjSeed(): DjSeed | null {
   }
 }
 
-/** The chip text for a seed. */
-export function djSeedChipLabel(seed: Pick<DjSeed, "label">): string {
-  return `From: ${seed.label}`;
-}
-
-/** Plain-words name of what a seed is, for history lines. */
-export function djSeedKindLabel(kind: DjSeedKind): string {
-  return kind === "track" ? "track" : kind === "artist" ? "artist" : "playlist";
-}

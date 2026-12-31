@@ -8,8 +8,21 @@ metrics say *that* something is slow; a trace says *where*.
 ## How it works
 
 - **OpenTelemetry** (`backend/src/tracing.ts`) is the open, vendor-neutral
-  standard for traces. Instrumentations for `http`, Node's built-in `fetch`
-  (undici), Express and NestJS create the spans automatically.
+  standard for traces. Spans come from hooks that work the same on Node, on
+  Bun and in an ahead-of-time compiled backend (#3015), with no patching of
+  modules as they load:
+  - each incoming request gets a server span from an Express middleware,
+    named by method and route pattern (`GET /catalog/releases/:releaseId`);
+  - outgoing `fetch` calls (AI, RPC clients) get client spans from the undici
+    instrumentation, which listens on Node's diagnostics channels and passes a
+    `traceparent` on;
+  - outgoing `http`/`https` calls (ethers RPC, Google client libraries) get
+    client spans from the `http.client.*` diagnostics channels
+    (`backend/src/modules/shared/request_tracing.ts`). Those channels fire
+    after the headers are written, so these calls don't pass a `traceparent`
+    on. They are recorded only inside a traced request.
+  There is no separate span for the Nest handler. The server span's route
+  pattern names it.
 - **Sampling.** Tracing every request is wasteful. By default 10% of new
   requests start a trace (`OTEL_TRACES_SAMPLE_RATIO`). If a caller already
   decided (a `traceparent` header), that choice is kept so a trace is never

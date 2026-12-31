@@ -15,15 +15,22 @@ import {
   committedEditionsForPlan,
   describeTierPlan,
   initialTierDrafts,
+  listableTiersForSource,
   listingIdsFromReceipt,
   orderTiers,
   planTierListings,
   resolveListingPriceCapUnits,
+  SEPARATED_STEM_TIERS,
+  TIER_ORDER,
+  tiersForStemSource,
   validateTierDrafts,
   type ListTiersPlan,
   type TierListingInput,
 } from "./multiTierListing";
 import type { PaymentAsset } from "./payments";
+import { testTranslator } from "../i18n/testTranslator";
+
+const tListing = testTranslator("Listing");
 
 const USDC = {
   assetId: "usdc",
@@ -52,20 +59,23 @@ function expectPlan(result: ReturnType<typeof planTierListings>): ListTiersPlan 
 }
 
 describe("orderTiers", () => {
-  it("orders tiers personal → remix → commercial and assigns ordinals", () => {
+  it("orders tiers personal → remix and assigns ordinals", () => {
     const result = orderTiers([
-      tier("commercial", 25n, 1n),
-      tier("personal", 1n, 2n),
       tier("remix", 5n, 1n),
+      tier("personal", 1n, 2n),
     ]);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.tiers.map((t) => [t.licenseType, t.ordinal])).toEqual([
       ["personal", 0],
       ["remix", 1],
-      ["commercial", 2],
     ]);
-    expect(result.totalAmount).toBe(4n);
+    expect(result.totalAmount).toBe(3n);
+  });
+
+  it("never lists business use: it is by request to the artist (#3133)", () => {
+    expect(orderTiers([tier("commercial", 25n, 1n)]).ok).toBe(false);
+    expect(orderTiers([tier("personal", 1n, 1n), tier("commercial", 25n, 1n)]).ok).toBe(false);
   });
 
   it("rejects empty, duplicate, zero-price and zero-edition tiers", () => {
@@ -96,7 +106,7 @@ describe("planTierListings", () => {
   it("mints exactly the shortfall: total − (balance − committed)", () => {
     const plan = expectPlan(
       planTierListings({
-        tiers: [tier("personal", 1n, 2n), tier("remix", 5n, 1n), tier("commercial", 25n, 1n)],
+        tiers: [tier("personal", 1n, 2n), tier("remix", 5n, 2n)],
         balance: 3n,
         committedAmount: 1n,
         canMintMore: true,
@@ -158,7 +168,7 @@ describe("buildListTiersCalls", () => {
   it("orders approval → mintMore → one list() per tier", () => {
     const plan = expectPlan(
       planTierListings({
-        tiers: [tier("commercial", 25_000_000n, 1n), tier("personal", 10_000n, 1n)],
+        tiers: [tier("remix", 25_000_000n, 1n), tier("personal", 10_000n, 1n)],
         balance: 1n,
         canMintMore: true,
       }),
@@ -273,7 +283,7 @@ describe("buildTierNotifyPayload", () => {
   });
 
   it("adds tiers with ordinals and listing ids when one id per tier is known", () => {
-    const ordered = orderTiers([tier("commercial", 25n, 1n), tier("personal", 1n, 2n)]);
+    const ordered = orderTiers([tier("remix", 25n, 1n), tier("personal", 1n, 2n)]);
     if (!ordered.ok) throw new Error("expected tiers");
     const payload = buildTierNotifyPayload({ ...base, tiers: ordered.tiers, listingIds: [40n, 41n] });
     expect(payload.sellerAddress).toBe("0xSeller");
@@ -282,7 +292,7 @@ describe("buildTierNotifyPayload", () => {
     expect(payload.amount).toBe("2");
     expect(payload.tiers).toEqual([
       { licenseType: "personal", pricePerUnit: "1", amount: "2", ordinal: 0, listingId: "40" },
-      { licenseType: "commercial", pricePerUnit: "25", amount: "1", ordinal: 1, listingId: "41" },
+      { licenseType: "remix", pricePerUnit: "25", amount: "1", ordinal: 1, listingId: "41" },
     ]);
   });
 
@@ -299,13 +309,13 @@ describe("buildTierNotifyPayload", () => {
 
 describe("describeTierPlan", () => {
   it("states tiers, editions and minting in plain words", () => {
-    expect(describeTierPlan({ tierCount: 2, totalAmount: 2n, mintAmount: 1n, mode: "list" })).toBe(
+    expect(describeTierPlan({ tierCount: 2, totalAmount: 2n, mintAmount: 1n, mode: "list" }, tListing)).toBe(
       "Lists 2 license tiers (2 editions); mints 1 more edition to cover them, in one confirmation.",
     );
-    expect(describeTierPlan({ tierCount: 1, totalAmount: 1n, mintAmount: 0n, mode: "list" })).toBe(
+    expect(describeTierPlan({ tierCount: 1, totalAmount: 1n, mintAmount: 0n, mode: "list" }, tListing)).toBe(
       "Lists 1 license tier (1 edition) in one confirmation.",
     );
-    expect(describeTierPlan({ tierCount: 3, totalAmount: 3n, mintAmount: 3n, mode: "mint" })).toBe(
+    expect(describeTierPlan({ tierCount: 3, totalAmount: 3n, mintAmount: 3n, mode: "mint" }, tListing)).toBe(
       "Mints 3 editions and lists 3 license tiers in one confirmation.",
     );
   });
@@ -320,7 +330,8 @@ describe("tier picker drafts", () => {
     });
     expect(drafts.personal).toEqual({ selected: true, price: "0.5", amount: "1" });
     expect(drafts.remix).toEqual({ selected: false, price: "8", amount: "1" });
-    expect(drafts.commercial.price).toBe("25");
+    // Business use is by request: there is no draft for it.
+    expect(Object.keys(drafts)).toEqual(["personal", "remix"]);
   });
 
   it("falls back to the personal price for a non-USD asset and respects a cap", () => {
@@ -330,20 +341,20 @@ describe("tier picker drafts", () => {
 
     const capped = initialTierDrafts({ personalPrice: "1", asset: USDC, maxPriceUnits: 2_000_000n });
     expect(capped.remix.price).toBe("2");
-    expect(capped.commercial.price).toBe("2");
     expect(capped.personal.price).toBe("1");
   });
 
   it("validates price, edition count and the price cap inline", () => {
     const drafts = initialTierDrafts({ personalPrice: "1", asset: USDC });
-    drafts.remix = { selected: true, price: "0", amount: "1" };
-    drafts.commercial = { selected: true, price: "30", amount: "0" };
+    drafts.remix = { selected: true, price: "30", amount: "0" };
     const result = validateTierDrafts(drafts, { asset: USDC, maxPriceUnits: 20_000_000n, maxPriceLabel: "20 USDC" });
     expect(result.valid).toBe(false);
-    expect(result.errors.remix?.price).toBe("Price must be greater than zero.");
-    expect(result.errors.commercial?.price).toContain("20 USDC");
-    expect(result.errors.commercial?.amount).toBe("At least 1 edition.");
+    expect(result.errors.remix?.price).toContain("20 USDC");
+    expect(result.errors.remix?.amount).toBe("At least 1 edition.");
     expect(result.tiers).toEqual([{ licenseType: "personal", pricePerUnit: 1_000_000n, amount: 1n }]);
+
+    drafts.remix = { selected: true, price: "0", amount: "1" };
+    expect(validateTierDrafts(drafts, { asset: USDC }).errors.remix?.price).toBe("Price must be greater than zero.");
   });
 
   it("requires at least one tier", () => {
@@ -358,6 +369,61 @@ describe("tier picker drafts", () => {
     const drafts = initialTierDrafts({ personalPrice: "1", asset: USDC });
     drafts.personal = { ...drafts.personal, amount: "1.5" };
     expect(validateTierDrafts(drafts, { asset: USDC }).errors.personal?.amount).toBe("At least 1 edition.");
+  });
+});
+
+describe("tiers a stem can be listed under (#3134)", () => {
+  it("lists a part separated from the mix for remix only", () => {
+    expect(listableTiersForSource("separated")).toEqual(["remix"]);
+    expect(listableTiersForSource("separated")).toBe(SEPARATED_STEM_TIERS);
+  });
+
+  it("keeps both tiers for an official stem, a full mix and an unknown source", () => {
+    for (const source of ["official", null, undefined, ""]) {
+      expect(listableTiersForSource(source)).toBe(TIER_ORDER);
+    }
+  });
+
+  it("drops Personal from a batch plan for a separated part and renumbers the rest", () => {
+    const plan = orderTiers([
+      { licenseType: "remix", pricePerUnit: 5_000_000n, amount: 2n },
+      { licenseType: "personal", pricePerUnit: 1_000_000n, amount: 3n },
+    ]);
+    if (!plan.ok) throw new Error("plan should be valid");
+    expect(tiersForStemSource(plan.tiers, "official")).toEqual(plan.tiers);
+    expect(tiersForStemSource(plan.tiers, null)).toEqual(plan.tiers);
+    // The Remix listing is the first list() call of a separated part.
+    expect(tiersForStemSource(plan.tiers, "separated")).toEqual([
+      { licenseType: "remix", pricePerUnit: 5_000_000n, amount: 2n, ordinal: 0 },
+    ]);
+  });
+
+  it("leaves a separated part with nothing to list when only Personal is chosen", () => {
+    const plan = orderTiers([{ licenseType: "personal", pricePerUnit: 1_000_000n, amount: 1n }]);
+    if (!plan.ok) throw new Error("plan should be valid");
+    expect(tiersForStemSource(plan.tiers, "separated")).toEqual([]);
+  });
+
+  it("starts the picker of a separated part on Remix and ignores a Personal draft", () => {
+    const tiers = listableTiersForSource("separated");
+    const drafts = initialTierDrafts({ personalPrice: "1", asset: USDC, tiers });
+    expect(drafts.personal.selected).toBe(false);
+    expect(drafts.remix.selected).toBe(true);
+
+    // A stale Personal selection is never sent.
+    const stale = { ...drafts, personal: { selected: true, price: "1", amount: "1" } };
+    const validated = validateTierDrafts(stale, { asset: USDC, tiers });
+    expect(validated.valid).toBe(true);
+    expect(validated.tiers.map((tier) => tier.licenseType)).toEqual(["remix"]);
+
+    // Personal alone is not a choice for this stem.
+    const personalOnly = {
+      personal: { selected: true, price: "1", amount: "1" },
+      remix: { ...drafts.remix, selected: false },
+    };
+    const refused = validateTierDrafts(personalOnly, { asset: USDC, tiers });
+    expect(refused.valid).toBe(false);
+    expect(refused.formError).toBe("Choose at least one license tier.");
   });
 });
 

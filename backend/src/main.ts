@@ -1,5 +1,5 @@
 import "dotenv/config";
-// Tracing first: it patches http/express as they load (see tracing.ts).
+// Tracing first: it registers the tracer provider before any request (see tracing.ts).
 import "./tracing";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
@@ -10,6 +10,7 @@ import { RedisIoAdapter } from "./modules/shared/redis.adapter";
 import { getCorsAllowedOrigins } from "./config/cors";
 import { applyGlobalValidation } from "./config/validation";
 import { applyTrustProxy } from "./config/trust_proxy";
+import { requestTracingMiddleware } from "./modules/shared/request_tracing";
 import { requestObservabilityMiddleware } from "./modules/shared/request_observability.middleware";
 import { securityHeadersMiddleware } from "./modules/shared/security_headers.middleware";
 import { createAppLogger } from "./modules/shared/structured_nest_logger";
@@ -91,6 +92,10 @@ async function bootstrap() {
   } catch (err) {
     console.warn('[Bootstrap] Redis Socket.IO adapter failed, falling back to in-memory:', err);
   }
+
+  // First middleware, so every later step and log line joins the request's
+  // span. Does nothing unless tracing is on (see tracing.ts).
+  app.use(requestTracingMiddleware);
 
   const allowedOrigins = getCorsAllowedOrigins();
   console.log(`[Bootstrap] CORS allowed origins: ${allowedOrigins.join(", ")}`);

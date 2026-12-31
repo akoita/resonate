@@ -1,3 +1,4 @@
+import { CREATOR_PROFILE_TYPE } from "../artist/creator-profile";
 import {
   BadRequestException,
   ConflictException,
@@ -4527,9 +4528,14 @@ export class RemixProjectService {
    */
   private async resolveCreatorArtist(userId: string) {
     const existing = await prisma.artist.findFirst({ where: { userId } });
-    if (existing) return existing;
-    return prisma.artist.create({
-      data: { userId, displayName: "Remix Creator", payoutAddress: userId },
+    if (existing && existing.profileType !== CREATOR_PROFILE_TYPE) return existing;
+    // A listener's creator profile (#3000) becomes a full one here: a published
+    // remix can earn, so its owner needs the artist tools.
+    const profile = { displayName: "Remix Creator", payoutAddress: userId };
+    return prisma.artist.upsert({
+      where: { userId },
+      update: { ...profile, profileType: "manager" },
+      create: { userId, ...profile },
     });
   }
 

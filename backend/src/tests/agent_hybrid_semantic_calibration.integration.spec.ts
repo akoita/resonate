@@ -20,7 +20,7 @@ import { GOLDEN_CASES, GOLDEN_CATALOG } from "./dj_retrieval_golden/fixtures";
 import {
   buildGoldenSelector,
   expectNoHybridRegression,
-  GoldenCaseResult,
+  type GoldenCaseResult,
   runGoldenCases,
   scopeToIdPrefix,
 } from "./dj_retrieval_golden/harness";

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { CampaignProgress } from "./CampaignProgress";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
 import {
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function CampaignHero({ campaign }: Props) {
+  const t = useTranslations("ShowsList");
   const [daysLeft, setDaysLeft] = useState(0);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export function CampaignHero({ campaign }: Props) {
     >
       <div className="campaign-hero__body">
         <span className="campaign-hero__eyebrow">
-          {campaign.isSample ? "Sample campaign concept" : "Featured Show"}
+          {campaign.isSample ? t("hero.sample") : t("hero.featured")}
         </span>
         <h1
           className={`campaign-hero__title ${titleParts ? "campaign-hero__title--split" : ""}`}
@@ -83,9 +85,9 @@ export function CampaignHero({ campaign }: Props) {
           <Link
             href={`/shows/${campaign.id}`}
             className="campaign-hero__cta-primary"
-            aria-label="Send your signal — open the campaign"
+            aria-label={t("hero.signalAria")}
           >
-            Send Your Signal →
+            {t("hero.signal")}
           </Link>
           {hasLinkedEscrow && campaign.etherscanUrl ? (
             <a
@@ -93,19 +95,19 @@ export function CampaignHero({ campaign }: Props) {
               target="_blank"
               rel="noreferrer noopener"
               className="campaign-hero__cta-secondary"
-              aria-label="View the verified escrow contract on the block explorer"
+              aria-label={t("hero.contractAria")}
             >
-              View verified contract ↗
+              {t("hero.contract")}
             </a>
           ) : null}
         </div>
 
         <p className="campaign-hero__trust">
           {campaign.isSample
-            ? "Fictional fan-created sample — no artist endorsement, venue hold, or live escrow is implied."
+            ? t("hero.sampleNote")
             : hasLinkedEscrow
-              ? "Funds held in a smart contract, not a company bank account. If the threshold isn't met, refunds open automatically — enforced by code — and every backer can claim theirs back."
-              : "Escrow is not linked yet, so this campaign is not accepting pledges."}
+              ? t("hero.refundNote")
+              : t("hero.notYet")}
         </p>
       </div>
 
@@ -113,7 +115,7 @@ export function CampaignHero({ campaign }: Props) {
         className={`campaign-hero__art ${hasHeroImage ? "campaign-hero__art--image" : ""}`}
         aria-hidden
       >
-        <span className="campaign-hero__art-ribbon">Fan-funded route</span>
+        <span className="campaign-hero__art-ribbon">{t("hero.route")}</span>
         {hasHeroImage ? (
           <div className="campaign-hero__visual-caption">
             <span>{routeCode}</span>

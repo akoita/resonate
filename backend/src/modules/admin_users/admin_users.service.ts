@@ -6,10 +6,10 @@ import { writeAdminAuditEvent } from "../admin_audit/admin_audit_event";
 import { AuthService } from "../auth/auth.service";
 import {
   ADMIN_USERS_DEFAULT_PAGE_SIZE,
-  AdminUserOrder,
-  AdminUserRoleFilter,
-  AdminUserSort,
-  AdminUserStatus,
+  type AdminUserOrder,
+  type AdminUserRoleFilter,
+  type AdminUserSort,
+  type AdminUserStatus,
   ListAdminUsersQueryDto,
 } from "./admin_users.dto";
 

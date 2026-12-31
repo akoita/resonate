@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   readStoredBillingCurrency,
   writeStoredBillingCurrency,
@@ -36,15 +37,16 @@ export function BillingCurrencyChoice({
   disabled?: boolean;
   onChange?: (currency: BillingCurrency) => void;
 }) {
+  const t = useTranslations("Billing");
   const name = useId();
   if (offered.length < 2) return null;
   const options: { value: BillingCurrency; label: string }[] = [
-    { value: "eur", label: "In the EU — prices in euros, VAT included" },
-    { value: "usd", label: "Outside the EU — prices in US dollars, plus any applicable tax" },
+    { value: "eur", label: t("currency.eu") },
+    { value: "usd", label: t("currency.other") },
   ];
   return (
     <fieldset className="billing-currency-choice">
-      <legend>Where is your billing address?</legend>
+      <legend>{t("currency.question")}</legend>
       {options
         .filter((option) => offered.includes(option.value))
         .map((option) => (

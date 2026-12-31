@@ -2,13 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import {
-  DJ_PICK_RULES,
-  DJ_PICK_RULES_ID,
-  DJ_PICK_RULES_INTRO,
-  DJ_PICK_RULES_TITLE,
-  openDjPickRules,
-} from "../../lib/djPickRules";
+import { useTranslations } from "next-intl";
+import { DJ_PICK_RULES, DJ_PICK_RULES_ID, openDjPickRules } from "../../lib/djPickRules";
 
 /**
  * "How your DJ picks" (#2775): a native disclosure on the AI DJ page, one tap
@@ -17,6 +12,7 @@ import {
  * on fragment navigation.
  */
 export default function DjPickRules() {
+  const t = useTranslations("Dj");
   useEffect(() => {
     const openIfTargeted = () => {
       if (window.location.hash === `#${DJ_PICK_RULES_ID}`) openDjPickRules(document, { focus: false });
@@ -28,19 +24,19 @@ export default function DjPickRules() {
 
   return (
     <details id={DJ_PICK_RULES_ID} className="dj-pick-rules">
-      <summary className="dj-pick-rules-summary">{DJ_PICK_RULES_TITLE}</summary>
+      <summary className="dj-pick-rules-summary">{t("rules.title")}</summary>
       <div className="dj-pick-rules-body">
-        <p className="dj-pick-rules-intro">{DJ_PICK_RULES_INTRO}</p>
+        <p className="dj-pick-rules-intro">{t("rules.intro")}</p>
         <dl className="dj-pick-rules-list">
           {DJ_PICK_RULES.map((rule) => (
             <div key={rule.id} className="dj-pick-rules-item">
-              <dt>{rule.term}</dt>
-              <dd>{rule.description}</dd>
+              <dt>{t(`rules.${rule.messageKey}.term`)}</dt>
+              <dd>{t(`rules.${rule.messageKey}.description`)}</dd>
             </div>
           ))}
         </dl>
         <p className="dj-pick-rules-more">
-          <Link href="/help/how-recommendations-work">How recommendations work</Link>
+          <Link href="/help/how-recommendations-work">{t("rules.more")}</Link>
         </p>
       </div>
     </details>

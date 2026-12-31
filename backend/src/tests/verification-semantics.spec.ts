@@ -1,8 +1,55 @@
 import {
   deriveCreatorVerificationStates,
   deriveReleaseVerificationStates,
+  isHumanVerificationActive,
   isReleaseRightsUpgradeTransitionAllowed,
 } from "../modules/trust/verification-semantics";
+
+describe("stored proof of humanity", () => {
+  const originalProvider = process.env.HUMAN_VERIFICATION_PROVIDER;
+  afterEach(() => {
+    if (originalProvider === undefined) delete process.env.HUMAN_VERIFICATION_PROVIDER;
+    else process.env.HUMAN_VERIFICATION_PROVIDER = originalProvider;
+  });
+
+  const verified = (extra: Record<string, unknown> = {}) => ({
+    humanVerificationStatus: "verified",
+    humanVerificationProvider: "passport",
+    humanVerifiedAt: new Date("2026-01-01T00:00:00Z"),
+    ...extra,
+  });
+
+  it("counts a verified record that has not expired", () => {
+    process.env.HUMAN_VERIFICATION_PROVIDER = "passport";
+    expect(isHumanVerificationActive(verified())).toBe(true);
+    expect(isHumanVerificationActive(verified({ humanVerificationExpiresAt: new Date(Date.now() + 60_000) }))).toBe(true);
+  });
+
+  it("stops counting a record once it expires", () => {
+    process.env.HUMAN_VERIFICATION_PROVIDER = "passport";
+    const record = verified({ humanVerificationExpiresAt: new Date(Date.now() - 1) });
+    expect(isHumanVerificationActive(record)).toBe(false);
+    expect(deriveCreatorVerificationStates(record).humanVerificationStatus).toBe("unverified");
+  });
+
+  it("counts a mock record only while the mock is the provider", () => {
+    const record = verified({ humanVerificationProvider: "mock" });
+    delete process.env.HUMAN_VERIFICATION_PROVIDER;
+    expect(isHumanVerificationActive(record)).toBe(true);
+    process.env.HUMAN_VERIFICATION_PROVIDER = "mock";
+    expect(isHumanVerificationActive(record)).toBe(true);
+    for (const provider of ["passport", "worldcoin"]) {
+      process.env.HUMAN_VERIFICATION_PROVIDER = provider;
+      expect(isHumanVerificationActive(record)).toBe(false);
+      expect(deriveCreatorVerificationStates(record).humanVerificationStatus).toBe("unverified");
+    }
+  });
+
+  it("does not count a record whose status is not verified", () => {
+    expect(isHumanVerificationActive(verified({ humanVerificationStatus: "below_threshold" }))).toBe(false);
+    expect(isHumanVerificationActive(null)).toBe(false);
+  });
+});
 
 describe("verification semantics", () => {
   it("keeps economic trust tier separate from human verification", () => {

@@ -1,5 +1,5 @@
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { McpController } from "../modules/mcp/mcp.controller";
 import { McpService } from "../modules/mcp/mcp.service";
 import { CatalogService } from "../modules/catalog/catalog.service";
@@ -157,7 +157,7 @@ describe("McpController (HTTP)", () => {
           payment: "free",
         }),
       ]),
-      licenseTiers: ["personal", "remix", "commercial"],
+      licenseTiers: ["personal", "remix"],
       payment: { enabled: false, producerEndpoint: "/mcp/pro" },
       endpoints: expect.objectContaining({
         mcp: "/mcp",

@@ -1,6 +1,7 @@
 "use client";
 
 import type { TrackAvailability } from "../../lib/api";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /**
  * #1793 — what a listener sees when a track they saved cannot be streamed.
@@ -28,6 +29,8 @@ export type AvailabilityBearing = {
   isOwned?: boolean;
   /** Device-local files: false when the file lives on another device. */
   available?: boolean;
+  /** Device-local files: the private online copy, which plays on every device. */
+  onlineCopy?: { status: "uploading" | "processing" | "ready" | "failed" } | null;
 };
 
 export type ResolvedAvailability = {
@@ -51,10 +54,24 @@ export const GENERIC_UNAVAILABLE_REASON = "No longer available.";
 
 /** A device-local file that is not on this device. */
 export const OTHER_DEVICE_REASON =
-    "This file is on another device. Add the same folder here to play it on this device too.";
+    "This file is on another device. There, choose “Play on all my devices” to hear it here too.";
 
 /** Short label for a device-local file that is not on this device. */
 export const OTHER_DEVICE_LABEL = "On another device";
+
+const NOT_HERE: ResolvedAvailability = { playable: false, label: OTHER_DEVICE_LABEL, reason: OTHER_DEVICE_REASON };
+
+/** A device-local file that does not play here: on its way, or on another device. */
+function localFileNotHere(entry: AvailabilityBearing): ResolvedAvailability {
+  switch (entry.onlineCopy?.status) {
+    case "uploading":
+      return { playable: false, label: "Not finished", reason: "Some of this file still has to be sent. Add it again to continue." };
+    case "processing":
+      return { playable: false, label: "Getting ready", reason: "It plays here in a few minutes." };
+    default:
+      return NOT_HERE;
+  }
+}
 
 /**
  * The server answers `unavailable` with a machine code, not a sentence. A
@@ -120,7 +137,7 @@ export function resolveAvailability(entry: AvailabilityBearing | null | undefine
   // "local_file". Whether it plays here is this device's call.
   if (state && state.state === "unavailable" && state.reason === "local_file") {
     if (entry.available === true) return AVAILABLE;
-    return { playable: false, label: OTHER_DEVICE_LABEL, reason: OTHER_DEVICE_REASON };
+    return localFileNotHere(entry);
   }
   if (state && state.state === "unavailable") {
     return {
@@ -135,7 +152,7 @@ export function resolveAvailability(entry: AvailabilityBearing | null | undefine
     return { playable: false, label: UNAVAILABLE_LABEL, reason: GENERIC_UNAVAILABLE_REASON };
   }
   if (entry.available === false) {
-    return { playable: false, label: OTHER_DEVICE_LABEL, reason: OTHER_DEVICE_REASON };
+    return localFileNotHere(entry);
   }
   return AVAILABLE;
 }
@@ -156,18 +173,39 @@ export function queueableTracks<T extends AvailabilityBearing>(entries: readonly
 /**
  * The words on an unplayable row. Rendered as text, never as colour alone, so
  * it survives a screen reader and a high-contrast theme.
+ *
+ * `detail="hint"` is for dense lists where the sentence would be cut off
+ * beside the title (the Library table): the row keeps the short mark, the
+ * sentence becomes its hover text and stays in the page for screen readers.
+ * Use it only where the page says what to do somewhere else.
  */
-export function TrackUnavailableNote({ availability }: { availability: ResolvedAvailability }) {
+export function TrackUnavailableNote({
+  availability,
+  detail = "inline",
+}: {
+  availability: ResolvedAvailability;
+  detail?: "inline" | "hint";
+}) {
+  const say = useKnownText();
   if (availability.playable || !availability.label) return null;
+  const reason = availability.reason ? say(availability.reason) : null;
+  if (detail === "hint") {
+    return (
+      <span className="track-unavailable-note">
+        <span className="pl-public-unplayable-tag" title={reason ?? undefined}>{say(availability.label)}</span>
+        {reason ? <span className="sr-only"> {reason}</span> : null}
+      </span>
+    );
+  }
   return (
     <span className="track-unavailable-note">
-      <span className="pl-public-unplayable-tag">{availability.label}</span>
-      {availability.reason ? (
+      <span className="pl-public-unplayable-tag">{say(availability.label)}</span>
+      {reason ? (
         <span
           className="track-unavailable-reason"
           style={{ marginLeft: "0.4rem", fontSize: "0.78em", opacity: 0.75 }}
         >
-          {availability.reason}
+          {reason}
         </span>
       ) : null}
     </span>

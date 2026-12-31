@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Switch } from "../ui/Switch";
 import { useToast } from "../ui/Toast";
 import { setPlaylistVisibility, type PlaylistVisibility } from "../../lib/playlistStore";
@@ -25,6 +26,8 @@ export function PlaylistShareControl({
   localOnly = false,
   onVisibilityChange,
 }: PlaylistShareControlProps) {
+  const t = useTranslations("PlaylistShare");
+  const tPlaylistDetail = useTranslations("PlaylistDetail");
   const { addToast } = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,25 +65,25 @@ export function PlaylistShareControl({
         onVisibilityChange?.(applied);
         addToast({
           type: "success",
-          title: applied === "public" ? "Playlist is public" : "Playlist is private",
+          title: applied === "public" ? t("nowPublic") : t("nowPrivate"),
           message:
             applied === "public"
-              ? "Anyone with the link can now listen and save it."
-              : "Only you can see this playlist now.",
+              ? t("nowPublicBody")
+              : t("nowPrivateBody"),
         });
       } catch {
-        addToast({ type: "error", title: "Couldn't update", message: "Please try again." });
+        addToast({ type: "error", title: t("updateFailed"), message: t("tryAgain") });
       } finally {
         setBusy(false);
       }
     },
-    [addToast, busy, localOnly, onVisibilityChange, playlistId]
+    [addToast, busy, localOnly, onVisibilityChange, playlistId, t]
   );
 
   const handleCopy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
-      addToast({ type: "success", title: "Link copied", message: "Share it anywhere." });
+      addToast({ type: "success", title: t("copied"), message: t("copiedBody") });
       recordProductAnalyticsFromBrowser("playlist.shared", {
         source: "playlist_share_control",
         subjectType: "playlist",
@@ -88,9 +91,9 @@ export function PlaylistShareControl({
         payload: { playlistId, channel: "copy_link" },
       });
     } catch {
-      addToast({ type: "error", title: "Couldn't copy", message: "Copy the link manually." });
+      addToast({ type: "error", title: t("copyFailed"), message: t("copyFailedBody") });
     }
-  }, [addToast, playlistId, shareUrl]);
+  }, [addToast, playlistId, shareUrl, t]);
 
   return (
     <div className="pl-share" ref={containerRef}>
@@ -102,39 +105,39 @@ export function PlaylistShareControl({
         aria-haspopup="dialog"
       >
         <ShareIcon />
-        <span>{isPublic ? "Public" : "Share"}</span>
+        <span>{isPublic ? tPlaylistDetail("public") : t("share")}</span>
       </button>
 
       {open && (
-        <div className="pl-share-popover glass-panel" role="dialog" aria-label="Share playlist">
+        <div className="pl-share-popover glass-panel" role="dialog" aria-label={t("shareLabel")}>
           <div className="pl-share-row">
             <div className="pl-share-row-text">
-              <div className="pl-share-row-title">Public playlist</div>
+              <div className="pl-share-row-title">{t("title")}</div>
               <div className="pl-share-row-sub">
                 {localOnly
-                  ? "Save this playlist to your account to share it."
-                  : "Let anyone listen and add it to their library."}
+                  ? t("saveFirst")
+                  : t("lead")}
               </div>
             </div>
             <Switch
               checked={isPublic}
               onChange={handleToggle}
               disabled={busy || localOnly}
-              label="Make playlist public"
+              label={t("makePublic")}
             />
           </div>
 
           {isPublic && !localOnly && (
             <>
               <div className="pl-share-link">
-                <input className="pl-share-link-input" readOnly value={shareUrl} aria-label="Share link" />
+                <input className="pl-share-link-input" readOnly value={shareUrl} aria-label={t("link")} />
                 <button type="button" className="ui-btn ui-btn-primary pl-share-copy" onClick={handleCopy}>
-                  Copy
+                  {t("copy")}
                 </button>
               </div>
               <div className="pl-share-hint">
                 <InfoIcon />
-                <span>Tracks from your device that aren’t in the catalog can’t be played by others.</span>
+                <span>{t("localNote")}</span>
               </div>
             </>
           )}

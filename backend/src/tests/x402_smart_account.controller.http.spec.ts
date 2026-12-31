@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AuthService } from '../modules/auth/auth.service';
 import { EncryptionService } from '../modules/encryption/encryption.service';

@@ -73,3 +73,13 @@ export function withoutRunTracks(result: AgentRuntimeRunResult, trackIds: readon
   }
   return result;
 }
+
+/** The result's tracks marked as outside the request; they play, but do not meet it (ADR-TE-4). */
+export function runResultOffRequestIds(result: AgentRuntimeRunResult): string[] {
+  if ("tracks" in result) {
+    return result.tracks
+      .filter((track) => (track.pick as { requestMatch?: boolean } | undefined)?.requestMatch === false)
+      .map((track) => track.trackId);
+  }
+  return (result.picks ?? []).filter((pick) => pick.requestMatch === false).map((pick) => pick.trackId);
+}

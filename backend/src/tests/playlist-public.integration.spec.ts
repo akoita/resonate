@@ -160,6 +160,8 @@ describe('PlaylistService — public playlists (integration)', () => {
 
     const remoteTrack = view.tracks.find((t) => t.id === remoteId)!;
     expect(remoteTrack.playable).toBe(true);
+    // The player labels the track from this (#3030).
+    expect(remoteTrack.aiDisclosure).toMatchObject({ level: 'undeclared', source: 'migration' });
     expect(remoteTrack.streamPath).toContain(`/catalog/releases/${rid}/tracks/${ctid}/stream`);
     expect(remoteTrack.artworkPath).toContain(`/catalog/releases/${rid}/artwork`);
     expect(view.tracks.find((t) => t.id === localId)).toBeUndefined();
@@ -171,6 +173,7 @@ describe('PlaylistService — public playlists (integration)', () => {
     const localTrack = ownerView.tracks.find((t) => t.id === localId)!;
     expect(localTrack.playable).toBe(false);
     expect(localTrack.streamPath).toBeNull();
+    expect(localTrack.aiDisclosure).toBeNull();
   });
 
   it('resolves a catalog track added to a playlist by its catalog id, scoped to the owner', async () => {

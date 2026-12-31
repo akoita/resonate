@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { audioFileProblem } from "../../lib/releaseUpload";
+
+/** Phones and some browsers do not know every audio type by name, so extensions are listed too. */
+const AUDIO_ACCEPT = "audio/*,.mp3,.wav,.flac,.aif,.aiff,.m4a,.ogg";
+const isAudio = (file: File) => audioFileProblem(file) !== "unsupported";
 
 type FileDropZoneProps = {
     onFileSelect: (file: File) => void;
@@ -11,26 +17,37 @@ type FileDropZoneProps = {
     directory?: boolean;
     /** Optional accessible name for the drop target and file picker. */
     ariaLabel?: string;
+    /** Chosen files that are not audio, so the page can say so. */
+    onRejected?: (files: File[]) => void;
+    /** Replaces the built-in invitation and list of formats. */
+    title?: ReactNode;
+    hint?: ReactNode;
+    className?: string;
 };
 
 export function FileDropZone({
     onFileSelect,
     onFilesSelect,
-    accept = "audio/*",
+    accept = AUDIO_ACCEPT,
     disabled = false,
     multiple = false,
     directory = false,
     ariaLabel,
+    onRejected,
+    title,
+    hint,
+    className,
 }: FileDropZoneProps) {
+    const t = useTranslations("FileDropZone");
     const [isDragging, setIsDragging] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const descriptionId = `file-drop-zone-description-${useId().replace(/:/g, "")}`;
     const accessibleName = ariaLabel ?? (
         directory
-            ? "Select a folder of audio files"
+            ? t("selectFolder")
             : multiple
-                ? "Select audio files"
-                : "Select an audio file"
+                ? t("selectFiles")
+                : t("selectFile")
     );
 
     const handleDragOver = useCallback(
@@ -58,11 +75,8 @@ export function FileDropZone({
                 const fileEntry = item as FileSystemFileEntry;
                 return new Promise<void>((resolve) => {
                     fileEntry.file((file: File) => {
-                        const audioTypes = ["audio/mpeg", "audio/wav", "audio/flac", "audio/aiff", "audio/x-aiff", "audio/m4a", "audio/ogg"];
-                        if (audioTypes.some(type => file.type.includes(type.split("/")[1] ?? "")) ||
-                            file.name.match(/\.(mp3|wav|flac|aiff|m4a|ogg)$/i)) {
-                            results.push(file);
-                        }
+                        // A folder holds covers and notes too: take only its audio.
+                        if (item === entry || isAudio(file)) results.push(file);
                         resolve();
                     });
                 });
@@ -79,6 +93,15 @@ export function FileDropZone({
         await recursiveTraverse(entry);
         return results;
     }, []);
+
+    const deliver = useCallback((files: File[]) => {
+        const audio = files.filter(isAudio);
+        const others = files.filter((file) => !isAudio(file));
+        if (others.length > 0) onRejected?.(others);
+        if (audio.length === 0) return;
+        if (multiple && onFilesSelect) onFilesSelect(audio);
+        else onFileSelect(audio[0]);
+    }, [multiple, onFileSelect, onFilesSelect, onRejected]);
 
     const handleDrop = useCallback(
         async (e: React.DragEvent) => {
@@ -99,28 +122,13 @@ export function FileDropZone({
                 });
 
                 const fileArrays = await Promise.all(entryPromises);
-                const allFiles = fileArrays.flat();
-
-                if (allFiles.length > 0) {
-                    if (multiple && onFilesSelect) {
-                        onFilesSelect(allFiles);
-                    } else {
-                        onFileSelect(allFiles[0]);
-                    }
-                }
+                deliver(fileArrays.flat());
             } else {
                 // Fallback for browsers that don't support items
-                const files = e.dataTransfer.files;
-                if (files.length > 0) {
-                    if (multiple && onFilesSelect) {
-                        onFilesSelect(Array.from(files));
-                    } else {
-                        onFileSelect(files[0]);
-                    }
-                }
+                deliver(Array.from(e.dataTransfer.files));
             }
         },
-        [disabled, onFileSelect, multiple, onFilesSelect, traverseFileTree]
+        [deliver, disabled, traverseFileTree]
     );
 
     const handleClick = useCallback(() => {
@@ -131,31 +139,16 @@ export function FileDropZone({
 
     const handleInputChange = useCallback(
         (e: React.ChangeEvent<HTMLInputElement>) => {
-            const files = e.target.files;
-            if (files && files.length > 0) {
-                if (multiple && onFilesSelect) {
-                    const fileArray = Array.from(files).filter(f =>
-                        f.type.startsWith("audio/") || f.name.match(/\.(mp3|wav|flac|aiff|m4a|ogg)$/i)
-                    );
-                    if (fileArray.length > 0) {
-                        onFilesSelect(fileArray);
-                    }
-                } else {
-                    const file = files[0];
-                    if (file) {
-                        onFileSelect(file);
-                    }
-                }
-            }
+            deliver(Array.from(e.target.files ?? []));
             // Reset input so the same file can be selected again
             e.target.value = "";
         },
-        [multiple, onFileSelect, onFilesSelect]
+        [deliver]
     );
 
     return (
         <div
-            className={`file-drop-zone ${isDragging ? "file-drop-zone-active" : ""} ${disabled ? "file-drop-zone-disabled" : ""}`}
+            className={`file-drop-zone ${isDragging ? "file-drop-zone-active" : ""} ${disabled ? "file-drop-zone-disabled" : ""} ${className ?? ""}`}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
@@ -199,13 +192,13 @@ export function FileDropZone({
                 </svg>
             </div>
             <span className="file-drop-zone-primary">
-                {multiple
-                    ? <>Drop audio files here or <span className="file-drop-zone-link">browse</span></>
-                    : <>Drop audio file here or <span className="file-drop-zone-link">browse</span></>
+                {title ?? (multiple
+                    ? <>{t("dropFiles")}{" "}<span className="file-drop-zone-link">{t("browse")}</span></>
+                    : <>{t("dropFile")}{" "}<span className="file-drop-zone-link">{t("browse")}</span></>)
                 }
             </span>
             <span id={descriptionId} className="file-drop-zone-secondary">
-                {directory ? "Select a folder to import all audio files" : "Supports MP3, WAV, FLAC, AIFF"}
+                {hint ?? (directory ? t("folderHint") : t("formats"))}
             </span>
         </div>
     );

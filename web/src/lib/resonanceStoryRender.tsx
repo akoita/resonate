@@ -22,7 +22,7 @@ let fonts: Promise<OgFont[]> | null = null;
  * `public/` ships with the standalone server, so it is read from disk; if it
  * is missing the image still renders in the default face.
  */
-function brandFonts(): Promise<OgFont[]> {
+export function brandFonts(): Promise<OgFont[]> {
   const read = (file: string) => readFile(join(process.cwd(), "public", "fonts", "og", file));
   fonts ??= Promise.all([
     ...(["latin", "latin-ext"] as const).flatMap((subset) =>

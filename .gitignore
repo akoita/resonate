@@ -11,6 +11,7 @@ contracts/gambit_out*/
 
 # Backend
 backend/dist/
+backend/dist-aot/
 backend/.env
 backend/.env.local
 backend/eval-results/

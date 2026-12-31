@@ -149,8 +149,8 @@
   gap: 6px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px dashed rgba(124, 92, 255, 0.45);
-  background: rgba(124, 92, 255, 0.08);
+  border: 1px dashed rgba(255, 255, 255, 0.23);
+  background: rgba(255, 255, 255, 0.04);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -161,4 +161,49 @@
 
 .track-note-editor__moods button {
   font-size: 12px;
+}
+
+/* The fields of the owner's per-track editors (tags, note, intro) on the
+ * release page: the app's dark fields, not the browser's white ones. */
+.track-descriptor-editor input:not([type="checkbox"]),
+.track-note-editor__text {
+  padding: 6px 10px;
+  border: 1px solid var(--r-outline);
+  border-radius: 8px;
+  background: var(--r-surface-low);
+  color: var(--r-on-surface);
+  font-family: inherit;
+}
+
+.track-descriptor-editor input:not([type="checkbox"])::placeholder,
+.track-note-editor__text::placeholder {
+  color: var(--r-on-surface-muted);
+}
+
+.track-descriptor-editor input:not([type="checkbox"]):focus-visible,
+.track-note-editor__text:focus-visible {
+  outline: 2px solid var(--r-focus);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.track-descriptor-editor,
+.track-metadata-editor,
+.track-intro {
+  accent-color: var(--r-primary);
+}
+
+.track-intro__file input {
+  color: var(--r-on-surface-variant);
+}
+
+.track-intro__file input::file-selector-button {
+  margin-inline-end: 8px;
+  padding: 4px 11px;
+  border: 1px solid var(--r-outline);
+  border-radius: 999px;
+  background: var(--r-surface-high);
+  color: var(--r-on-surface);
+  font: inherit;
+  cursor: pointer;
 }

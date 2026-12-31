@@ -13,7 +13,7 @@ import {
   PUNCHLINE_SOURCE_STEM_TYPE,
 } from "./punchline-rights";
 import {
-  PunchlineClipBounds,
+  type PunchlineClipBounds,
   resolvePunchlineClipBounds,
   resolvePunchlineClipBoundsByLayer,
 } from "./punchline-clip.config";
@@ -26,7 +26,7 @@ import {
 } from "./punchline-source";
 import {
   PUNCHLINE_DEFAULT_MOMENT_KIND,
-  PunchlineMomentKind,
+  type PunchlineMomentKind,
   defaultMomentKindForGenre,
 } from "./punchline-kind";
 

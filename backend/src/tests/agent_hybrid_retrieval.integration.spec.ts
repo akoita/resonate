@@ -37,6 +37,8 @@ const tracks = [
   { name: "quiet_slow", measured: QUIET, tempo: { bpm: 70, confidence: 0.9 } },
   { name: "quiet_122", measured: QUIET, tempo: { bpm: 122, confidence: 0.9 } },
   { name: "quiet_unsure", measured: QUIET, tempo: { bpm: 122, confidence: 0.2 } },
+  { name: "middle_far", measured: { energyRms: 0.24, onsetDensity: 2 } },
+  { name: "middle_near", measured: { energyRms: 0.18, onsetDensity: 1 } },
   { name: "loud_122", measured: LOUD, tempo: { bpm: 122, confidence: 0.9 } },
   { name: "quiet_explicit", measured: QUIET, tempo: { bpm: 70, confidence: 0.9 }, explicit: true },
   { name: "quiet_ai", measured: QUIET, tempo: { bpm: 70, confidence: 0.9 }, ai: true },
@@ -139,6 +141,13 @@ describe("hybrid retrieval SQL (integration)", () => {
       expect(mine((await run({ energy: "low", tempoBpm: { min: 120, max: 125 } })).items)).toEqual([key("quiet_122")]);
       expect(mine((await run({ energy: "low", excludeTrackIds: [key("quiet_slow")] })).items)).not.toContain(key("quiet_slow"));
       expect((await run({})).items).toEqual([]);
+    });
+
+    it("reads a band from the energy nearest the asked one, not from the newest track", async () => {
+      const nearest = async (nearestTo: string) =>
+        mine((await run({ energy: "medium", nearestTo, limit: 1 })).items);
+      expect(await nearest("low")).toEqual([key("middle_near")]);
+      expect(await nearest("high")).toEqual([key("middle_far")]);
     });
 
     it("never returns a track that was not measured", async () => {

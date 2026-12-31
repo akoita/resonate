@@ -12,7 +12,7 @@ buyer and machine-commerce surfaces strict about availability.
 
 ## Who It Is For
 
-- Artists and stem owners who list ERC-1155 stem editions for sale.
+- Artists who list ERC-1155 editions of their own stems for sale.
 - Listeners and collectors browsing active marketplace inventory.
 - Backend, frontend, x402, MCP, and agent developers who need a single listing
   availability contract.
@@ -37,6 +37,27 @@ buyer and machine-commerce surfaces strict about availability.
   active" with no purchase path, instead of a phantom `TOKEN #0 / 0 ETH`
   listing. The legacy native-ETH re-list warning fires only for live listings
   whose payment token is genuinely the zero address.
+- Prices are in stablecoins only. The listing forms and the listing editor
+  offer the configured marketplace stablecoins and never the native token; with
+  none configured they do not list. A live listing priced in the native token
+  or a wrapped one cannot be bought in the app: the seller relists it and types
+  its price in the stablecoin. `GET /payments/policy` and `/payments/quote`
+  accept only stablecoins on the `marketplace`, `x402` and `revenue_escrow`
+  surfaces. A crate quote never prices such a listing: it tries the stem's next
+  listings at the tier and drops the stem as `token_not_supported` only when
+  none is in a stablecoin. The stem page puts stablecoin listings first for the
+  same reason. An asset configured without a `kind` counts as a stablecoin only
+  when it is dollar-pegged and not the native token. The marketplace contract
+  still accepts whatever its asset registry lists; that part changes with the
+  next contract deployment.
+- A license is a receipt tied to its buyer. The app offers listing only to the
+  stem's creator: the Library no longer has **Resell Stem** and the stem page
+  shows **List for sale** only to the creator. The token itself stays
+  transferable until the contract change that binds it to the buyer. Older
+  resale listings remain visible to their seller in the listing manager, where
+  they can be cancelled but not edited or relisted: owner listing rows carry
+  `sellerIsCreator`, and `relistable` is false when the seller is not the
+  stem's recorded creator.
 - Sellers can receive idempotent `listing_expiring_soon` and `listing_expired`
   notifications.
 - Notification preferences include marketplace lifecycle controls.
@@ -84,7 +105,20 @@ buyer and machine-commerce surfaces strict about availability.
 - Marketplace card stem titles and release-page minted-stem chips link to the
   stem detail page (`/stem/:tokenId`), the asset page showing identity,
   active license tiers, preview, and Buy/Remix/List actions (#1145).
-- Sellers choose the listing's license tier (personal / remix / commercial)
+- Business use is by request to the artist (#3133,
+  [Licence requests](license_requests.md)): the Commercial tier is no longer
+  listed, quoted or sold. A listing intent that names it is refused, the
+  indexer stores such a listing as `refused`, it is never relistable, and the
+  owner view offers **Cancel listing** on one that is still open on the chain
+  (`openOnChain`).
+- A part separated from the mix is not sold as a file (#3134,
+  [Official stems](official_stems.md#separated-parts-are-not-sold-as-files-3134)):
+  its Personal tier is refused the same way (`separated_stem_not_sold`), the
+  tier pickers offer it Remix only, and a sale of it is recorded with
+  `StemPurchase.deliversFile = false`. A Remix listing indexed before its
+  intent is first stored as `refused` (the default tier is Personal) and is
+  restored to `active` when the intent arrives.
+- Sellers choose the listing's license tier (personal / remix)
   when listing (#1141): the stem page "List for Sale" modal has a tier picker
   with per-tier price prefill from the stem's catalog pricing
   (`GET /api/stem-pricing/:stemId`), shared with Mint & List and the batch
@@ -95,7 +129,7 @@ buyer and machine-commerce surfaces strict about availability.
   is a deferred follow-up).
 - The stem pricing panel shows the artist what they keep per licence tier
   (#2599): `GET /api/stem-pricing/split` returns the platform fee and the
-  artist share for personal, remix and commercial sales from the configured
+  artist share for personal and remix sales from the configured
   take-rates (`X402_*_FEE_BPS`, ADR-BM-2), and refuses a take-rate that would
   leave the artist under 85% (ADR-BM-4). The panel shows no numbers when the
   split can't be loaded. A source stem sale has no remixer share; the source
@@ -182,7 +216,7 @@ buyer and machine-commerce surfaces strict about availability.
 1. From a stem chip on your release page choose **Mint & List** (or **List
    for Sale** for a minted stem), select stems for **Batch Mint & List**, or
    open **List for Sale** on the stem page.
-2. Tick Personal, Remix and/or Commercial. Each ticked tier takes a price per
+2. Tick Personal, Remix or both. Each ticked tier takes a price per
    edition (prefilled from the stem's catalog pricing for stablecoin listings)
    and an edition count (default 1). Prices above the release's current price
    limit are flagged inline.
@@ -218,7 +252,8 @@ buyer and machine-commerce surfaces strict about availability.
 - Relisting uses `StemMarketplaceV2.list` through `useRelistMany` and the pure
   planner in `web/src/lib/batchRelist.ts` (#2030); it does not mutate the
   expired listing. The planner groups listings by token with tiers ordered
-  personal → remix → commercial, never splits one token's tiers across chunks,
+  personal → remix (a by-request tier is left out, #3133), never splits one
+  token's tiers across chunks,
   and moves a repeat relist of the same token and tier to a later chunk. Each
   chunk sends one notify per token with the shared transaction hash: a single
   tier uses the single-tier body, several tiers of one token use `tiers[]` with
@@ -253,6 +288,12 @@ buyer and machine-commerce surfaces strict about availability.
   and the payment asset of a native-token fallback row (the `Listed` event
   carries no payment token, so the indexer stamps the zero address; the price
   on chain is already in the asset's units).
+- Stem link: a listing belongs to the stem its token was minted for
+  (`StemNftMint`, by token id and chain). `stemId` in the notify body is a hint
+  used only until the mint is indexed, and only when the caller owns or manages
+  that stem's artist (or is an operator); otherwise the tiers are stored with
+  no stem. Once a mint record exists it decides, at notify and at
+  reconciliation.
 - Matching a `Listed` event to its tier
   (`backend/src/modules/contracts/listing-intent-matching.ts`), over the
   on-chain seller's intents for the same transaction and token: (a) the intent
@@ -341,4 +382,5 @@ Each listing's stem has a source, `official` (the artist's lossless parts) or
 `separated` (AI), returned on `GET /api/metadata/listings` and filterable with
 `?source=`. The source is catalog metadata: nothing changes on the marketplace
 contracts, and the two sources are separate stems with their own listings and
-prices. See [Official stems](official_stems.md).
+prices. Since #3134 a `separated` stem is listed for Remix only and its licence
+carries no file. See [Official stems](official_stems.md).

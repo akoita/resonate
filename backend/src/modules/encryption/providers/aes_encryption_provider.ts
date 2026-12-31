@@ -4,9 +4,9 @@ import { randomBytes, createCipheriv, createDecipheriv, createHash } from 'crypt
 import { verifyMessage, getAddress } from 'viem';
 import {
     EncryptionProvider,
-    EncryptionContext,
-    EncryptedPayload,
-    DecryptionContext,
+    type EncryptionContext,
+    type EncryptedPayload,
+    type DecryptionContext,
 } from '../encryption_provider';
 
 interface AesMetadata {

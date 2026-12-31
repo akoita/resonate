@@ -5,25 +5,26 @@
  */
 import {
   collectEmbeddingNeighbours,
-  NoteNeighbourSource,
-  SeedNeighbourSource,
+  type NoteNeighbourSource,
+  type SeedNeighbourSource,
 } from "../modules/recommendations/embedding_candidates";
 import {
   EMBEDDING_SEED_LIMIT,
-  EmbeddingSeedSignal,
+  type EmbeddingSeedSignal,
   selectEmbeddingSeeds,
 } from "../modules/recommendations/embedding_seeds";
 import {
   buildPolicy,
-  TasteMemoryPolicy,
-  TasteMemorySettingsDto,
-  TasteSignalControlDto,
+  type TasteMemoryPolicy,
+  type TasteMemorySettingsDto,
+  type TasteSignalControlDto,
 } from "../modules/recommendations/taste_memory.service";
 
 const settings: TasteMemorySettingsDto = {
   socialMatchingEnabled: false,
   citySceneDiscoveryEnabled: false,
   agentPlaybackTrainingEnabled: true,
+  showAiGeneratedMusic: false,
   recommendationExplanationPreference: "balanced",
   resetAt: null,
 };

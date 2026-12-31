@@ -186,16 +186,29 @@ jobs:
 
       # The backend context is self-contained. Its git tree hash is therefore
       # a complete content key and permits safe reuse across release runs.
+      # The deployed backend is the Bun ahead-of-time compiled image by
+      # default (#3015). Set the repository variable BACKEND_IMAGE_TARGET=node
+      # to fall back to the Node image. The target is part of the content key
+      # so a reused image always matches the runtime asked for.
       - name: Resolve backend image content key
         id: content
         env:
           IMAGE_CONTEXT: backend
           IMAGE_DOCKERFILE: Dockerfile
+          BACKEND_IMAGE_TARGET: ${{ vars.BACKEND_IMAGE_TARGET || 'aot' }}
         run: |
           set -euo pipefail
+          case "${BACKEND_IMAGE_TARGET}" in
+            aot|node) ;;
+            *) echo "::error::BACKEND_IMAGE_TARGET must be aot or node, got '${BACKEND_IMAGE_TARGET}'"; exit 1 ;;
+          esac
           tree_hash="$(git rev-parse "HEAD:${IMAGE_CONTEXT}")"
           content_tag="src-${tree_hash}--${IMAGE_DOCKERFILE//[^A-Za-z0-9._-]/_}"
+          if [[ "${BACKEND_IMAGE_TARGET}" == "aot" ]]; then
+            content_tag="${content_tag}--aot"
+          fi
           echo "content_tag=${content_tag}" >> "${GITHUB_OUTPUT}"
+          echo "target=${BACKEND_IMAGE_TARGET}" >> "${GITHUB_OUTPUT}"
 
       - name: Build and push backend image
         id: build
@@ -206,12 +219,20 @@ jobs:
           GITHUB_SHA: ${{ needs.publish-plan.outputs.release_sha }}
           CI_FORCE_IMAGE_REBUILD: ${{ vars.CI_FORCE_IMAGE_REBUILD }}
           CONTENT_TAG: ${{ steps.content.outputs.content_tag }}
+          BACKEND_IMAGE_TARGET: ${{ steps.content.outputs.target }}
           IMAGE: ${{ needs.publish-plan.outputs.backend_image }}
         run: |
+          set -euo pipefail
+          target_args=()
+          if [[ "${BACKEND_IMAGE_TARGET}" == "aot" ]]; then
+            printf 'BUILD_AOT=true\n' > "${RUNNER_TEMP}/backend-build-args"
+            target_args=(--target aot --build-args-file "${RUNNER_TEMP}/backend-build-args")
+          fi
           bash .github/scripts/submit-cloud-build.sh \
             --project "${GCP_PROJECT_ID}" \
             --context backend \
             --dockerfile Dockerfile \
+            "${target_args[@]}" \
             --content-tag "${CONTENT_TAG}" \
             --git-source-url "https://github.com/${GITHUB_REPOSITORY}" \
             --git-source-revision "${GITHUB_SHA}" \

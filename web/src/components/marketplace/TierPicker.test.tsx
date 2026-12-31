@@ -4,7 +4,7 @@ import { TierPicker } from "./TierPicker";
 import { initialTierDrafts, validateTierDrafts } from "../../lib/multiTierListing";
 
 describe("TierPicker", () => {
-  it("shows all three tiers with price and edition inputs only for selected tiers", () => {
+  it("shows both tiers with price and edition inputs only for selected tiers", () => {
     const drafts = initialTierDrafts({ personalPrice: "1", asset: null });
     drafts.remix = { ...drafts.remix, selected: true };
     const html = renderToStaticMarkup(
@@ -13,12 +13,36 @@ describe("TierPicker", () => {
     expect(html).toContain("License tiers");
     expect(html).toContain("Personal (NFT)");
     expect(html).toContain("Remix License");
-    expect(html).toContain("Commercial License");
+    // Business use is by request to the artist (#3133): not a tier to list.
+    expect(html).not.toContain("Commercial License");
     expect(html).toContain('id="t-personal-price"');
     expect(html).toContain('id="t-remix-amount"');
     expect(html).not.toContain('id="t-commercial-price"');
     expect(html).toContain("USDC per edition");
     expect(html).toContain("A remix license is what unlocks Remix Studio for this stem.");
+  });
+
+  it("offers a part separated from the mix for remix only, and says why (#3134)", () => {
+    const tiers = ["remix"] as const;
+    const drafts = initialTierDrafts({ personalPrice: "1", asset: null, tiers });
+    const html = renderToStaticMarkup(
+      <TierPicker
+        value={drafts}
+        onChange={() => {}}
+        assetSymbol="USDC"
+        priceStep="0.000001"
+        idPrefix="t"
+        tiers={tiers}
+      />,
+    );
+    expect(html).toContain("Remix License");
+    expect(html).not.toContain("Personal (NFT)");
+    expect(html).not.toContain('id="t-personal-price"');
+    expect(html).toContain('id="t-remix-price"');
+    expect(html).toContain("separated from the mix, so it is listed for remix only");
+    expect(html).toContain("upload the official stem");
+    // One possible tier is not a choice: its box is ticked and locked.
+    expect(html).toMatch(/<input[^>]*type="checkbox"[^>]*disabled=""[^>]*checked=""|<input[^>]*type="checkbox"[^>]*checked=""[^>]*disabled=""/);
   });
 
   it("renders inline validation errors and the plan summary", () => {

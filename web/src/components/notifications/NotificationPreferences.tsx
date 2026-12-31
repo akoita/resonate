@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import {
   fetchNotificationPreferences,
@@ -11,6 +12,7 @@ import {
 type Preferences = NotificationPreferenceValues;
 
 export default function NotificationPreferences() {
+  const t = useTranslations("NotificationPreferences");
   const { address, status, token } = useAuth();
   const sessionToken = status === "authenticated" ? token : null;
   const [prefs, setPrefs] = useState<Preferences>({
@@ -55,19 +57,19 @@ export default function NotificationPreferences() {
   if (!address || !sessionToken) return null;
 
   const items: { key: keyof Preferences; label: string; shortLabel: string; description: string }[] = [
-    { key: "disputeFiled", label: "Content Flagged", shortLabel: "CF", description: "When someone flags your content" },
-    { key: "disputeResolved", label: "Dispute Resolved", shortLabel: "DR", description: "When a dispute you're involved in is resolved" },
-    { key: "disputeAppealed", label: "Dispute Appealed", shortLabel: "DA", description: "When a decision is appealed" },
-    { key: "evidenceSubmitted", label: "New Evidence", shortLabel: "NE", description: "When evidence is submitted to a dispute" },
-    { key: "listingExpiringSoon", label: "Listing Ending Soon", shortLabel: "LS", description: "When your marketplace listing is close to expiry" },
-    { key: "listingExpired", label: "Listing Expired", shortLabel: "LE", description: "When your marketplace listing expires" },
+    { key: "disputeFiled", label: t("flagged.label"), shortLabel: "CF", description: t("flagged.description") },
+    { key: "disputeResolved", label: t("resolved.label"), shortLabel: "DR", description: t("resolved.description") },
+    { key: "disputeAppealed", label: t("appealed.label"), shortLabel: "DA", description: t("appealed.description") },
+    { key: "evidenceSubmitted", label: t("evidence.label"), shortLabel: "NE", description: t("evidence.description") },
+    { key: "listingExpiringSoon", label: t("endingSoon.label"), shortLabel: "LS", description: t("endingSoon.description") },
+    { key: "listingExpired", label: t("expired.label"), shortLabel: "LE", description: t("expired.description") },
   ];
 
   return (
     <div className="notification-preferences">
       <div className="notification-preferences__header">
-        <h3>Notification preferences</h3>
-        {saved ? <span>Saved</span> : saving ? <span>Saving</span> : null}
+        <h3>{t("title")}</h3>
+        {saved ? <span>{t("saved")}</span> : saving ? <span>{t("saving")}</span> : null}
       </div>
 
       <div className="notification-preferences__list">
@@ -85,7 +87,7 @@ export default function NotificationPreferences() {
               disabled={saving}
               className={`notification-toggle ${prefs[key] ? "active" : ""}`}
               type="button"
-              aria-label={`${prefs[key] ? "Disable" : "Enable"} ${label}`}
+              aria-label={t("toggle", { isPrefs: (prefs[key]) ? "yes" : "no", label })}
               aria-pressed={prefs[key]}
             >
               <span />

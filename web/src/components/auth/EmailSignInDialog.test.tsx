@@ -158,3 +158,37 @@ describe("EmailSignInView remembered account", () => {
     expect(render({ remembered: null, onContinue: () => {} })).not.toContain("Continue as");
   });
 });
+
+describe("EmailSignInView with Google (#2876)", () => {
+  it("offers Google first, above the email form, only when it is on", () => {
+    const html = render({ onGoogle: vi.fn() });
+    expect(html).toContain("Continue with Google");
+    expect(html.indexOf("Continue with Google")).toBeLessThan(html.indexOf("Send code"));
+    expect(html).toContain("or use your email");
+    expect(render({})).not.toContain("Continue with Google");
+  });
+
+  it("waits for the Google window with a way to cancel", () => {
+    const html = render({ step: "google", onGoogle: vi.fn(), onCancelGoogle: vi.fn() });
+    expect(html).toContain("Finish signing in in the Google window");
+    expect(html).toContain("Cancel");
+    expect(html).not.toContain("Send code");
+  });
+
+  it("words the invitation step for a Google account", () => {
+    expect(render({ step: "invite", via: "google" })).toContain("Your Google account is confirmed, but no Resonate account signs in with it yet.");
+    expect(render({ step: "invite", via: "google", intent: "create" })).toContain("Your Google account is confirmed. Resonate is open by invitation");
+  });
+
+  it("offers a remembered Google account only where Google is on", () => {
+    const remembered = { kind: "google" as const, label: "Google" };
+    const on = render({ remembered, onContinue: vi.fn(), onGoogle: vi.fn() });
+    expect(on).toContain("Last time on this browser");
+    expect(on).toContain("A Google window opens");
+    expect(render({ remembered, onContinue: vi.fn() })).not.toContain("Last time on this browser");
+  });
+
+  it("moves a Google sign-in that needs an invitation to the invitation step", () => {
+    expect(afterEmailSignIn({ ok: false, message: "x", errorCode: "invite_required" }, "google")).toEqual({ close: false, step: "invite", problem: "" });
+  });
+});

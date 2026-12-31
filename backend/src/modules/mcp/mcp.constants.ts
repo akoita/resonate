@@ -81,10 +81,13 @@ export const MCP_PAID_TOOL_NAMES = ["stem.quote", "stem.download"] as const;
 export const MCP_CAPABILITY_SCHEMA_VERSION =
   "resonate-mcp-capabilities/v1";
 
+/**
+ * Tiers the producer endpoint sells. Business use (adverts, films, branded
+ * content) is a request to the artist and is never quoted here (#3133).
+ */
 export const MCP_LICENSE_TIERS = [
   "personal",
   "remix",
-  "commercial",
 ] as const;
 
 const MCP_ALL_TOOL_DETAILS = [
@@ -94,7 +97,7 @@ const MCP_ALL_TOOL_DETAILS = [
     authMode: "none",
     payment: "free",
     summary:
-      "Search public Resonate releases by title, artist, genre, or track title.",
+      "Search public Resonate releases by title, artist, genre, mood, track title, or how the music should feel.",
     nextActions: ["open_release", "inspect_storefront_stems"],
   },
   {
@@ -371,7 +374,8 @@ export const MCP_ALL_ERROR_DETAILS = [
   },
   {
     code: "LICENSE_UNAVAILABLE",
-    recovery: "Choose one of the advertised license tiers.",
+    recovery:
+      "Choose one of the advertised license tiers. Business use (adverts, films, branded content) is by request to the artist and is not sold by this endpoint.",
   },
   {
     code: "CHALLENGE_EXPIRED",

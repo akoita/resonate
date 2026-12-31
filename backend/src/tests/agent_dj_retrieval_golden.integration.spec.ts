@@ -44,7 +44,7 @@ import {
   expectNoHybridRegression,
   goldenComparisonMarkdown,
   goldenReportMarkdown,
-  GoldenCaseResult,
+  type GoldenCaseResult,
   InMemoryGoldenTools,
   buildScenarioSelector,
   runGoldenCases,

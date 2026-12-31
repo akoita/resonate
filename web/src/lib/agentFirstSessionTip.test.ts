@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { listeningRequestFromCrateParse } from "../../../backend/src/modules/agents/agent_session_request";
 import { parseCrateRequestText } from "../../../backend/src/modules/crates/crate_request_parser";
 import {
-    FIRST_SESSION_TIP_EXAMPLE,
     FIRST_SESSION_TIP_STORAGE_KEY,
     dismissFirstSessionTip,
     isFirstSessionTipDismissed,
 } from "./agentFirstSessionTip";
+import { testTranslator } from "../i18n/testTranslator";
 
 function stubStorage(overrides: Partial<Storage> = {}) {
     const values = new Map<string, string>();
@@ -23,8 +23,8 @@ function stubStorage(overrides: Partial<Storage> = {}) {
 describe("first-session tip (#2327)", () => {
     afterEach(() => vi.unstubAllGlobals());
 
-    it("suggests a sentence the parser reads fully, with something to filter on", () => {
-        const parsed = listeningRequestFromCrateParse(parseCrateRequestText(FIRST_SESSION_TIP_EXAMPLE));
+    it.each(["en", "fr"] as const)("suggests a sentence the parser reads fully, with something to filter on (%s)", (locale) => {
+        const parsed = listeningRequestFromCrateParse(parseCrateRequestText(testTranslator("Dj", locale)("example.tip")));
         expect(parsed.unparsed).toEqual([]);
         expect(parsed.ignored).toEqual([]);
         expect(parsed.request.genres.length).toBeGreaterThan(0);

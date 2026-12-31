@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
-  OnModuleInit,
+  type OnModuleInit,
   Logger,
 } from "@nestjs/common";
 import { EventBus } from "../shared/event_bus";
@@ -36,12 +37,19 @@ import { NotificationService } from "../notifications/notification.service";
 import {
   deriveListingLifecycleStatus,
   indexedListingStatus,
+  isListableLicenseTier,
+  listingRefusalCode,
   LISTING_EXPIRING_SOON_WINDOW_MS,
   REFUSED_LISTING_STATUS,
   type ListingLifecycleStatus,
 } from "./listing-lifecycle";
 import { FULLY_AI_NOT_PAID_REFUSAL } from "../catalog/ai-disclosure.policy";
-import { bestStandardLicenseTier } from "./stem_license_tier";
+import {
+  isSeparatedStem,
+  isTierListableForStem,
+  SEPARATED_STEM_NOT_SOLD_CODE,
+} from "../shared/stem-source";
+import { bestStandardLicenseTier, LICENSE_BY_REQUEST_CODE } from "./stem_license_tier";
 import { toStakeClaimView, UNKNOWN_STAKE_CLAIM_STATE, type StakeClaimView } from "./stake-claim-state";
 import {
   intentsForSeller,
@@ -642,7 +650,7 @@ export class ContractsService implements OnModuleInit {
   private async reconcileOrphanListings() {
     const orphans = await prisma.stemListing.findMany({
       where: { stemId: null, status: "active" },
-      select: { id: true, tokenId: true, chainId: true, listingId: true },
+      select: { id: true, tokenId: true, chainId: true, listingId: true, licenseType: true },
     });
 
     if (orphans.length === 0) return;
@@ -672,20 +680,23 @@ export class ContractsService implements OnModuleInit {
           // fully AI-generated track is never offered (ADR-BM-5 amendment).
           const linkedStem = await prisma.stem.findUnique({
             where: { id: stemId },
-            select: { track: { select: { aiDisclosureLevel: true } } },
+            select: { type: true, source: true, track: { select: { aiDisclosureLevel: true } } },
           });
-          const refused =
-            indexedListingStatus(linkedStem?.track?.aiDisclosureLevel) === REFUSED_LISTING_STATUS;
+          // The Personal tier of a separated part is not offered either
+          // (ADR-LD-11 §2, #3134).
+          const refusal = listingRefusalCode({
+            licenseType: listing.licenseType,
+            stem: linkedStem,
+            trackAiDisclosureLevel: linkedStem?.track?.aiDisclosureLevel,
+          });
           await prisma.stemListing.update({
             where: { id: listing.id },
-            data: refused
+            data: refusal
               ? { stemId, status: REFUSED_LISTING_STATUS, cancelledAt: new Date() }
               : { stemId },
           });
-          if (refused) {
-            this.logger.warn(
-              `Refused orphan listing ${listing.listingId}: ${FULLY_AI_NOT_PAID_REFUSAL.code}`,
-            );
+          if (refusal) {
+            this.logger.warn(`Refused orphan listing ${listing.listingId}: ${refusal}`);
           }
           fixedCount++;
           this.logger.log(`Linked orphan listing ${listing.listingId} to stem ${stemId}`);
@@ -872,6 +883,18 @@ export class ContractsService implements OnModuleInit {
           listedAt: new Date(event.occurredAt),
         };
 
+        // Business use is a request to the artist, never a listing (ADR-LD-12
+        // §5, #3133). The chain cannot know the tier, so the indexer refuses
+        // the row: kept for audit, never offered in Resonate.
+        if (!isListableLicenseTier(licenseType)) {
+          listingData.status = REFUSED_LISTING_STATUS;
+          listingData.cancelledAt = new Date(event.occurredAt);
+          this.logger.warn(
+            `Refused listingId=${event.listingId} tokenId=${event.tokenId}: ` +
+            `${LICENSE_BY_REQUEST_CODE} (${licenseType} tier is by request)`,
+          );
+        }
+
         let listedStemId: string | null = null;
         if (nftMint?.stemId) {
           listedStemId = nftMint.stemId;
@@ -895,15 +918,31 @@ export class ContractsService implements OnModuleInit {
           // never offered or purchasable in Resonate.
           const listedStem = await prisma.stem.findUnique({
             where: { id: listedStemId },
-            select: { track: { select: { aiDisclosureLevel: true } } },
+            select: { type: true, source: true, track: { select: { aiDisclosureLevel: true } } },
           });
           const status = indexedListingStatus(listedStem?.track?.aiDisclosureLevel);
-          if (status === REFUSED_LISTING_STATUS) {
+          if (status === REFUSED_LISTING_STATUS && listingData.status !== REFUSED_LISTING_STATUS) {
             listingData.status = status;
             listingData.cancelledAt = new Date(event.occurredAt);
             this.logger.warn(
               `Refused listingId=${event.listingId} tokenId=${event.tokenId}: ` +
               `${FULLY_AI_NOT_PAID_REFUSAL.code} (fully AI-generated track)`,
+            );
+          }
+          // ADR-LD-11 §2 (#3134): a separated part is not sold for personal
+          // use, which would be a paid download. A listing indexed before its
+          // intent arrives carries the default (personal) tier and is refused
+          // here; the intent that names the Remix tier restores it
+          // (`reconcileIndexedListingsWithIntents`).
+          if (
+            listingData.status !== REFUSED_LISTING_STATUS &&
+            !isTierListableForStem(listedStem, licenseType)
+          ) {
+            listingData.status = REFUSED_LISTING_STATUS;
+            listingData.cancelledAt = new Date(event.occurredAt);
+            this.logger.warn(
+              `Refused listingId=${event.listingId} tokenId=${event.tokenId}: ` +
+              `${SEPARATED_STEM_NOT_SOLD_CODE} (${licenseType} tier of a separated stem)`,
             );
           }
         }
@@ -1012,6 +1051,27 @@ export class ContractsService implements OnModuleInit {
           amountUnits: event.totalPaid,
         });
         const soldAt = new Date(event.occurredAt);
+        // ADR-LD-11 §2 (#3134): a separated part is not delivered as a file.
+        // Its Remix licence is used in Remix Studio, and a sale made on the
+        // chain around a refused listing delivers no download either.
+        // Purchases recorded before the rule keep the file (column default).
+        // The stem the token was minted for counts with the stem the listing
+        // is linked to: a listing's link comes from its intent, so the link
+        // alone never turns a separated part into a file sale.
+        const mintedFor = await prisma.stemNftMint.findFirst({
+          where: { tokenId: listing.tokenId, chainId: listing.chainId },
+          select: { stemId: true },
+        });
+        const soldStemIds = [
+          ...new Set([listing.stemId, mintedFor?.stemId].filter((id): id is string => !!id)),
+        ];
+        const soldStems = soldStemIds.length
+          ? await prisma.stem.findMany({
+              where: { id: { in: soldStemIds } },
+              select: { type: true, source: true },
+            })
+          : [];
+        const deliversFile = !soldStems.some((stem) => isSeparatedStem(stem));
         const createdPurchase: { id?: string } = {};
         try {
           // The purchase and the listing decrement commit together, and the
@@ -1036,6 +1096,7 @@ export class ContractsService implements OnModuleInit {
                 protocolFeePaid: "0",
                 sellerReceived: "0",
                 licenseType: listing.licenseType,
+                deliversFile,
                 transactionHash: event.transactionHash,
                 logIndex: event.logIndex,
                 blockNumber: BigInt(event.blockNumber),
@@ -1322,6 +1383,8 @@ export class ContractsService implements OnModuleInit {
           },
           update: {
             status: "FILED",
+            // ContentReported can arrive first, and it doesn't name the creator.
+            creatorAddr: event.creatorAddress?.toLowerCase(),
             counterStakeToken: counterStakePayment.paymentToken,
             counterStakeAssetId: counterStakePayment.paymentAssetId,
             counterStakeAssetSymbol: counterStakePayment.paymentAssetSymbol,
@@ -1537,7 +1600,9 @@ export class ContractsService implements OnModuleInit {
         // Safety: always exclude sold-out and expired listings regardless of status field
         amount: { gt: 0 },
         expiresAt: { gt: new Date() },
-        ...(status && { status }),
+        // Public listings are what can be bought: active ones unless a status
+        // is asked for.
+        status: status || "active",
         ...(sellerAddress && { sellerAddress }),
         ...(excludeSellerAddress && { NOT: { sellerAddress: excludeSellerAddress } }),
         ...(chainId && { chainId }),
@@ -1553,7 +1618,10 @@ export class ContractsService implements OnModuleInit {
             { stemId: null },
             { stem: { track: { aiDisclosureLevel: { not: "ALL" } } } },
           ],
-        }],
+        },
+        // A refused listing (a by-request tier, #3133, or a track Resonate
+        // never offers) is not returned, whatever status is asked for.
+        { status: { not: REFUSED_LISTING_STATUS } }],
       },
       select: {
         id: true,
@@ -1808,7 +1876,7 @@ export class ContractsService implements OnModuleInit {
             separationModel: true,
             mimeType: true,
             nftMint: {
-              select: { royaltyBps: true },
+              select: { royaltyBps: true, creatorAddress: true },
             },
             track: {
               include: {
@@ -2216,12 +2284,16 @@ export class ContractsService implements OnModuleInit {
     // several tiers (personal first, remix later), and Library › Stems shows
     // the best one (#2042).
     const licensesByStem = new Map<string, string[]>();
+    // Stems with at least one purchase that carries the file (#3134): a
+    // separated part licensed after the rule has none.
+    const stemsWithFile = new Set<string>();
     for (const purchase of purchases) {
       const stem = purchase.listing?.stem;
       if (!stem) continue;
       const licenses = licensesByStem.get(stem.id) ?? [];
       licenses.push(purchase.licenseType);
       licensesByStem.set(stem.id, licenses);
+      if (purchase.deliversFile) stemsWithFile.add(stem.id);
     }
 
     // #1776: whether each purchased stem is delivered or held until the end of
@@ -2270,6 +2342,7 @@ export class ContractsService implements OnModuleInit {
           tokenId: purchase.listing.tokenId,
           chainId: purchase.listing.chainId,
           holding: "purchased" as const,
+          deliversFile: stemsWithFile.has(stem.id),
           licenseType: bestStandardLicenseTier(licensesByStem.get(stem.id) ?? []),
           // We'll fill activeListingId later
         });
@@ -2492,7 +2565,8 @@ export class ContractsService implements OnModuleInit {
       : null;
     const creatorVerification = deriveCreatorVerificationStates({
       economicTier: tier,
-      humanVerificationStatus: curatorProfile?.humanVerification.status,
+      // The profile has already checked expiry and the provider.
+      humanVerificationStatus: curatorProfile?.humanVerification.verified ? "verified" : "unverified",
       humanVerifiedAt: curatorProfile?.humanVerification.verifiedAt
         ? new Date(curatorProfile.humanVerification.verifiedAt)
         : null,
@@ -3163,49 +3237,118 @@ export class ContractsService implements OnModuleInit {
 
   async createDispute(data: {
     tokenId: string;
+    /** Needed only when the token is attested on several chains; must match an attestation. */
+    chainId?: number | null;
     reporterAddr: string;
     evidenceURI?: string;
     counterStake: string;
     narrativeSummary?: string;
     primaryEvidence?: RightsEvidenceDraftInput;
-  }) {
-    // Look up creator from attestation
-    const attestation = await prisma.contentAttestation.findFirst({
-      where: { tokenId: data.tokenId },
+  }, options: {
+    /** Every address of the reporter's account: the reporting limit counts them together. */
+    accountAddresses?: Iterable<string>;
+  } = {}) {
+    // The attestation names the creator. Token ids repeat across chains.
+    const attestations = await prisma.contentAttestation.findMany({
+      where: { tokenId: data.tokenId, ...(data.chainId == null ? {} : { chainId: data.chainId }) },
+      take: 2,
     });
+    if (attestations.length > 1) {
+      throw new BadRequestException("This token exists on several chains: send its chainId");
+    }
+    const attestation = attestations[0];
+    if (!attestation && data.chainId != null) {
+      throw new BadRequestException("This token isn't registered on that chain");
+    }
 
     const evidenceURI =
       data.primaryEvidence?.sourceUrl?.trim() ||
       data.evidenceURI?.trim() ||
       "";
 
-    const dispute = await prisma.dispute.create({
-      data: {
-        tokenId: data.tokenId,
-        reporterAddr: data.reporterAddr.toLowerCase(),
-        creatorAddr: attestation?.attesterAddress?.toLowerCase() || "",
-        evidenceURI,
-        counterStake: data.counterStake || "0",
-        status: "filed",
-      },
+    // Checked before anything is saved, so a refused report leaves no trace.
+    const disputeId = randomUUID();
+    const bundle =
+      data.primaryEvidence && data.narrativeSummary
+        ? normalizeDisputeReportBundle(
+            {
+              tokenId: data.tokenId,
+              reporterAddr: data.reporterAddr,
+              counterStake: data.counterStake,
+              narrativeSummary: data.narrativeSummary,
+              primaryEvidence: data.primaryEvidence,
+            },
+            disputeId,
+          )
+        : null;
+
+    const reporter = data.reporterAddr.toLowerCase();
+    const accountAddresses = [
+      ...new Set([reporter, ...(options.accountAddresses ?? [])].map((address) => address.toLowerCase())),
+    ].sort();
+
+    await prisma.$transaction(async (db) => {
+      // Reports from one account are checked against the limit one at a time,
+      // so several sent at once cannot all pass on the same count. Locks are
+      // taken in address order, so overlapping accounts cannot deadlock.
+      for (const address of accountAddresses) {
+        await db.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('dispute-reporting-limit'), hashtext(${address}))::text AS locked`;
+      }
+      await this.curatorReputationService.assertCanFileDispute(reporter, { accountAddresses, db });
+
+      await db.dispute.create({
+        data: {
+          id: disputeId,
+          tokenId: data.tokenId,
+          reporterAddr: reporter,
+          creatorAddr: attestation?.attesterAddress?.toLowerCase() || "",
+          chainId: attestation?.chainId ?? null,
+          evidenceURI,
+          counterStake: data.counterStake || "0",
+          status: "filed",
+        },
+      });
+
+      if (bundle) {
+        await this.persistEvidenceBundle(bundle, { db });
+      }
     });
 
-    if (data.primaryEvidence && data.narrativeSummary) {
-      await this.persistEvidenceBundle(
-        normalizeDisputeReportBundle(
-          {
-            tokenId: data.tokenId,
-            reporterAddr: data.reporterAddr,
-            counterStake: data.counterStake,
-            narrativeSummary: data.narrativeSummary,
-            primaryEvidence: data.primaryEvidence,
-          },
-          dispute.id,
-        ),
-      );
-    }
+    return this.getDisputeById(disputeId);
+  }
 
-    return this.getDisputeById(dispute.id);
+  /** Refuses unless `address` is the dispute's reporter or creator, whichever `party` names. */
+  private async assertDisputeParty(
+    dispute: { reporterAddr: string; creatorAddr: string; tokenId: string; chainId: number | null },
+    party: string,
+    address: string,
+  ) {
+    const caller = address.toLowerCase();
+    if (party === "reporter" && dispute.reporterAddr.toLowerCase() === caller) return;
+    if (party === "creator") {
+      if (dispute.creatorAddr.toLowerCase() === caller) return;
+      // Some records are saved before their creator is known: the attestation names them.
+      if (!dispute.creatorAddr) {
+        const attested = await prisma.contentAttestation.count({
+          where: {
+            tokenId: dispute.tokenId,
+            attesterAddress: { equals: caller, mode: "insensitive" },
+            ...(dispute.chainId === null ? {} : { chainId: dispute.chainId }),
+          },
+        });
+        if (attested > 0) return;
+      }
+    }
+    throw new ForbiddenException("Only the reporter or the creator can add evidence to this dispute");
+  }
+
+  /** The same rule for an evidence bundle attached to a dispute. */
+  async assertCanAttachDisputeEvidence(disputeId: string, party: string, address: string) {
+    const dispute = await prisma.dispute.findUnique({ where: { id: disputeId } });
+    if (!dispute) {
+      throw new NotFoundException("Dispute not found");
+    }
+    await this.assertDisputeParty(dispute, party, address);
   }
 
   async submitDisputeEvidence(
@@ -3217,12 +3360,16 @@ export class ContractsService implements OnModuleInit {
       description?: string;
     },
   ) {
-    // Update dispute status to "evidence" if still "filed"
     const dispute = await prisma.dispute.findUnique({
       where: { id: disputeId },
     });
+    if (!dispute) {
+      throw new NotFoundException("Dispute not found");
+    }
+    await this.assertDisputeParty(dispute, data.party, data.submitter);
 
-    if (dispute && dispute.status === "filed") {
+    // Update dispute status to "evidence" if still "filed"
+    if (dispute.status === "filed") {
       await prisma.dispute.update({
         where: { id: disputeId },
         data: { status: "evidence" },
@@ -3402,20 +3549,17 @@ export class ContractsService implements OnModuleInit {
 
     const votedAt = new Date();
 
-    const [, updatedDispute] = await prismaDb.$transaction([
-      prismaDb.disputeJurorAssignment.update({
-        where: {
-          disputeId_jurorAddr: {
-            disputeId,
-            jurorAddr,
-          },
-        },
-        data: {
-          vote,
-          votedAt,
-        },
-      }),
-      prismaDb.dispute.update({
+    return prismaDb.$transaction(async (tx: any) => {
+      // Claiming the empty vote and counting it go together, so parallel
+      // requests from one juror still count once.
+      const claimed = await tx.disputeJurorAssignment.updateMany({
+        where: { disputeId, jurorAddr, vote: null },
+        data: { vote, votedAt },
+      });
+      if (claimed.count !== 1) {
+        throw new BadRequestException("Juror has already voted");
+      }
+      return tx.dispute.update({
         where: { id: disputeId },
         data: {
           status: "jury_voting",
@@ -3426,10 +3570,8 @@ export class ContractsService implements OnModuleInit {
           evidences: { orderBy: { createdAt: "asc" } },
           juryAssignments: { orderBy: { assignedAt: "asc" } },
         },
-      }),
-    ]);
-
-    return updatedDispute;
+      });
+    });
   }
 
   async finalizeJuryDecision(disputeId: string) {

@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import {
-  BillingReconciliationReport,
+  type BillingReconciliationReport,
   REPORT_SECTIONS,
   ledgerReasonLabel,
   parseReportMonth,

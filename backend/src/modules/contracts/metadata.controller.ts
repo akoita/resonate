@@ -24,11 +24,16 @@ import { LicenseType, type AiDisclosureLevel, type Prisma } from "@prisma/client
 import { prisma } from "../../db/prisma";
 import { createPublicClient, http, keccak256, toHex, type Address, type Chain } from "viem";
 import { foundry, sepolia, baseSepolia } from "viem/chains";
-import { NATIVE_STAKE_TOKEN, StakeAssetTotal, sumStakesByAsset } from "./stake-totals";
+import { NATIVE_STAKE_TOKEN, type StakeAssetTotal, sumStakesByAsset } from "./stake-totals";
 import { CuratorReputationService } from "./curator-reputation.service";
 import { HumanVerificationService } from "./human-verification.service";
-import { isPubliclyPurchasableListing, REFUSED_LISTING_STATUS } from "./listing-lifecycle";
-import { reconcileIndexedListingsWithIntents } from "./listing-intent-matching";
+import { isListableLicenseTier, isPubliclyPurchasableListing, isSellerStemCreator, REFUSED_LISTING_STATUS } from "./listing-lifecycle";
+import {
+  LICENSE_BY_REQUEST_CODE,
+  LICENSE_BY_REQUEST_MESSAGE,
+  SELF_SERVE_LICENSE_TIERS,
+} from "./stem_license_tier";
+import { mintedStemIdForToken, reconcileIndexedListingsWithIntents } from "./listing-intent-matching";
 import type {
   RightsEvidenceBundleInput,
   RightsEvidenceDraftInput,
@@ -36,7 +41,14 @@ import type {
 import { RightsRouteReassessmentService } from "../rights/rights-route-reassessment.service";
 import { TrustedSourceService } from "../rights/trusted-source.service";
 import { toAiDisclosureRecord } from "../catalog/ai-disclosure.policy";
-import { isStemSource, stemSourceFields, type StemSourceValue } from "../shared/stem-source";
+import {
+  isStemSource,
+  isTierListableForStem,
+  SEPARATED_STEM_NOT_SOLD_CODE,
+  SEPARATED_STEM_PERSONAL_LISTING_MESSAGE,
+  stemSourceFields,
+  type StemSourceValue,
+} from "../shared/stem-source";
 import {
   CastJuryVoteDto,
   CreateRightsRouteReassessmentDto,
@@ -595,6 +607,9 @@ export class MetadataController {
           // stem; `holding` says which (#2042).
           licenseType: stem.licenseType ?? null,
           holding: stem.holding,
+          // False when the licence bought carries no file: a separated part
+          // licensed for Remix Studio (#3134). Absent for a stem only listed.
+          ...(stem.holding === "purchased" ? { deliversFile: stem.deliversFile !== false } : {}),
           // Released, or held until the end of the withdrawal period (#1776).
           delivery: stem.delivery ?? null,
         };
@@ -636,6 +651,15 @@ export class MetadataController {
     if (ownAddresses.has(address.toLowerCase())) return "owner";
     if (support) return "support";
     throw new ForbiddenException(options.deniedMessage);
+  }
+
+  /** Dispute actions are taken in the caller's own name, admins included. */
+  private assertActsAsSelf(req: any, address: string, paramName: string) {
+    return this.assertCallerOwnsAddress(req?.user, address, {
+      paramName,
+      allowSupportAccess: false,
+      deniedMessage: "You can only do this from your own account",
+    });
   }
 
   /** A notification read: own addresses, or a support read that is recorded (#2380). */
@@ -793,6 +817,48 @@ export class MetadataController {
       limit,
       offset,
     };
+  }
+
+  /**
+   * ADR-LD-11 §2 (#3134): a separated part is not listed for personal use,
+   * which would be a paid download. The stem is the one the token was minted
+   * for; the body's `stemId` only helps before the mint is indexed. When the
+   * stem is not known yet the intent is stored and the indexer decides.
+   */
+  private async assertTiersListableForStem(
+    body: { tokenId?: string; stemId?: string },
+    licenseTypes: readonly string[],
+  ): Promise<void> {
+    const tokenId = typeof body.tokenId === "string" && /^\d+$/.test(body.tokenId) ? body.tokenId : null;
+    const namedStemId = typeof body.stemId === "string" && body.stemId ? body.stemId : null;
+    const select = { type: true, source: true } as const;
+    // Judged on the stem the token was minted for and on the stem the client
+    // names, as the indexer will: naming another stem never makes a separated
+    // part listable.
+    let stems = await prisma.stem.findMany({
+      where: {
+        OR: [
+          ...(tokenId
+            ? [{ nftMint: { tokenId: BigInt(tokenId), chainId: resolveIndexerChainId() } }]
+            : []),
+          ...(namedStemId ? [{ id: namedStemId }] : []),
+        ],
+      },
+      select,
+    });
+    if (stems.length === 0 && tokenId) {
+      // Same last resort as the indexer, for a token with no mint record yet.
+      stems = await prisma.stem.findMany({ where: { ipnftId: tokenId }, select, take: 1 });
+    }
+    const refused = stems.some((stem) =>
+      licenseTypes.some((licenseType) => !isTierListableForStem(stem, licenseType)),
+    );
+    if (refused) {
+      throw new BadRequestException({
+        code: SEPARATED_STEM_NOT_SOLD_CODE,
+        message: SEPARATED_STEM_PERSONAL_LISTING_MESSAGE,
+      });
+    }
   }
 
   /**
@@ -973,6 +1039,7 @@ export class MetadataController {
         } | null;
         nftMint?: {
           royaltyBps: number;
+          creatorAddress?: string;
         } | null;
       } | null;
     },
@@ -993,12 +1060,31 @@ export class MetadataController {
       ? Math.max(1, Math.round((listing.expiresAt.getTime() - listing.listedAt.getTime()) / 86_400_000))
       : undefined;
     const lifecycleStatus = listing.lifecycleStatus ?? listing.status;
+    // A license is a receipt tied to its buyer: only the stem's creator lists
+    // it again. A buyer's older resale listing can be cancelled, not relisted
+    // or edited. With no recorded mint the seller is taken for the creator.
+    const sellerIsCreator = isSellerStemCreator(listing.sellerAddress, stem?.nftMint?.creatorAddress);
+    const offeredTier =
+      isListableLicenseTier(listing.licenseType) && isTierListableForStem(stem, listing.licenseType);
     const relistable =
       includeOwnerFields &&
+      sellerIsCreator &&
       ["expired", "cancelled"].includes(lifecycleStatus) &&
       // A refused listing (fully AI-generated track) cannot be relisted.
       listing.status !== REFUSED_LISTING_STATUS &&
+      // Nor can a tier that is by request only (#3133), or the Personal tier
+      // of a separated part (#3134).
+      offeredTier &&
       listing.amount > 0n;
+    // A tier Resonate stopped offering (by request since #3133, the Personal
+    // tier of a separated part since #3134) is hidden here but may still be
+    // open on the chain: the seller is offered the cancel action to close it.
+    const openOnChain =
+      includeOwnerFields &&
+      listing.status === REFUSED_LISTING_STATUS &&
+      !offeredTier &&
+      listing.amount > 0n &&
+      listing.expiresAt.getTime() > Date.now();
 
     return {
       id: listing.id,
@@ -1020,6 +1106,7 @@ export class MetadataController {
       cancelledAt: listing.cancelledAt?.toISOString(),
       durationDays,
       relistable,
+      ...(includeOwnerFields ? { sellerIsCreator, openOnChain } : {}),
       stem: stem
         ? {
           id: stem.id,
@@ -1217,11 +1304,14 @@ export class MetadataController {
    * File a new dispute
    * POST /api/metadata/disputes
    */
+  @UseGuards(AuthGuard("jwt"))
   @Post("disputes")
   async fileDispute(
+    @Request() req: any,
     @Body()
     body: {
       tokenId: string;
+      chainId?: number;
       reporterAddr: string;
       evidenceURI?: string;
       counterStake: string;
@@ -1229,6 +1319,10 @@ export class MetadataController {
       primaryEvidence?: RightsEvidenceDraftInput;
     },
   ) {
+    // The column is a 32-bit integer.
+    if (body.chainId != null && !(Number.isInteger(body.chainId) && body.chainId > 0 && body.chainId <= 2_147_483_647)) {
+      throw new BadRequestException("chainId must be a valid chain number");
+    }
     if (
       !body.tokenId ||
       !body.reporterAddr ||
@@ -1236,8 +1330,10 @@ export class MetadataController {
     ) {
       throw new BadRequestException("Missing required fields");
     }
-    await this.curatorReputationService.assertCanFileDispute(body.reporterAddr.toLowerCase());
-    return this.contractsService.createDispute(body);
+    await this.assertActsAsSelf(req, body.reporterAddr, "reporterAddr");
+    // The reporting limit is checked inside the filing, across the whole account.
+    const accountAddresses = await this.contractsService.getCallerWalletAddresses(req.user.userId);
+    return this.contractsService.createDispute(body, { accountAddresses });
   }
 
   /**
@@ -1271,6 +1367,10 @@ export class MetadataController {
     const submittedByAddress = (body.submittedByAddress || callerAddress).toLowerCase();
     if (!privilegedRoles.has(requestedRole) && submittedByAddress !== callerAddress) {
       throw new ForbiddenException("Evidence bundles can only be submitted for the authenticated wallet");
+    }
+
+    if (body.subjectType === "dispute" && !privilegedRoles.has(requestedRole)) {
+      await this.contractsService.assertCanAttachDisputeEvidence(body.subjectId, requestedRole, submittedByAddress);
     }
 
     const bundle = await this.contractsService.createEvidenceBundle({
@@ -1634,17 +1734,20 @@ export class MetadataController {
   }
 
   /**
-   * Submit evidence to a dispute
+   * Submit evidence to a dispute (its reporter or creator only)
    * POST /api/metadata/disputes/:id/evidence
    */
+  @UseGuards(AuthGuard("jwt"))
   @Post("disputes/:id/evidence")
   async submitEvidence(
+    @Request() req: any,
     @Param("id") id: string,
     @Body() body: SubmitDisputeEvidenceDto,
   ) {
     if (!body.submitter || !body.party || !body.evidenceURI) {
       throw new BadRequestException("Missing required fields");
     }
+    await this.assertActsAsSelf(req, body.submitter, "submitter");
     return this.contractsService.submitDisputeEvidence(id, body);
   }
 
@@ -1652,7 +1755,16 @@ export class MetadataController {
    * Resolve a dispute (admin)
    * PATCH /api/metadata/disputes/:id/resolve
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/resolve")
+  @RequireStepUp()
+  @AdminAudit("dispute.resolved", (c) => ({
+    detail: {
+      disputeId: auditRef(c.params.id),
+      outcome: auditCode(auditBody(c).outcome, ["upheld", "rejected", "inconclusive"] as const),
+    },
+  }))
   async resolveDispute(
     @Param("id") id: string,
     @Body() body: { outcome: string },
@@ -1667,7 +1779,10 @@ export class MetadataController {
    * Get pending disputes (admin queue)
    * GET /api/metadata/disputes/pending
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Get("disputes/pending")
+  @AdminAudit("disputes.queue_viewed")
   async getPendingDisputes(@Query("limit") limitStr?: string) {
     const limit = Math.min(parseInt(limitStr || "20"), 100);
     return this.contractsService.getPendingDisputes(limit);
@@ -1686,16 +1801,22 @@ export class MetadataController {
    * Mark dispute as under review (admin)
    * PATCH /api/metadata/disputes/:id/review
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/review")
+  @AdminAudit("dispute.review_started", (c) => ({ detail: { disputeId: auditRef(c.params.id) } }))
   async markDisputeUnderReview(@Param("id") id: string) {
     return this.contractsService.markDisputeUnderReview(id);
   }
 
   /**
-   * Escalate dispute into DAO jury arbitration
+   * Escalate dispute into DAO jury arbitration (admin)
    * PATCH /api/metadata/disputes/:id/escalate-jury
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/escalate-jury")
+  @AdminAudit("dispute.escalated_to_jury", (c) => ({ detail: { disputeId: auditRef(c.params.id) } }))
   async escalateDisputeToJury(
     @Param("id") id: string,
     @Body() body: EscalateDisputeToJuryDto,
@@ -1707,25 +1828,32 @@ export class MetadataController {
   }
 
   /**
-   * Cast a jury vote on a dispute
+   * Cast a jury vote on a dispute (as the signed-in juror)
    * PATCH /api/metadata/disputes/:id/jury-vote
    */
+  @UseGuards(AuthGuard("jwt"))
   @Patch("disputes/:id/jury-vote")
   async castJuryVote(
+    @Request() req: any,
     @Param("id") id: string,
     @Body() body: CastJuryVoteDto,
   ) {
     if (!body.jurorAddr || !["reporter", "creator"].includes(body.vote)) {
       throw new BadRequestException("Body must include jurorAddr and vote=reporter|creator");
     }
+    await this.assertActsAsSelf(req, body.jurorAddr, "jurorAddr");
     return this.contractsService.castJuryVote(id, body);
   }
 
   /**
-   * Finalize jury decision once majority or deadline is reached
+   * Finalize jury decision once majority or deadline is reached (admin)
    * PATCH /api/metadata/disputes/:id/finalize-jury
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/finalize-jury")
+  @RequireStepUp()
+  @AdminAudit("dispute.jury_finalized", (c) => ({ detail: { disputeId: auditRef(c.params.id) } }))
   async finalizeJuryDecision(@Param("id") id: string) {
     return this.contractsService.finalizeJuryDecision(id);
   }
@@ -1853,14 +1981,17 @@ export class MetadataController {
   }
 
   /**
-   * Submit proof-of-humanity verification
+   * Submit proof-of-humanity verification (for the caller's own address)
    * POST /api/metadata/curators/:address/verification
    */
+  @UseGuards(AuthGuard("jwt"))
   @Post("curators/:address/verification")
   async verifyCuratorHumanity(
+    @Request() req: any,
     @Param("address") address: string,
     @Body() body: VerifyCuratorHumanityDto,
   ) {
+    await this.assertActsAsSelf(req, address, "address");
     const normalized = address.toLowerCase();
     const verification = await this.humanVerificationService.verify({
       walletAddress: normalized,
@@ -2347,7 +2478,7 @@ export class MetadataController {
     durationSeconds?: string;
     transactionHash?: string;
     stemId?: string;
-    licenseType?: "personal" | "remix" | "commercial";
+    licenseType?: "personal" | "remix";
     tiers?: NotifyListingTierInput[];
   }) {
     this.logger.log(`Notify listing: tokenId=${body?.tokenId}, stemId=${body?.stemId}`);
@@ -2358,7 +2489,17 @@ export class MetadataController {
     }
     const seller = body.sellerAddress.toLowerCase();
     const tiers = parseNotifyListingTiers(body.tiers);
+    if (!tiers) assertListableLicenseTier(body.licenseType, "licenseType");
     const sellerAccess = await this.assertCallerOwnsSellerAddress(req?.user, seller);
+    // Checked once the caller is known to act for the seller, and only when
+    // an intent will be stored: without one the indexer judges the listing on
+    // the default tier.
+    if (body.transactionHash && body.tokenId) {
+      await this.assertTiersListableForStem(
+        body,
+        tiers ? tiers.map((tier) => tier.licenseType) : [body.licenseType ?? "personal"],
+      );
+    }
     // #2380: an admin/operator recording a listing intent for someone else's address (or
     // linking someone else's stem) is recorded once; an owner's own call is not.
     let supportRecorded = false;
@@ -2405,6 +2546,14 @@ export class MetadataController {
           data: { ipnftId: body.tokenId },
         }).catch((e) => this.logger.warn(`Failed to set ipnftId on stem: ${e}`));
       }
+      // The stem this listing is recorded under: the one the token was minted
+      // for, or, until the mint is indexed, a stem the caller may link. The
+      // tiers of any other caller still record, without a stem.
+      const mintedStemId =
+        body.transactionHash && typeof body.tokenId === "string" && /^\d+$/.test(body.tokenId)
+          ? await mintedStemIdForToken(BigInt(body.tokenId), chainId)
+          : null;
+      const linkedStemId = mintedStemId ?? (stemAccess && body.stemId ? body.stemId : null);
       if (body.transactionHash && body.tokenId) {
         const transactionHash = body.transactionHash;
         const tokenId = BigInt(body.tokenId);
@@ -2449,7 +2598,7 @@ export class MetadataController {
             // Price and amount are recorded for reference only: indexed
             // listings always keep the on-chain values.
             const intentData = {
-              stemId: body.stemId,
+              stemId: linkedStemId,
               pricePerUnit: tier.pricePerUnit,
               amount: tier.amount ? BigInt(tier.amount) : undefined,
               paymentToken: body.paymentToken,
@@ -2518,12 +2667,12 @@ export class MetadataController {
           pricePerUnit: tier.pricePerUnit || "10000000000000000",
           paymentToken: body.paymentToken,
           licenseType: tier.licenseType,
-          stemId: body.stemId,
+          stemId: linkedStemId ?? undefined,
           transactionHash: body.transactionHash,
         } as any);
       }
 
-      this.logger.log(`Listing notification sent for stemId=${body.stemId}, tokenId=${body.tokenId}.`);
+      this.logger.log(`Listing notification sent for stemId=${linkedStemId ?? "none"}, tokenId=${body.tokenId}.`);
       return {
         success: true,
         message: reindexResult
@@ -2540,7 +2689,7 @@ export class MetadataController {
 
 /** One license tier of a multi-tier notify-listing body (#2041). */
 export interface NotifyListingTierInput {
-  licenseType: "personal" | "remix" | "commercial";
+  licenseType: "personal" | "remix";
   pricePerUnit: string;
   amount: string;
   /** 0-based order of this token's list() calls inside the transaction. */
@@ -2549,8 +2698,23 @@ export interface NotifyListingTierInput {
   listingId?: string;
 }
 
-const NOTIFY_LISTING_TIER_LICENSES = new Set(["personal", "remix", "commercial"]);
-const NOTIFY_LISTING_MAX_TIERS = 3;
+const NOTIFY_LISTING_TIER_LICENSES = new Set<string>(SELF_SERVE_LICENSE_TIERS);
+// One above the tiers on offer, so a body that still names the Commercial
+// tier gets the by-request refusal and not a length error.
+const NOTIFY_LISTING_MAX_TIERS = SELF_SERVE_LICENSE_TIERS.length + 1;
+
+/**
+ * Business use is a request to the artist, never a listing (ADR-LD-12 §5,
+ * #3133). A listing intent that names the Commercial tier is refused.
+ */
+export function assertListableLicenseTier(licenseType: unknown, field: string): void {
+  if (licenseType === "commercial") {
+    throw new BadRequestException({
+      code: LICENSE_BY_REQUEST_CODE,
+      message: `${field}: ${LICENSE_BY_REQUEST_MESSAGE}`,
+    });
+  }
+}
 const NUMERIC_STRING = /^\d+$/;
 
 /**
@@ -2576,9 +2740,10 @@ export function parseNotifyListingTiers(
       throw new BadRequestException(`tiers[${index}] must be an object`);
     }
     const tier = entry as Record<string, unknown>;
+    assertListableLicenseTier(tier.licenseType, `tiers[${index}].licenseType`);
     if (typeof tier.licenseType !== "string" || !NOTIFY_LISTING_TIER_LICENSES.has(tier.licenseType)) {
       throw new BadRequestException(
-        `tiers[${index}].licenseType must be one of personal, remix, commercial`,
+        `tiers[${index}].licenseType must be one of personal, remix`,
       );
     }
     if (seenLicenses.has(tier.licenseType)) {

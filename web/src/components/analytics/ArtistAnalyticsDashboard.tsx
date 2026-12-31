@@ -4,6 +4,7 @@ import { formatRightsRoute } from "../../lib/rightsRoute";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { DjRequestsPanel } from "./DjRequestsPanel";
 import type {
   ArtistActionCard,
@@ -32,10 +33,12 @@ import {
   salePlatformFeeLabel,
 } from "../../lib/artistNetReceived";
 import { recordProductAnalyticsFromBrowser } from "../../lib/productAnalytics";
+import { activeLocale } from "../../i18n/format";
+import type { Translator } from "../../i18n/translator";
 
 type DashboardState =
   | { status: "loading"; days: number }
-  | { status: "error"; days: number; message: string; onRetry: () => void }
+  | { status: "error"; days: number; onRetry: () => void }
   | { status: "no-artist"; days: number }
   | {
       status: "ready";
@@ -53,19 +56,20 @@ type Props = DashboardState & {
 const DAY_OPTIONS = [7, 30, 90];
 
 export default function ArtistAnalyticsDashboard(props: Props) {
-  const title = props.artistName ? `${props.artistName} Analytics` : "Artist Analytics";
+  const t = useTranslations("ArtistAnalytics");
+  const title = props.artistName ? t("titleFor", { artistName: props.artistName }) : t("title");
 
   return (
     <main className="analytics-container">
       <header className="analytics-header-section">
         <div className="analytics-title-row">
           <div>
-            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", opacity: 0.5, margin: "0 0 4px" }}>
-              Artist Analytics
+            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", margin: "0 0 4px" }}>
+              {t("title")}
             </p>
             <h1 style={{ margin: 0 }}>{title}</h1>
           </div>
-          <div className="date-selector-pill-row" aria-label="Analytics time window">
+          <div className="date-selector-pill-row" aria-label={t("windowAria")}>
             {DAY_OPTIONS.map((days) => (
               <button
                 key={days}
@@ -81,7 +85,7 @@ export default function ArtistAnalyticsDashboard(props: Props) {
       </header>
 
       {props.status === "loading" ? <LoadingDashboard /> : null}
-      {props.status === "error" ? <ErrorDashboard message={props.message} onRetry={props.onRetry} /> : null}
+      {props.status === "error" ? <ErrorDashboard onRetry={props.onRetry} /> : null}
       {props.status === "no-artist" ? <NoArtistDashboard /> : null}
       {props.status === "ready" ? <ReadyDashboard data={props.data} platformFeeBps={props.platformFeeBps} /> : null}
     </main>
@@ -95,9 +99,9 @@ function ReadyDashboard({
   data: ArtistAnalyticsDashboardData;
   platformFeeBps?: bigint | number | null;
 }) {
+  const t = useTranslations("ArtistAnalytics");
   const topTrack = data.topTracks[0] ?? data.trackPerformance[0] ?? null;
-  const sourceLabel = data.meta.source === "bigquery" ? "BigQueryFactTable" : "LocalEventLedger";
-  const freshnessLabel = formatFreshness(data.meta.freshness.asOf, data.meta.freshness.lagSeconds);
+  const freshnessLabel = formatFreshness(data.meta.freshness.asOf, data.meta.freshness.lagSeconds, t);
   // `totalPayoutUsd` is the gross settled sale amount (payoutBasis "gross_settled"), not
   // the artist's net share, so it is labelled as gross sales (#2144).
   const grossSalesLabel = formatUsd(data.summary.totalPayoutUsd);
@@ -107,12 +111,6 @@ function ReadyDashboard({
   if (data.meta.isEmpty) {
     return (
       <>
-        <StatusStrip
-          sourceLabel={sourceLabel}
-          freshnessLabel="No events yet"
-          windowLabel={formatWindow(data.meta.timeWindow.from, data.meta.timeWindow.to)}
-          cacheLabel={cacheLabel(data.meta.cache.hit)}
-        />
         <ArtistActionCockpit artistId={data.summary.artistId} actions={actions} />
         <SceneScoutStatus data={data} />
         <ShowInterestPanel data={data} />
@@ -126,10 +124,8 @@ function ReadyDashboard({
   return (
     <>
       <StatusStrip
-        sourceLabel={sourceLabel}
         freshnessLabel={freshnessLabel}
-        windowLabel={formatWindow(data.meta.timeWindow.from, data.meta.timeWindow.to)}
-        cacheLabel={cacheLabel(data.meta.cache.hit)}
+        windowLabel={formatWindow(data.meta.timeWindow.from, data.meta.timeWindow.to, t)}
       />
 
       <ArtistActionCockpit artistId={data.summary.artistId} actions={actions} />
@@ -137,17 +133,17 @@ function ReadyDashboard({
       <ShowInterestPanel data={data} />
       <SceneScoutDjRequests data={data} />
 
-      <section className="kpi-row" aria-label="Artist analytics summary">
-        <Kpi label="Total plays" value={formatNumber(data.summary.totalPlays)} detail={`${data.meta.timeWindow.days} day window`} />
+      <section className="kpi-row" aria-label={t("summaryAria")}>
+        <Kpi label={t("stat.plays")} value={formatNumber(data.summary.totalPlays)} detail={t("stat.window", { days: data.meta.timeWindow.days })} />
         <Kpi
-          label="Gross sales"
+          label={t("stat.gross")}
           value={grossSalesLabel}
-          detail={primarySettledAsset(data.summary.payoutsByAsset)}
+          detail={primarySettledAsset(data.summary.payoutsByAsset, t)}
           note={grossSalesExplainer(platformFeeBps)}
         />
         {data.netReceived ? (
           <Kpi
-            label="Net received"
+            label={t("stat.net")}
             value={netReceivedHeadline(data.netReceived) ?? ""}
             detail={netReceivedDetail(data.netReceived)}
             note={netReceivedNote(data.netReceived)}
@@ -161,20 +157,20 @@ function ReadyDashboard({
             note={entitledNetNote(entitledNet)}
           />
         ) : null}
-        <Kpi label="Top track" value={topTrack?.title ?? "No track yet"} detail={topTrack ? `${formatNumber(topTrack.plays)} plays` : "Waiting for play events"} />
+        <Kpi label={t("stat.topTrack")} value={topTrack?.title ?? "No track yet"} detail={topTrack ? `${formatNumber(topTrack.plays)} plays` : t("stat.waiting")} />
         <Kpi
-          label="Protected releases"
+          label={t("stat.protected")}
           value={formatNumber(data.protection.releasesWithDecisions)}
-          detail={`${formatNumber(data.protection.marketplaceReadyReleases)} marketplace ready`}
+          detail={t("stat.marketReady", { number: formatNumber(data.protection.marketplaceReadyReleases) })}
         />
       </section>
 
       <div className="analytics-dashboard-grid">
         <div className="chart-card-wrapper">
           <div className="chart-card-header">
-            <h2>Plays over time</h2>
+            <h2>{t("playsOverTime")}</h2>
             <div className="chart-card-header-badge">
-              {data.playsOverTime.length} data points
+              {t("dataPoints", { count: data.playsOverTime.length })}
             </div>
           </div>
           <PlaysChart points={data.playsOverTime} />
@@ -182,15 +178,15 @@ function ReadyDashboard({
 
         <div className="sources-card">
           <div className="chart-card-header">
-            <h2>Sources</h2>
+            <h2>{t("sources")}</h2>
             <div className="chart-card-header-badge">
-              {formatNumber(totalSourcePlays(data.sources))} plays
+              {t("playsCount", { number: formatNumber(totalSourcePlays(data.sources)) })}
             </div>
           </div>
           <div className="sources-list">
             {data.sources.length === 0 ? (
               <p style={{ opacity: 0.4, padding: "20px 0", textAlign: "center", fontSize: "13px" }}>
-                No playback source dimensions yet.
+                {t("sourcesEmpty")}
               </p>
             ) : (
               data.sources.map((source) => {
@@ -200,7 +196,7 @@ function ReadyDashboard({
                   <div key={source.source} className="sources-item">
                     <div className="sources-item-row">
                       <span className="sources-item-name">{source.source}</span>
-                      <span className="sources-item-value">{formatNumber(source.plays)} plays</span>
+                      <span className="sources-item-value">{t("playsCount", { number: formatNumber(source.plays) })}</span>
                     </div>
                     <div className="sources-progress-bar-bg">
                       <div className="sources-progress-bar-fill" style={{ width: `${percentage}%` }} />
@@ -217,7 +213,7 @@ function ReadyDashboard({
       <X402EntitledNet entitled={entitledNet} />
 
       <div className="premium-table-wrapper">
-        <h2>Track Performance</h2>
+        <h2>{t("trackPerformance")}</h2>
         <TrackPerformanceTable tracks={data.trackPerformance} />
       </div>
 
@@ -230,55 +226,56 @@ type SceneScoutSignal = ArtistAnalyticsDashboardData["sceneScout"];
 
 const SCENE_SCOUT_SIGNALS: Array<{
   key: "sceneScout" | "unmetDemand" | "firstListenerReception";
-  label: string;
-  thinData: string;
-  unavailable: string;
+  labelKey: Parameters<Translator<"ArtistAnalytics">>[0];
+  thinData: Parameters<Translator<"ArtistAnalytics">>[0];
+  unavailable: Parameters<Translator<"ArtistAnalytics">>[0];
 }> = [
   {
     key: "sceneScout",
-    label: "City demand",
-    thinData: "Not enough listening yet. City suggestions appear when enough listeners support a release.",
-    unavailable: "City suggestions are currently unavailable.",
+    labelKey: "scout.city.label",
+    thinData: "scout.city.thin",
+    unavailable: "scout.city.unavailable",
   },
   {
     key: "unmetDemand",
-    label: "Searched but missing",
-    thinData: "Not enough request demand yet. Suggestions appear after enough people ask for matching catalog supply.",
-    unavailable: "Request demand is currently unavailable.",
+    labelKey: "scout.missing.label",
+    thinData: "scout.missing.thin",
+    unavailable: "scout.missing.unavailable",
   },
   {
     key: "firstListenerReception",
-    label: "First-week reception",
-    thinData: "Not enough discovery listening yet. Reception appears after seven days when enough listeners have heard the release.",
-    unavailable: "Discovery reception is currently unavailable.",
+    labelKey: "scout.reception.label",
+    thinData: "scout.reception.thin",
+    unavailable: "scout.reception.unavailable",
   },
 ];
 
 /** One compact panel for Scene Scout signals that cannot produce action cards yet. */
 function SceneScoutStatus({ data }: { data: ArtistAnalyticsDashboardData }) {
+  const t = useTranslations("ArtistAnalytics");
   // #2663: Scene Scout cards follow their navigation switch.
   const { surfaces } = useProductSurfaces();
   const pending = SCENE_SCOUT_SIGNALS.flatMap((signal) => {
     const state: SceneScoutSignal = data[signal.key];
     if (!state || state.status === "ready") return [];
-    return [{ ...signal, message: state.reason ?? (state.status === "thin_data" ? signal.thinData : signal.unavailable) }];
+    return [{ ...signal, message: state.reason ?? t(state.status === "thin_data" ? signal.thinData : signal.unavailable) }];
   });
   if (pending.length === 0 || !surfaces.sceneScout) return null;
   return (
     <section className="artist-action-cockpit scene-scout-status" aria-labelledby="scene-scout-status-heading">
       <div className="artist-action-cockpit__header">
         <div>
-          <p className="artist-action-cockpit__eyebrow">Scene Scout</p>
-          <h2 id="scene-scout-status-heading">Still gathering signals</h2>
+          <p className="artist-action-cockpit__eyebrow">{t("scout.title")}</p>
+          <h2 id="scene-scout-status-heading">{t("scout.gathering")}</h2>
         </div>
         <Link className="scene-scout-status__help" href="/help/artist-analytics#scene-scout">
-          How Scene Scout works
+          {t("scout.how")}
         </Link>
       </div>
       <ul className="scene-scout-status__list">
         {pending.map((signal) => (
           <li key={signal.key}>
-            <strong>{signal.label}</strong>
+            <strong>{t(signal.labelKey)}</strong>
             <span>{signal.message}</span>
           </li>
         ))}
@@ -295,9 +292,6 @@ function SceneScoutDjRequests({ data }: { data: ArtistAnalyticsDashboardData }) 
 }
 
 /** "8 people", "1 person". */
-function people(count: number): string {
-  return `${count.toLocaleString()} ${count === 1 ? "person" : "people"}`;
-}
 
 /**
  * #2686: Shows "I would come" counts per campaign, from the same summary as
@@ -305,21 +299,22 @@ function people(count: number): string {
  * are counted together.
  */
 function ShowInterestPanel({ data }: { data: ArtistAnalyticsDashboardData }) {
+  const t = useTranslations("ArtistAnalytics");
   const state = data.showInterest;
   if (!state || state.status === "none") return null;
   return (
     <section className="artist-action-cockpit show-interest-panel" aria-labelledby="show-interest-heading">
       <div className="artist-action-cockpit__header">
         <div>
-          <p className="artist-action-cockpit__eyebrow">Shows</p>
-          <h2 id="show-interest-heading">Who would come</h2>
+          <p className="artist-action-cockpit__eyebrow">{t("shows.eyebrow")}</p>
+          <h2 id="show-interest-heading">{t("shows.title")}</h2>
         </div>
         <span className="artist-action-cockpit__privacy">
-          Cities with fewer than {state.minimumGroup || 3} people are counted together
+          {t("shows.grouped", { minimumGroup: state.minimumGroup || 3 })}
         </span>
       </div>
       {state.status === "unavailable" ? (
-        <p className="artist-action-cockpit__empty">{state.reason ?? "Show interest is currently unavailable."}</p>
+        <p className="artist-action-cockpit__empty">{state.reason ?? t("shows.unavailable")}</p>
       ) : (
         <ul className="scene-scout-status__list">
           {state.campaigns.map((campaign) => (
@@ -329,15 +324,15 @@ function ShowInterestPanel({ data }: { data: ArtistAnalyticsDashboardData }) {
               </strong>
               <span>
                 {campaign.interest.total === 0
-                  ? "Nobody has said they would come yet."
-                  : `${people(campaign.interest.total)} would come`
+                  ? t("shows.nobody")
+                  : t("shows.wouldCome", { count: campaign.interest.total })
                     + (campaign.interest.cities.length > 0
-                      ? `: ${campaign.interest.cities.map((city) => `${city.city} ${city.count}`).join(", ")}`
+                      ? `${t("shows.colon")} ${campaign.interest.cities.map((city) => `${city.city} ${city.count}`).join(", ")}`
                       : "")
                     + (campaign.interest.otherCount > 0
-                      ? `${campaign.interest.cities.length > 0 ? "," : ":"} other places ${campaign.interest.otherCount}`
+                      ? `${campaign.interest.cities.length > 0 ? "," : t("shows.colon")} ${t("shows.otherPlaces", { count: campaign.interest.otherCount })}`
                       : "")
-                    + `. ${people(campaign.interest.notifyCount)} asked to be told when it opens.`}
+                    + `. ${t("shows.askedToBeTold", { count: campaign.interest.notifyCount })}`}
               </span>
             </li>
           ))}
@@ -348,6 +343,7 @@ function ShowInterestPanel({ data }: { data: ArtistAnalyticsDashboardData }) {
 }
 
 function ArtistActionCockpit({ artistId, actions }: { artistId: string; actions: ArtistActionCard[] }) {
+  const t = useTranslations("ArtistAnalytics");
   const actionSignature = useMemo(() => actions.map((action) => action.id).join("|"), [actions]);
 
   useEffect(() => {
@@ -362,29 +358,29 @@ function ArtistActionCockpit({ artistId, actions }: { artistId: string; actions:
 
   if (actions.length === 0) {
     return (
-      <section className="artist-action-cockpit" aria-label="Recommended artist actions">
+      <section className="artist-action-cockpit" aria-label={t("actions.aria")}>
         <div className="artist-action-cockpit__header">
           <div>
-            <p className="artist-action-cockpit__eyebrow">Action Cockpit</p>
-            <h2>Recommended next actions</h2>
+            <p className="artist-action-cockpit__eyebrow">{t("actions.eyebrow")}</p>
+            <h2>{t("actions.title")}</h2>
           </div>
-          <span className="artist-action-cockpit__privacy">Aggregate signals only</span>
+          <span className="artist-action-cockpit__privacy">{t("actions.aggregate")}</span>
         </div>
         <p className="artist-action-cockpit__empty">
-          Action recommendations appear once aggregate catalog, playback, marketplace, or community signals are available.
+          {t("actions.empty")}
         </p>
       </section>
     );
   }
 
   return (
-    <section className="artist-action-cockpit" aria-label="Recommended artist actions">
+    <section className="artist-action-cockpit" aria-label={t("actions.aria")}>
       <div className="artist-action-cockpit__header">
         <div>
-          <p className="artist-action-cockpit__eyebrow">Action Cockpit</p>
-          <h2>Recommended next actions</h2>
+          <p className="artist-action-cockpit__eyebrow">{t("actions.eyebrow")}</p>
+          <h2>{t("actions.title")}</h2>
         </div>
-        <span className="artist-action-cockpit__privacy">Aggregate signals only</span>
+        <span className="artist-action-cockpit__privacy">{t("actions.aggregate")}</span>
       </div>
       <div className="artist-action-cockpit__grid">
         {actions.map((action) => (
@@ -392,18 +388,18 @@ function ArtistActionCockpit({ artistId, actions }: { artistId: string; actions:
             <div className="artist-action-card__topline">
               <span>{action.sourceSignal.category}</span>
               <span className={`artist-action-card__priority artist-action-card__priority--${action.priority}`}>
-                {action.priority} priority
+                {t("actions.priority", { priority: action.priority })}
               </span>
             </div>
             <h3>{action.title}</h3>
             <p>{action.description}</p>
             <div className="artist-action-card__reason">{action.reason}</div>
             <div className="artist-action-card__meta">
-              <span>{Math.round(action.confidence * 100)}% confidence</span>
+              <span>{t("actions.confidence", { confidence: Math.round(action.confidence * 100) })}</span>
               {action.privacy.thresholdApplied && action.privacy.minimumThreshold ? (
-                <span>{action.privacy.minimumThreshold}+ signal floor</span>
+                <span>{t("actions.floor", { minimumThreshold: action.privacy.minimumThreshold })}</span>
               ) : (
-                <span>artist-owned signal</span>
+                <span>{t("actions.owned")}</span>
               )}
             </div>
             <div className="artist-action-card__footer">
@@ -450,56 +446,54 @@ function actionAnalyticsPayload(action: ArtistActionCard) {
 }
 
 function LoadingDashboard() {
+  const t = useTranslations("ArtistAnalytics");
   return (
     <div className="analytics-skeleton" style={{ padding: "80px", textAlign: "center", opacity: 0.5 }}>
       <span className="aid-spinner" style={{ marginBottom: "16px" }} />
-      <div>Loading catalog and playback statistics…</div>
+      <div>{t("loading")}</div>
     </div>
   );
 }
 
-function ErrorDashboard({ message, onRetry }: { message: string; onRetry: () => void }) {
+function ErrorDashboard({ onRetry }: { onRetry: () => void }) {
+  const t = useTranslations("ArtistAnalytics");
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }} role="alert">
-      <p style={{ color: "var(--r-error)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
-        Analytics Unavailable
-      </p>
-      <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Could not load artist metrics</h2>
-      <p style={{ opacity: 0.6, fontSize: "13px", margin: "8px 0 20px" }}>{message}</p>
+      <h2 style={{ fontSize: "20px", margin: 0 }}>{t("error.title")}</h2>
+      <p style={{ opacity: 0.7, fontSize: "14px", margin: "8px 0 20px" }}>{t("error.body")}</p>
       <button type="button" className="wallet-connect-btn" onClick={onRetry}>
-        Retry Synchronization
+        {t("error.retry")}
       </button>
     </section>
   );
 }
 
 function NoArtistDashboard() {
+  const t = useTranslations("ArtistAnalytics");
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-primary-soft)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
-        No Artist Profile
-      </p>
-      <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Create an artist profile to see analytics</h2>
-      <p style={{ opacity: 0.6, fontSize: "13px", margin: "8px 0 20px" }}>
-        Metrics are scoped to the artist account that owns the catalog.
+      <h2 style={{ fontSize: "20px", margin: 0 }}>{t("noArtist.title")}</h2>
+      <p style={{ opacity: 0.7, fontSize: "14px", margin: "8px 0 20px" }}>
+        {t("noArtist.body")}
       </p>
       <Link className="wallet-connect-btn" href="/artist/onboarding" style={{ display: "inline-block", textDecoration: "none" }}>
-        Open Artist Onboarding
+        {t("noArtist.cta")}
       </Link>
     </section>
   );
 }
 
 function EmptyDashboard({ days }: { days: number }) {
+  const t = useTranslations("ArtistAnalytics");
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-on-surface-muted)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
-        No Playback Events
-      </p>
-      <h2 style={{ fontSize: "20px", marginTop: "8px" }}>No plays or sales in the last {days} days</h2>
+      <h2 style={{ fontSize: "20px", margin: 0 }}>{t("empty.title", { days })}</h2>
       <p style={{ opacity: 0.6, fontSize: "13px", marginTop: "8px" }}>
-        Once listeners play tracks or stablecoin settlements complete, this page will fill dynamically.
+        {t("empty.body")}
       </p>
+      <Link className="wallet-connect-btn" href="/artist/catalog" style={{ display: "inline-block", marginTop: "16px", padding: "8px 24px", textDecoration: "none" }}>
+        {t("empty.cta")}
+      </Link>
     </section>
   );
 }
@@ -536,40 +530,30 @@ function Kpi({ label, value, detail, note }: { label: string; value: string; det
 }
 
 function StatusStrip({
-  sourceLabel,
   freshnessLabel,
   windowLabel,
-  cacheLabel,
 }: {
-  sourceLabel: string;
   freshnessLabel: string;
   windowLabel: string;
-  cacheLabel: string;
 }) {
+  const t = useTranslations("ArtistAnalytics");
   return (
     <div className="glass-metadata-bar">
       <div className="metadata-item">
-        <span>Source:</span>
-        <strong>{sourceLabel}</strong>
-      </div>
-      <div className="metadata-item">
         <span className="metadata-dot pulsing" />
-        <span>Freshness:</span>
+        <span>{t("updated")}</span>
         <strong>{freshnessLabel}</strong>
       </div>
       <div className="metadata-item">
-        <span>Window:</span>
+        <span>{t("period")}</span>
         <strong>{windowLabel}</strong>
-      </div>
-      <div className="metadata-item">
-        <span>Cache:</span>
-        <strong>{cacheLabel}</strong>
       </div>
     </div>
   );
 }
 
 function PlaysChart({ points }: { points: ArtistAnalyticsDashboardData["playsOverTime"] }) {
+  const t = useTranslations("ArtistAnalytics");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -647,13 +631,13 @@ function PlaysChart({ points }: { points: ArtistAnalyticsDashboardData["playsOve
   };
 
   if (points.length === 0) {
-    return <div className="analytics-chart-empty">No time-series rows yet</div>;
+    return <div className="analytics-chart-empty">{t("chart.empty")}</div>;
   }
 
   const formattedDate = (d: string) => {
     if (d === "Start" || d === "End") return "";
     try {
-      return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(d));
+      return new Intl.DateTimeFormat(activeLocale(), { month: "short", day: "numeric" }).format(new Date(d));
     } catch {
       return d;
     }
@@ -722,7 +706,7 @@ function PlaysChart({ points }: { points: ArtistAnalyticsDashboardData["playsOve
             {formattedDate(chartPoints[hoveredIndex].date)}
           </span>
           <span className="tooltip-value">
-            {formatNumber(chartPoints[hoveredIndex].plays)} plays
+            {t("playsCount", { number: formatNumber(chartPoints[hoveredIndex].plays) })}
           </span>
         </div>
       )}
@@ -732,27 +716,28 @@ function PlaysChart({ points }: { points: ArtistAnalyticsDashboardData["playsOve
 
 /** #2172: each recent marketplace sale, gross beside what the artist received; a sale whose split is not final reads Pending. */
 function MarketplaceSalesNet({ report }: { report: ArtistAnalyticsDashboardData["netReceived"] }) {
+  const t = useTranslations("ArtistAnalytics");
   if (!isNetReceivedReady(report) || report.recentSales.length === 0) {
     return null;
   }
   return (
     <div className="premium-table-wrapper" data-testid="marketplace-sales-net">
-      <h2>Marketplace sales: gross and net</h2>
+      <h2>{t("sales.title")}</h2>
       <table className="premium-table">
         <thead>
           <tr>
-            <th>Sale</th>
-            <th>Track</th>
-            <th>Gross</th>
-            <th>Platform fee</th>
-            <th>Net received</th>
+            <th>{t("sales.sale")}</th>
+            <th>{t("sales.track")}</th>
+            <th>{t("sales.gross")}</th>
+            <th>{t("sales.fee")}</th>
+            <th>{t("stat.net")}</th>
           </tr>
         </thead>
         <tbody>
           {report.recentSales.map((sale) => (
             <tr key={sale.settlementKey}>
               <td className="premium-table-cell-mono">{shortDate(sale.occurredAt)}</td>
-              <td style={{ fontWeight: 600 }}>{sale.trackTitle ?? "Unknown track"}</td>
+              <td style={{ fontWeight: 600 }}>{sale.trackTitle ?? t("sales.unknownTrack")}</td>
               <td className="premium-table-cell-mono">{saleGrossLabel(sale)}</td>
               <td className="premium-table-cell-mono">{salePlatformFeeLabel(sale) ?? "—"}</td>
               <td className="premium-table-cell-mono">
@@ -760,7 +745,7 @@ function MarketplaceSalesNet({ report }: { report: ArtistAnalyticsDashboardData[
                   <span
                     className="status-capsule-badge inactive"
                     style={{ fontSize: "10px", padding: "2px 8px" }}
-                    title="The royalty split for this sale is not final yet, so its net is not counted."
+                    title={t("sales.splitNotFinal")}
                   >
                     {PENDING_NET_LABEL}
                   </span>
@@ -773,11 +758,8 @@ function MarketplaceSalesNet({ report }: { report: ArtistAnalyticsDashboardData[
         </tbody>
       </table>
       <p className="analytics-muted" style={{ margin: "12px 0 0", lineHeight: 1.4 }}>
-        {report.truncated
-          ? "The newest sales are counted; older ones in this window are not. "
-          : ""}
-        Net received is what reached your own addresses after the platform fee and any share paid to someone else.
-        {" x402 sales are not included here; they are shown apart as entitled net."}
+        {report.truncated ? `${t("sales.truncated")} ` : ""}
+        {t("sales.netNote")}
       </p>
     </div>
   );
@@ -789,12 +771,13 @@ function MarketplaceSalesNet({ report }: { report: ArtistAnalyticsDashboardData[
  * what Resonate owes the artist, not something that reached their addresses.
  */
 function X402EntitledNet({ entitled }: { entitled: ArtistEntitledNet | null }) {
+  const t = useTranslations("ArtistAnalytics");
   if (!entitled || entitled.recentSales.length === 0) {
     return null;
   }
   return (
     <div className="premium-table-wrapper" data-testid="x402-entitled-net">
-      <h2>x402 sales: gross and entitled net</h2>
+      <h2>{t("x402.title")}</h2>
       <p className="analytics-muted" style={{ margin: "0 0 12px", lineHeight: 1.4 }}>
         <span
           className="status-capsule-badge inactive"
@@ -808,18 +791,18 @@ function X402EntitledNet({ entitled }: { entitled: ArtistEntitledNet | null }) {
       <table className="premium-table">
         <thead>
           <tr>
-            <th>Sale</th>
-            <th>Track</th>
-            <th>Gross</th>
-            <th>Platform fee</th>
-            <th>Entitled net</th>
+            <th>{t("sales.sale")}</th>
+            <th>{t("sales.track")}</th>
+            <th>{t("sales.gross")}</th>
+            <th>{t("sales.fee")}</th>
+            <th>{t("x402.entitled")}</th>
           </tr>
         </thead>
         <tbody>
           {entitled.recentSales.map((sale) => (
             <tr key={sale.settlementKey}>
               <td className="premium-table-cell-mono">{shortDate(sale.occurredAt)}</td>
-              <td style={{ fontWeight: 600 }}>{sale.trackTitle ?? "Unknown track"}</td>
+              <td style={{ fontWeight: 600 }}>{sale.trackTitle ?? t("sales.unknownTrack")}</td>
               <td className="premium-table-cell-mono">{entitledSaleGrossLabel(sale)}</td>
               <td className="premium-table-cell-mono">{entitledSaleFeeLabel(sale) ?? "—"}</td>
               <td className="premium-table-cell-mono">
@@ -827,7 +810,7 @@ function X402EntitledNet({ entitled }: { entitled: ArtistEntitledNet | null }) {
                   <span
                     className="status-capsule-badge inactive"
                     style={{ fontSize: "10px", padding: "2px 8px" }}
-                    title="This sale was settled before the quote was recorded, so its entitled net is not counted."
+                    title={t("x402.beforeQuote")}
                   >
                     {UNQUOTED_NET_LABEL}
                   </span>
@@ -841,7 +824,7 @@ function X402EntitledNet({ entitled }: { entitled: ArtistEntitledNet | null }) {
       </table>
       {entitled.truncated ? (
         <p className="analytics-muted" style={{ margin: "12px 0 0", lineHeight: 1.4 }}>
-          The newest sales are counted; older ones in this window are not.
+          {t("sales.truncated")}
         </p>
       ) : null}
     </div>
@@ -849,18 +832,19 @@ function X402EntitledNet({ entitled }: { entitled: ArtistEntitledNet | null }) {
 }
 
 function TrackPerformanceTable({ tracks }: { tracks: ArtistAnalyticsDashboardData["trackPerformance"] }) {
+  const t = useTranslations("ArtistAnalytics");
   if (tracks.length === 0) {
-    return <p className="analytics-muted">No track metrics for this window.</p>;
+    return <p className="analytics-muted">{t("tracks.empty")}</p>;
   }
 
   return (
     <table className="premium-table">
       <thead>
         <tr>
-          <th>Track</th>
-          <th>Plays</th>
-          <th>Gross sales</th>
-          <th>Assets</th>
+          <th>{t("sales.track")}</th>
+          <th>{t("tracks.plays")}</th>
+          <th>{t("stat.gross")}</th>
+          <th>{t("tracks.assets")}</th>
         </tr>
       </thead>
       <tbody>
@@ -871,7 +855,7 @@ function TrackPerformanceTable({ tracks }: { tracks: ArtistAnalyticsDashboardDat
             <td className="premium-table-cell-mono">{formatUsd(track.payoutUsd)}</td>
             <td>
               <span className="status-capsule-badge inactive" style={{ fontSize: "10px", padding: "2px 8px" }}>
-                {track.payoutsByAsset.map((asset) => asset.symbol).join(", ") || "None"}
+                {track.payoutsByAsset.map((asset) => asset.symbol).join(", ") || t("tracks.none")}
               </span>
             </td>
           </tr>
@@ -882,28 +866,29 @@ function TrackPerformanceTable({ tracks }: { tracks: ArtistAnalyticsDashboardDat
 }
 
 function ContentProtectionMetrics({ protection }: { protection: ArtistAnalyticsDashboardData["protection"] }) {
+  const t = useTranslations("ArtistAnalytics");
   return (
     <div className="premium-table-wrapper" style={{ padding: "20px 24px" }}>
-      <h2>Content protection escrow status</h2>
+      <h2>{t("protection.title")}</h2>
       <div className="rights-decisions-grid">
         <div className="rights-decision-column">
-          <span className="rights-decision-column-label">Marketplace Ready</span>
+          <span className="rights-decision-column-label">{t("protection.ready")}</span>
           <span className="rights-decision-column-value">{formatNumber(protection.marketplaceReadyReleases)}</span>
-          <span className="rights-decision-column-sub">standard escrow or trusted fast path</span>
+          <span className="rights-decision-column-sub">{t("protection.readyNote")}</span>
         </div>
         <div className="rights-decision-column" style={{ borderLeft: "1px solid rgba(255,255,255,0.03)", paddingLeft: "20px" }}>
-          <span className="rights-decision-column-label">Restricted</span>
+          <span className="rights-decision-column-label">{t("protection.restricted")}</span>
           <span className="rights-decision-column-value" style={{ color: "var(--r-error)" }}>
             {formatNumber(protection.restrictedReleases)}
           </span>
-          <span className="rights-decision-column-sub">limited, quarantined, or blocked</span>
+          <span className="rights-decision-column-sub">{t("protection.restrictedNote")}</span>
         </div>
         <div className="rights-decision-column" style={{ borderLeft: "1px solid rgba(255,255,255,0.03)", paddingLeft: "20px" }}>
-          <span className="rights-decision-column-label">Blocked</span>
+          <span className="rights-decision-column-label">{t("protection.blocked")}</span>
           <span className="rights-decision-column-value" style={{ color: "var(--r-error)" }}>
             {formatNumber(protection.blockedReleases)}
           </span>
-          <span className="rights-decision-column-sub">current blocked route decision</span>
+          <span className="rights-decision-column-sub">{t("protection.blockedNote")}</span>
         </div>
       </div>
       <RouteBreakdown routes={protection.routes} />
@@ -912,9 +897,10 @@ function ContentProtectionMetrics({ protection }: { protection: ArtistAnalyticsD
 }
 
 function RouteBreakdown({ routes }: { routes: ArtistAnalyticsDashboardData["protection"]["routes"] }) {
+  const t = useTranslations("ArtistAnalytics");
   if (routes.length === 0) {
     return <p className="analytics-muted" style={{ opacity: 0.5, fontSize: "12px", textAlign: "center", padding: "8px 0", borderTop: "1px solid rgba(255,255,255,0.03)" }}>
-      No rights route decisions for this window.
+      {t("protection.noRoutes")}
     </p>;
   }
 
@@ -924,7 +910,7 @@ function RouteBreakdown({ routes }: { routes: ArtistAnalyticsDashboardData["prot
         <div key={route.route} className="sources-item-row" style={{ fontSize: "12px", padding: "4px 0" }}>
           <span style={{ fontWeight: 500 }}>{formatRightsRoute(route.route)}</span>
           <span style={{ opacity: 0.8, fontFamily: "var(--font-mono)" }}>
-            {formatNumber(route.releases)} releases · {formatNumber(route.decisions)} decisions
+            {t("protection.routeCounts", { number: formatNumber(route.releases), number2: formatNumber(route.decisions) })}
           </span>
         </div>
       ))}
@@ -933,28 +919,29 @@ function RouteBreakdown({ routes }: { routes: ArtistAnalyticsDashboardData["prot
 }
 
 function SeparatedContentProtection() {
+  const t = useTranslations("ArtistAnalytics");
   return (
     <div className="premium-table-wrapper" style={{ textAlign: "center", padding: "20px", opacity: 0.5, fontSize: "12px" }}>
-      Content Protection metrics will appear once rights route events exist for this artist.
+      {t("protection.later")}
     </div>
   );
 }
 
 function formatNumber(value: number) {
-  return new Intl.NumberFormat("en-US").format(value);
+  return new Intl.NumberFormat(activeLocale()).format(value);
 }
 
 function formatUsd(value: number) {
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(activeLocale(), {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 2,
   }).format(value);
 }
 
-function primarySettledAsset(settlements: ArtistAnalyticsDashboardData["summary"]["payoutsByAsset"]) {
+function primarySettledAsset(settlements: ArtistAnalyticsDashboardData["summary"]["payoutsByAsset"], t: Translator<"ArtistAnalytics">) {
   const primary = settlements[0];
-  return primary ? `${primary.settlementAmount} ${primary.symbol} settled` : "No settled sales yet";
+  return primary ? t("settled", { amount: primary.settlementAmount, symbol: primary.symbol }) : t("noSettled");
 }
 
 // Helper: safe formatting for NaN cases
@@ -962,36 +949,32 @@ function totalSourcePlays(sources: ArtistAnalyticsDashboardData["sources"]) {
   return sources.reduce((total, source) => total + source.plays, 0);
 }
 
-function cacheLabel(hit: boolean) {
-  return hit ? "Cache: reused" : "Cache: refreshed";
-}
 
-
-function formatFreshness(asOf: string | null, lagSeconds: number | null) {
+function formatFreshness(asOf: string | null, lagSeconds: number | null, t: Translator<"ArtistAnalytics">) {
   if (!asOf) {
-    return "No rows";
+    return t("fresh.none");
   }
   if (lagSeconds === null) {
-    return `As of ${formatDateTime(asOf)}`;
+    return `${formatDateTime(asOf)}`;
   }
   if (lagSeconds < 90) {
-    return "Live";
+    return t("fresh.live");
   }
   if (lagSeconds < 3600) {
-    return `${Math.round(lagSeconds / 60)} min delayed`;
+    return t("fresh.minutes", { lagSeconds: Math.round(lagSeconds / 60) });
   }
   if (lagSeconds < 86400) {
-    return `${Math.round(lagSeconds / 3600)} hr delayed`;
+    return t("fresh.hours", { lagSeconds: Math.round(lagSeconds / 3600) });
   }
-  return `As of ${formatDateTime(asOf)}`;
+  return `${formatDateTime(asOf)}`;
 }
 
-function formatWindow(from: string, to: string) {
-  return `${shortDate(from)} to ${shortDate(to)}`;
+function formatWindow(from: string, to: string, t: Translator<"ArtistAnalytics">) {
+  return t("windowRange", { from: shortDate(from), to: shortDate(to) });
 }
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(activeLocale(), {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -1000,7 +983,7 @@ function formatDateTime(value: string) {
 }
 
 function shortDate(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(activeLocale(), {
     month: "short",
     day: "numeric",
   }).format(new Date(value));

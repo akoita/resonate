@@ -4,6 +4,7 @@ import { ReviewQueueStatePanel } from "../../../components/admin/review-queue/Re
 import type { SentBroadcastNotice } from "../../../lib/api";
 import { NOTICE_CATEGORY_LABELS, formatNoticeEffectiveDate } from "../../../lib/platformNotices";
 import { audienceShortLabel } from "./NoticeComposer";
+import { useLocale, useTranslations } from "next-intl";
 
 export type SentNoticesState =
   | { status: "loading" }
@@ -51,8 +52,10 @@ function SentNoticeCard({
   onEnd?: (notice: SentBroadcastNotice) => void;
   ending?: boolean;
 }) {
+  const t = useTranslations("PlatformNotice");
+  const locale = useLocale();
   const sent = formatDay(notice.createdAt);
-  const effective = formatNoticeEffectiveDate(notice.effectiveAt);
+  const effective = formatNoticeEffectiveDate(notice.effectiveAt, t, locale);
   const expires = notice.expiresAt ? formatDay(notice.expiresAt) : null;
   return (
     <article className="admin-notices-sent__card" data-notice-id={notice.id}>

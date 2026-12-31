@@ -1,0 +1,85 @@
+.card {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 48px auto;
+  padding: 32px;
+  border: 1px solid var(--r-outline);
+  border-radius: 16px;
+  background: var(--r-surface-low);
+  color: var(--r-on-surface-variant);
+  line-height: 1.5;
+}
+
+.card p {
+  margin: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--r-on-surface);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--r-on-surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--r-primary);
+}
+
+.button {
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.choice input:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--r-focus);
+  outline-offset: 3px;
+}
+
+.card .note {
+  font-size: 0.875rem;
+}
+
+.card .error {
+  color: var(--r-error);
+}
+
+.checking {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--r-on-surface-variant);
+}
+
+@media (max-width: 600px) {
+  .card {
+    margin: 16px;
+    padding: 24px 20px;
+  }
+}

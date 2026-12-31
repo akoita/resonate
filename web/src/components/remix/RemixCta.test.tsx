@@ -8,6 +8,9 @@ import {
   remixCtaClickOutcome,
   resolveRemixCtaState,
 } from "./RemixCta";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("RemixCta");
 
 const mockUseAuth = vi.fn(() => ({ token: "jwt-token", login: vi.fn() }));
 
@@ -46,17 +49,17 @@ describe("resolveRemixCtaState", () => {
       signedIn: false,
       loading: false,
       eligibility: null,
-    });
+    }, t);
     expect(state.kind).toBe("signed_out");
   });
 
   it("hides the CTA while loading and when eligibility is unknown", () => {
     expect(
-      resolveRemixCtaState({ signedIn: true, loading: true, eligibility: null })
+      resolveRemixCtaState({ signedIn: true, loading: true, eligibility: null }, t)
         .kind,
     ).toBe("hidden");
     expect(
-      resolveRemixCtaState({ signedIn: true, loading: false, eligibility: null })
+      resolveRemixCtaState({ signedIn: true, loading: false, eligibility: null }, t)
         .kind,
     ).toBe("hidden");
   });
@@ -66,7 +69,7 @@ describe("resolveRemixCtaState", () => {
       signedIn: true,
       loading: false,
       eligibility: eligibility(),
-    });
+    }, t);
     expect(state).toEqual({ kind: "remix", label: "Remix" });
   });
 
@@ -82,7 +85,7 @@ describe("resolveRemixCtaState", () => {
           { code: "license_required", message: "A remix license is required." },
         ],
       }),
-    });
+    }, t);
     expect(state.kind).toBe("license_required");
     expect(state).toMatchObject({ label: "Get remix license" });
   });
@@ -100,7 +103,7 @@ describe("resolveRemixCtaState", () => {
           { code: "stem_not_remixable", message: "Stem stem-1 was minted without remix rights." },
         ],
       }),
-    });
+    }, t);
     expect(state.kind).toBe("blocked");
     expect(state).toMatchObject({
       label: "Remix unavailable",
@@ -118,7 +121,7 @@ describe("resolveRemixCtaState", () => {
         allowedActions: [],
         reasons: [],
       }),
-    });
+    }, t);
     expect(state).toMatchObject({
       kind: "blocked",
       reason: "Remixing is not available for this source.",

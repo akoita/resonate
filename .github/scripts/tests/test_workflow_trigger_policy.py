@@ -86,6 +86,18 @@ jobs:
     runs-on: ubuntu-latest
     steps: []
 """,
+    "daily-staging-release.yml": """\
+name: Daily Staging Release
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+    inputs: {}
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps: []
+""",
     "ci.yml": """\
 name: CI
 on:
@@ -232,6 +244,19 @@ class WorkflowTriggerPolicyTests(unittest.TestCase):
                         f"{filename}: trigger events must be exactly",
                     ):
                         workflow_trigger_policy.validate_repository(root)
+
+    def test_daily_staging_release_must_not_release_on_push(self) -> None:
+        invalid = WORKFLOW_FIXTURES["daily-staging-release.yml"].replace(
+            "  workflow_dispatch:\n",
+            "  push:\n  workflow_dispatch:\n",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = write_workflow_fixture(Path(directory), **{"daily-staging-release.yml": invalid})
+            with self.assertRaisesRegex(
+                workflow_trigger_policy.WorkflowTriggerPolicyError,
+                "daily-staging-release.yml: trigger events must be exactly",
+            ):
+                workflow_trigger_policy.validate_repository(root)
 
     def test_ci_rejects_id_token_write(self) -> None:
         invalid = WORKFLOW_FIXTURES["ci.yml"].replace(

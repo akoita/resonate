@@ -1,12 +1,12 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { GoogleGenerativeAI, SchemaType, type ResponseSchema } from "@google/generative-ai";
 import {
-  AgentModelRankingDecision,
-  AgentRecommendationAdapter,
-  AgentRecommendationInput,
-  AgentRecommendationResult,
+  type AgentModelRankingDecision,
+  type AgentRecommendationAdapter,
+  type AgentRecommendationInput,
+  type AgentRecommendationResult,
 } from "./agent_recommendation.adapter";
-import { AgentCandidateTrack } from "./agent_selector.service";
+import { type AgentCandidateTrack } from "./agent_selector.service";
 import { DeterministicRecommendationAdapter } from "./deterministic_recommendation.adapter";
 import { DISCOVERY_EXPLANATIONS } from "../recommendations/discovery-explanations";
 

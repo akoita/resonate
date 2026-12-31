@@ -1,4 +1,4 @@
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { ArtistFollowController } from "../modules/artist_follows/artist_follow.controller";
 import { ArtistFollowService } from "../modules/artist_follows/artist_follow.service";

@@ -2,11 +2,11 @@ import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
 import { PUBLIC_RELEASE_ROUTES } from "../catalog/catalog-public.constants";
 import { X402Config } from "../x402/x402.config";
-import type { StemSourceValue } from "../shared/stem-source";
+import { SOLD_AS_FILE_STEM_WHERE, type StemSourceValue } from "../shared/stem-source";
 import {
   buildStorefrontStemDetail,
   buildStorefrontStemItem,
-  StorefrontStemPresentationRow,
+  type StorefrontStemPresentationRow,
 } from "./storefront.presenter";
 
 type StorefrontStemSearchFilters = {
@@ -68,6 +68,9 @@ export class StorefrontService {
       return await prisma.stem.findMany({
         where: {
           isCurrent: true,
+          // The storefront sells files, and a separated part is not sold as
+          // one (ADR-LD-11 §2, #3134).
+          AND: [SOLD_AS_FILE_STEM_WHERE],
           ...(filters.stemType
             ? { type: { equals: filters.stemType, mode: "insensitive" } }
             : {}),
@@ -194,6 +197,7 @@ export class StorefrontService {
       return await prisma.stem.findFirst({
         where: {
           id: stemId,
+          AND: [SOLD_AS_FILE_STEM_WHERE],
           track: {
             contentStatus: "clean",
             release: {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { AUTH_INVALIDATED_EVENT, resetLocalAppState } from "../../lib/authSession";
 import {
@@ -24,6 +25,7 @@ import { SessionResetDialog } from "./SessionResetDialog";
  * "no change" — never as a reset trigger.
  */
 export function AppStateGuard() {
+  const t = useTranslations("AppUpdate");
   const { disconnect } = useAuth();
   const [change, setChange] = useState<EnvironmentChange>("none");
   const currentRef = useRef<AppEnvironmentStamp | null>(null);
@@ -94,19 +96,19 @@ export function AppStateGuard() {
     return (
       <div
         role="status"
-        className="fixed inset-x-0 top-0 z-[900] flex items-center justify-center gap-3 bg-purple-600/95 px-4 py-2 text-sm text-white shadow-md"
+        className="fixed inset-x-0 top-0 z-[900] flex items-center justify-center gap-3 bg-neutral-100 px-4 py-2 text-sm text-neutral-950 shadow-md"
       >
-        <span>A new version of Resonate is available.</span>
+        <span>{t("available")}</span>
         <button
           type="button"
           className="rounded-md bg-white/20 px-3 py-1 font-medium hover:bg-white/30"
           onClick={handleReloadForUpdate}
         >
-          Reload
+          {t("reload")}
         </button>
         <button
           type="button"
-          aria-label="Dismiss update notice"
+          aria-label={t("dismiss")}
           className="text-white/70 hover:text-white"
           onClick={() => setChange("none")}
         >

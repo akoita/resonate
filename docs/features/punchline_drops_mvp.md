@@ -41,7 +41,9 @@ This section tracks what is actually built.
 | Vocal clip selection + preview UI | [#483](https://github.com/akoita/resonate/issues/483) | ✅ done | Owner-only release-page panel: pick a vocals-stem track, see explainable eligibility, drag a `[startMs,endMs]` clip range, and preview exactly that range in-browser. Eligibility now also returns the server's `clipBoundsMs` so the client never hardcodes them. |
 | Artist drop builder | [#484](https://github.com/akoita/resonate/issues/484) | ✅ done | Full drop builder on the release page: create/resume a draft, moment editor (clip range + title/lyric/artwork/edition/price) with a live collectible-card preview, publish behind a review dialog with the verbatim non-commercial rights warning. Owner draft resume via `GET /punchline/me/track-drops`. |
 | Purchase + ownership grant | [#485](https://github.com/akoita/resonate/issues/485) | ✅ done | Race-safe collect endpoint: DB-enforced edition scarcity + one-per-fan cap, `owned` grant with payment provenance, sold-out handling, set-completion unlock hook + events, queryable inventory API. Free moments grant via `free_claim`; priced moments now settle on the x402 rail ([#1462](https://github.com/akoita/resonate/issues/1462)). |
-| Paid moment collects (x402 rail) | [#1462](https://github.com/akoita/resonate/issues/1462) | ✅ done | Generalized the x402 personal rail beyond stems so priced moments charge for real. Artist-set band $0.50–$9.99 per edition (free still allowed), settled in USDC at the existing 15% personal take (`personal.feeBps=1500`, artist ≥85% per ADR-BM-4). Public quote endpoint, JWT smart-account collect that verifies the on-chain USDC transfer then grants the edition **and** records the `X402Settlement` in one transaction, idempotent on txHash. A verified payment that can't be fulfilled (sold out / already owned) is recorded `refund_due` and returns `paid_but_unfulfilled` — **automatic refunds are out of scope**; the settlement row is the operator's reconciliation record. **Delivery consent ([#1776](purchase_consent.md)):** a paid collect is delivered at once only against the immediate-delivery consent recorded at checkout; otherwise the edition is allocated as `pending` (scarcity secured, payment settled) and joins the collection, set progress and any set reward 14 days after the purchase. |
+| Paid moment collects (x402 rail) | [#1462](https://github.com/akoita/resonate/issues/1462) | ✅ done | Generalized the x402 personal rail beyond stems so priced moments charge for real. Artist-set band $3.00–$9.99 per edition since #3144 ($0.50–$9.99 before; free still allowed and now the default), settled in USDC at the existing 15% personal take (`personal.feeBps=1500`, artist ≥85% per ADR-BM-4). Public quote endpoint, JWT smart-account collect that verifies the on-chain USDC transfer then grants the edition **and** records the `X402Settlement` in one transaction, idempotent on txHash. A verified payment that can't be fulfilled (sold out / already owned) is recorded `refund_due` and returns `paid_but_unfulfilled` — **automatic refunds are out of scope**; the settlement row is the operator's reconciliation record. **Delivery consent ([#1776](purchase_consent.md)):** a paid collect is delivered at once only against the immediate-delivery consent recorded at checkout; otherwise the edition is allocated as `pending` (scarcity secured, payment settled) and joins the collection, set progress and any set reward 14 days after the purchase. |
+| Earned moments + free by default | [#3144](https://github.com/akoita/resonate/issues/3144) | ✅ done | A free moment can be reserved for fans who listened to the track, listened to the whole release, or backed one of the artist's Shows. New moments are free by default; the paid band floor is $3.00. See "Earned moments" below. |
+| Artist view of moment holders | [#3146](https://github.com/akoita/resonate/issues/3146) | ✅ done | A published drop shows its artist how many fans hold each moment and how they got it. A fan is named only when they already show their collection on a public profile. See "Who holds a drop's moments" below. |
 | Track-page "collect moments" module | [#486](https://github.com/akoita/resonate/issues/486) | ✅ done | Fan-facing "Collect moments" section on the release page: lyric-first collectible cards with clip playback, live "N of M left"/sold-out scarcity, per-set progress, and the Collect CTA. Free moments collect end-to-end; priced moments show their price and check out with the Resonate passkey wallet on the x402 rail ([#1462](https://github.com/akoita/resonate/issues/1462)); signed-out visitors get a working sign-in CTA. |
 | Collector inventory view | [#487](https://github.com/akoita/resonate/issues/487) | ✅ done | "🎤 Moments" tab in the Library: owned moments grouped by drop with set progress ("you own N of M" / "Set complete"), edition number, acquisition date, clip playback, and a link back to the release. Deep-linkable via `/library?tab=moments`. |
 | Complete-set unlock rewards | [#488](https://github.com/akoita/resonate/issues/488) | ✅ done | Artist attaches an optional set bonus (bonus vocal clip + note, extracted at publish with the #481 primitive); completing the set grants it **exactly once** (DB-unique `PunchlineUnlockGrant`), emits `punchline.unlock_granted`, and reveals it in the collect module + Moments tab. Reward content is gated: public payloads carry existence only. |
@@ -53,6 +55,7 @@ This section tracks what is actually built.
 | Golden Moments: kinds (slice 2) | [#1476](https://github.com/akoita/resonate/issues/1476) | ✅ done | `PunchlineMoment.momentKind` (`punchline` default, `crescendo`, `hook`, `solo`; never "drop", which names the collection). The artist picks it in the builder (**Kind of moment**); a new moment defaults from the release genre (rap → Punchline, orchestral/cinematic → Crescendo, rock/jazz/blues → Solo, otherwise Hook), returned as `defaultMomentKind` by eligibility. The collectible card shows the kind chip and carries `data-kind` on the collect module, Drops gallery, permalink and editor preview. Presentation only: rights class, prices and fees are unchanged. |
 | Golden Moments: kind and source everywhere | [#2522](https://github.com/akoita/resonate/issues/2522) | ✅ done | `GET /punchline/me/collectibles` and public profile `ownedMoments` carry `momentKind` and `sourceStemType`, so the Library Moments tab and profile showcase cards show the right kind chip. The moment text field reads **Lyric** for a vocal moment and **Caption** for another stem or the full mix (stored as `lyricText` either way). The set bonus is cut from the layer most of the set's moments use (ties go to vocals, then the earliest moment); the layer is recorded as `rewardMetadata.sourceStemType`, the builder's set-bonus editor previews and bounds that same layer (so an instrumental drop gets a bonus editor too), and a failure names it (a full-mix bonus has the 10 s cap). |
 | Golden Moments: suggested ranges (slice 3) | [#1476](https://github.com/akoita/resonate/issues/1476) | ✅ done | Owner-only `GET /punchline/drops/:dropId/suggested-ranges?sourceLayer=` (20/min). The server decodes the chosen layer once with ffmpeg (8 kHz mono), builds a 250 ms RMS loudness envelope and caches it per stem and asset in memory (200 scans per instance). `suggestMomentRanges` ranks up to 3 non-overlapping ranges by mean loudness plus half of the rise over the stretch before (a **lift**, ≥3 dB) or plain loudness (a **peak**), about 8 s long in whole bars, inside the layer's clip bounds, with the start snapped to the #1184 beat grid (`tempoBpm`, `firstBeatSec`) when measured. The moment editor shows them as chips above the selection summary; a click sets the range. Suggestions only: nothing is saved and the artist adjusts freely. |
+| Moments open rooms and benefits | [#3131](https://github.com/akoita/resonate/issues/3131) | ✅ done | A collected moment is a key in the community benefits engine: a `moment` eligibility policy (`artistId`, optional `dropId`, `requirement` `any` or `complete_set`). Only `owned` collectibles of a published or archived drop count; `pending` and `revoked` do not, and a revoked moment closes the room again. The default artist holder room accepts moment collectors next to stem holders and holder roles (existing rooms updated by a data migration). Artists pick **Moment collectors** as the audience of a benefit rule in the artist Community tab. The collect module tells a collector that their moment opens the artist's holder room, when the artist has an active one. Drops surfaces show the plain label "Non-commercial collectible" instead of the `NON_COMMERCIAL_COLLECTIBLE` code. |
 | Owned-moments profile showcase (slice 1) | [#1477](https://github.com/akoita/resonate/issues/1477) | 🟡 partial | Public listener profile (`/community/profile/[userId]`) surfaces a collector's newest owned moments (≤12, newest-first) as living collectible cards with edition line, credited artist, acquired date, and a `/release/[id]?focus=moments` link. Strictly behind the existing `showOwnedItems` community-visibility opt-in and the `public` profile gate: consent off → field absent + `owned_items_hidden` redaction; non-public profile → 404. The public shape carries **no wallet and no payment provenance** (`paymentRail`/`pricePaidCents`/`paymentRef` excluded). Slice 2 (shareable moment cards / share buttons) is pending. |
 
 Epic: [#490](https://github.com/akoita/resonate/issues/490). Sprint plan:
@@ -311,8 +314,60 @@ Canonical fee/split numbers live in `docs/rfc/business-model.md`. Paid moment
 collects (#1462) settle on the **x402 personal rail** in facilitator mode at the
 existing **15% personal take** (`personal.feeBps=1500`) — no new fee class — so
 the artist keeps **≥85%** of every sale (ADR-BM-4). Collectible pricing is an
-artist-set band of **$0.50–$9.99 per edition** (free still allowed), enforced
-server-side (`punchline-drop.service.ts`) and mirrored in the builder.
+artist-set band of **$3.00–$9.99 per edition** (free is the default), enforced
+server-side (`punchline-drop.service.ts`) and mirrored in the builder. The
+floor was $0.50 before #3144; a moment published under the earlier band keeps
+its price, and a draft priced under the floor cannot be published.
+
+### Earned moments (#3144)
+
+A free moment can be reserved for fans who earned it. The artist picks the
+moment's claim rule in the builder while the drop is a draft:
+
+| `claimRule` | Who can claim |
+| --- | --- |
+| `open` (default) | Any signed-in fan |
+| `track_listeners` | A counted play of the drop's track |
+| `release_listeners` | A counted play of every track on the release |
+| `show_supporters` | A confirmed pledge on one of the artist's Shows |
+
+- Only a free moment can be reserved (`earned_moment_must_be_free`): an earned
+  moment is never sold, so it carries no fee and no payout.
+- One counted play is enough and more plays earn nothing more. A play started
+  by an outside assistant does not count.
+- The free claim (`POST /punchline/moments/:momentId/collect`) answers
+  `not_earned` with a plain reason. `GET /punchline/moments/:momentId/claim-status`
+  (JWT) returns `{ claimRule, earned }` so the collect module can say how to
+  earn the moment, or that the fan already did.
+- A stored rule the server does not know stays closed.
+- Edition size still applies, so a reserved moment with 100 editions goes to
+  the first 100 fans who earned and claimed it.
+
+Test: `backend/src/tests/punchline-earned-moments.integration.spec.ts`.
+Not built yet: card payment with pay-what-you-want. Moments cannot be resold
+or transferred.
+
+### Who holds a drop's moments (#3146)
+
+Owner-only `GET /punchline/me/drops/:dropId/holders`, shown under the
+performance numbers of a published drop in the builder
+(`PunchlineDropHolders.tsx`).
+
+- Per drop: distinct collectors and complete sets.
+- Per moment: owned editions, editions still held for delivery, free claims
+  and paid collects.
+- A fan is named (display name, edition number, link to their public profile)
+  only when their community profile is `public` **and** `showOwnedItems` is
+  on, the same two switches that already show the collection on that profile.
+  At most 24 names per moment.
+- Every other holder is counted, never named. The payload carries no wallet,
+  payment reference, price paid per fan, or id of a private holder.
+
+The fan-facing side already exists: a public community profile shows owned
+moments and artist collector badges, both opt-in (#1477, #1106).
+
+Test: `backend/src/tests/punchline-holders.integration.spec.ts`,
+`web/src/components/punchline/PunchlineDropHolders.test.tsx`.
 
 A verified payment that cannot be fulfilled (moment sold out / already owned in
 the race window) fails closed: no edition is granted and the settlement is

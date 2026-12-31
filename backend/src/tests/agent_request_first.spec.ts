@@ -30,7 +30,7 @@ import {
 import {
   DiscoveryRankingService,
   PLAYED_TRACK_DEMOTION,
-  RankedDiscoveryCandidate,
+  type RankedDiscoveryCandidate,
 } from "../modules/recommendations/discovery-ranking.service";
 
 const pick = (overrides: Partial<AgentRequestCoveragePick> = {}): AgentRequestCoveragePick => ({

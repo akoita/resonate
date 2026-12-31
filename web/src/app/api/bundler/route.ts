@@ -45,7 +45,8 @@ async function proxyBundler(req: NextRequest) {
             },
         });
     } catch (error) {
-        console.error(`[Bundler Proxy] Error forwarding to ${bundlerTarget}:`, error);
+        // The target can carry a provider key, so it stays out of the log.
+        console.error("[Bundler Proxy] Request failed:", error instanceof Error ? error.message : "unknown error");
         return NextResponse.json(
             { error: "Failed to proxy request to bundler" },
             { status: 502 }

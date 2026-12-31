@@ -5,7 +5,7 @@
  */
 
 import request from "supertest";
-import { ForbiddenException, INestApplication, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, type INestApplication, NotFoundException } from "@nestjs/common";
 import { ArtistController } from "../modules/artist/artist.controller";
 import { ArtistService } from "../modules/artist/artist.service";
 import { authToken, createControllerTestApp } from "./e2e-helpers";
@@ -29,6 +29,8 @@ const mockArtistService = {
     claimRequests: [{ evidence: "private claim evidence" }],
   }),
   createProfile: jest.fn().mockResolvedValue({ id: "artist-1" }),
+  uploadImage: jest.fn().mockResolvedValue({ id: "artist-1", imageUrl: "/artists/artist-1/image?v=1", imageStorageUri: "private-uri", imageMimeType: "image/png" }),
+  getImage: jest.fn().mockResolvedValue({ data: Buffer.from("png"), mimeType: "image/png" }),
   getSettings: jest.fn().mockResolvedValue({
     schemaVersion: "artist-settings/v1",
     artistId: "artist-1",
@@ -256,5 +258,23 @@ describe("ArtistController (e2e)", () => {
     expect(res.body).not.toHaveProperty("payoutAddress");
     expect(res.body).not.toHaveProperty("claimRequests");
     expect(res.body).not.toHaveProperty("claimStatus");
+  });
+
+  it("uploads an artist picture for a signed-in user, without the storage address", async () => {
+    await request(app.getHttpServer()).post("/artists/artist-1/image").attach("image", Buffer.from("png"), "me.png").expect(401);
+    const res = await request(app.getHttpServer())
+      .post("/artists/artist-1/image")
+      .set("Authorization", `Bearer ${token}`)
+      .attach("image", Buffer.from("png"), { filename: "me.png", contentType: "image/png" })
+      .expect(200);
+    expect(res.body).toEqual({ id: "artist-1", imageUrl: "/artists/artist-1/image?v=1" });
+    expect(mockArtistService.uploadImage).toHaveBeenCalledWith("user-1", "artist-1", expect.objectContaining({ mimetype: "image/png" }));
+  });
+
+  it("serves an artist picture to anyone and answers 404 without one", async () => {
+    const res = await request(app.getHttpServer()).get("/artists/artist-1/image").expect(200);
+    expect(res.headers["content-type"]).toBe("image/png");
+    mockArtistService.getImage.mockResolvedValueOnce(null as any);
+    await request(app.getHttpServer()).get("/artists/artist-1/image").expect(404);
   });
 });

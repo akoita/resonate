@@ -15,6 +15,7 @@ import {
   isProduction,
 } from "../../lib/buildInfo";
 import { fetchAppEnvironment } from "../../lib/appEnvironment";
+import { desktopBridge } from "../../lib/desktopApp";
 import { BrandLogo } from "../brand/BrandLogo";
 
 type BuildStamp = NonNullable<ReturnType<typeof describeBuildStamp>>;
@@ -46,6 +47,16 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
   // something looks stale. Non-production only: production does not publish
   // exact build provenance in the UI.
   const [serverVersion, setServerVersion] = useState<string | null>(null);
+  // The installed desktop app updates apart from the web app it shows.
+  const [desktopVersion, setDesktopVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    void desktopBridge()
+      ?.getRuntime?.()
+      .then((runtime) => setDesktopVersion(runtime.version))
+      .catch(() => {});
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || isProduction()) return;
@@ -118,12 +129,12 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
         }
         .about-label {
           font-size: 12px;
-          color: var(--ds-on-surface-variant, #cdc2d8);
+          color: var(--ds-on-surface-variant, var(--r-on-surface-variant));
           letter-spacing: 0.04em;
           text-transform: uppercase;
         }
         .about-link {
-          color: var(--ds-primary, #d4bbff);
+          color: var(--ds-primary, var(--r-on-surface-variant));
           text-decoration: none;
           font-size: 13px;
           transition: color 0.15s ease;
@@ -134,7 +145,7 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
           color: rgba(255, 255, 255, 0.85);
         }
         .about-link.about-build {
-          color: var(--ds-primary, #d4bbff);
+          color: var(--ds-primary, var(--r-on-surface-variant));
         }
         .about-link:hover {
           color: #fff;
@@ -171,26 +182,16 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
           background: "rgba(255, 255, 255, 0.12)",
           backdropFilter: "blur(64px) saturate(140%)",
           WebkitBackdropFilter: "blur(64px) saturate(140%)",
-          border: "1px solid rgba(212, 187, 255, 0.20)",
+          border: "1px solid rgba(255, 255, 255, 0.16)",
           borderRadius: "20px",
           boxShadow: `
             0 24px 80px rgba(0, 0, 0, 0.6),
-            0 0 0 1px rgba(255, 255, 255, 0.04),
-            0 0 60px rgba(138, 63, 252, 0.18)
+            0 0 0 1px rgba(255, 255, 255, 0.04)
           `,
           overflow: "hidden",
           animation: "about-modal-enter 0.35s cubic-bezier(0.16, 1, 0.3, 1)",
         }}
       >
-        <div
-          style={{
-            height: "2px",
-            background:
-              "linear-gradient(90deg, transparent, #d4bbff, transparent)",
-            opacity: 0.6,
-          }}
-        />
-
         <div
           style={{
             padding: "32px 28px 20px",
@@ -257,9 +258,15 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
           </p>
 
           <div style={{ display: "flex", flexDirection: "column" }}>
+            {desktopVersion ? (
+              <div className="about-row">
+                <span className="about-label">{t("desktopApp")}</span>
+                <span className="about-build" data-testid="about-desktop-version">v{desktopVersion}</span>
+              </div>
+            ) : null}
             {appVersion || appBuild ? (
               <div className="about-row">
-                <span className="about-label">{t("version")}</span>
+                <span className="about-label">{desktopVersion ? t("webApp") : t("version")}</span>
                 <span className="about-build" data-testid="about-app-version">
                   {appVersion ? `v${appVersion}` : null}
                   {appVersion && appBuild ? " · " : null}

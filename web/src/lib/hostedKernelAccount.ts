@@ -60,8 +60,41 @@ export function emailSignInEnabled(
   return configured;
 }
 
+const GOOGLE_PREVIEW_KEY = "resonate.preview.googleSignIn";
+
+/**
+ * Google sign-in (#2876) shows only where the deployment sets
+ * `NEXT_PUBLIC_GOOGLE_SIGN_IN=true`, or in a browser that opened any page with
+ * `?preview=google-sign-in` (`?preview=google-off` hides it again). It needs
+ * the hosted wallet configured and the return page allowed in the provider
+ * project, so it stays off by default until that is done.
+ */
+export function googleSignInEnabled(
+  env: string | undefined = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN,
+  s: KeyValue | null = storage(),
+  search: string = typeof window === "undefined" ? "" : window.location.search,
+  configured: boolean = Boolean(getZeroDevProjectId()),
+): boolean {
+  if (!configured) return false;
+  const preview = new URLSearchParams(search).get("preview");
+  if (preview === "google-sign-in") s?.setItem(GOOGLE_PREVIEW_KEY, "1");
+  if (preview === "google-off") s?.setItem(GOOGLE_PREVIEW_KEY, "0");
+  const choice = s?.getItem(GOOGLE_PREVIEW_KEY);
+  if (choice === "1") return true;
+  if (choice === "0") return false;
+  return env === "true";
+}
+
 /** Asks the sign-in window to open; the top bar listens for it. */
 export const OPEN_SIGN_IN_EVENT = "resonate:open-sign-in";
+
+/** Asks for the same thing as the top bar's Create account button, which listens for it. */
+export const OPEN_CREATE_ACCOUNT_EVENT = "resonate:open-create-account";
+
+/** Starts account creation from anywhere in the page. */
+export function requestCreateAccount(): void {
+  window.dispatchEvent(new Event(OPEN_CREATE_ACCOUNT_EVENT));
+}
 
 /**
  * #2877: a passkey account the email sign-in was added to. The email signer is

@@ -13,22 +13,25 @@ import {
   LISTENER_HIGH_ENERGY_WORDS,
   LISTENER_LOW_ENERGY_WORDS,
   LISTENER_MOOD_WORDS,
+  LISTENER_STYLE_WORDS,
   osaDistance,
+  PLACE_GENRE_WORDS,
   readListenerWords,
   TYPO_MAX_DISTANCE,
   TYPO_MIN_TARGET_LENGTH,
   TYPO_MIN_TOKEN_LENGTH,
   TYPO_STOPLIST,
 } from "../modules/agents/agent_session_listener_words";
-import { canonicalCrateGenre, canonicalCrateMood } from "../modules/crates/crate_filters";
+import { CRATE_MAX_GENRES, canonicalCrateGenre, canonicalCrateMood } from "../modules/crates/crate_filters";
 import { parseCrateRequestText } from "../modules/crates/crate_request_parser";
 import type { CrateParseResult } from "../modules/crates/crate.types";
 import { TASTE_EDIT_GENRE_ALIASES, TASTE_EDIT_GENRES } from "../modules/recommendations/taste_edit_vocabulary";
+import { genreMatchesRequest, isKnownGenreTerm } from "../modules/recommendations/genre_families";
 import { listeningRequestFromCrateParse } from "../modules/agents/agent_session_request";
 
 /** What the session parser does with a sentence before the artist step: crate rules, then this layer. */
 function read(text: string): CrateParseResult {
-  return readListenerWords(parseCrateRequestText(text));
+  return readListenerWords(parseCrateRequestText(text), text);
 }
 
 /** What the listener sees: the listening request plus what is still unread. */
@@ -373,6 +376,80 @@ describe("typo tolerance (genres only)", () => {
         }
       }
     }
+  });
+});
+
+describe("regions, places and styles", () => {
+  it("reads african music as a genre the catalog matcher widens to its styles", () => {
+    expect(seen("african music")).toMatchObject({ genres: ["African"], unparsed: [] });
+    for (const release of ["African", "Afrobeat", "Amapiano", "Mandingue", "Mbalax"]) {
+      expect(genreMatchesRequest(release, "African")).toBe(true);
+    }
+    expect(genreMatchesRequest("French Rap", "African")).toBe(false);
+    expect(genreMatchesRequest("Pop", "African")).toBe(false);
+  });
+
+  it.each(["songs from Senegal", "Songs from Bamako", "musique d'Afrique", "West African vibes", "african"])(
+    "reads %s as African and leaves nothing behind",
+    (text) => {
+      expect(seen(text)).toMatchObject({ genres: ["African"], unparsed: [] });
+    },
+  );
+
+  it("keeps a style as itself instead of widening to its region", () => {
+    expect(seen("salsa")).toMatchObject({ genres: ["Salsa"], unparsed: [] });
+    expect(seen("soukous from congo")).toMatchObject({ genres: ["Soukous"] });
+    expect(genreMatchesRequest("Reggaeton", "Salsa")).toBe(false);
+  });
+
+  it("does not widen a named genre by the place next to it, and says the place was not used", () => {
+    expect(seen("house from South Africa")).toMatchObject({ genres: ["House"], unparsed: ["from South Africa"] });
+  });
+
+  it("leaves words that only look like a place alone", () => {
+    for (const text of ["turkey dinner", "indian summer"]) expect(seen(text).genres).toEqual([]);
+  });
+
+  it.each(["indian restaurant dinner", "mexican dinner party", "guinea pig", "soleil levant", "Africa by Toto"])(
+    "does not read the place in %s as a request for its music",
+    (text) => {
+      expect(seen(text).genres).toEqual([]);
+    },
+  );
+
+  it("reads a place next to a music word, whatever else the sentence says", () => {
+    expect(seen("indian music for my restaurant")).toMatchObject({ genres: ["World"] });
+    expect(seen("something from Senegal for cooking")).toMatchObject({ genres: ["African"] });
+    expect(seen("musique malienne pour cuisiner")).toMatchObject({ genres: ["African"] });
+  });
+
+  it.each([
+    ["chill, no african music", "no african music"],
+    ["calm but no salsa", "no salsa"],
+    ["no salsa or bachata", "no salsa or bachata"],
+    ["sans musique africaine", "sans musique africaine"],
+    ["pas de salsa", "pas de salsa"],
+    ["anything but flamenco", "anything but flamenco"],
+    ["not songs from Senegal", "Senegal"],
+  ])("never plays what %s rules out, and says it was not used", (text, unread) => {
+    expect(seen(text).genres).toEqual([]);
+    expect(seen(text).unparsed.join(" | ")).toContain(unread);
+  });
+
+  it("does not take every no-like word for a refusal", () => {
+    expect(seen("not only salsa").genres).toEqual(["Salsa"]);
+    expect(seen("nothing but salsa").genres).toEqual(["Salsa"]);
+  });
+
+  it("only names genres the shared matcher knows", () => {
+    for (const genre of [...Object.values(LISTENER_STYLE_WORDS), ...Object.values(PLACE_GENRE_WORDS)]) {
+      expect([genre, isKnownGenreTerm(genre)]).toEqual([genre, true]);
+    }
+  });
+
+  it("stays within the genre limit", () => {
+    const text = Object.keys(LISTENER_STYLE_WORDS).join(", ");
+    expect(readListenerWords(leftover(text)).filters.genres.length).toBeLessThanOrEqual(CRATE_MAX_GENRES);
   });
 });
 

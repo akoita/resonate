@@ -262,4 +262,38 @@ describe("PlayerActionPanel", () => {
     expect(html).toContain("player-action-chip__spinner");
     expect(html).toContain("aria-busy=\"true\"");
   });
+
+  it("offers a fold button only when the console gives it a toggle", () => {
+    const plain = renderToStaticMarkup(
+      <PlayerActionPanel actionState={actionState} loading={false} onAction={vi.fn()} />,
+    );
+    expect(plain).not.toContain("player-action-toggle");
+
+    const open = renderToStaticMarkup(
+      <PlayerActionPanel actionState={actionState} loading={false} onAction={vi.fn()} onToggleCollapsed={vi.fn()} />,
+    );
+    expect(open).toContain('aria-label="Fold track actions"');
+    expect(open).toContain('aria-expanded="true"');
+    expect(open).toContain("player-action-locked");
+  });
+
+  it("folds to the four main actions on one line, without the secondary pills", () => {
+    const html = renderToStaticMarkup(
+      <PlayerActionPanel
+        actionState={actionState}
+        loading={false}
+        onAction={vi.fn()}
+        collapsed
+        onToggleCollapsed={vi.fn()}
+      />,
+    );
+    expect(html).toContain("is-collapsed");
+    expect(html).toContain('aria-label="Show all track actions"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("player-action-locked");
+    // The labels stay in the markup as the icon buttons' accessible names.
+    for (const label of ["Save", "Add to playlist", "Inspect stems", "Remix"]) {
+      expect(html).toContain(label);
+    }
+  });
 });

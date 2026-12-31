@@ -32,6 +32,21 @@ const DEFAULT_FIXED_TEST_PRICES_USD: Record<string, string> = {
   USDC: "1",
 };
 
+/**
+ * Whether an asset is a stablecoin. An entry configured without a `kind` counts
+ * when it is priced as pegged to the dollar and is not the native token, so an
+ * older asset configuration keeps working.
+ */
+export function isStablecoinPaymentAsset(asset: {
+  kind?: string;
+  pricingStrategy?: string;
+  tokenAddress?: string | null;
+}) {
+  if (asset.kind) return asset.kind === "stablecoin";
+  return asset.pricingStrategy === "usd_pegged" &&
+    normalizePaymentToken(asset.tokenAddress) !== ZERO_PAYMENT_TOKEN;
+}
+
 export function normalizePaymentToken(token?: string | null) {
   if (!token || token.toLowerCase() === ZERO_PAYMENT_TOKEN) {
     return ZERO_PAYMENT_TOKEN;

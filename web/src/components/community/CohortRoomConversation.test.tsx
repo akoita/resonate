@@ -1,3 +1,4 @@
+import { testTranslator } from "../../i18n/testTranslator";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -8,6 +9,8 @@ import {
   cohortMessageRemoved,
   isOwnCohortMessage,
 } from "./CohortRoomConversation";
+
+const tCommunity = testTranslator("Community");
 
 function message(overrides: Partial<CommunityMessage> = {}): CommunityMessage {
   return {
@@ -60,11 +63,11 @@ function viewProps(overrides: Partial<React.ComponentProps<typeof CohortRoomConv
 
 describe("CohortRoomConversation helpers", () => {
   it("labels own and redacted authors without exposing ids", () => {
-    expect(cohortMessageAuthorLabel(message(), "me")).toBe("You");
-    expect(cohortMessageAuthorLabel(otherMessage, "me")).toBe("Cohort member");
+    expect(cohortMessageAuthorLabel(message(), "me", tCommunity)).toBe("You");
+    expect(cohortMessageAuthorLabel(otherMessage, "me", tCommunity)).toBe("Cohort member");
     // Fallback when the server did not provide a label.
-    expect(cohortMessageAuthorLabel(message({ authorLabel: null }), "me")).toBe("You");
-    expect(cohortMessageAuthorLabel(message({ authorId: "someone", authorLabel: null }), "me")).toBe("Cohort member");
+    expect(cohortMessageAuthorLabel(message({ authorLabel: null }), "me", tCommunity)).toBe("You");
+    expect(cohortMessageAuthorLabel(message({ authorId: "someone", authorLabel: null }), "me", tCommunity)).toBe("Cohort member");
   });
 
   it("detects own messages and removed messages", () => {
@@ -79,7 +82,7 @@ describe("CohortRoomConversation helpers", () => {
 describe("CohortRoomConversationView", () => {
   it("renders the loading state", () => {
     const html = renderToStaticMarkup(<CohortRoomConversationView {...viewProps({ loading: true })} />);
-    expect(html).toContain("Loading conversation...");
+    expect(html).toContain("Loading conversation…");
     expect(html).not.toContain("Post message");
   });
 

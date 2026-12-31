@@ -1,6 +1,6 @@
-import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { randomUUID } from "crypto";
-import { createClient, RedisClientType } from "redis";
+import { createClient, type RedisClientType } from "redis";
 
 /**
  * Short-lived in-memory state shared between backend instances (#2952).

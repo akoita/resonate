@@ -5,11 +5,13 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsNumber,
   IsObject,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -227,6 +229,16 @@ export class AgentNextDto {
   @ValidateNested()
   @Type(() => SessionPreferencesDto)
   preferences?: SessionPreferencesDto;
+
+  /**
+   * How many picks to serve; absent means a full batch. "Not this" asks for one,
+   * so the picks it does not queue are not recorded as played in the session.
+   */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  count?: number;
 }
 
 /**

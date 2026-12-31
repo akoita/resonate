@@ -9,7 +9,7 @@
  */
 
 import "reflect-metadata";
-import { INestApplication, Type } from "@nestjs/common";
+import { type INestApplication, type Type } from "@nestjs/common";
 import request from "supertest";
 import { AgentConfigController } from "../modules/agents/agent_config.controller";
 import { AgentsController } from "../modules/agents/agents.controller";
@@ -18,8 +18,8 @@ import { AuthController } from "../modules/auth/auth.controller";
 import { CatalogController } from "../modules/catalog/catalog.controller";
 import { MetadataController } from "../modules/contracts/metadata.controller";
 import { MintAuthorizationController } from "../modules/contracts/mint-authorization.controller";
-import { CurationController } from "../modules/curation/curation.controller";
 import { EncryptionController } from "../modules/encryption/encryption.controller";
+import { AdultConfirmationService } from "../modules/generation/adult-confirmation";
 import { GenerationController } from "../modules/generation/generation.controller";
 import { WalletController } from "../modules/identity/wallet.controller";
 import { LibraryController } from "../modules/library/library.controller";
@@ -64,7 +64,8 @@ const ADMIN_ID = "admin-1";
 const admin = authToken(ADMIN_ID, "admin");
 // A step-up proof rides along on every call: routes that need one (#2362) accept it and the others ignore it.
 
-const SUITES: Array<{ controller: Type<unknown>; cases: Case[] }> = [
+/** `guards` answers for what a controller's route guards inject. */
+const SUITES: Array<{ controller: Type<unknown>; cases: Case[]; guards?: Array<{ provide: unknown; useValue: object }> }> = [
   {
     controller: LibraryController,
     cases: [
@@ -84,13 +85,6 @@ const SUITES: Array<{ controller: Type<unknown>; cases: Case[] }> = [
       { name: "rename a folder", verb: "put", url: "/playlists/folders/f1", bad: { name: 1 }, ok: { name: "f" } },
       { name: "create a playlist", verb: "post", url: "/playlists", bad: { name: 1 }, ok: { name: "p", trackIds: ["t"] } },
       { name: "update a playlist", verb: "put", url: "/playlists/p1", bad: { trackIds: "x" }, ok: { name: "p", folderId: null } },
-    ],
-  },
-  {
-    controller: CurationController,
-    cases: [
-      { name: "stake", verb: "post", url: "/curation/stake", bad: { curatorId: "c", amountUsd: "5" }, ok: { curatorId: "c", amountUsd: 5 } },
-      { name: "report", verb: "post", url: "/curation/report", bad: { curatorId: "c", trackId: 1, reason: "r" }, ok: { curatorId: "c", trackId: "t", reason: "r" } },
     ],
   },
   {
@@ -178,6 +172,7 @@ const SUITES: Array<{ controller: Type<unknown>; cases: Case[] }> = [
   },
   {
     controller: GenerationController,
+    guards: [{ provide: AdultConfirmationService, useValue: { confirmedAt: async () => new Date() } }],
     cases: [
       { name: "artwork", verb: "post", url: "/generation/artwork", bad: { prompt: 5 }, ok: { prompt: "a cover" } },
     ],
@@ -191,13 +186,6 @@ const SUITES: Array<{ controller: Type<unknown>; cases: Case[] }> = [
       { name: "refresh", verb: "post", url: "/wallet/refresh", bad: { userId: "u", provider: 3 }, ok: { userId: "u" } },
       { name: "configure paymaster", verb: "post", url: "/wallet/paymaster", bad: { sponsorMaxUsd: "1", paymasterAddress: "0x1" }, ok: { sponsorMaxUsd: 1, paymasterAddress: "0x1" } },
       { name: "reset paymaster", verb: "post", url: "/wallet/paymaster/reset", bad: { userId: 1 }, ok: { userId: "u" } },
-      { name: "create a session key", verb: "post", url: "/wallet/session-key", bad: { userId: "u", scope: "s", ttlSeconds: "60" }, ok: { userId: "u", scope: "s", ttlSeconds: 60 } },
-      { name: "validate a session key", verb: "post", url: "/wallet/session-key/validate", bad: { token: 1, scope: "s" }, ok: { token: "t", scope: "s" } },
-      { name: "enable the agent wallet", verb: "post", url: "/wallet/agent/enable", bad: { permissions: { target: 1 } }, ok: { validityHours: 2 } },
-      { name: "activate the session key", verb: "post", url: "/wallet/agent/session-key/activate", bad: { approvalData: 5 }, ok: { approvalData: "a" } },
-      { name: "disable the agent wallet", verb: "delete", url: "/wallet/agent/session-key", bad: { revokeTxHash: 5 }, ok: { revokeTxHash: "0x1" } },
-      { name: "rotate the agent key", verb: "post", url: "/wallet/agent/rotate", bad: { validityHours: "2" }, ok: { validityHours: 2 } },
-      { name: "agent purchase", verb: "post", url: "/wallet/agent/purchase", bad: { sessionId: "s", listingId: "1", tokenId: "1", amount: "1", totalPriceWei: "1", priceUsd: "1" }, ok: { sessionId: "s", listingId: "1", tokenId: "1", amount: "1", totalPriceWei: "1", priceUsd: 1 } },
     ],
   },
   {
@@ -226,12 +214,12 @@ const SUITES: Array<{ controller: Type<unknown>; cases: Case[] }> = [
 ];
 
 describe("converted request bodies (HTTP, #2197)", () => {
-  for (const { controller, cases } of SUITES) {
+  for (const { controller, cases, guards } of SUITES) {
     describe(controller.name, () => {
       let app: INestApplication;
 
       beforeAll(async () => {
-        app = await createControllerTestApp(controller, stubProviders(controller));
+        app = await createControllerTestApp(controller, [...stubProviders(controller), ...(guards ?? [])]);
       });
 
       afterAll(async () => {

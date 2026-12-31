@@ -1,7 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { prisma } from "../../db/prisma";
-import { deriveCreatorVerificationStates } from "../trust/verification-semantics";
+import {
+  deriveCreatorVerificationStates,
+  HUMAN_VERIFICATION_RECORD_SELECT,
+} from "../trust/verification-semantics";
 import {
   FIRST_LISTENER_CANDIDATE_LIMIT,
   FIRST_LISTENER_MAX_RELEASE_PLACEMENTS,
@@ -194,13 +197,11 @@ export class FirstListenerDiscoveryService {
         }
         const reputation = await tx.curatorReputation.findUnique({
           where: { walletAddress: artistUserId.toLowerCase() },
-          select: { humanVerificationStatus: true, humanVerifiedAt: true },
+          select: HUMAN_VERIFICATION_RECORD_SELECT,
         });
         if (
-          deriveCreatorVerificationStates({
-            humanVerificationStatus: reputation?.humanVerificationStatus,
-            humanVerifiedAt: reputation?.humanVerifiedAt,
-          }).humanVerificationStatus !== "human_verified"
+          deriveCreatorVerificationStates({ ...reputation }).humanVerificationStatus !==
+          "human_verified"
         ) {
           continue;
         }

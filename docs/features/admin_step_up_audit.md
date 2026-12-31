@@ -163,7 +163,7 @@ Documented, not adopted; adoption is a deployment task in `resonate-iac`.
 
 ## Admin routes (#2362)
 
-Step-up gates the destructive actions only (takedowns, credit grants, recovery,
+Step-up gates the destructive actions only (takedowns, dispute decisions, credit grants, recovery,
 maintenance resets and reindexing, the removals and bans of community
 moderation, and, since #2380, the four money-release operator actions. Everything else is audited without a prompt. `Detail` is ids, codes
 and counts, never free text.
@@ -177,8 +177,12 @@ and counts, never free text.
 | `POST /credits/requests/:id/grant` | `credit_request.granted` | yes |
 | `POST /credits/requests/:id/dismiss`; `GET /credits/requests` | `credit_request.dismissed`; `credit_requests.viewed` | no |
 | `POST /admin/entitlements/grants`; `DELETE /admin/entitlements/grants/:id` (#2406) | `entitlement_grant.created` (recipient, `grantId`, `plan`, `source`, `validUntil`); `entitlement_grant.revoked` (recipient, `grantId`, `plan`); never the admin's note | yes |
+| `GET /admin/personal-uploads`; `PUT /admin/personal-uploads/listeners/:userId/block`; `DELETE /admin/personal-uploads/listeners/:userId/files` (#3081) | `personal_uploads.viewed`; `personal_uploads.block_set` (listener, `blocked`); `personal_uploads.files_removed` (listener, `removed`) | no; no; yes |
 | `PATCH /api/dmca/:id/resolve` | `dmca.report_resolved` (`reportId`, `outcome`) | yes |
 | `GET /api/dmca` | `dmca.reports_viewed` | no |
+| `PATCH /metadata/disputes/:id/resolve`; `/finalize-jury` | `dispute.resolved` (`disputeId`, `outcome`); `dispute.jury_finalized` (`disputeId`) | yes |
+| `PATCH /metadata/disputes/:id/review`; `/escalate-jury` | `dispute.review_started`; `dispute.escalated_to_jury` (`disputeId`) | no |
+| `GET /metadata/disputes/pending` | `disputes.queue_viewed` | no |
 | `PATCH /management/recoveries/:id` | `management_recovery.reviewed` (`recoveryId`, `decision`) | yes |
 | `GET /management/recoveries/pending` | `management_recovery.queue_viewed` | no |
 | `POST /admin/retention/cleanup` | `maintenance.retention_cleanup_run` | yes |
@@ -189,7 +193,7 @@ and counts, never free text.
 | `POST /admin/stems/backfill-audio-features`, `/embeddings/backfill` | `maintenance.stem_features_backfill_run`, `maintenance.track_embeddings_backfill_run` | no |
 | `POST /admin/analytics/warehouse/load`, `/backfill`; `/community/cohorts/generate` | `maintenance.analytics_warehouse_loaded`, `maintenance.analytics_warehouse_backfilled`, `maintenance.community_cohorts_generated` | no |
 | `POST /metadata/indexer/reset`, `/indexer/reindex-tx` | `indexer.reset`, `indexer.tx_reindexed` | yes |
-| `POST /wallet/provider`, `/refresh`, `/paymaster`, `/paymaster/reset`, `/session-key` | `wallet.provider_set`, `wallet.refreshed`, `wallet.paymaster_configured`, `wallet.paymaster_reset`, `wallet.session_key_issued` | no |
+| `POST /wallet/provider`, `/refresh`, `/paymaster`, `/paymaster/reset` | `wallet.provider_set`, `wallet.refreshed`, `wallet.paymaster_configured`, `wallet.paymaster_reset` (`wallet.session_key_issued` stays a known action for older rows; its route was removed on 2026-12-26) | no |
 | `POST /api/trust/:artistId/verify` | `trust.artist_verified` | no |
 | `PATCH /catalog/credits/:creditId/identity` | `catalog_credit.identity_reviewed` | no |
 | `GET /artists/claims/pending`; `PATCH /artists/claims/:claimId` | `artist_claims.viewed`; `artist_claim.reviewed` | no |
@@ -197,7 +201,6 @@ and counts, never free text.
 | Other Shows operator actions (`authority` approve, reject, revoke, expire; `resync-chain`; `discover-onchain`; `dispute`; reconciliation acknowledge and remove) | `show_authority.*`, `show_campaign.*`, `show_dispute.opened`, `show_reconciliation.*` | no |
 | `POST /admin/x402-refunds/:id/mark-refunded`; `GET /admin/x402-refunds` | `x402_refund.marked_refunded`; `x402_refunds.viewed` | yes (#2380); no |
 | Rights reassessments, trusted-source links, release rights requests (create, sample, review, revoke and their queues) | `rights_reassessment*`, `trusted_source_link*`, `release_rights_request*` | no |
-| `GET /curation/reports` | `curation.reports_viewed` | no |
 | `POST /agents/run`, `/orchestrate`, `/evaluate`, `/evaluate/golden`, `/runtime` | `agents.run_invoked`, `agents.orchestrated`, `agents.evaluated`, `agents.golden_eval_run`, `agents.runtime_run` | no |
 
 Scheduled work cannot use the gated routes (a scheduler has no passkey): the
@@ -212,7 +215,7 @@ and not gated.
   the audit log's own reads, the users directory list and overview (opening a
   record is what is audited), aggregate status reads (pipeline health, backfill
   status, cohort quality, reconciliation mismatches, unclaimed refunds, paymaster
-  status), session-key validation, and curator-role routes.
+  status), and curator-role routes.
 - Admin and operator branches inside user-facing routes are audited since #2380
   (table above). Deliberately left, with the reason in
   `admin_branch_audit_coverage.spec.ts`: the operator console's management read of

@@ -3,6 +3,7 @@
 import { formatHoldDate } from "../consent/deliveryConsent";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type {
   PunchlineCollectibleItem,
   PunchlineUnlockGrantItem,
@@ -15,6 +16,8 @@ import {
   type CollectedMomentShareInput,
 } from "../../lib/collectibleShare";
 import "../../styles/punchline.css";
+import { activeLocale } from "../../i18n/format";
+import type { Translator } from "../../i18n/translator";
 
 /**
  * Collector inventory (#487) — the "Moments" tab in the Library.
@@ -76,7 +79,7 @@ export function groupCollectiblesByDrop(
 }
 
 /** "Acquired Jul 11, 2026" — acquisition line under a card. */
-export function formatAcquiredAt(acquiredAt: string | null): string | null {
+export function formatAcquiredAt(acquiredAt: string | null, t: Translator<"Drops">): string | null {
   if (!acquiredAt) {
     return null;
   }
@@ -84,11 +87,11 @@ export function formatAcquiredAt(acquiredAt: string | null): string | null {
   if (Number.isNaN(date.getTime())) {
     return null;
   }
-  return `Acquired ${date.toLocaleDateString(undefined, {
+  return t("inventory.acquired", { localeDateString: date.toLocaleDateString(activeLocale(), {
     year: "numeric",
     month: "short",
     day: "numeric",
-  })}`;
+  }) });
 }
 
 export function PunchlineInventory({
@@ -97,6 +100,7 @@ export function PunchlineInventory({
   loading,
   signedIn,
 }: PunchlineInventoryProps) {
+  const t = useTranslations("Drops");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playError, setPlayError] = useState<string | null>(null);
@@ -118,7 +122,7 @@ export function PunchlineInventory({
     (dropId: string, clipAssetUri: string) => {
       const url = resolveClipUrl(clipAssetUri);
       if (!url) {
-        setPlayError("The bonus clip isn't available right now.");
+        setPlayError(t("inventory.bonusUnavailable"));
         return;
       }
       stopClip();
@@ -128,21 +132,21 @@ export function PunchlineInventory({
       audio.addEventListener("ended", stopClip);
       audio.addEventListener("error", () => {
         stopClip();
-        setPlayError("Could not play the bonus clip.");
+        setPlayError(t("inventory.bonusFailed"));
       });
       audio
         .play()
         .then(() => setPlayingId(`bonus-${dropId}`))
         .catch(() => stopClip());
     },
-    [stopClip],
+    [stopClip, t],
   );
 
   const playClip = useCallback(
     (item: PunchlineCollectibleItem) => {
       const url = resolveClipUrl(item.moment.clipAssetUri);
       if (!url) {
-        setPlayError("This moment's clip isn't available right now.");
+        setPlayError(t("inventory.clipUnavailable"));
         return;
       }
       stopClip();
@@ -152,14 +156,14 @@ export function PunchlineInventory({
       audio.addEventListener("ended", stopClip);
       audio.addEventListener("error", () => {
         stopClip();
-        setPlayError("Could not play this moment's clip.");
+        setPlayError(t("collect.clipFailed"));
       });
       audio
         .play()
         .then(() => setPlayingId(item.id))
         .catch(() => stopClip());
     },
-    [stopClip],
+    [stopClip, t],
   );
 
   if (!signedIn) {
@@ -168,10 +172,9 @@ export function PunchlineInventory({
         <span className="punchline-inventory-empty-icon" aria-hidden="true">
           🎤
         </span>
-        <h4>Your moments live here</h4>
+        <h4>{t("inventory.signedOutTitle")}</h4>
         <p>
-          Sign in to see the moments you have collected — limited punchlines,
-          hooks, solos and crescendos from the artists you love.
+          {t("inventory.signedOutBody")}
         </p>
       </div>
     );
@@ -180,7 +183,7 @@ export function PunchlineInventory({
   if (loading) {
     return (
       <div className="punchline-inventory-empty" role="status">
-        <p>Loading your moments…</p>
+        <p>{t("inventory.loading")}</p>
       </div>
     );
   }
@@ -191,13 +194,12 @@ export function PunchlineInventory({
         <span className="punchline-inventory-empty-icon" aria-hidden="true">
           🎤
         </span>
-        <h4>No moments yet</h4>
+        <h4>{t("inventory.none")}</h4>
         <p>
-          When a release has collectible moments, you&apos;ll find a
-          “Collect moments” section on its page — free moments are one tap away.
+          {t("inventory.noneBody")}
         </p>
         <Link href="/catalog" className="punchline-btn-primary">
-          Browse the catalog
+          {t("inventory.browse")}
         </Link>
       </div>
     );
@@ -220,7 +222,7 @@ export function PunchlineInventory({
           <div className="punchline-collect-drop-head">
             <div>
               <h5 className="punchline-collect-drop-title">
-                {group.dropTitle ?? group.trackTitle ?? "Drop"}
+                {group.dropTitle ?? group.trackTitle ?? t("inventory.drop")}
               </h5>
               <p className="punchline-collect-drop-note">
                 {[group.artistName, group.trackTitle]
@@ -233,7 +235,7 @@ export function PunchlineInventory({
                       href={`/release/${group.releaseId}`}
                       className="punchline-inventory-release-link"
                     >
-                      Open release
+                      {t("inventory.openRelease")}
                     </Link>
                   </>
                 )}
@@ -245,15 +247,15 @@ export function PunchlineInventory({
               }`}
             >
               {group.complete
-                ? "Set complete 🎉"
-                : `You own ${group.items.length} of ${group.momentCount}`}
+                ? t("setCompleteShort")
+                : t("youOwn", { owned: group.items.length, total: group.momentCount })}
             </span>
           </div>
 
           {rewardByDrop.has(group.dropId) && (
             <div className="punchline-bonus-reveal" role="status">
               <span className="punchline-bonus-reveal-title">
-                🎁 Set bonus unlocked
+                {t("bonusUnlocked")}
               </span>
               {rewardByDrop.get(group.dropId)?.message && (
                 <p className="punchline-bonus-reveal-message">
@@ -270,7 +272,7 @@ export function PunchlineInventory({
                       : () => playBonusClip(group.dropId, rewardByDrop.get(group.dropId)!.clipAssetUri!)
                   }
                 >
-                  {playingId === `bonus-${group.dropId}` ? "■ Stop" : "▶ Play bonus clip"}
+                  {playingId === `bonus-${group.dropId}` ? t("stop") : t("playBonus")}
                 </button>
               )}
             </div>
@@ -293,16 +295,16 @@ export function PunchlineInventory({
                 <div className="punchline-collect-item-footer">
                   <div className="punchline-inventory-meta">
                     <span className="punchline-inventory-edition">
-                      Edition #{item.editionNumber} of {item.editionSize}
+                      {t("inventory.edition", { editionNumber: item.editionNumber, editionSize: item.editionSize })}
                     </span>
-                    {formatAcquiredAt(item.acquiredAt) && (
+                    {formatAcquiredAt(item.acquiredAt, t) && (
                       <span className="punchline-inventory-acquired">
-                        {formatAcquiredAt(item.acquiredAt)}
+                        {formatAcquiredAt(item.acquiredAt, t)}
                       </span>
                     )}
                     {item.delivery?.state === "held" && (
                       <span className="punchline-inventory-held" role="status">
-                        Reserved for you. Delivered on {formatHoldDate(item.delivery.availableAt)}, when your 14-day withdrawal period ends.
+                        {t("inventory.reserved", { holdDate: formatHoldDate(item.delivery.availableAt) })}
                       </span>
                     )}
                   </div>
@@ -315,8 +317,8 @@ export function PunchlineInventory({
                       }
                       aria-label={
                         playingId === item.id
-                          ? `Stop ${item.moment.title}`
-                          : `Play ${item.moment.title}`
+                          ? t("inventory.stopAria", { title: item.moment.title })
+                          : t("inventory.playAria", { title: item.moment.title })
                       }
                     >
                       {playingId === item.id ? "■" : "▶"}
@@ -352,6 +354,7 @@ export function inventoryShareInput(item: PunchlineCollectibleItem): CollectedMo
 
 /** Share an owned edition from the Moments tab: pride link + tailored copy. */
 function InventoryShareButton({ item }: { item: PunchlineCollectibleItem }) {
+  const t = useTranslations("Drops");
   const input = inventoryShareInput(item);
   const native = collectedMomentShareMessage(input, "native");
   return (
@@ -365,7 +368,7 @@ function InventoryShareButton({ item }: { item: PunchlineCollectibleItem }) {
       shareText={native.text}
       xText={collectedMomentShareMessage(input, "x").text}
       className="punchline-btn-secondary punchline-collect-play"
-      label="Share"
+      label={t("share.share")}
     />
   );
 }

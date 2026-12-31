@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { CampaignDetailView } from "./CampaignDetailView";
 import { CampaignEditView } from "./CampaignEditView";
@@ -30,6 +31,7 @@ export function CampaignViewerLookup({
   requestedId: string;
   view: "detail" | "edit";
 }) {
+  const t = useTranslations("ShowDetail");
   const { token, sessionChecked } = useAuth();
   const router = useRouter();
   // The answer for this campaign and session; anything else is still loading.
@@ -76,14 +78,14 @@ export function CampaignViewerLookup({
       <div className="shows-page__empty" role="status" aria-busy={state.kind === "checking"}>
         {state.kind === "missing" ? (
           <>
-            <strong>This campaign isn&apos;t available.</strong>
-            <p>It may have ended, or it may not be open to your account.</p>
+            <strong>{t("unavailable")}</strong>
+            <p>{t("unavailableBody")}</p>
             <Link href="/shows" className="shows-page__create-link">
-              See all campaigns
+              {t("seeAll")}
             </Link>
           </>
         ) : (
-          <p>Loading the campaign…</p>
+          <p>{t("loading")}</p>
         )}
       </div>
     </main>

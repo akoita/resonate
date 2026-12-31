@@ -130,8 +130,8 @@ const nextConfig = {
   },
   // Marketplace and Crate Digger became one destination (#2032), and the AI DJ
   // moved into Home and Settings. Old URLs keep working; they are temporary
-  // (non-permanent) redirects while the new layout settles. The admin Accounts
-  // page folded into Users: suspend/lift/close live on a person's record.
+  // (non-permanent) redirects while the new layout settles. Staff pages redirect
+  // in src/proxy.ts, after the role check.
   // Browser security headers on every route; see securityHeaders.cjs for
   // what each one does and why the script policy is report-only for now.
   async headers() {
@@ -153,7 +153,6 @@ const nextConfig = {
       { source: "/marketplace", destination: "/crates?tab=stems", permanent: false },
       { source: "/marketplace/manage", destination: "/artist/listings", permanent: false },
       { source: "/agent", destination: "/dj", permanent: false },
-      { source: "/admin/accounts", destination: "/admin/users", permanent: false },
     ];
   },
   async rewrites() {

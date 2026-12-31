@@ -9,15 +9,15 @@ import { LyriaBlockedError, LyriaClient } from './lyria.client';
 import {
   CreateGenerationDto,
   CreateGenerationQuoteDto,
-  GenerationStatusResponse,
-  GenerationMetadata,
-  GenerationQuoteResponse,
-  GenerationVersionRecord,
+  type GenerationStatusResponse,
+  type GenerationMetadata,
+  type GenerationQuoteResponse,
+  type GenerationVersionRecord,
   ALL_STEM_TYPES,
-  StemAnalysisResult,
+  type StemAnalysisResult,
   PublishGenerationDto,
   SUPPORTED_GENERATION_DURATIONS,
-  SupportedGenerationDuration,
+  type SupportedGenerationDuration,
 } from './generation.dto';
 import {
   resolveTargetSectionTimeSpan,
@@ -36,6 +36,7 @@ import type { Prisma } from '@prisma/client';
 import { AI_DISCLOSURE_VERSION } from '../catalog/ai-disclosure.policy';
 import { aiGeneratedInfoComment } from '../remix/remix-watermark';
 import { hasArtistManagementAccess } from '../management/management-access';
+import { resolveGenerationProfile } from '../artist/creator-profile';
 import {
   DEFAULT_LYRIA_RATE_LIMIT,
   LEDGER_REASON,
@@ -503,14 +504,7 @@ export class GenerationService {
 
     // Auto-resolve artistId from userId if not provided
     if (!artistId) {
-      let artist = await prisma.artist.findFirst({ where: { userId } });
-      if (!artist) {
-        artist = await prisma.artist.create({
-          data: { userId, displayName: 'AI Creator', payoutAddress: userId },
-        });
-        this.logger.log(`[Generation] Auto-created artist ${artist.id} for user ${userId}`);
-      }
-      artistId = artist.id;
+      artistId = (await resolveGenerationProfile(userId)).id;
     }
 
       // #1421 realized-cost telemetry

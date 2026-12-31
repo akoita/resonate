@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { artistProfileHref, catalogArtistHref } from "../../lib/artistRoutes";
-import { displayGenre, formatCount, type CatalogArtistSummary } from "../../lib/catalogDisplay";
+import { displayGenre, type CatalogArtistSummary } from "../../lib/catalogDisplay";
 import {
   CatalogCardActions,
   CatalogCardPlayButton,
@@ -30,8 +31,9 @@ export function CatalogArtistCard({
   /** Offer Play Next / Add to Queue from the card. Needs the player provider. */
   queueable?: boolean;
 }) {
+  const t = useTranslations("Labels");
   const genre = displayGenre(artist.latestRelease?.genre) ?? displayGenre(Array.from(artist.genres)[0]);
-  const meta = `${formatCount(artist.releaseCount, "release")} · ${formatCount(artist.stemCount, "stem")}`;
+  const meta = `${t("count.releases", { count: artist.releaseCount })} · ${t("count.stems", { count: artist.stemCount })}`;
 
   const link = (
     <Link

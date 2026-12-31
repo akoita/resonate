@@ -87,13 +87,13 @@ describe("StemHero", () => {
 describe("buildTierRows + LicenseTiersPanel", () => {
   it("marks listed tiers and carries catalog prices", () => {
     const rows = buildTierRows({
-      listedTiers: { personal: true, remix: true },
+      listedTiers: { personal: true },
       pricing: { basePlayPriceUsd: 0.05, remixLicenseUsd: 5, commercialLicenseUsd: 25 },
     });
+    // Business use is by request (#3133): it is not a tier with a price.
     expect(rows.map((r) => [r.tier, r.listed])).toEqual([
       ["personal", true],
-      ["remix", true],
-      ["commercial", false],
+      ["remix", false],
     ]);
 
     const html = renderToStaticMarkup(
@@ -103,7 +103,38 @@ describe("buildTierRows + LicenseTiersPanel", () => {
     expect(html).toContain("unlocks Remix Studio");
     expect(html).toContain("$5.00");
     expect(html).toContain("Not listed");
-    expect((html.match(/>Listed</g) ?? []).length).toBe(2);
+    expect((html.match(/>Listed</g) ?? []).length).toBe(1);
+    expect(html).toContain("Business use: by request");
+    expect(html).not.toContain("$25.00");
+    // No song is known here, so there is nobody to ask yet.
+    expect(html).not.toContain("Ask the artist");
+  });
+
+  it("has no Personal row for a part separated from the mix, and says its licence has no file (#3134)", () => {
+    const input = {
+      listedTiers: { remix: true },
+      pricing: { basePlayPriceUsd: 0.05, remixLicenseUsd: 5, commercialLicenseUsd: 25 },
+    };
+    const rows = buildTierRows({ ...input, stemSource: "separated" });
+    expect(rows.map((r) => [r.tier, r.listed])).toEqual([["remix", true]]);
+    // An official stem and an unknown source keep both rows.
+    for (const stemSource of ["official", null, undefined]) {
+      expect(buildTierRows({ ...input, stemSource }).map((r) => r.tier)).toEqual(["personal", "remix"]);
+    }
+
+    const html = renderToStaticMarkup(
+      <LicenseTiersPanel rows={rows} stemType="drums" separated onBuyTier={() => {}} />,
+    );
+    expect(html).toContain("Buy remix");
+    expect(html).not.toContain("Buy personal");
+    expect(html).not.toContain("$0.05");
+    expect(html).toContain("not sold as a file");
+    expect(html).toContain('data-testid="license-tiers-no-file"');
+
+    const official = renderToStaticMarkup(
+      <LicenseTiersPanel rows={buildTierRows(input)} stemType="drums" />,
+    );
+    expect(official).not.toContain("license-tiers-no-file");
   });
 
   it("shows only the reason, with no prices or Buy, when the stem is never for sale", () => {

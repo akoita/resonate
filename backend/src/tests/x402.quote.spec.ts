@@ -19,7 +19,6 @@ describe("buildStemX402Quote", () => {
       tokenId: "42",
       basePlayPriceUsd: 0.05,
       remixLicenseUsd: 5,
-      commercialLicenseUsd: 25,
       listingWei: "10000000000000000",
       network: "eip155:84532",
       payTo: "0xPayTo",
@@ -35,8 +34,8 @@ describe("buildStemX402Quote", () => {
     expect(quote.priceSummary).toEqual({
       currency: "USDC",
       from: "0.05",
-      to: "25",
-      display: "0.05-25 USDC",
+      to: "5",
+      display: "0.05-5 USDC",
     });
     expect(quote.licenseOptions).toEqual([
       {
@@ -63,19 +62,6 @@ describe("buildStemX402Quote", () => {
           platformFee: { currency: "USDC", amount: "0.5", usd: 0.5 },
           royalty: null,
           netToSeller: { currency: "USDC", amount: "4.5", usd: 4.5 },
-        },
-      },
-      {
-        key: "commercial",
-        terms: expect.any(String),
-        price: { currency: "USDC", amount: "25" },
-        displayPrice: "25 USDC",
-        breakdown: {
-          feeBps: 1000,
-          royaltyBps: null,
-          platformFee: { currency: "USDC", amount: "2.5", usd: 2.5 },
-          royalty: null,
-          netToSeller: { currency: "USDC", amount: "22.5", usd: 22.5 },
         },
       },
     ]);
@@ -121,7 +107,6 @@ describe("buildStemX402Quote", () => {
     expect(official.licenseOptions.map((option) => [option.key, typeof option.terms])).toEqual([
       ["personal", "string"],
       ["remix", "string"],
-      ["commercial", "string"],
     ]);
     expect(official.licenseOptions[1].terms).toMatch(/remix, mashup or new composition/);
 
@@ -150,53 +135,11 @@ describe("buildStemX402Quote", () => {
 
     expect(quote.price.amount).toBe("0.05");
     expect(quote.licenseOptions[1].price.amount).toBe("5");
-    expect(quote.licenseOptions[2].price.amount).toBe("25");
+    // Business use is never quoted: it is a request to the artist (#3133).
+    expect(quote.licenseOptions.map((option) => option.key)).toEqual(["personal", "remix"]);
+    expect(quote.byRequest).toEqual([
+      expect.objectContaining({ key: "business_use", code: "license_by_request", trackId: null }),
+    ]);
     expect(quote.alternativeOffers).toEqual([]);
-  });
-
-  it("uses an exact server-authored personal quote without adding its included fee", () => {
-    const quote = buildStemX402Quote({
-      stemId: "stem_listed",
-      type: "bass",
-      title: "Bass",
-      trackTitle: "Track",
-      artist: "Artist",
-      releaseTitle: "Release",
-      hasNft: true,
-      tokenId: "9",
-      network: "eip155:84532",
-      payTo: "0xPayTo",
-      licensePricing,
-      personalQuote: {
-        currency: "USDC",
-        amount: "2",
-        amountUsd: 2,
-        feeBps: 1000,
-        platformFeeAmount: "0.2",
-        platformFeeUsd: 0.2,
-        netToSellerAmount: "1.8",
-        netToSellerUsd: 1.8,
-      },
-    });
-
-    expect(quote.price).toEqual({
-      currency: "USDC",
-      amount: "2",
-      display: "2 USDC",
-      usd: 2,
-    });
-    expect(quote.licenseOptions[0]).toEqual({
-      key: "personal",
-      terms: expect.any(String),
-      price: { currency: "USDC", amount: "2" },
-      displayPrice: "2 USDC",
-      breakdown: {
-        feeBps: 1000,
-        royaltyBps: null,
-        platformFee: { currency: "USDC", amount: "0.2", usd: 0.2 },
-        royalty: null,
-        netToSeller: { currency: "USDC", amount: "1.8", usd: 1.8 },
-      },
-    });
   });
 });

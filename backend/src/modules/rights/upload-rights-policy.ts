@@ -17,6 +17,8 @@ export const UPLOAD_RIGHTS_FLAGS = [
   "MAJOR_CATALOG_RISK",
   "RESTRICT_MARKETPLACE",
   "RESTRICT_PAYOUTS",
+  // #3011: held from public listening until every track's audio check passed.
+  "AWAITING_AUDIO_CHECK",
 ] as const;
 
 export type UploadRightsFlag = (typeof UPLOAD_RIGHTS_FLAGS)[number];
@@ -57,7 +59,26 @@ export type UploadRightsEvaluationInput = {
   hasMetadataConflict: boolean;
   hasQuarantinedContent: boolean;
   hasDmcaContent: boolean;
+  /**
+   * #3011: an uploader without platform trust whose audio has not passed the
+   * check yet. Their release stays out of public listening until it has.
+   */
+  audioCheckPending?: boolean;
 };
+
+/** Reason recorded while a release waits for its audio check (#3011). */
+export const AUDIO_CHECK_PENDING_REASON =
+  "Waiting for the audio check: a release from an uploader who is not verified yet becomes public once its audio has been checked or a reviewer has approved it.";
+
+/**
+ * `PUBLIC_STREAMING_REQUIRES_CHECK` (default on): releases from uploaders
+ * without platform trust stay out of public listening until their audio
+ * check passed. `false` or `off` turns it off for local development.
+ */
+export function publicStreamingRequiresCheck(env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = (env.PUBLIC_STREAMING_REQUIRES_CHECK ?? "").trim().toLowerCase();
+  return value !== "false" && value !== "off";
+}
 
 export const UPLOAD_RIGHTS_ROUTE_ACTIONS: Record<
   UploadRightsRoute,
@@ -171,6 +192,13 @@ export function evaluateUploadRightsDecision(
     route = "STANDARD_ESCROW";
     reason =
       "Uploader has enough trust history to publish under the standard escrow path.";
+  } else if (input.audioCheckPending) {
+    route = "QUARANTINED_REVIEW";
+    flags.add("AWAITING_AUDIO_CHECK");
+    flags.add("NEEDS_PROOF_OF_CONTROL");
+    flags.add("RESTRICT_MARKETPLACE");
+    flags.add("RESTRICT_PAYOUTS");
+    reason = AUDIO_CHECK_PENDING_REASON;
   } else {
     route = "LIMITED_MONITORING";
     flags.add("NEEDS_PROOF_OF_CONTROL");

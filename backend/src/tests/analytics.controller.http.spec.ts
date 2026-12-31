@@ -1,4 +1,4 @@
-import { ForbiddenException, INestApplication } from "@nestjs/common";
+import { ForbiddenException, type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { AnalyticsAuthorizationService } from "../modules/analytics/analytics_authorization.service";
 import { AnalyticsConsentService } from "../modules/analytics/analytics_consent.service";

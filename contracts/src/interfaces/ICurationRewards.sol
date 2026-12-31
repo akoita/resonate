@@ -77,6 +77,7 @@ interface ICurationRewards is IAddressGuard, IDisputeGuards, INativePayment, ISt
     error SelfReport();
     error InsufficientCounterStake();
     error AlreadyClaimed();
+    error AppealWindowOpen(uint256 disputeId);
     error NotUpheld();
     error InsufficientAppealStake();
 }

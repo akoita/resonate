@@ -24,7 +24,6 @@ export type McpPaymentConfig = {
   network: string;
   chainId: number;
   facilitatorUrl: string;
-  contractSettlementEnabled: boolean;
 };
 
 export function buildMcpAgentUx(surface: McpSurface = "listener") {
@@ -60,7 +59,9 @@ export function buildMcpPaymentCapabilities(
     chainId: config.chainId,
     facilitatorUrl: config.facilitatorUrl,
     retryHeaders: [...X402_RETRY_HEADERS],
-    contractSettlementEnabled: config.contractSettlementEnabled,
+    // Always false: x402 payments are not settled through the marketplace
+    // contract. Kept so existing agents keep parsing the document.
+    contractSettlementEnabled: false,
     asset: resolveX402AssetInfo(config.network, paymentAssets),
   };
 }

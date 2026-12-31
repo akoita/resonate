@@ -30,7 +30,6 @@ async function authenticate(page: Page) {
   await page.addInitScript(({ token }) => {
     localStorage.setItem("resonate.token", token);
     localStorage.setItem("resonate.address", "0x1234567890abcdef1234567890abcdef12345678");
-    sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
   }, { token: body.accessToken });
 }
 
@@ -165,7 +164,7 @@ test.describe("keyboard accessibility smoke", () => {
     // the artist upload page is the remaining multi-file drop target.
     await openSettledRoute(page, "/artist/upload");
 
-    const dropTarget = page.getByRole("button", { name: "Select audio files", exact: true });
+    const dropTarget = page.getByRole("button", { name: "Choose audio files", exact: true });
     await dropTarget.focus();
     const chooserPromise = page.waitForEvent("filechooser");
     await dropTarget.press("Enter");

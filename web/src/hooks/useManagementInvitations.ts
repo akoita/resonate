@@ -6,6 +6,7 @@ import {
   type ManagementScope,
   type PendingManagementInvitations,
 } from "../lib/api";
+import type { Translator } from "../i18n/translator";
 
 export const MANAGEMENT_INVITATIONS_POLL_INTERVAL_MS = 45_000;
 
@@ -48,27 +49,28 @@ export function registerManagementInvitationRefresh(
   };
 }
 
-const managementScopeLabels: Record<ManagementScope, string> = {
-  PROFILE_EDIT: "edit the artist profile",
-  CATALOG_READ: "view the catalog",
-  CATALOG_METADATA: "edit catalog details",
-  CATALOG_MEDIA: "manage artwork and media",
-  TRACK_METADATA: "edit track details",
-  TRACK_AUDIO: "replace track audio",
-};
+const managementScopeLabels = {
+  PROFILE_EDIT: "access.profile",
+  CATALOG_READ: "access.view",
+  CATALOG_METADATA: "access.details",
+  CATALOG_MEDIA: "access.media",
+  TRACK_METADATA: "access.tracks",
+  TRACK_AUDIO: "access.audio",
+} as const satisfies Record<ManagementScope, string>;
 
 export function toManagementInvitationItems(
   invitations: PendingManagementInvitations,
+  t: Translator<"ArtistAccess">,
 ): ManagementInvitationItem[] {
   const grants = invitations.grants.map((grant) => {
-    const requestedAccess = grant.scopes.map((scope) => managementScopeLabels[scope]).join(", ");
+    const requestedAccess = grant.scopes.map((scope) => t(managementScopeLabels[scope])).join(", ");
     return {
       id: `management-grant-${grant.id}`,
       kind: "grant" as const,
-      title: "Management invitation",
+      title: t("notice.invitation"),
       message: requestedAccess
-        ? `You were invited to manage ${grant.resourceName}. Requested access: ${requestedAccess}.`
-        : `You were invited to manage ${grant.resourceName}. Review the requested access.`,
+        ? t("notice.invited", { name: grant.resourceName, access: requestedAccess })
+        : t("notice.invitedReview", { name: grant.resourceName }),
       expiresAt: grant.expiresAt,
     };
   });
@@ -77,12 +79,12 @@ export function toManagementInvitationItems(
     const resourceNames = transfer.resources.map((resource) => resource.name).filter(Boolean);
     const resourceSummary = resourceNames.length > 0
       ? resourceNames.join(", ")
-      : transfer.resourceType === "artist_profile" ? "the artist profile" : "the selected releases";
+      : transfer.resourceType === "artist_profile" ? t("notice.theProfile") : t("notice.theReleases");
     return {
       id: `management-transfer-${transfer.id}`,
       kind: "transfer" as const,
-      title: "Management transfer invitation",
-      message: `Review the proposed management transfer for ${resourceSummary}.`,
+      title: t("notice.transfer"),
+      message: t("notice.transferBody", { names: resourceSummary }),
       expiresAt: transfer.expiresAt,
     };
   });

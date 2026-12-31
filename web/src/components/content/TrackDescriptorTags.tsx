@@ -1,44 +1,56 @@
 import type { CSSProperties } from "react";
+import { useTranslations } from "next-intl";
 import type { TrackDescriptor } from "../../lib/api";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 export type TrackDescriptorTagsProps = {
   descriptor?: TrackDescriptor | null;
 };
 
-const TEMPO_LABEL: Record<NonNullable<TrackDescriptor["tempoBand"]>, string> = {
-  slow: "Slow tempo",
-  mid: "Medium tempo",
-  fast: "Fast tempo",
+type TagKey = Parameters<Translator<"TrackTags">>[0];
+
+const TEMPO_LABEL: Record<NonNullable<TrackDescriptor["tempoBand"]>, TagKey> = {
+  slow: "tempo.slow",
+  mid: "tempo.mid",
+  fast: "tempo.fast",
 };
 
-const ENERGY_LABEL: Record<NonNullable<TrackDescriptor["energyBand"]>, string> = {
-  low: "Low energy",
-  medium: "Medium energy",
-  high: "High energy",
+const ENERGY_LABEL: Record<NonNullable<TrackDescriptor["energyBand"]>, TagKey> = {
+  low: "energy.low",
+  medium: "energy.medium",
+  high: "energy.high",
 };
 
-const VOCAL_LABEL: Record<NonNullable<TrackDescriptor["vocal"]>, string> = {
-  vocal: "Vocals",
-  instrumental: "Instrumental",
+const VOCAL_LABEL: Record<NonNullable<TrackDescriptor["vocal"]>, TagKey> = {
+  vocal: "voice.vocal",
+  instrumental: "voice.instrumental",
 };
 
 /** The measured sound tags of a track (tempo, energy, vocals). They cannot be edited. */
-export function trackDescriptorSoundLabels(descriptor?: TrackDescriptor | null): string[] {
+export function trackDescriptorSoundLabels(
+  descriptor: TrackDescriptor | null | undefined,
+  t: Translator<"TrackTags">,
+): string[] {
   if (!descriptor) return [];
   return [
-    ...(descriptor.tempoBand ? [TEMPO_LABEL[descriptor.tempoBand]] : []),
-    ...(descriptor.energyBand ? [ENERGY_LABEL[descriptor.energyBand]] : []),
-    ...(descriptor.vocal ? [VOCAL_LABEL[descriptor.vocal]] : []),
+    ...(descriptor.tempoBand ? [t(TEMPO_LABEL[descriptor.tempoBand])] : []),
+    ...(descriptor.energyBand ? [t(ENERGY_LABEL[descriptor.energyBand])] : []),
+    ...(descriptor.vocal ? [t(VOCAL_LABEL[descriptor.vocal])] : []),
   ];
 }
 
 /** The tags of a track, in reading order: families, styles, then sound. */
-export function trackDescriptorTagLabels(descriptor?: TrackDescriptor | null): string[] {
+export function trackDescriptorTagLabels(
+  descriptor: TrackDescriptor | null | undefined,
+  t: Translator<"TrackTags">,
+  say: (text: string) => string = (text) => text,
+): string[] {
   if (!descriptor) return [];
   return [
-    ...descriptor.familyLabels,
+    ...descriptor.familyLabels.map(say),
     ...descriptor.subGenres,
-    ...trackDescriptorSoundLabels(descriptor),
+    ...trackDescriptorSoundLabels(descriptor, t),
   ].filter(Boolean);
 }
 
@@ -59,7 +71,9 @@ const chipStyle: CSSProperties = {
  * track has no tags. Tag text is plain text (React escapes it).
  */
 export function TrackDescriptorTags({ descriptor }: TrackDescriptorTagsProps) {
-  const labels = trackDescriptorTagLabels(descriptor);
+  const say = useKnownText();
+  const t = useTranslations("TrackTags");
+  const labels = trackDescriptorTagLabels(descriptor, t, say);
   if (labels.length === 0) return null;
   return (
     <div
@@ -69,7 +83,7 @@ export function TrackDescriptorTags({ descriptor }: TrackDescriptorTagsProps) {
       onClick={(event) => event.stopPropagation()}
     >
       <ul
-        aria-label={descriptor?.source === "artist" ? "Track tags" : "Suggested tags"}
+        aria-label={descriptor?.source === "artist" ? t("track") : t("suggested")}
         style={{ display: "flex", flexWrap: "wrap", gap: 4, margin: 0, padding: 0, listStyle: "none" }}
       >
         {labels.map((label, index) => (
@@ -80,8 +94,8 @@ export function TrackDescriptorTags({ descriptor }: TrackDescriptorTagsProps) {
       </ul>
       <p style={{ margin: "3px 0 0", fontSize: 11, color: "#a1a1aa" }}>
         {descriptor?.source === "artist"
-          ? "Corrected by your release team. Tempo, energy and vocals are measured from the audio."
-          : "Suggested by Resonate from your track's details and sound"}
+          ? t("corrected")
+          : t("suggestedBody")}
       </p>
     </div>
   );

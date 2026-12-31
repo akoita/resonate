@@ -28,6 +28,9 @@ sources. The application needs no change: it already refuses a non-admin with
 - The admin web pages call the API from the admin's browser, so a restricted
   backend prefix requires the admin's browser to be inside the allowed network
   too.
+- The web server also calls `GET /admin/access` to decide whether to serve a
+  staff page. Allow the web server to reach that one path; otherwise every staff
+  page answers "Page not found", even inside the allowed network.
 - Health checks, webhooks and scheduled callers must not use these prefixes: all
   admin routes require an admin JWT, so no scheduled caller can reach them.
 - `X-Forwarded-For` is not used by the application for any decision.

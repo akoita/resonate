@@ -11,23 +11,21 @@ import {
     BoundedRemoteResponseLimitError,
 } from '../storage/bounded_remote_fetch';
 import {
-    GcsStorageUri,
-    LighthouseStorageUri,
-    LocalStorageUri,
+    type GcsStorageUri,
+    type LocalStorageUri,
     resolveGcsStorageUri,
-    resolveLighthouseStorageUri,
     resolveLocalStorageUri,
     StorageUriPolicyError,
 } from '../storage/storage_uri_policy';
 import {
     EncryptionProvider,
-    EncryptionContext,
-    EncryptedPayload,
-    DecryptionContext,
+    type EncryptionContext,
+    type EncryptedPayload,
+    type DecryptionContext,
 } from './encryption_provider';
 
 // Re-export for backward compatibility
-export { EncryptionContext, EncryptedPayload, DecryptionContext } from './encryption_provider';
+export type { EncryptionContext, EncryptedPayload, DecryptionContext } from './encryption_provider';
 
 // Legacy interface for backward compatibility with existing code
 export interface EncryptionResult {
@@ -101,8 +99,7 @@ export class EncryptionService {
 
     private resolveSourceUri(uri: string):
         | { kind: 'local'; resolved: LocalStorageUri; target: string }
-        | { kind: 'gcs'; resolved: GcsStorageUri; target: string }
-        | { kind: 'lighthouse'; resolved: LighthouseStorageUri; target: string } {
+        | { kind: 'gcs'; resolved: GcsStorageUri; target: string } {
         try {
             const resolved = resolveLocalStorageUri(uri, { backendOrigin: this.backendOrigin() });
             return {
@@ -119,13 +116,6 @@ export class EncryptionService {
             const bucket = this.configService.get<string>('GCS_STEMS_BUCKET', 'resonate-stems-dev');
             const resolved = resolveGcsStorageUri(uri, bucket);
             return { kind: 'gcs', resolved, target: resolved.target };
-        } catch {
-            // Continue to the Lighthouse/IPFS parser.
-        }
-
-        try {
-            const resolved = resolveLighthouseStorageUri(uri);
-            return { kind: 'lighthouse', resolved, target: resolved.target };
         } catch {
             throw new StorageUriPolicyError('source', 'URI is not an approved storage destination');
         }

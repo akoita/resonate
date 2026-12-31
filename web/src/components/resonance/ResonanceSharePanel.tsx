@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { YearRecap } from "../../lib/api";
 import { RESONANCE_HREF, type ResonanceArchetype, shareText } from "../../lib/resonance";
-import { canvasToBlob, drawShareCard, pageShareFonts, SHARE_FORMATS, type ShareFormat } from "../../lib/resonanceShareImage";
+import { canvasToBlob, drawShareCard, pageShareFonts, type ShareFormat } from "../../lib/resonanceShareImage";
 import { type SocialTarget, socialShareTargets } from "../../lib/resonanceSocial";
 import { useToast } from "../ui/Toast";
 import { useResonanceShareLink } from "./useResonanceShareLink";
@@ -25,6 +26,7 @@ export function ResonanceSharePanel({
   archetype: ResonanceArchetype;
   seed: string;
 }) {
+  const t = useTranslations("Resonance");
   const [format, setFormat] = useState<ShareFormat>("story");
   const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -75,19 +77,19 @@ export function ResonanceSharePanel({
     setBusy(true);
     try {
       const blob = canvasRef.current ? await canvasToBlob(canvasRef.current) : null;
-      const text = shareText(recap, archetype);
+      const text = shareText(recap, archetype, t);
       const file = blob ? new File([blob], fileName, { type: "image/png" }) : null;
       if (file && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text, title: `My ${recap.year} in Resonance` });
+        await navigator.share({ files: [file], text, title: t("share.title", { year: recap.year }) });
       } else if (typeof navigator.share === "function") {
-        await navigator.share({ text, url: link(), title: `My ${recap.year} in Resonance` });
+        await navigator.share({ text, url: link(), title: t("share.title", { year: recap.year }) });
       } else {
         await download();
-        addToast({ type: "success", title: "Image saved", message: "Post it wherever you like." });
+        addToast({ type: "success", title: t("share.imageSaved"), message: t("share.postAnywhere") });
       }
     } catch (error) {
       if ((error as DOMException)?.name !== "AbortError") {
-        addToast({ type: "error", title: "Couldn't share", message: "Try downloading the image instead." });
+        addToast({ type: "error", title: t("share.failed"), message: t("share.tryDownload") });
       }
     } finally {
       setBusy(false);
@@ -114,31 +116,31 @@ export function ResonanceSharePanel({
         return value;
       });
       navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(
-        () => addToast({ type: "success", title: "Image copied", message: `Paste it into your ${name} post.` }),
+        () => addToast({ type: "success", title: t("share.imageCopied"), message: t("share.pasteInto", { name }) }),
         () =>
           void download().then(() =>
-            addToast({ type: "success", title: "Image saved", message: `Attach it to your ${name} post.` }),
+            addToast({ type: "success", title: t("share.imageSaved"), message: t("share.attachTo", { name }) }),
           ),
       );
       return;
     }
     void download().then(() =>
-      addToast({ type: "success", title: "Image saved", message: `Attach it to your ${name} post.` }),
+      addToast({ type: "success", title: t("share.imageSaved"), message: t("share.attachTo", { name }) }),
     );
   };
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`${shareText(recap, archetype)} ${link()}`);
-      addToast({ type: "success", title: "Copied", message: "Your caption and link are ready to paste." });
+      await navigator.clipboard.writeText(`${shareText(recap, archetype, t)} ${link()}`);
+      addToast({ type: "success", title: t("share.copied"), message: t("share.captionReady") });
     } catch {
-      addToast({ type: "error", title: "Couldn't copy", message: "Your browser blocked the clipboard." });
+      addToast({ type: "error", title: t("share.copyFailed"), message: t("share.clipboardBlocked") });
     }
   };
 
   return (
     <div className="rz-share">
-      <div className="rz-share-formats" role="group" aria-label="Image shape">
+      <div className="rz-share-formats" role="group" aria-label={t("share.shapeAria")}>
         {FORMAT_ORDER.map((option) => (
           <button
             key={option}
@@ -146,67 +148,66 @@ export function ResonanceSharePanel({
             aria-pressed={format === option}
             className={`rz-chip${format === option ? " is-active" : ""}`}
             onClick={() => setFormat(option)}
-            title={SHARE_FORMATS[option].hint}
+            title={t(`format.${option}.hint`)}
           >
-            {SHARE_FORMATS[option].label}
+            {t(`format.${option}.label`)}
           </button>
         ))}
       </div>
       <div className={`rz-share-preview is-${format}`}>
-        <canvas ref={canvasRef} role="img" aria-label={`${SHARE_FORMATS[format].label} image: ${shareText(recap, archetype)}`} />
+        <canvas ref={canvasRef} role="img" aria-label={t("share.imageAria", { label: t(`format.${format}.label`), shareText: shareText(recap, archetype, t) })} />
       </div>
       <div className="rz-share-actions">
         <button type="button" className="rz-button rz-button-primary" onClick={() => void share()} disabled={busy}>
-          Share
+          {t("share.share")}
         </button>
         <button type="button" className="rz-button" onClick={() => void download()}>
-          Download
+          {t("share.download")}
         </button>
         <button type="button" className="rz-button" onClick={() => void copy()}>
-          Copy caption
+          {t("share.copyCaption")}
         </button>
       </div>
       <div className="rz-share-public">
-        <p className="rz-share-social-label">Public link</p>
+        <p className="rz-share-social-label">{t("share.publicLink")}</p>
         {publicLink.link && publicUrl ? (
           <>
             <div className="rz-link-row">
-              <input readOnly value={publicUrl} aria-label="Public link to your year" onFocus={(event) => event.currentTarget.select()} />
+              <input readOnly value={publicUrl} aria-label={t("share.publicLinkAria")} onFocus={(event) => event.currentTarget.select()} />
               <button
                 type="button"
                 className="rz-button"
                 onClick={() =>
                   void navigator.clipboard.writeText(publicUrl).then(
-                    () => addToast({ type: "success", title: "Link copied", message: "Anyone with it can watch your year." }),
-                    () => addToast({ type: "error", title: "Couldn't copy", message: "Your browser blocked the clipboard." }),
+                    () => addToast({ type: "success", title: t("share.linkCopied"), message: t("share.anyoneCanWatch") }),
+                    () => addToast({ type: "error", title: t("share.copyFailed"), message: t("share.clipboardBlocked") }),
                   )
                 }
               >
-                Copy
+                {t("share.copy")}
               </button>
             </div>
             <p className="rz-note">
-              Anyone with the link can watch this year, never your name or account.{" "}
+              {t("share.linkNote")}{" "}
               <button
                 type="button"
                 className="rz-inline-link"
                 disabled={publicLink.busy}
                 onClick={() =>
                   void publicLink.revoke().then(
-                    () => addToast({ type: "success", title: "Stopped sharing", message: "The link no longer works." }),
-                    () => addToast({ type: "error", title: "Couldn't stop sharing", message: "Please try again." }),
+                    () => addToast({ type: "success", title: t("share.stopped"), message: t("share.linkDead") }),
+                    () => addToast({ type: "error", title: t("share.stopFailed"), message: t("story.tryAgain") }),
                   )
                 }
               >
-                Stop sharing
+                {t("share.stop")}
               </button>
             </p>
           </>
         ) : (
           <>
             <p className="rz-note">
-              A link anyone can open to watch your {recap.year}, with your card as its preview. It never shows your name
-              or account, and you can stop sharing at any time.
+              {t("share.linkLead", { year: recap.year })}
             </p>
             <button
               type="button"
@@ -214,21 +215,21 @@ export function ResonanceSharePanel({
               disabled={publicLink.busy || !publicLink.loaded}
               onClick={() =>
                 void publicLink.create().catch(() =>
-                  addToast({ type: "error", title: "Couldn't make a link", message: "Please try again in a moment." }),
+                  addToast({ type: "error", title: t("share.linkFailed"), message: t("story.pleaseTryLater") }),
                 )
               }
             >
-              Make a public link
+              {t("share.makeLink")}
             </button>
           </>
         )}
       </div>
       <div className="rz-share-social">
         <p className="rz-share-social-label" id="rz-post-on">
-          Post on
+          {t("share.postOn")}
         </p>
         <ul className="rz-share-social-list" aria-labelledby="rz-post-on">
-          {socialShareTargets(shareText(recap, archetype), shareUrl).map((target) => (
+          {socialShareTargets(shareText(recap, archetype, t), shareUrl).map((target) => (
             <li key={target.id}>
               <a
                 className="rz-chip rz-social"
@@ -239,7 +240,7 @@ export function ResonanceSharePanel({
               >
                 {target.label}
                 <span className="visually-hidden">
-                  {publicUrl ? " (opens in a new tab)" : " (opens in a new tab, with your image copied or saved)"}
+                  {publicUrl ? t("share.newTab") : t("share.newTabImage")}
                 </span>
               </a>
             </li>

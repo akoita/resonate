@@ -10,6 +10,9 @@ import AgentHistoryCard, {
 } from "./AgentHistoryCard";
 import type { AgentSession, AgentSessionFilters } from "../../lib/api";
 import { LEGACY_PRESET_NAMES } from "./sessionPresetData";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("Dj");
 
 function session(): AgentSession {
   return {
@@ -145,7 +148,7 @@ describe("AgentHistoryCard", () => {
         <AgentHistoryCard sessions={[withTracks(1, { endedAt: null })]} totalCount={1} isLoading={false} playAgainFor={playAgainFor} />,
       );
       expect(live).not.toContain("Play again");
-      expect(live).toContain("LIVE");
+      expect(live).toContain('aid-live-badge">Live');
       const none = renderToStaticMarkup(
         <AgentHistoryCard sessions={[withTracks(1)]} totalCount={1} isLoading={false} playAgainFor={() => null} />,
       );
@@ -162,20 +165,20 @@ describe("AgentHistoryCard", () => {
     });
 
     it("names, orders and formats what the row shows", () => {
-      expect(sessionTitle(null)).toBe("AI DJ session");
-      expect(sessionTitle({ presetName: "Zen", genres: [], moods: [], explicit: false })).toBe("Calm");
-      expect(sessionTitle({ genres: ["House"], moods: [], explicit: false })).toBe("House");
-      expect(sessionTitle({ genres: [], moods: [], explicit: false, myMix: true } as AgentSessionFilters)).toBe("My Mix");
-      expect(sessionTitle({ genres: [], moods: [], explicit: false })).toBe("Saved taste");
+      expect(sessionTitle(null, t)).toBe("AI DJ session");
+      expect(sessionTitle({ presetName: "Zen", genres: [], moods: [], explicit: false }, t)).toBe("Calm");
+      expect(sessionTitle({ genres: ["House"], moods: [], explicit: false }, t)).toBe("House");
+      expect(sessionTitle({ genres: [], moods: [], explicit: false, myMix: true } as AgentSessionFilters, t)).toBe("My Mix");
+      expect(sessionTitle({ genres: [], moods: [], explicit: false }, t)).toBe("Saved taste");
       expect(sessionTrackIds(withTracks(1))).toEqual(["t-1"]);
       expect(sessionTrackIds(withTracks(1, { mixTrackIds: ["m-2", "m-1", "m-2"] }))).toEqual(["m-2", "m-1"]);
-      expect(sessionPlaylistName(withTracks(1, { filters: { presetName: "Focus", genres: [], moods: [], explicit: false } }))).toBe(
+      expect(sessionPlaylistName(withTracks(1, { filters: { presetName: "Focus", genres: [], moods: [], explicit: false } }), "en", t)).toBe(
         "AI DJ: Focus (Oct 2)",
       );
-      expect(formatListened(null)).toBeNull();
-      expect(formatListened(0)).toBeNull();
-      expect(formatListened(30_000)).toBe("Under a minute listened");
-      expect(formatListened(95 * 60_000)).toBe("1h 35m listened");
+      expect(formatListened(null, t)).toBeNull();
+      expect(formatListened(0, t)).toBeNull();
+      expect(formatListened(30_000, t)).toBe("Under a minute listened");
+      expect(formatListened(95 * 60_000, t)).toBe("1h 35m listened");
     });
   });
 
@@ -198,9 +201,9 @@ describe("AgentHistoryCard", () => {
       expect(html).toContain('<strong class="aid-history-filters-preset">Night Drive</strong>');
       expect(html).toContain("Trap \u00B7 Soul");
       expect(html).toContain("dark");
-      expect(html).toContain("Energy high");
+      expect(html).toContain("High energy");
       expect(html).toContain("90\u2013110 BPM");
-      expect(html).toContain('title="Night Drive \u00B7 Trap \u00B7 Soul \u00B7 dark \u00B7 Energy high \u00B7 90\u2013110 BPM"');
+      expect(html).toContain('title="Night Drive \u00B7 Trap \u00B7 Soul \u00B7 dark \u00B7 High energy \u00B7 90\u2013110 BPM"');
       expect(html.indexOf("aid-history-meta")).toBeLessThan(html.indexOf("aid-history-filters"));
       expect(html).not.toContain("Explicit on");
     });

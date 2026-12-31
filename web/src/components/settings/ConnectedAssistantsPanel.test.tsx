@@ -3,6 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { assistantApps } from "../../lib/assistantConnect";
 import { TastePreview, assistantServerAddress, tasteSharingLabel } from "./ConnectedAssistantsPanel";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("ConnectedAssistants");
 
 describe("Connected assistants taste sharing (#2810)", () => {
   it("shows the summary exactly as the assistant receives it", () => {
@@ -27,9 +30,9 @@ describe("Connected assistants taste sharing (#2810)", () => {
   });
 
   it("says when sharing is off, never read, or when it was last read", () => {
-    expect(tasteSharingLabel({ sharing: false, lastReadAt: null })).toMatch(/^Off · /);
-    expect(tasteSharingLabel({ sharing: true, lastReadAt: null })).toBe("On · Not read yet");
-    expect(tasteSharingLabel({ sharing: true, lastReadAt: "2026-12-02T08:00:00.000Z" })).toMatch(/^On · Last read /);
+    expect(tasteSharingLabel({ sharing: false, lastReadAt: null }, t)).toMatch(/^Off · /);
+    expect(tasteSharingLabel({ sharing: true, lastReadAt: null }, t)).toBe("On · Not read yet");
+    expect(tasteSharingLabel({ sharing: true, lastReadAt: "2026-12-02T08:00:00.000Z" }, t)).toMatch(/^On · Last read /);
   });
 
   it("renders empty fields plainly when taste memory is off", () => {

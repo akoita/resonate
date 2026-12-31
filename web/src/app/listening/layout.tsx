@@ -1,6 +1,6 @@
-import { privateMetadata } from "../../lib/seo";
+import { privatePageMetadata } from "../../i18n/pageMetadata";
 
-export const metadata = privateMetadata({ title: "Your listening" });
+export const generateMetadata = privatePageMetadata("yourListening");
 
 export default function ListeningLayout({ children }: { children: React.ReactNode }) {
   return children;

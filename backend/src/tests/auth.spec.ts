@@ -9,7 +9,8 @@
  * 4. EOA fallback via recoverMessageAddress
  * 5. Passkey fallback → nonce-gated
  */
-import { AuthNonceService } from "../modules/auth/auth_nonce.service";
+import { AUTH_NONCE_TTL_SECONDS, AuthNonceService } from "../modules/auth/auth_nonce.service";
+import type { RedisCacheService } from "../modules/shared/redis_cache.service";
 import { AuthService } from "../modules/auth/auth.service";
 import { restoreEnv } from "./env-helpers";
 
@@ -22,43 +23,69 @@ describe("AuthNonceService", () => {
     service = new AuthNonceService();
   });
 
-  it("issues and consumes nonce", () => {
-    const nonce = service.issue("0xabc");
-    expect(service.consume("0xabc", nonce)).toBe(true);
+  it("issues and consumes nonce", async () => {
+    const nonce = await service.issue("0xabc");
+    expect(await service.consume("0xabc", nonce)).toBe(true);
   });
 
-  it("rejects consumed nonce (replay protection)", () => {
-    const nonce = service.issue("0xabc");
-    service.consume("0xabc", nonce);
-    expect(service.consume("0xabc", nonce)).toBe(false);
+  it("rejects consumed nonce (replay protection)", async () => {
+    const nonce = await service.issue("0xabc");
+    await service.consume("0xabc", nonce);
+    expect(await service.consume("0xabc", nonce)).toBe(false);
   });
 
-  it("rejects wrong nonce value", () => {
-    service.issue("0xabc");
-    expect(service.consume("0xabc", "wrong-nonce")).toBe(false);
+  it("rejects wrong nonce value", async () => {
+    await service.issue("0xabc");
+    expect(await service.consume("0xabc", "wrong-nonce")).toBe(false);
   });
 
-  it("rejects nonce for different address", () => {
-    const nonce = service.issue("0xabc");
-    expect(service.consume("0xdef", nonce)).toBe(false);
+  it("rejects nonce for different address", async () => {
+    const nonce = await service.issue("0xabc");
+    expect(await service.consume("0xdef", nonce)).toBe(false);
   });
 
-  it("normalizes address to lowercase", () => {
-    const nonce = service.issue("0xABC");
-    expect(service.consume("0xabc", nonce)).toBe(true);
+  it("normalizes address to lowercase", async () => {
+    const nonce = await service.issue("0xABC");
+    expect(await service.consume("0xabc", nonce)).toBe(true);
   });
 
-  it("issues unique nonces per address", () => {
-    const nonce1 = service.issue("0xabc");
-    const nonce2 = service.issue("0xdef");
+  it("issues unique nonces per address", async () => {
+    const nonce1 = await service.issue("0xabc");
+    const nonce2 = await service.issue("0xdef");
     expect(nonce1).not.toBe(nonce2);
   });
 
-  it("overwrites old nonce when re-issued for same address", () => {
-    const oldNonce = service.issue("0xabc");
-    const newNonce = service.issue("0xabc");
-    expect(service.consume("0xabc", oldNonce)).toBe(false);
-    expect(service.consume("0xabc", newNonce)).toBe(true);
+  it("overwrites old nonce when re-issued for same address", async () => {
+    const oldNonce = await service.issue("0xabc");
+    const newNonce = await service.issue("0xabc");
+    expect(await service.consume("0xabc", oldNonce)).toBe(false);
+    expect(await service.consume("0xabc", newNonce)).toBe(true);
+  });
+
+  it("refuses a nonce after its time is up", async () => {
+    const nonce = await service.issue("0xabc");
+    const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + AUTH_NONCE_TTL_SECONDS * 1000 + 1);
+    try {
+      expect(await service.peek("0xabc")).toBeUndefined();
+      expect(await service.consume("0xabc", nonce)).toBe(false);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("keeps working, still single use, when Redis does not take the nonce", async () => {
+    const redis = {
+      setShared: jest.fn().mockResolvedValue(false),
+      getShared: jest.fn().mockResolvedValue(null),
+      takeShared: jest.fn().mockResolvedValue(false),
+    };
+    const offline = new AuthNonceService(redis as unknown as RedisCacheService);
+    const nonce = await offline.issue("0xabc");
+    // Redis may have stored the value it was sent, so that one is never handed out.
+    expect(redis.setShared.mock.calls[0][1]).not.toBe(nonce);
+    expect(await offline.peek("0xabc")).toBe(nonce);
+    expect(await offline.consume("0xabc", nonce)).toBe(true);
+    expect(await offline.consume("0xabc", nonce)).toBe(false);
   });
 });
 
@@ -249,26 +276,26 @@ describe("AuthController verify flow", () => {
     nonceService = new AuthNonceService();
   });
 
-  it("counterfactual path: issues token for undeployed smart account via nonce", () => {
+  it("counterfactual path: issues token for undeployed smart account via nonce", async () => {
     const address = "0xSmartAccount";
-    const nonce = nonceService.issue(address);
+    const nonce = await nonceService.issue(address);
     const message = `Sign in to Resonate\nNonce: ${nonce}`;
 
     // Simulate nonce extraction (regex from controller)
     const nonceMatch = /Nonce:\s*(.+)$/m.exec(message)?.[1] ?? "";
     expect(nonceMatch).toBe(nonce);
-    expect(nonceService.consume(address, nonceMatch)).toBe(true);
+    expect(await nonceService.consume(address, nonceMatch)).toBe(true);
   });
 
-  it("counterfactual path: rejects expired/consumed nonce", () => {
+  it("counterfactual path: rejects expired/consumed nonce", async () => {
     const address = "0xSmartAccount";
-    const nonce = nonceService.issue(address);
+    const nonce = await nonceService.issue(address);
     const message = `Sign in to Resonate\nNonce: ${nonce}`;
 
     const nonceMatch = /Nonce:\s*(.+)$/m.exec(message)?.[1] ?? "";
-    nonceService.consume(address, nonceMatch); // first consume
+    await nonceService.consume(address, nonceMatch); // first consume
     // Second attempt must fail
-    expect(nonceService.consume(address, nonceMatch)).toBe(false);
+    expect(await nonceService.consume(address, nonceMatch)).toBe(false);
   });
 
   it("nonce regex handles multiline SIWE messages", () => {

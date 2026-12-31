@@ -13,6 +13,8 @@ import {
   requestCoverageFor,
   requestCoverageForScope,
   effectiveEnergyBand,
+  REQUEST_TIER_ORDER,
+  type RequestTier,
   requestMatchesFor,
   requestScopeFor,
   tierMatchesRequest,
@@ -22,6 +24,8 @@ import {
   type AgentSessionRequest,
   type AgentSessionTempoRange,
 } from "./agent_session_request";
+import { orderSet, type SetOrderFacts } from "./agent_set_order";
+import { selectorTrackArtistKey } from "./agent_track_artist";
 
 export interface AgentOrchestratorInput {
   sessionId: string;
@@ -33,6 +37,8 @@ export interface AgentOrchestratorInput {
    * how many tracks are selected.
    */
   budgetRemainingUsd?: number;
+  /** Serve this many picks instead of a full batch; see AgentRuntimeInput. */
+  serveCount?: number;
   preferences: {
     mood?: string;
     energy?: "low" | "medium" | "high";
@@ -138,13 +144,16 @@ export class AgentOrchestratorService {
   }> {
     const { runtimeFallback } = options;
     const fallbackFields = runtimeFallback ? { runtimeFallback } : {};
-    const requestedLimit = getAgentTrackLimit();
+    const requestedLimit = input.serveCount ?? getAgentTrackLimit();
+    // A My Mix plan shares out a full batch between its lanes, so a swap selects all of it and is cut below.
+    const cutsPlan = Boolean(input.myMixPlan && input.serveCount);
     const selection = await this.recommendations.recommend({
       sessionId: input.sessionId,
       userId: input.userId,
       recentTrackIds: input.recentTrackIds,
       preferences: input.preferences,
-      limit: requestedLimit,
+      limit: cutsPlan ? getAgentTrackLimit() : requestedLimit,
+      ...(cutsPlan ? { skipFirstListener: true } : {}),
       myMixPlan: input.myMixPlan,
     });
 
@@ -176,10 +185,13 @@ export class AgentOrchestratorService {
     }
 
     // Reorder the policy-approved batch before planning each transition.
-    // Future tempo/Camelot sequencing (#1971) can refine tracks within lane runs.
-    const ordered = input.myMixPlan && input.myMixPlan.orderingVariant !== "neutral" && this.habitOrdering
+    // Without lanes, space the artists and smooth the energy; mixing stays with #1971.
+    const inOrder = input.myMixPlan && input.myMixPlan.orderingVariant !== "neutral" && this.habitOrdering
       ? await this.habitOrdering.orderMyMix(input.userId, input.sessionId, selection.selected, input.myMixPlan)
-      : selection.selected;
+      : input.myMixPlan
+        ? selection.selected
+        : orderSet<OrderedTrack>(selection.selected, (track) => setOrderFactsOf(track), { flow: true });
+    const ordered = inOrder.slice(0, requestedLimit);
 
     if (selectedCount > 0) {
       this.eventBus.publish({
@@ -189,9 +201,9 @@ export class AgentOrchestratorService {
         sessionId: input.sessionId,
         trackId: ordered[0]?.id,
         candidates: selection.candidates,
-        count: selection.selected.length,
+        count: ordered.length,
         strategy: selection.strategy,
-        cohortInfluence: cohortInfluenceFromRecommendations(selection.selected),
+        cohortInfluence: cohortInfluenceFromRecommendations(selection.selected.slice(0, requestedLimit)),
       });
     }
 
@@ -253,17 +265,21 @@ export class AgentOrchestratorService {
     // explicit shortfall; audio is never generated to fill it.
     const shortfall = Math.max(0, requestedLimit - tracks.length);
     const status = tracks.length > 0 ? "approved" : "all_rejected";
-    const coverage = scope
-      ? requestCoverageForScope(
-          scope,
-          (selection.selected ?? []).map((track: CoverageSource) => coverageFactsOf(track)),
-          selection.heldBack,
-          {
-            ...(selection.capRelaxed ? { capRelaxed: selection.capRelaxed } : {}),
-            ...(shortfall > 0 && selection.shortfallReason ? { shortfallReason: selection.shortfallReason } : {}),
-          },
-        )
-      : buildRequestCoverage(input.preferences.request, selection.selected ?? [], selection.heldBack);
+    // One swapped track is not the batch the coverage line is about.
+    const batchCoverage = () =>
+      scope
+        ? requestCoverageForScope(
+            scope,
+            (selection.selected ?? []).map((track: CoverageSource) => coverageFactsOf(track)),
+            selection.heldBack,
+            {
+              ...(selection.capRelaxed ? { capRelaxed: selection.capRelaxed } : {}),
+              ...(shortfall > 0 && selection.shortfallReason ? { shortfallReason: selection.shortfallReason } : {}),
+            },
+          )
+        : buildRequestCoverage(input.preferences.request, selection.selected ?? [], selection.heldBack);
+    const coverage = input.serveCount ? undefined : batchCoverage();
+
     this.eventBus.publish({
       eventName: "agent.decision_made",
       eventVersion: 1,
@@ -273,8 +289,10 @@ export class AgentOrchestratorService {
       reason: status,
       curatedBy: "rules",
       ...fallbackFields,
-      ...(shortfall > 0
-        ? { shortfall, unmetIntent: buildUnmetIntent(input.preferences) }
+      ...(shortfall > 0 ? { shortfall } : {}),
+      // Stand-ins fill the batch, not the request (ADR-TE-4).
+      ...(shortfall > 0 || selection.shortfallReason
+        ? { unmetIntent: buildUnmetIntent(input.preferences) }
         : {}),
       ...(coverage
         ? {
@@ -290,7 +308,7 @@ export class AgentOrchestratorService {
       shortfall,
       ...fallbackFields,
       ...(coverage ? { requestCoverage: coverage.coverage } : {}),
-      ...(selection.mixCoverage ? { mixCoverage: selection.mixCoverage } : {}),
+      ...(selection.mixCoverage && !input.serveCount ? { mixCoverage: selection.mixCoverage } : {}),
     };
   }
 }
@@ -329,6 +347,18 @@ function coverageFactsOf(track: CoverageSource): AgentRequestCoveragePick {
     energyBand: effectiveEnergyBand(features, track.descriptor?.energyBand),
     tempoBpm: features?.tempoBpm,
     tempoMeasured: features?.featureSources?.tempo === "measured",
+  };
+}
+
+type OrderedTrack = CoverageSource & { id: string; requestTier?: RequestTier; [key: string]: any };
+
+function setOrderFactsOf(track: OrderedTrack): SetOrderFacts {
+  const facts = coverageFactsOf(track);
+  return {
+    artistKey: selectorTrackArtistKey(track, true),
+    group: track.requestTier ? REQUEST_TIER_ORDER[track.requestTier] : 0,
+    energyBand: facts.energyBand,
+    tempoBpm: facts.tempoMeasured ? facts.tempoBpm : null,
   };
 }
 

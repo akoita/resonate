@@ -56,30 +56,34 @@ describe("isConsumedOnchainListing (#1172)", () => {
 });
 
 describe("showLegacyNativeWarning (#1172)", () => {
-  it("warns for a live native-ETH listing when stablecoin checkout is configured", () => {
+  it("blocks a live native-ETH listing, whatever assets are configured", () => {
+    const liveNative = { seller: SELLER, amount: 1n, paymentToken: ZERO_ADDRESS };
+    expect(showLegacyNativeWarning(liveNative, { kind: "native" })).toBe(true);
+    expect(showLegacyNativeWarning(liveNative, null)).toBe(true);
+    expect(showLegacyNativeWarning(liveNative)).toBe(true);
+  });
+
+  it("blocks a live listing priced in a wrapped native token", () => {
     expect(
       showLegacyNativeWarning(
-        { seller: SELLER, amount: 1n, paymentToken: ZERO_ADDRESS },
-        true,
+        { ...liveUsdcListing, paymentToken: "0x3333333333333333333333333333333333333333" },
+        { kind: "wrapped_native" },
       ),
     ).toBe(true);
   });
 
   it("never warns for the consumed-listing phantom, even though its paymentToken reads 0x0", () => {
-    expect(showLegacyNativeWarning(consumedListing, true)).toBe(false);
+    expect(showLegacyNativeWarning(consumedListing, { kind: "native" })).toBe(false);
   });
 
   it("does not warn for a live stablecoin listing", () => {
-    expect(showLegacyNativeWarning(liveUsdcListing, true)).toBe(false);
+    expect(showLegacyNativeWarning(liveUsdcListing, { kind: "stablecoin" }, true)).toBe(false);
+    // Assets not loaded yet: a token listing is not held back on a guess.
+    expect(showLegacyNativeWarning(liveUsdcListing, null)).toBe(false);
   });
 
-  it("does not warn when no stablecoin marketplace asset is configured", () => {
-    expect(
-      showLegacyNativeWarning(
-        { seller: SELLER, amount: 1n, paymentToken: ZERO_ADDRESS },
-        false,
-      ),
-    ).toBe(false);
+  it("blocks a live listing in a token that is no longer configured, once assets are known", () => {
+    expect(showLegacyNativeWarning(liveUsdcListing, null, true)).toBe(true);
   });
 });
 

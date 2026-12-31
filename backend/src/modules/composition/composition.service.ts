@@ -5,9 +5,9 @@ import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { hasReleaseManagementAccess } from "../management/management-access";
 import {
-  CompositionData,
+  type CompositionData,
   CompositionValidationError,
-  CompositionWriter,
+  type CompositionWriter,
   formatIswc,
   normalizeCompositionInput,
   publicWriters,
@@ -35,6 +35,7 @@ export interface StoredComposition {
   iswc: string | null;
   coverOrSamples: boolean;
   coverNote: string | null;
+  reuseAuthorized: boolean;
   updatedAt: string;
 }
 
@@ -46,6 +47,7 @@ type CompositionRow = {
   iswc: string | null;
   coverOrSamples: boolean;
   coverNote: string | null;
+  reuseAuthorized: boolean;
   updatedAt: Date;
 };
 
@@ -57,6 +59,7 @@ function toStored(row: CompositionRow): StoredComposition {
     iswc: row.iswc,
     coverOrSamples: row.coverOrSamples,
     coverNote: row.coverNote,
+    reuseAuthorized: row.reuseAuthorized,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -69,6 +72,7 @@ function toWriteData(data: CompositionData) {
     iswc: data.iswc,
     coverOrSamples: data.coverOrSamples,
     coverNote: data.coverNote,
+    reuseAuthorized: data.reuseAuthorized,
   };
 }
 
@@ -209,6 +213,9 @@ export class CompositionService {
         iswc: null,
         coverOrSamples: source.coverOrSamples,
         coverNote: source.coverNote,
+        // Reuse authorisation is about one song; each track's owners agree
+        // separately, so it is not copied (#3009).
+        reuseAuthorized: false,
       };
       for (const other of others) {
         await tx.trackComposition.upsert({
@@ -223,8 +230,9 @@ export class CompositionService {
 
   /**
    * Operator usage report: one line per track played in the window, with the
-   * recording code, the work code and the writers. Plays come from playback
-   * facts, which exist only for listeners who allowed product analytics.
+   * recording code, the work code and the writers. `plays_counted` is the
+   * server-side count (#3012); started and completed are playback facts,
+   * which exist only for listeners who allowed product analytics.
    */
   async usageExport(fromInput?: string, toInput?: string) {
     const to = toInput ? new Date(toInput) : new Date();
@@ -237,18 +245,37 @@ export class CompositionService {
       throw new BadRequestException(`A report covers at most ${USAGE_EXPORT_MAX_DAYS} days.`);
     }
 
-    const plays = await prisma.$queryRaw<Array<{ trackId: string; started: number; completed: number }>>`
-      SELECT "subjectId" AS "trackId",
-        COUNT(*) FILTER (WHERE "eventName" = 'playback.started')::int AS "started",
-        COUNT(*) FILTER (WHERE "eventName" = 'playback.completed')::int AS "completed"
-      FROM "AnalyticsEvent"
-      WHERE "subjectType" = 'track'
-        AND "eventName" IN ('playback.started', 'playback.completed')
-        AND "subjectId" IS NOT NULL
-        AND "occurredAt" >= ${from}
-        AND "occurredAt" < ${to}
-      GROUP BY "subjectId"
-      ORDER BY "subjectId"
+    // `plays_counted` comes from server-side play records (#3012): every
+    // listener, whatever their analytics choice. Started and completed come
+    // from product analytics and cover consenting listeners only.
+    const plays = await prisma.$queryRaw<Array<{ trackId: string; started: number; completed: number; counted: number }>>`
+      WITH analytics AS (
+        SELECT "subjectId" AS "trackId",
+          COUNT(*) FILTER (WHERE "eventName" = 'playback.started')::int AS "started",
+          COUNT(*) FILTER (WHERE "eventName" = 'playback.completed')::int AS "completed"
+        FROM "AnalyticsEvent"
+        WHERE "subjectType" = 'track'
+          AND "eventName" IN ('playback.started', 'playback.completed')
+          AND "subjectId" IS NOT NULL
+          AND "occurredAt" >= ${from}
+          AND "occurredAt" < ${to}
+        GROUP BY "subjectId"
+      ),
+      counted AS (
+        SELECT "trackId", COUNT(*)::int AS "counted"
+        FROM "PlayRecord"
+        WHERE "counted" = true
+          AND "finishedAt" >= ${from}
+          AND "finishedAt" < ${to}
+        GROUP BY "trackId"
+      )
+      SELECT COALESCE(analytics."trackId", counted."trackId") AS "trackId",
+        COALESCE(analytics."started", 0)::int AS "started",
+        COALESCE(analytics."completed", 0)::int AS "completed",
+        COALESCE(counted."counted", 0)::int AS "counted"
+      FROM analytics
+      FULL OUTER JOIN counted ON counted."trackId" = analytics."trackId"
+      ORDER BY 1
       LIMIT ${USAGE_EXPORT_MAX_ROWS + 1}
     `;
     const truncated = plays.length > USAGE_EXPORT_MAX_ROWS;
@@ -284,6 +311,7 @@ export class CompositionService {
       "cover_or_samples",
       "plays_started",
       "plays_completed",
+      "plays_counted",
     ];
     const lines = [header.map(csvCell).join(",")];
     for (const row of counted) {
@@ -311,6 +339,7 @@ export class CompositionService {
           composition?.coverOrSamples ? "yes" : "no",
           row.started,
           row.completed,
+          row.counted,
         ]
           .map(csvCell)
           .join(","),

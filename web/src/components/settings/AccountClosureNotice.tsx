@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { useOwnAccountStatus } from "../account/AccountStatusBanner";
@@ -44,6 +45,7 @@ import {
 export default function AccountClosureNotice() {
   const { status, token } = useAuth();
   const { addToast } = useToast();
+  const t = useTranslations("AccountClosure");
   const [closure, setClosure] = useState<AccountClosureState>(() => getAccountClosureState());
   const [cancelling, setCancelling] = useState(false);
   // #2147: an operator closure is not the person's to cancel; the account banner explains it instead.
@@ -65,7 +67,7 @@ export default function AccountClosureNotice() {
     if (!token || cancelling) return;
     setCancelling(true);
     try {
-      await cancelScheduledAccountClosure(token, addToast);
+      await cancelScheduledAccountClosure(token, addToast, t);
     } finally {
       setCancelling(false);
     }
@@ -98,6 +100,7 @@ export function AccountClosureBanner({
   onCancel: () => void;
   now?: Date;
 }) {
+  const t = useTranslations("AccountClosure");
   return (
     <section
       role="region"
@@ -116,18 +119,14 @@ export function AccountClosureBanner({
       }}
     >
       <p style={{ margin: 0, flex: "1 1 320px", minWidth: "220px" }}>
-        <strong id="account-closure-notice-title">
-          Your account is scheduled for deletion on {formatClosureDate(dueAt)}
-        </strong>{" "}
-        — {describeTimeUntilClosure(dueAt, now)}. If you did not ask for this, cancel it now. Signing
-        in also cancels it.
+        {t.rich("banner", { closureDate: formatClosureDate(dueAt, t), describeTimeUntilClosure: describeTimeUntilClosure(dueAt, now, t), strong: (chunks) => <strong id="account-closure-notice-title">{chunks}</strong> })}
       </p>
       <span style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" className="ui-btn ui-btn-primary" onClick={onCancel} disabled={cancelling}>
-          {cancelling ? "Cancelling..." : "Cancel deletion"}
+          {cancelling ? t("cancelling") : t("cancel")}
         </button>
         <Link href="/settings" style={{ textDecoration: "underline" }}>
-          Open Settings
+          {t("openSettings")}
         </Link>
       </span>
     </section>

@@ -1,3 +1,5 @@
+// @source-guard: reads source files from disk, so CI runs it on every backend change
+// (.github/scripts/select-backend-tests.sh).
 /**
  * The suspension allowlist (#2147) is a decorator on handlers, so this spec
  * pins the exact set of routes that carry it. Adding a route here is a decision

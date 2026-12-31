@@ -683,7 +683,7 @@ describe("ShowsService integration", () => {
           size: Buffer.byteLength("not-an-image"),
         } as Express.Multer.File,
       },
-    )).rejects.toThrow("card visual must be a JPEG, PNG, or WebP image with readable dimensions");
+    )).rejects.toThrow("card visual must be a JPEG, PNG, or WebP image");
 
     expect(visualUploads.size).toBe(storedBefore);
     const persisted = await prisma.showCampaign.findUnique({

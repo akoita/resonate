@@ -41,6 +41,7 @@ import { usePlayer } from "../../lib/playerContext";
 import { useQueueActions } from "../../lib/useQueueActions";
 import type { QueueFeedbackMode } from "../../lib/queueFeedback";
 import { recordProductAnalyticsFromBrowser } from "../../lib/productAnalytics";
+import { subscribeAccountChangedElsewhere } from "../../lib/accountChanges";
 import { AddToQueueIcon, DeleteIcon, PlayNextIcon, RemoveIcon, RenameIcon } from "../ui/MenuIcons";
 
 interface GlobalPlaylistPanelProps {
@@ -155,9 +156,10 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
     };
 
     useEffect(() => {
-        if (isOpen) {
-            refreshLibrary();
-        }
+        if (!isOpen) return;
+        refreshLibrary();
+        // Changed on another device while the panel is open: it follows.
+        return subscribeAccountChangedElsewhere("playlists", () => void refreshLibrary());
     }, [isOpen]);
 
     // Resolve covers for each playlist's leading tracks (its mosaic) and for
@@ -507,7 +509,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                     </span>
                     <span className="gpp-name-block">
                         <span className="gpp-name">{p.name}</span>
-                        <span className="gpp-meta">{p.trackIds.length === 1 ? "1 track" : `${p.trackIds.length} tracks`}</span>
+                        <span className="gpp-meta">{t("trackCount", { count: p.trackIds.length })}</span>
                     </span>
 
                     <div className="gpp-item-actions">

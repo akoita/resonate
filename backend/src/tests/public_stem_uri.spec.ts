@@ -27,6 +27,21 @@ describe("public stem URIs (#2661)", () => {
     expect(JSON.stringify(out)).not.toContain("originals/");
   });
 
+  it("points a separated stem stored as FLAC at its preview, and leaves a lossless full mix on its rendition", () => {
+    const out = withPublicStemUris({
+      stems: [
+        { id: "f", uri: "gs://b/f.flac", source: "separated", mimeType: "audio/flac" },
+        { id: "m", uri: "gs://b/m.mp3", source: "separated", mimeType: "audio/mpeg" },
+        { id: "o", uri: "gs://b/o.flac", source: null, mimeType: "audio/flac" },
+      ],
+    });
+    expect(out.stems.map((stem) => stem.uri)).toEqual([
+      "/catalog/stems/f/preview",
+      "/catalog/stems/m/blob",
+      "/catalog/stems/o/blob",
+    ]);
+  });
+
   it("handles lists and empty values", () => {
     expect(withPublicStemUris([{ stems: [{ id: "a", uri: "gs://x" }] }])).toEqual([
       { stems: [{ id: "a", uri: "/catalog/stems/a/blob" }] },

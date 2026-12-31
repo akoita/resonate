@@ -6,6 +6,8 @@
 
 import { prisma } from '../db/prisma';
 import { LibraryService } from '../modules/library/library.service';
+import { EventBus } from '../modules/shared/event_bus';
+import type { AccountChangedEvent } from '../events/event_types';
 
 const TEST_PREFIX = `library_${Date.now()}_`;
 
@@ -20,6 +22,36 @@ describe('LibraryService (integration)', () => {
   const staleTrackId = `${TEST_PREFIX}stale_library_track`;
   const staleUrlTrackId = `${TEST_PREFIX}stale_url_library_track`;
   const liveUrlTrackId = `${TEST_PREFIX}live_url_library_track`;
+
+  it('tells the listener\'s other devices when their library changes, and only then', async () => {
+    const bus = new EventBus();
+    const told: Array<{ userId: string; area: string }> = [];
+    bus.subscribe<AccountChangedEvent>('account.changed', (event) => told.push({ userId: event.userId, area: event.area }));
+    const announcing = new LibraryService(bus);
+    const ids = [1, 2, 3].map(n => `local_${TEST_PREFIX}announce_${n}`);
+    const mine = { userId, area: 'library' };
+    try {
+      await announcing.saveTrack(userId, { id: ids[0], source: 'local', title: 'One' });
+      expect(told).toEqual([mine]);
+      // A batch is one change, however many songs it holds.
+      await announcing.saveTracks(userId, [{ id: ids[1], source: 'local', title: 'Two' }, { id: ids[2], source: 'local', title: 'Three' }]);
+      expect(told).toEqual([mine, mine]);
+      // Reading changes nothing.
+      await announcing.listTracks(userId);
+      await announcing.saveTracks(userId, []);
+      expect(told).toHaveLength(2);
+      await announcing.deleteTrack(userId, ids[0]);
+      await announcing.deleteTracks(userId, [ids[1]]);
+      await announcing.clearLocalTracks(userId);
+      expect(told).toHaveLength(5);
+      // Nothing left to remove: nothing to say.
+      await announcing.deleteTracks(userId, ids);
+      await expect(announcing.deleteTrack(userId, ids[0])).rejects.toThrow();
+      expect(told).toHaveLength(5);
+    } finally {
+      await prisma.libraryTrack.deleteMany({ where: { userId, id: { in: ids } } });
+    }
+  });
 
   it('persists batch removal for one listener without deleting another listener’s copy', async () => {
     const otherUserId = `${TEST_PREFIX}other_user`;
@@ -160,6 +192,28 @@ describe('LibraryService (integration)', () => {
     expect(await prisma.libraryTrack.findUnique({ where: { id: staleUrlTrackId } })).toBeNull();
     const updatedPlaylist = await prisma.playlist.findUnique({ where: { id: playlist.id } });
     expect(updatedPlaylist?.trackIds).toEqual([localTrackId]);
+  });
+
+  it("shows the catalog track's length on a row saved without a duration", async () => {
+    // The shape an assistant save or a playlist copy writes: paths, no duration.
+    await service.saveTrack(userId, {
+      id: catalogTrackId,
+      source: 'remote',
+      catalogTrackId,
+      title: 'Live Catalog Track',
+      remoteUrl: `/catalog/releases/${releaseId}/tracks/${catalogTrackId}/stream`,
+      remoteArtworkUrl: `/catalog/releases/${releaseId}/artwork`,
+    });
+    await prisma.libraryTrack.updateMany({ where: { userId, catalogTrackId }, data: { duration: null } });
+    const stem = await prisma.stem.create({
+      data: { trackId: catalogTrackId, type: 'original', uri: '/meta/original-duration.mp3', durationSeconds: 215.4 },
+    });
+    try {
+      const tracks = await service.listTracks(userId);
+      expect(tracks.find((track) => track.catalogTrackId === catalogTrackId)?.duration).toBe(215.4);
+    } finally {
+      await prisma.stem.delete({ where: { id: stem.id } });
+    }
   });
 
   it('keeps an ambiguous catalog credit name without asserting a profile ID', async () => {

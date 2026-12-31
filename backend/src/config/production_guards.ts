@@ -46,7 +46,6 @@ const DEVELOPMENT_SWITCHES: Array<{ variable: string; what: string }> = [
   { variable: "SIGNUP_FAUCET_ENABLED", what: "the sign-up test-token faucet" },
   { variable: "SIGNUP_SEPOLIA_FAUCET_ENABLED", what: "the sign-up test-token faucet" },
   { variable: "NEXT_PUBLIC_MOCK_AUTH", what: "mock authentication" },
-  { variable: "ALLOW_PLAINTEXT_AGENT_KEYS", what: "plaintext agent keys" },
 ];
 
 /**
@@ -100,27 +99,26 @@ export function productionConfigViolations(env: Env = process.env): ConfigViolat
     });
   }
 
-  const kmsProvider = (value(env, "KMS_PROVIDER") || "local").toLowerCase();
-  if (kmsProvider !== "gcp-kms") {
-    violations.push({
-      variable: "KMS_PROVIDER",
-      message: `is "${kmsProvider}"; agent keys must be wrapped by a managed key service (gcp-kms with GCP_KMS_KEY_NAME).`,
-    });
-  } else if (!value(env, "GCP_KMS_KEY_NAME")) {
-    violations.push({ variable: "GCP_KMS_KEY_NAME", message: "is not set for KMS_PROVIDER=gcp-kms." });
-  }
-
   for (const { variable, what } of DEVELOPMENT_SWITCHES) {
     if (isOn(value(env, variable))) {
       violations.push({ variable, message: `turns on ${what}; remove it or set it to false.` });
     }
   }
 
+  // Retired with the x402 contract settlement path: nothing reads it, so a
+  // value left behind is a payout-wallet key held for no reason.
+  if (value(env, "X402_SETTLEMENT_PRIVATE_KEY")) {
+    violations.push({
+      variable: "X402_SETTLEMENT_PRIVATE_KEY",
+      message: "is set but no longer read; remove the secret, the backend must not hold the payout wallet's key.",
+    });
+  }
+
   const storage = (value(env, "STORAGE_PROVIDER") || "local").toLowerCase();
   if (storage === "ipfs" || storage === "filecoin") {
     violations.push({
       variable: "STORAGE_PROVIDER",
-      message: `is "${storage}", which cannot delete audio (takedowns, withdrawals, erasure); use gcs.`,
+      message: `is "${storage}", which is no longer supported (it could not delete audio); use gcs.`,
     });
   } else if (storage !== "gcs") {
     violations.push({

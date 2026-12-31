@@ -68,3 +68,21 @@ export function formatDate(
   if (Number.isNaN(date.getTime())) return "";
   return dateFormat(locale, options).format(date);
 }
+
+/**
+ * The locale for a direct `toLocaleString` call in the browser: the page's
+ * language, or `undefined` (the browser's own, with its region) when the
+ * browser already speaks that language, so British dates stay British.
+ */
+export function activeLocale(): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const page = document.documentElement.lang;
+  if (!page || navigator.language.toLowerCase().startsWith(page.toLowerCase())) return undefined;
+  return page;
+}
+
+/** The page's language for dates that keep the day-month order in English. */
+export function dayMonthLocale(): string {
+  const page = typeof document === "undefined" ? "" : document.documentElement.lang;
+  return !page || page === DEFAULT_LOCALE ? `${DEFAULT_LOCALE}-GB` : page;
+}

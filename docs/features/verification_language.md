@@ -25,6 +25,28 @@ remain unchanged.
 | Disputes / admin / reporting | `Evidence Submitted`, `Evidence Requested`, `Under Review`, `Approved With Limits`, `Rights Verified`, `Denied`, `Disputed`; `Platform Reviewed` for a platform trust state | The current release-rights workflow state and whether reviewer evidence supports a route decision; `Platform Reviewed` describes platform review of creator/economic trust. | Submitted evidence is not approval; `Platform Reviewed` is not `Rights Verified`; a report, dispute, or review state does not establish a final legal determination. | `web/src/components/disputes/AdminDisputeQueue.tsx`; `web/src/components/rights/ReleaseRightsUpgradeModal.tsx`; `web/src/lib/verificationSemantics.ts` |
 | Wallet / stake | `New Creator`, `Established`, `Trusted`, `Verified Economic Tier`; `Active`, `Releasable`, `Refunded`, `Slashed`, `Not Staked`; escrow status | The economic controls attached to an account or release: stake, escrow timing, and stake lifecycle. | It does not prove personhood, provenance, ownership, publishing authority, or licensing rights. | `web/src/lib/stakeConstants.ts`; `web/src/components/upload/StakeDepositCard.tsx`; `web/src/components/wallet/MyStakesCard.tsx`; `web/src/components/content-protection/ReleaseContentProtection.tsx` |
 
+## The listener's plain line
+
+On a release page, listeners read one sentence instead of the labels (#3029).
+It comes from the release-rights state alone, one sentence per state
+(`Release.rights` in `web/src/i18n/messages/`, chosen by
+`web/src/lib/releaseRights.ts`), and never mentions deposits, account trust or
+human verification. It never says "verified": the exact label, with every other
+signal, is one tap away under **See every detail**. Reporting stays in view.
+
+| State | What the listener reads |
+| --- | --- |
+| `Rights Not Reviewed` | Resonate hasn't reviewed the rights to this release. |
+| `Evidence Submitted` | The artist sent proof of their rights to this release. Resonate hasn't reviewed it yet. |
+| `Evidence Requested` | Resonate asked for more proof of the rights to this release. |
+| `Under Review` | Resonate is reviewing the rights to this release. |
+| `Approved With Limits` | Resonate reviewed the proof sent for this release and approved it with limits. That isn't proof of ownership. |
+| `Rights Verified` | Resonate reviewed the proof sent for this release, and it supports the artist's rights to this music. |
+| `Denied` | Resonate didn't accept the proof of rights sent for this release. |
+| `Disputed` | The rights to this release are disputed. |
+
+A release made with Resonate's AI tools that has no review says so instead.
+
 ## Reserved and qualified terms
 
 `Rights Verified` is reserved for a release whose submitted rights evidence has

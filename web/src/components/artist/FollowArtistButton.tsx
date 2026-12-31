@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   followArtist,
   getArtistFollowStatus,
@@ -9,15 +10,16 @@ import {
 } from "../../lib/api";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../ui/Button";
+import type { Translator } from "../../i18n/translator";
 
 export type FollowButtonState = "signed_out" | "loading" | "ready";
 
 /** Label shown on the button for a state; the follow state wins once it is known. */
-export function followButtonLabel(state: FollowButtonState, following: boolean, pending = false): string {
-  if (state === "signed_out") return "Follow";
-  if (state === "loading") return "Follow";
-  if (pending) return following ? "Following…" : "Updating…";
-  return following ? "Following" : "Follow";
+export function followButtonLabel(state: FollowButtonState, following: boolean, pending = false, t: Translator<"FollowArtist">): string {
+  if (state === "signed_out") return t("follow");
+  if (state === "loading") return t("follow");
+  if (pending) return following ? t("followingBusy") : t("updating");
+  return following ? t("following") : t("follow");
 }
 
 export function FollowArtistButtonView({
@@ -33,7 +35,8 @@ export function FollowArtistButtonView({
   error?: string | null;
   onClick?: () => void;
 }) {
-  const label = followButtonLabel(state, following, pending);
+  const t = useTranslations("FollowArtist");
+  const label = followButtonLabel(state, following, pending, t);
   return (
     <span className="follow-artist">
       <Button
@@ -43,10 +46,10 @@ export function FollowArtistButtonView({
         disabled={state === "loading" || pending}
         title={
           state === "signed_out"
-            ? "Connect to follow this artist"
+            ? t("connect")
             : following
-              ? "Stop following this artist"
-              : "Follow this artist"
+              ? t("stop")
+              : t("start")
         }
         onClick={onClick}
       >
@@ -81,8 +84,11 @@ export function FollowArtistButton({
   source: string;
   hidden?: boolean;
 }) {
+  const t = useTranslations("FollowArtist");
   const { token, connect } = useAuth();
   const [following, setFollowing] = useState<boolean | null>(null);
+  // Someone else can upload a release that credits this very person.
+  const [own, setOwn] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
@@ -91,13 +97,16 @@ export function FollowArtistButton({
     requestId.current += 1;
     const current = requestId.current;
     setError(null);
+    setOwn(false);
     if (!artistId || !token || hidden) {
       setFollowing(null);
       return;
     }
     getArtistFollowStatus(artistId, token)
       .then((status) => {
-        if (requestId.current === current) setFollowing(status.following);
+        if (requestId.current !== current) return;
+        setFollowing(status.following);
+        setOwn(status.own === true);
       })
       .catch(() => {
         if (requestId.current === current) setFollowing(false);
@@ -122,13 +131,13 @@ export function FollowArtistButton({
       setFollowing(status.following);
     } catch {
       setFollowing(previous);
-      setError(previous ? "Could not unfollow. Try again." : "Could not follow. Try again.");
+      setError(previous ? t("unfollowFailed") : t("followFailed"));
     } finally {
       setPending(false);
     }
-  }, [artistId, connect, following, releaseId, source, token, trackId]);
+  }, [artistId, connect, following, releaseId, source, token, trackId, t]);
 
-  if (!artistId || hidden) return null;
+  if (!artistId || hidden || own) return null;
   const state: FollowButtonState = !token ? "signed_out" : following === null ? "loading" : "ready";
   return (
     <FollowArtistButtonView

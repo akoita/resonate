@@ -107,4 +107,33 @@ describe('EmailSignInSignerService (integration)', () => {
       await codeOf(() => service.check(ACCOUNT, { ...input, signerAddress: address(9n), ownAccountAddress: OWN_EMAIL_ACCOUNT })),
     ).toBe('email_has_account');
   });
+
+  it('forgets the email only once the chain shows it gone, so it can be replaced', async () => {
+    installedOwner = SIGNER;
+    expect(await codeOf(() => service.remove(ACCOUNT))).toBe('still_installed');
+    // Fail closed: a chain that cannot be read leaves the method listed.
+    publicClient.readContract.mockRejectedValueOnce(new Error('rpc down'));
+    await expect(service.remove(ACCOUNT)).rejects.toThrow('rpc down');
+    expect((await service.lookup(SIGNER))?.accountAddress).toBe(ACCOUNT);
+
+    installedOwner = '0x0000000000000000000000000000000000000000';
+    notices.notifySignInMethodChange.mockClear();
+    // A notice that cannot be sent never undoes or hides the removal.
+    notices.notifySignInMethodChange.mockRejectedValueOnce(new Error('notices down'));
+    expect(await service.remove(ACCOUNT.toUpperCase().replace('0X', '0x'))).toEqual({ removed: true });
+    expect(notices.notifySignInMethodChange.mock.calls).toEqual([[ACCOUNT, { method: 'email', change: 'removed' }]]);
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'auth.sign_in_method_removed', actorId: ACCOUNT, metadata: { method: 'email' } }),
+    );
+    expect(await service.lookup(SIGNER)).toBeNull();
+    expect((await auth.listSignInMethods(ACCOUNT)).emails).toEqual([]);
+    expect(await service.remove(ACCOUNT)).toEqual({ removed: false });
+
+    // Replacing: another email the passkey installs is recorded as the new method.
+    const NEW_SIGNER = address(10n);
+    installedOwner = NEW_SIGNER;
+    await service.add(ACCOUNT, { ...input, signerAddress: NEW_SIGNER });
+    expect((await service.lookup(NEW_SIGNER))?.accountAddress).toBe(ACCOUNT);
+    expect((await auth.listSignInMethods(ACCOUNT)).emails).toHaveLength(1);
+  });
 });

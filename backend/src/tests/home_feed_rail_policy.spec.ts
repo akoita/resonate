@@ -40,6 +40,7 @@ function tastePolicy(hidden: Record<string, string[]>): TasteMemoryPolicy {
       socialMatchingEnabled: false,
       citySceneDiscoveryEnabled: false,
       agentPlaybackTrainingEnabled: true,
+      showAiGeneratedMusic: false,
       recommendationExplanationPreference: "balanced",
       resetAt: null,
     },

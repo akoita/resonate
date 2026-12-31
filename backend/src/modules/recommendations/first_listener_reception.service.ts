@@ -259,7 +259,8 @@ export class FirstListenerReceptionService {
         LIMIT ${RECEPTION_PLAYBACK_FACT_READ_CAP + 1}
       ),
       -- #1968: a follow counts only while the listener still follows the release's
-      -- artist, for the current follow, from a consented ledger event after the
+      -- artist (the profile that uploaded it, or an artist it credits: the release
+      -- page follows the credited one), for the current follow, from a consented ledger event after the
       -- placement and inside the release's first catalog week.
       "matchedFollowFacts" AS (
         SELECT
@@ -271,13 +272,20 @@ export class FirstListenerReceptionService {
         INNER JOIN "Release" release ON release."id" = x."releaseId"
         INNER JOIN "ArtistFollow" follow
           ON follow."userId" = x."rawActorId"
-          AND follow."artistId" = release."artistId"
+          AND (
+            follow."artistId" = release."artistId"
+            OR EXISTS (
+              SELECT 1 FROM "ReleaseArtistCredit" credit
+              WHERE credit."releaseId" = release."id"
+                AND credit."artistId" = follow."artistId"
+            )
+          )
         INNER JOIN "AnalyticsEvent" event
           ON event."actorId" IN (x."actorId", x."rawActorId")
           AND event."privacyTier" = 'pseudonymous'
           AND event."consentBasis" = 'consent'
           AND event."eventName" = 'artist.followed'
-          AND event."payload"->>'artistId' = release."artistId"
+          AND event."payload"->>'artistId' = follow."artistId"
           AND event."occurredAt" > x."placedAt"
           AND (x."resetAt" IS NULL OR event."occurredAt" > x."resetAt")
           AND event."occurredAt" <= release."createdAt" + INTERVAL '7 days'

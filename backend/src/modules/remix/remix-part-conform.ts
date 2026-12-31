@@ -1059,7 +1059,10 @@ export function conformPartPcmInWorker(
   { timeoutMs = 300_000 }: { timeoutMs?: number } = {},
 ): Promise<{ channels: Float32Array[]; record: PartConformRecord }> {
   const data = { kind: WORKER_KIND, channels, target };
-  const worker = __filename.endsWith(".ts")
+  // Node needs ts-node to run this file from source (ts-node, Jest). Bun runs
+  // TypeScript itself, and a compiled (AOT) build only finds the worker when it
+  // is started from `__filename` directly (#3015).
+  const worker = __filename.endsWith(".ts") && !process.versions.bun
     ? new Worker(
         [
           `require("ts-node").register({ transpileOnly: true, skipProject: true, compilerOptions: { module: "CommonJS", target: "ES2022", esModuleInterop: true } });`,

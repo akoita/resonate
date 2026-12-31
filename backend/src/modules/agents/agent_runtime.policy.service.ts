@@ -11,15 +11,14 @@ import {
 } from "../recommendations/discovery-policy";
 import { DiscoveryPolicyContextService } from "../recommendations/discovery-policy-context.service";
 import {
-  DiscoveryCandidate,
+  type DiscoveryCandidate,
   DiscoveryRankingService,
-  RankedDiscoveryCandidate,
+  type RankedDiscoveryCandidate,
 } from "../recommendations/discovery-ranking.service";
 import { RecommendationsService } from "../recommendations/recommendations.service";
 import { TasteMemoryService } from "../recommendations/taste_memory.service";
 import { FirstListenerDiscoveryService } from "../recommendations/first_listener_discovery.service";
 import { FIRST_LISTENER_CANDIDATE_LIMIT } from "../recommendations/first_listener.contracts";
-import { resolveCreditedArtistName, resolveCreditedArtistNames } from "../shared/artist_attribution";
 import { AgentLearningService } from "./agent_learning.service";
 import { expandAgentTasteQueries } from "./agent_taste_expansion";
 import {
@@ -50,7 +49,9 @@ import {
   type AgentRequestScope,
   type RequestTier,
 } from "./agent_session_request";
-import { AgentSelectorService, HeldBack, isHiddenTasteQuery } from "./agent_selector.service";
+import { orderSet } from "./agent_set_order";
+import { creditedNameOf, selectorTrackArtistKey } from "./agent_track_artist";
+import { AgentSelectorService, type HeldBack, isHiddenTasteQuery } from "./agent_selector.service";
 import type {
   AgentRuntimeInput,
   AgentRuntimeResult,
@@ -442,6 +443,17 @@ export class AgentRuntimePolicyService {
     );
     surviving = [...surviving, ...topUp.picks];
     for (const [trackId, tier] of topUp.tiers) tierByTrackId.set(trackId, tier);
+    for (const [trackId, key] of topUp.artistKeys) extraArtistKeys.set(trackId, key);
+    // The model's order stands; only the same artist twice in a row is spaced out.
+    surviving = orderSet(
+      surviving,
+      (pick) => ({
+        artistKey: artistKeyOf(pick.trackId),
+        // Marked off-request picks stay last; matching picks keep the model's order.
+        group: tierByTrackId.get(pick.trackId) === "C" ? 1 : 0,
+      }),
+      { flow: false },
+    );
 
     const dropped = {
       ...policyResult.dropped,
@@ -723,6 +735,7 @@ export class AgentRuntimePolicyService {
     facts: Map<string, AgentRequestCoveragePick>;
     /** Request-first selection (#2316): the tier of each fill-in. */
     tiers: Map<string, RequestTier>;
+    artistKeys: Map<string, string>;
     /** Strong matches the selector left out (artist cap, explicit preference). */
     heldBack?: HeldBack;
     /** Request-first selection (#2316): the artist cap was relaxed for matching fill-ins. */
@@ -732,6 +745,7 @@ export class AgentRuntimePolicyService {
       picks: [],
       facts: new Map<string, AgentRequestCoveragePick>(),
       tiers: new Map<string, RequestTier>(),
+      artistKeys: new Map<string, string>(),
     };
     const target = getAgentTrackLimit();
     const need = target - picks.length;
@@ -765,6 +779,7 @@ export class AgentRuntimePolicyService {
       const added: LlmTrackPick[] = [];
       const facts = new Map<string, AgentRequestCoveragePick>();
       const tiers = new Map<string, RequestTier>();
+      const artistKeys = new Map<string, string>();
       const relaxedKeys = new Map<string, { tracks: number; artist: string }>();
       const eligible = (selection.selected as any[]).filter((track) => {
         const recommendation = track.agentRecommendation;
@@ -774,6 +789,7 @@ export class AgentRuntimePolicyService {
         const recommendation = track.agentRecommendation;
         const key = selectorTrackArtistKey(track, Boolean(scope));
         count(key);
+        artistKeys.set(track.id, key);
         pickedIds.add(track.id);
         added.push({
           trackId: track.id,
@@ -847,6 +863,7 @@ export class AgentRuntimePolicyService {
         picks: added,
         facts,
         tiers,
+        artistKeys,
         ...(selection.heldBack ? { heldBack: selection.heldBack } : {}),
         ...(capRelaxed ? { capRelaxed } : {}),
       };
@@ -897,34 +914,6 @@ export class AgentRuntimePolicyService {
       return [];
     }
   }
-}
-
-/** The diversity-cap key of a track the selector returned, by credited artist (#2092). */
-function selectorTrackArtistKey(track: any, performerCap = false): string {
-  return discoveryArtistKey({
-    id: track.id,
-    artistId: track.release?.artistId ?? null,
-    artist: track.artist ?? null,
-    release: {
-      artistDisplayName: resolveCreditedArtistName({
-        trackArtist: track.artist ?? null,
-        primaryArtist: track.release?.primaryArtist ?? null,
-        accountDisplayName: track.release?.artist?.displayName ?? null,
-      }),
-      // Request-first: the cap keys on the performer, never the uploader account (#2316).
-      ...(performerCap ? { creditedArtistName: creditedNameOf(track) || null } : {}),
-    },
-  });
-}
-
-/** The performer a selector track is credited to, or "" when it has no credit (#2316). */
-function creditedNameOf(track: any): string {
-  return (
-    resolveCreditedArtistNames({
-      trackArtist: track.artist ?? null,
-      primaryArtist: track.release?.primaryArtist ?? null,
-    })[0] ?? ""
-  );
 }
 
 /**

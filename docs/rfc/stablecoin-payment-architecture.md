@@ -1,7 +1,17 @@
 # RFC: Extensible Stablecoin and Native Asset Payments
 
 Date: 2026-04-29
-Status: Draft
+Status: Draft, narrowed on 2026-12-26
+
+> **Narrowed on 2026-12-26: prices are in stablecoins only.** USDC now, a euro
+> stablecoin later. Native ETH and WETH are no longer price or payment assets
+> for the marketplace, x402 or escrow, so the parts of this RFC that describe
+> them as such (ETH and WETH payment strategies, USD-priced dynamic settlement,
+> the ETH/WETH oracle strategy) are superseded. The native token remains only as
+> the network fee. The application already enforces this (payment policy and
+> quotes, listing forms, buy dialog, crate quotes); the contract-side asset
+> registry and the price oracle adapter follow with the next contract
+> deployment. The stake surfaces keep the asset their contract takes until then.
 
 ## Summary
 
@@ -102,7 +112,7 @@ The payment asset registry should cover all protocol-level economic actions.
 | Revenue escrow | `RevenueEscrow.deposit()` accepts and releases ETH only | Store escrow balances by token and asset; release/redirect in deposited asset |
 | Backend wallet budget | `WalletService` tracks `balanceUsd`, `spentUsd`, and caps off-chain | Keep canonical USD for policy, but attach settlement asset receipts for real payments |
 | Backend `PaymentsService` | In-memory USD-only payment records | Replace or wrap with asset-aware payment intent/settlement records |
-| Curator off-chain stake prototype | `CurationService.stake()` stores `amountUsd` in memory | Treat as prototype data; align with on-chain counter-stake policy before production |
+| Curator off-chain stake prototype | Removed in December 2026 (it kept `amountUsd` in process memory) | Curator stakes follow the on-chain counter-stake policy |
 | Smart account gas/funding | Kernel/paymaster flow needs native gas unless sponsored | Keep native ETH gas funding separate from app payment asset support |
 | Account deployment value | `KernelFactory.createAccount()` is payable to forward native ETH to proxy creation | Keep native-only; not an app payment surface |
 | User on-ramp/funding UX | Wallet page has local Anvil funding and test ETH faucet links; signup faucet can send native test ETH | Provide environment-aware funding actions for gas and each enabled payment asset |

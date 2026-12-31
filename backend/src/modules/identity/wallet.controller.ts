@@ -1,52 +1,32 @@
 import {
   Body,
   Controller,
-  Delete,
   ForbiddenException,
   Get,
-  Inject,
   Param,
   Post,
   Req,
   UseGuards,
-  forwardRef,
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { Roles } from "../auth/roles.decorator";
-import { SessionKeyService } from "./session_key.service";
 import { normalizeUserId } from "./user_id";
 import {
-  ActivateAgentSessionKeyDto,
-  AgentPurchaseDto,
   ConfigurePaymasterDto,
-  CreateSessionKeyDto,
-  DisableAgentWalletDto,
-  EnableAgentWalletDto,
   FundWalletDto,
   RefreshWalletDto,
   ResetPaymasterDto,
-  RotateAgentKeyDto,
   SetWalletBudgetDto,
   SetWalletProviderDto,
-  ValidateSessionKeyDto,
 } from "./wallet.dto";
 import { WalletService } from "./wallet.service";
-import { AgentWalletService } from "../agents/agent_wallet.service";
-import { AgentPurchaseService } from "../agents/agent_purchase.service";
 import { AdminAudit, auditBody, auditNumber, auditRef } from "../admin_audit/admin_audit.interceptor";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
 
 @Controller("wallet")
 export class WalletController {
-  constructor(
-    private readonly walletService: WalletService,
-    private readonly sessionKeyService: SessionKeyService,
-    @Inject(forwardRef(() => AgentWalletService))
-    private readonly agentWalletService: AgentWalletService,
-    @Inject(forwardRef(() => AgentPurchaseService))
-    private readonly agentPurchaseService: AgentPurchaseService
-  ) {}
+  constructor(private readonly walletService: WalletService) {}
 
   /**
    * Wallet writes that take a target user id act on the caller's own wallet;
@@ -160,132 +140,5 @@ export class WalletController {
     // Wallet reads return the caller's own wallet; admins may read any
     // existing wallet. The id may be the user id or the wallet address.
     return this.walletService.getWalletForCaller(req.user, userId);
-  }
-
-  @Post("session-key")
-  @UseGuards(AuthGuard("jwt"))
-  @Roles("admin")
-  @AdminAudit("wallet.session_key_issued", (c) => ({ targetUserId: auditRef(auditBody(c).userId) ?? null, detail: { scope: auditRef(auditBody(c).scope), ttlSeconds: auditNumber(auditBody(c).ttlSeconds) } }))
-  createSessionKey(
-    @Body() body: CreateSessionKeyDto
-  ) {
-    return this.sessionKeyService.issue(body);
-  }
-
-  @Post("session-key/validate")
-  @UseGuards(AuthGuard("jwt"))
-  @Roles("admin")
-  validateSessionKey(@Body() body: ValidateSessionKeyDto) {
-    return this.sessionKeyService.validate(body.token, body.scope);
-  }
-
-  // ============ Agent Wallet Endpoints ============
-
-  /**
-   * Enable agent wallet — generates the agent's keypair server-side
-   * and returns the agent's public address for the frontend to build
-   * the permission validator around.
-   */
-  @RequireSurface("agentPayments")
-  @Post("agent/enable")
-  @UseGuards(AuthGuard("jwt"))
-  enableAgentWallet(
-    @Req() req: any,
-    @Body() body?: EnableAgentWalletDto,
-  ) {
-    const defaultPermissions = {
-      target: process.env.MARKETPLACE_ADDRESS ?? "",
-      function: "buy(uint256,uint256)",
-      totalCapWei: "50000000000000000000",
-      perTxCapWei: "5000000000000000000",
-      rateLimit: 10,
-    };
-    return this.agentWalletService.enable(
-      req.user.userId,
-      body?.permissions ?? defaultPermissions,
-      body?.validityHours ?? 24,
-    );
-  }
-
-  /**
-   * Activate the session key after the user signs the approval.
-   * The frontend sends the approval data (NOT the private key).
-   */
-  @RequireSurface("agentPayments")
-  @Post("agent/session-key/activate")
-  @UseGuards(AuthGuard("jwt"))
-  activateSessionKey(
-    @Req() req: any,
-    @Body() body: ActivateAgentSessionKeyDto,
-  ) {
-    return this.agentWalletService.activateSessionKey(
-      req.user.userId,
-      body.approvalData,
-      body.txHash,
-    );
-  }
-
-  @Delete("agent/session-key")
-  @UseGuards(AuthGuard("jwt"))
-  disableAgentWallet(
-    @Req() req: any,
-    @Body() body?: DisableAgentWalletDto,
-  ) {
-    return this.agentWalletService.disable(
-      req.user.userId,
-      body?.revokeTxHash,
-    );
-  }
-
-  @Get("agent/status")
-  @UseGuards(AuthGuard("jwt"))
-  getAgentWalletStatus(@Req() req: any) {
-    return this.agentWalletService.getStatus(req.user.userId);
-  }
-
-  @Get("agent/transactions")
-  @UseGuards(AuthGuard("jwt"))
-  getAgentTransactions(@Req() req: any) {
-    return this.agentPurchaseService.getTransactions(req.user.userId);
-  }
-
-  /**
-   * Rotate the agent's key — generates a new keypair, revokes old.
-   * Returns the new agent address; frontend must re-approve permissions.
-   */
-  @Post("agent/rotate")
-  @UseGuards(AuthGuard("jwt"))
-  rotateAgentKey(
-    @Req() req: any,
-    @Body() body?: RotateAgentKeyDto,
-  ) {
-    const defaultPermissions = {
-      target: process.env.MARKETPLACE_ADDRESS || "",
-      function: "buy(uint256,uint256)",
-      totalCapWei: "50000000000000000000",
-      perTxCapWei: "5000000000000000000",
-      rateLimit: 10,
-    };
-
-    return this.agentWalletService.rotateKey(
-      req.user.userId,
-      body?.permissions || defaultPermissions,
-      body?.validityHours || 24,
-    );
-  }
-
-  @RequireSurface("agentPayments")
-  @Post("agent/purchase")
-  @UseGuards(AuthGuard("jwt"))
-  agentPurchase(@Req() req: any, @Body() body: AgentPurchaseDto) {
-    return this.agentPurchaseService.purchase({
-      sessionId: body.sessionId,
-      userId: req.user.userId,
-      listingId: BigInt(body.listingId),
-      tokenId: BigInt(body.tokenId),
-      amount: BigInt(body.amount),
-      totalPriceWei: body.totalPriceWei,
-      priceUsd: body.priceUsd,
-    });
   }
 }

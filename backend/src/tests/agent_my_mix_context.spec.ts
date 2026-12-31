@@ -65,7 +65,7 @@ describe("My Mix context allocation", () => {
       tastePolicy: {
         settings: {
           socialMatchingEnabled: false, citySceneDiscoveryEnabled: false,
-          agentPlaybackTrainingEnabled: true, recommendationExplanationPreference: "balanced", resetAt: null,
+          agentPlaybackTrainingEnabled: true, showAiGeneratedMusic: false, recommendationExplanationPreference: "balanced", resetAt: null,
         },
         hidden: new Map([["artist", new Set(["hidden"])]]),
         downranked: new Map(), boosted: new Map(),

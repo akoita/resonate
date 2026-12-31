@@ -10,6 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { useTranslations } from "next-intl";
 import {
   SIDEBAR_MAX_WIDTH,
   SIDEBAR_MIN_WIDTH,
@@ -90,16 +91,17 @@ function currentWidthOf(sidebar: HTMLElement | null): number {
 
 /** Fold or open the sidebar: the visible control for what the edge also does. */
 export function SidebarFoldButton({ layout }: { layout: SidebarLayout }) {
+  const t = useTranslations("SidebarEdge");
   const folded = layout.collapsed;
   return (
     <button
       type="button"
       className="sidebar-fold-btn"
       onClick={() => saveSidebarLayout({ ...layout, collapsed: !folded })}
-      aria-label={folded ? "Expand sidebar" : "Collapse sidebar to icons"}
+      aria-label={folded ? t("expand") : t("collapseToIcons")}
       aria-expanded={!folded}
       aria-controls="primary-navigation"
-      title={folded ? "Expand sidebar" : "Collapse sidebar"}
+      title={folded ? t("expand") : t("collapse")}
     >
       <ChevronIcon pointsRight={folded} />
     </button>
@@ -118,6 +120,7 @@ export function SidebarResizeEdge({
   sidebarRef: RefObject<HTMLElement | null>;
   layout: SidebarLayout;
 }) {
+  const t = useTranslations("SidebarEdge");
   const [dragging, setDragging] = useState(false);
   // The natural width, measured once mounted, for screen readers' value.
   const [naturalWidth, setNaturalWidth] = useState(SIDEBAR_MIN_WIDTH);
@@ -187,20 +190,20 @@ export function SidebarResizeEdge({
       role="separator"
       aria-orientation="vertical"
       aria-controls="primary-navigation"
-      aria-label="Resize sidebar"
+      aria-label={t("resize")}
       aria-valuemin={SIDEBAR_MIN_WIDTH}
       aria-valuemax={SIDEBAR_MAX_WIDTH}
       aria-valuenow={Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, width))}
-      aria-valuetext={layout.collapsed ? "Collapsed to icons" : `${width} pixels wide`}
+      aria-valuetext={layout.collapsed ? t("collapsed") : t("width", { width })}
       aria-describedby="sidebar-resize-help"
       tabIndex={0}
-      title="Drag to resize. Double-click to collapse or expand."
+      title={t("resizeHint")}
       onPointerDown={onPointerDown}
       onDoubleClick={() => saveSidebarLayout({ ...layoutRef.current, collapsed: !layoutRef.current.collapsed })}
       onKeyDown={onKeyDown}
     >
       <span id="sidebar-resize-help" className="visually-hidden">
-        Use the left and right arrow keys to resize. Press Enter to collapse or expand the sidebar.
+        {t("keyboardHint")}
       </span>
     </div>
   );

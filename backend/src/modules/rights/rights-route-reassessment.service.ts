@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import type { Prisma, RightsEvidenceBundle } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { releaseHeldOfficialStems } from "./held-official-stems";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { auditRef } from "../admin_audit/admin_audit.interceptor";
 import {
@@ -73,8 +74,10 @@ function parseFlags(value: Prisma.JsonValue | null | undefined): UploadRightsFla
   return value.filter((entry): entry is UploadRightsFlag => typeof entry === "string") as UploadRightsFlag[];
 }
 
-function flagsForRoute(route: UploadRightsRoute, existingFlags: readonly string[] = []) {
+function flagsForRoute(route: UploadRightsRoute, rawExistingFlags: readonly string[] = []) {
   const actions = getUploadRightsActions(route);
+  // #3011: a reviewer's decision ends the wait for the audio check.
+  const existingFlags = rawExistingFlags.filter((flag) => flag !== "AWAITING_AUDIO_CHECK");
   const routeFlags: UploadRightsFlag[] = [];
 
   if (!actions.marketplaceAllowed) {
@@ -422,7 +425,9 @@ export class RightsRouteReassessmentService {
     const now = new Date();
     const nextFlags = flagsForRoute(input.nextRoute, input.existingFlags);
 
-    return prisma.$transaction(async (tx) => {
+    const applied = await prisma.$transaction(async (tx) => {
+      // The lock an upload of official parts takes: it sees this change whole.
+      await tx.$queryRaw`SELECT "id" FROM "Release" WHERE "id" = ${input.releaseId} FOR UPDATE`;
       await tx.release.update({
         where: { id: input.releaseId },
         data: {
@@ -459,6 +464,11 @@ export class RightsRouteReassessmentService {
         include: this.reassessmentInclude(),
       });
     });
+    // Parts that waited for this release go on it if a reviewer cleared it, and are removed if it is blocked.
+    await releaseHeldOfficialStems(input.releaseId).catch((error) => {
+      console.error(`[Rights] Held official stems of release ${input.releaseId} could not be released:`, error);
+    });
+    return applied;
   }
 
   private async getReleaseForUpdate(releaseId: string) {

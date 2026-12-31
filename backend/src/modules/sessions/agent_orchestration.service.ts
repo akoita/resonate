@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
 import { EventBus } from "../shared/event_bus";
-import { calculatePrice, PricingInput } from "../../pricing/pricing";
+import { calculatePrice, type PricingInput } from "../../pricing/pricing";
 
 export interface AgentPreferences {
   mood?: string;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "../ui/Button";
 import {
     Playlist,
@@ -48,8 +49,13 @@ import { TrackSelectionBar } from "../player/TrackSelectionBar";
 import { FeatureTip } from "../ui/FeatureTip";
 import { useListSelection } from "../../lib/useListSelection";
 import { PlaylistHero, PlaylistMetaDot, PlaylistTrackRow, RowMenuButton, menuPositionFor } from "./PlaylistLayout";
+import { PlaylistFlowFacts } from "./PlaylistFlowFacts";
+import { orderEntriesForFlow, usePlaylistFlow } from "./usePlaylistFlow";
+import { FLOW_MAX_TRACKS } from "../../lib/flow/flowFacts";
 import { useUIStore } from "../../lib/uiStore";
+import { subscribeAccountChangedElsewhere } from "../../lib/accountChanges";
 import { CollectionPlayButton } from "../player/CollectionPlayButton";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 interface PlaylistDetailProps {
     playlistId: string;
@@ -79,6 +85,12 @@ function playlistAlbumHref(track: LocalTrack): string | null {
 }
 
 export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
+    const say = useKnownText();
+    const tPlaylistDetail = useTranslations("PlaylistDetail");
+    const tPlayerPage = useTranslations("PlayerPage");
+    const tQueue = useTranslations("Queue");
+    const tLabels = useTranslations("Labels");
+    const tLibraryPage = useTranslations("LibraryPage");
     const [playlist, setPlaylist] = useState<Playlist | null>(null);
     const [entries, setEntries] = useState<PlaylistEntry[]>([]);
     const [loading, setLoading] = useState(true);
@@ -111,8 +123,13 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
     const { addToast } = useToast();
     const [trackProgress, setTrackProgress] = useState<Map<string, number>>(new Map());
 
-    const loadPlaylistData = useCallback(async () => {
-        setLoading(true);
+    const flow = usePlaylistFlow(entries);
+    const tFlow = useTranslations("Flow.playlist");
+    const [ordering, setOrdering] = useState(false);
+
+    const loadPlaylistData = useCallback(async ({ quiet = false }: { quiet?: boolean } = {}) => {
+        // A refresh nobody asked for keeps the list on screen while it reads.
+        if (!quiet) setLoading(true);
         const p = await getPlaylist(playlistId);
         if (p) {
             setPlaylist(p);
@@ -159,6 +176,8 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void loadPlaylistData();
+        // Edited on another device: the tracks here follow.
+        return subscribeAccountChangedElsewhere("playlists", () => void loadPlaylistData({ quiet: true }));
     }, [loadPlaylistData]);
 
     const handlePlayTrack = useCallback((track: LocalTrack) => {
@@ -185,7 +204,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
         if (ids.length === 0) return;
         await removeTracksFromPlaylist(playlistId, ids);
         await loadPlaylistData();
-        addToast({ type: "success", title: "Removed", message: `${ids.length} track${ids.length === 1 ? "" : "s"} removed from playlist` });
+        addToast({ type: "success", title: tPlaylistDetail("removed"), message: tPlaylistDetail("removedBody", { count: ids.length }) });
     };
 
     const playEntryRow = useCallback((index: number) => {
@@ -240,7 +259,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
     /** The row's "⋯" button: same menu as a right-click on it. */
     const rowMenuButton = (index: number, title: string) => (
         <RowMenuButton
-            label={`More options for ${title}`}
+            label={tPlaylistDetail("moreFor", { title })}
             expanded={contextMenu?.row === index && contextMenu.fromButton}
             onOpen={(button) => openRowMenu(button, index)}
             onClose={() => setContextMenu(null)}
@@ -256,18 +275,18 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
         const playable = queueableTracks(selectedTracks);
         const noPlayable = playable.length === 0;
         return [
-            { label: "Play", icon: <PlayIcon />, disabled: noPlayable, onClick: () => void playQueue(playable, 0) },
-            { label: "Loop These", icon: <LoopIcon />, disabled: noPlayable, onClick: () => {
+            { label: tPlaylistDetail("play"), icon: <PlayIcon />, disabled: noPlayable, onClick: () => void playQueue(playable, 0) },
+            { label: tPlayerPage("menu.loop"), icon: <LoopIcon />, disabled: noPlayable, onClick: () => {
                 setRepeatMode("all");
                 void playQueue(playable, 0);
-                addToast({ type: "success", title: `Looping ${playable.length} track${playable.length === 1 ? "" : "s"}` });
+                addToast({ type: "success", title: tPlayerPage("looping", { count: playable.length }) });
             } },
-            { label: "Play Next", icon: <PlayNextIcon />, disabled: noPlayable, onClick: () => queueActions.queue(playable, "next") },
-            { label: "Add to Queue", icon: <AddToQueueIcon />, disabled: noPlayable, onClick: () => queueActions.queue(playable, "queue") },
-            { label: "Set Repeats…", icon: <RepeatIcon />, disabled: noPlayable, onClick: () => setTrackForRepeats(playable) },
+            { label: tQueue("playNextMenu"), icon: <PlayNextIcon />, disabled: noPlayable, onClick: () => queueActions.queue(playable, "next") },
+            { label: tQueue("addMenu"), icon: <AddToQueueIcon />, disabled: noPlayable, onClick: () => queueActions.queue(playable, "queue") },
+            { label: tQueue("setRepeatsMenu"), icon: <RepeatIcon />, disabled: noPlayable, onClick: () => setTrackForRepeats(playable) },
             { separator: true, label: "", onClick: () => { } },
-            { label: "Add to Playlist", icon: <AddToPlaylistIcon />, disabled: selectedTracks.length === 0, onClick: () => setTracksToAddToPlaylist(selectedTracks) },
-            { label: "Remove from Playlist", icon: <RemoveIcon />, variant: "destructive", onClick: () => requestRemoveRows(indices) },
+            { label: tPlayerPage("menu.addToPlaylist"), icon: <AddToPlaylistIcon />, disabled: selectedTracks.length === 0, onClick: () => setTracksToAddToPlaylist(selectedTracks) },
+            { label: tPlaylistDetail("remove"), icon: <RemoveIcon />, variant: "destructive", onClick: () => requestRemoveRows(indices) },
         ];
     };
 
@@ -282,14 +301,14 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
         const entry = entries[indices[0]];
         if (!entry) return [];
         if (!entry.track) {
-            return [{ label: "Remove from Playlist", icon: <RemoveIcon />, variant: "destructive", onClick: () => requestRemoveRows(indices) }];
+            return [{ label: tPlaylistDetail("remove"), icon: <RemoveIcon />, variant: "destructive", onClick: () => requestRemoveRows(indices) }];
         }
         const track = entry.track;
         return [
             ...queueActions.contextMenuItems(track),
             { separator: true, label: "", onClick: () => { } },
-            { label: "Add to Playlist", icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist([track]) },
-            { label: "Remove from Playlist", icon: <RemoveIcon />, variant: "destructive", onClick: () => requestRemoveRows(indices) },
+            { label: tPlayerPage("menu.addToPlaylist"), icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist([track]) },
+            { label: tPlaylistDetail("remove"), icon: <RemoveIcon />, variant: "destructive", onClick: () => requestRemoveRows(indices) },
         ];
     };
 
@@ -346,14 +365,14 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
         try {
             const outcome = await applyPlaylistDrop(playlistId, request, toIndex);
             if (!outcome.ok) {
-                addToast({ type: "error", title: `Couldn't add to ${name}`, message: "Sync your playlists and try again." });
+                addToast({ type: "error", title: tPlaylistDetail("addFailed", { name }), message: tPlaylistDetail("syncRetry") });
                 return;
             }
             addToast(playlistDropToast(outcome.playlist.name || name, outcome.requested, outcome.added, outcome.title));
             if (outcome.added > 0) await loadPlaylistData();
         } catch (err) {
             console.error("Drop failed", err);
-            addToast({ type: "error", title: `Couldn't add to ${name}`, message: "Sync your playlists and try again." });
+            addToast({ type: "error", title: tPlaylistDetail("addFailed", { name }), message: tPlaylistDetail("syncRetry") });
         }
     };
 
@@ -371,15 +390,51 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
         await loadPlaylistData();
     };
 
+    const applyFlowOrder = (trackIds: string[]): Promise<boolean> =>
+        reorderTracks(playlistId, trackIds)
+            .then(() => loadPlaylistData())
+            .then(() => true, () => false);
+
+    const handleOrderForFlow = async () => {
+        if (!playlist || isReadOnlyPlaylist(playlist) || ordering) return;
+        setOrdering(true);
+        const before = [...playlist.trackIds];
+        const result = await orderEntriesForFlow(entries).catch(() => ({ status: "failed" as const }));
+        if (result.status === "unchanged") {
+            addToast({ type: "info", title: tFlow("alreadyOrdered"), message: tFlow("alreadyOrderedBody") });
+        } else if (result.status === "too_long") {
+            addToast({ type: "info", title: tFlow("orderFailed"), message: tFlow("tooLong", { max: FLOW_MAX_TRACKS }) });
+        } else if (result.status === "failed") {
+            addToast({ type: "error", title: tFlow("orderFailed"), message: tFlow("orderFailedBody") });
+        } else if (!(await applyFlowOrder(result.trackIds))) {
+            addToast({ type: "error", title: tFlow("orderFailed"), message: tFlow("orderFailedBody") });
+        } else {
+            addToast({
+                type: "success",
+                title: tFlow("ordered"),
+                message: tFlow("orderedBody"),
+                duration: 12000,
+                actionLabel: tFlow("undo"),
+                onClick: () => {
+                    void applyFlowOrder(before).then((done) => {
+                        if (done) addToast({ type: "info", title: tFlow("undone") });
+                        else addToast({ type: "error", title: tFlow("orderFailed"), message: tFlow("orderFailedBody") });
+                    });
+                },
+            });
+        }
+        setOrdering(false);
+    };
+
     if (loading) {
-        return <div className="detail-loading">Loading playlist...</div>;
+        return <div className="detail-loading">{tPlaylistDetail("loading")}</div>;
     }
 
     if (!playlist) {
         return (
             <div className="detail-error">
-                <p>Playlist not found</p>
-                <Button onClick={onBack}>Back to Library</Button>
+                <p>{tPlaylistDetail("notFound")}</p>
+                <Button onClick={onBack}>{tPlaylistDetail("backToLibrary")}</Button>
             </div>
         );
     }
@@ -398,7 +453,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
     return (
         <div className="library-detail pl-owner">
             <div className="library-detail-back">
-                <Button variant="ghost" onClick={onBack}>← Back to Playlists</Button>
+                <Button variant="ghost" onClick={onBack}>{tPlaylistDetail("back")}</Button>
             </div>
 
             <PlaylistHero
@@ -407,31 +462,31 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                 onRename={readOnly ? undefined : () => setShowRenameModal(true)}
                 label={
                     <>
-                        <span className="pl-hero-kind">Playlist</span>
+                        <span className="pl-hero-kind">{tPlaylistDetail("kicker")}</span>
                         {readOnly && (
                             <span
                                 className="pl-visibility-badge pl-resonance-badge"
-                                title="Resonance made this from your year. You can play, share, move or delete it, but its name and songs stay as they are."
+                                title={tPlaylistDetail("resonanceHint")}
                             >
-                                Made by Resonance
+                                {tPlaylistDetail("byResonance")}
                             </span>
                         )}
                         {playlist.visibility === "public" && (
-                            <span className="pl-visibility-badge" title="Anyone with the link can listen">
-                                Public
+                            <span className="pl-visibility-badge" title={tPlaylistDetail("publicHint")}>
+                                {tPlaylistDetail("public")}
                             </span>
                         )}
                     </>
                 }
                 meta={
                     <>
-                        {entries.length} track{entries.length !== 1 ? "s" : ""}
+                        {tLabels("count.tracks", { count: entries.length })}
                         <PlaylistMetaDot />
                         {formatDuration(totalDuration)}
                         {playableTracks.length < entries.length && (
                             <>
                                 <PlaylistMetaDot />
-                                {entries.length - playableTracks.length} unavailable
+                                {tPlaylistDetail("unavailable", { count: entries.length - playableTracks.length })}
                             </>
                         )}
                     </>
@@ -447,10 +502,20 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                         />
                         <QueueActionsButton
                             tracks={playableTracks}
-                            label="Add to queue"
-                            nextLabel="Play playlist next"
+                            label={tQueue("add")}
+                            nextLabel={tPlaylistDetail("playNext")}
                             disabled={playableTracks.length === 0}
                         />
+                        {!readOnly && entries.length > 2 && (
+                            <Button
+                                variant="ghost"
+                                onClick={() => void handleOrderForFlow()}
+                                disabled={ordering}
+                                title={tFlow("orderHint")}
+                            >
+                                {ordering ? tFlow("ordering") : tFlow("order")}
+                            </Button>
+                        )}
                         {/* Seeded AI DJ session (#2244): server playlists only, the server cannot read a local one. */}
                         {!isLocalOnly && (
                             <StartDjFromSeedButton seed={{ kind: "playlist", id: playlist.id, label: playlist.name }} />
@@ -479,13 +544,13 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                     eligible={entries.length >= 3 && rowSelection.selected.length === 0}
                 />
                 {entries.length === 0 ? (
-                    <div className="pl-public-empty-list">This playlist is empty. Add some tracks from your library!</div>
+                    <div className="pl-public-empty-list">{tPlaylistDetail("empty")}</div>
                 ) : (
                     <div
                         ref={listRef}
                         className="library-list"
                         tabIndex={0}
-                        aria-label="Playlist tracks. Shift or Ctrl-click to select several tracks. Shift+F10 opens a track's options."
+                        aria-label={tPlaylistDetail("listLabel")}
                         {...rowSelection.listProps}
                     >
                         {entries.map((entry, index) => {
@@ -499,13 +564,14 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                                     <PlaylistTrackRow
                                         key={`${entry.id}-${index}`}
                                         index={index}
-                                        title="Unavailable track"
+                                        title={tPlaylistDetail("unavailableTrack")}
                                         meta={<TrackUnavailableNote availability={availability} />}
                                         duration={undefined}
+                                        flow={flow.hasFacts ? <PlaylistFlowFacts facts={null} /> : undefined}
                                         playable={false}
                                         stateClassName={rowStateClasses(index)}
-                                        tooltip={availability.reason ?? undefined}
-                                        menu={rowMenuButton(index, "unavailable track")}
+                                        tooltip={availability.reason ? say(availability.reason) : undefined}
+                                        menu={rowMenuButton(index, tPlaylistDetail("unavailableTrackLower"))}
                                         {...rowSelection.rowProps(index)}
                                         onContextMenu={(e) => handleContextMenu(e, index)}
                                         aria-disabled="true"
@@ -522,6 +588,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                                     index={index}
                                     title={track.title}
                                     duration={track.duration}
+                                    flow={flow.hasFacts ? <PlaylistFlowFacts facts={flow.factsFor(entry)} /> : undefined}
                                     artUrl={artworkUrls.get(track.id)}
                                     artBadge={isStem ? (
                                         <div className="absolute top-0 right-0 bg-accent text-white text-[9px] px-1 py-0.5 rounded-bl font-bold shadow-md">
@@ -533,7 +600,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                                             <TrackCredits
                                                 as="span"
                                                 artist={track.artist}
-                                                artistFallback="Unknown Artist"
+                                                artistFallback={tLabels("unknownArtist")}
                                                 album={track.album}
                                                 artistHref={track.artist ? libraryArtistHref(track.artist) : null}
                                                 albumHref={playlistAlbumHref(track)}
@@ -550,7 +617,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                                     extra={progress !== undefined && progress < 100 ? (
                                         <div className="track-progress-container">
                                             <div className="track-progress-bar" style={{ width: `${progress}%` }} />
-                                            <span className="track-progress-label">Separating Stems: {progress}%</span>
+                                            <span className="track-progress-label">{tPlaylistDetail("separating", { progress })}</span>
                                         </div>
                                     ) : null}
                                     isCurrent={currentTrack?.id === track.id}
@@ -564,7 +631,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                                         dragOverIndex === index + 1 && index === entries.length - 1 ? "drag-after" : "",
                                     ].filter(Boolean).join(" ")}
                                     aria-disabled={availability.playable ? undefined : true}
-                                    tooltip={availability.playable ? undefined : availability.reason ?? undefined}
+                                    tooltip={availability.playable || !availability.reason ? undefined : say(availability.reason)}
                                     draggable
                                     {...rowSelection.rowProps(index)}
                                     onContextMenu={(e) => handleContextMenu(e, index)}
@@ -642,19 +709,19 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                     items={getTrackContextMenuItems(contextMenu.indices)}
                     onClose={() => setContextMenu(null)}
                     openerRef={contextMenu.opener ? { current: contextMenu.opener } : undefined}
-                    ariaLabel={contextMenu.indices.length > 1 ? `Options for ${contextMenu.indices.length} tracks` : "Track options"}
+                    ariaLabel={contextMenu.indices.length > 1 ? tPlaylistDetail("optionsMany", { count: contextMenu.indices.length }) : tPlaylistDetail("options")}
                 />
             )}
 
             <ConfirmDialog
                 isOpen={pendingRemoval !== null}
                 title={pendingRemoval?.length === 1
-                    ? `Remove “${entries.find((entry) => entry.id === pendingRemoval[0])?.track?.title ?? "this track"}”?`
-                    : `Remove ${pendingRemoval?.length ?? 0} tracks?`}
+                    ? tPlaylistDetail("removeOne", { title: entries.find((entry) => entry.id === pendingRemoval[0])?.track?.title ?? "…" })
+                    : tLibraryPage("remove.titleMany", { count: pendingRemoval?.length ?? 0 })}
                 message={pendingRemoval?.length === 1
-                    ? "It is removed from this playlist only, not from your library."
-                    : "They are removed from this playlist only, not from your library."}
-                confirmLabel="Remove"
+                    ? tPlaylistDetail("removeOneBody")
+                    : tPlaylistDetail("removeManyBody")}
+                confirmLabel={tPlaylistDetail("removeConfirm")}
                 variant="danger"
                 onConfirm={confirmRemoveEntries}
                 onCancel={() => setPendingRemoval(null)}
@@ -662,7 +729,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
 
             <PromptModal
                 isOpen={showRenameModal}
-                title="Rename Playlist"
+                title={tPlaylistDetail("rename")}
                 initialValue={playlist.name}
                 onConfirm={handleRename}
                 onCancel={() => setShowRenameModal(false)}

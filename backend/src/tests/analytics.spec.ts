@@ -1,6 +1,6 @@
 import { AnalyticsIngestService } from "../modules/analytics/analytics_ingest.service";
 import { AnalyticsService } from "../modules/analytics/analytics.service";
-import { ArtistAnalyticsReportSource } from "../modules/analytics/analytics_bigquery_report";
+import { type ArtistAnalyticsReportSource } from "../modules/analytics/analytics_bigquery_report";
 import { AnalyticsWarehouseExportService } from "../modules/analytics/analytics_warehouse";
 import { AnalyticsCatalogMetadataService } from "../modules/analytics/analytics_catalog_metadata.service";
 

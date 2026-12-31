@@ -1,4 +1,4 @@
-import { HabitOrderTrack, orderHabitTracks } from "../modules/agents/habit_ordering";
+import { type HabitOrderTrack, orderHabitTracks } from "../modules/agents/habit_ordering";
 
 describe("habit ordering batch invariants", () => {
   it("preserves every object and duplicate ID across deterministic mixed batches", () => {

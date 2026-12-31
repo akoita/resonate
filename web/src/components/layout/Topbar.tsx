@@ -4,9 +4,14 @@ import type React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations, type Messages } from "next-intl";
+import { useAuth } from "../auth/AuthProvider";
 import ConnectButton from "../auth/ConnectButton";
+import { InstallAppButton } from "../download/InstallAppButton";
+import { FeedbackButton } from "../feedback/FeedbackButton";
 import NotificationBell from "../notifications/NotificationBell";
+import { HistoryButtons } from "./HistoryButtons";
 import TopbarSearch from "./TopbarSearch";
+import { isStaffPage, isStaffRole } from "../../lib/staffPages";
 import { useUIStore } from "../../lib/uiStore";
 import "../../styles/topbar-search.css";
 
@@ -47,15 +52,18 @@ const ROUTE_TITLES: Array<[string, RouteTitleKey]> = [
   ["/admin/takedowns", "takedowns"],
   ["/admin/support", "support"],
   ["/admin/preview-measures", "previewMeasures"],
+  ["/admin/listener-uploads", "listenerUploads"],
   ["/admin/usage-report", "usageReport"],
   ["/artist/catalog", "myCatalog"],
   ["/artist/listings", "listings"],
   ["/artist/remix-approvals", "remixApprovals"],
+  ["/license-requests", "licenseRequests"],
   ["/artist/upload", "upload"],
   ["/wallet", "wallet"],
   ["/disputes", "disputes"],
   ["/settings", "settings"],
   ["/help", "help"],
+  ["/download", "download"],
   ["/about", "about"],
   ["/terms", "terms"],
   ["/privacy", "privacy"],
@@ -66,15 +74,20 @@ const ROUTE_TITLES: Array<[string, RouteTitleKey]> = [
   ["/report", "report"],
 ];
 
-/** The message key for the page title shown in the top bar. */
-export function routeTitleKey(pathname: string | null): RouteTitleKey {
+/**
+ * The message key for the page title shown in the top bar. A staff page is only
+ * named to staff: for anyone else that address is "Page not found".
+ */
+export function routeTitleKey(pathname: string | null, role: string | null = null): RouteTitleKey {
   if (!pathname || pathname === "/") return "discover";
+  if (isStaffPage(pathname) && !isStaffRole(role)) return "discover";
   return ROUTE_TITLES.find(([route]) => pathname === route || pathname.startsWith(`${route}/`))?.[1] ?? "discover";
 }
 
 export default function Topbar({ title, actions }: TopbarProps) {
   const pathname = usePathname();
   const t = useTranslations("Topbar");
+  const { role } = useAuth();
   const { togglePlaylistPanel, isPlaylistPanelOpen, isDockAvailable, toggleSidebar, isSidebarOpen } = useUIStore();
 
   return (
@@ -94,10 +107,12 @@ export default function Topbar({ title, actions }: TopbarProps) {
             <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
         </button>
-        <div className="topbar-title">{title ?? t(`routes.${routeTitleKey(pathname)}`)}</div>
+        <HistoryButtons />
+        <div className="topbar-title">{title ?? t(`routes.${routeTitleKey(pathname, role)}`)}</div>
       </div>
       <TopbarSearch />
       <div className="topbar-actions">
+        <InstallAppButton />
         <button
           type="button"
           className={`topbar-playlist-btn ${isPlaylistPanelOpen ? 'active' : ''}`}
@@ -124,6 +139,7 @@ export default function Topbar({ title, actions }: TopbarProps) {
             <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
         </Link>
+        <FeedbackButton />
         <NotificationBell />
         {actions ?? <ConnectButton />}
       </div>

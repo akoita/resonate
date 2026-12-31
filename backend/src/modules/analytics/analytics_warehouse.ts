@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import {
-  AnalyticsEventEnvelope,
+  type AnalyticsEventEnvelope,
   AnalyticsEventValidationError,
   parseAnalyticsEventEnvelope,
 } from "./analytics_event";

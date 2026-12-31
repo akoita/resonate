@@ -18,16 +18,16 @@ export function isStoryImageFormat(value: unknown): value is StoryImageFormat {
   return value === "story" || value === "square" || value === "wide";
 }
 
-const INK = "#08080F";
-const SURFACE = "#12111A";
-const SURFACE_HIGH = "#1B1A26";
-const HAIRLINE = "rgba(244,242,255,0.12)";
-const VIOLET = "#7C5CFF";
-const VIOLET_TEXT = "#B7A6FF";
+const INK = "#0A0A0A";
+const SURFACE = "#121212";
+const SURFACE_HIGH = "#1C1C1C";
+const HAIRLINE = "rgba(245, 245, 245,0.12)";
+const GREY = "#8C8C8C";
+const GREY_SOFT = "#C8C8C8";
 const CORAL = "#FF6B4A";
 const CORAL_INK = "#1A0700";
-const TEXT = "#F4F2FF";
-const MUTED = "rgba(244,242,255,0.7)";
+const TEXT = "#F5F5F5";
+const MUTED = "rgba(245, 245, 245,0.7)";
 const SERIF = "'Playfair', Georgia, serif";
 const MONO = "'JetBrains Mono', monospace";
 const SANS = "'Be Vietnam Pro', sans-serif";
@@ -52,7 +52,7 @@ function signatureSvg(months: number[], seed: string, size: number): string {
     )
     .join("");
   return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${VIOLET}"/><stop offset="100%" stop-color="${CORAL}"/></linearGradient></defs>${paths}<circle cx="200" cy="200" r="5" fill="${TEXT}"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${GREY}"/><stop offset="100%" stop-color="${CORAL}"/></linearGradient></defs>${paths}<circle cx="200" cy="200" r="5" fill="${TEXT}"/></svg>`,
   );
 }
 
@@ -68,26 +68,26 @@ function monthDialSvg(months: number[], peak: number | null, size: number): stri
       const y1 = 200 + Math.sin(angle) * inner;
       const x2 = 200 + Math.cos(angle) * outer;
       const y2 = 200 + Math.sin(angle) * outer;
-      const colour = index === peak ? CORAL : VIOLET;
+      const colour = index === peak ? CORAL : GREY;
       return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${colour}" stroke-width="13" stroke-linecap="round"/>`;
     })
     .join("");
   return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><circle cx="200" cy="200" r="190" fill="${SURFACE_HIGH}"/><circle cx="200" cy="200" r="98" fill="none" stroke="${VIOLET}" stroke-width="3"/><circle cx="200" cy="200" r="140" fill="none" stroke="${HAIRLINE}" stroke-width="2"/><circle cx="200" cy="200" r="186" fill="none" stroke="${HAIRLINE}" stroke-width="2" stroke-dasharray="2 8"/>${bars}</svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><circle cx="200" cy="200" r="190" fill="${SURFACE_HIGH}"/><circle cx="200" cy="200" r="98" fill="none" stroke="${GREY}" stroke-width="3"/><circle cx="200" cy="200" r="140" fill="none" stroke="${HAIRLINE}" stroke-width="2"/><circle cx="200" cy="200" r="186" fill="none" stroke="${HAIRLINE}" stroke-width="2" stroke-dasharray="2 8"/>${bars}</svg>`,
   );
 }
 
 /**
- * The needle drop as on the card: a record ringed in violet, its sleeve leaning
+ * The needle drop as on the card: a record ringed in grey, its sleeve leaning
  * in front (a gradient sleeve; `Needle` lays the cover over it when there is one)
  * and the arm on it.
  */
 function needleSvg(size: number): string {
   const grooves = [118, 100, 82]
-    .map((r) => `<circle cx="232" cy="200" r="${r}" fill="none" stroke="rgba(244,242,255,0.08)" stroke-width="2"/>`)
+    .map((r) => `<circle cx="232" cy="200" r="${r}" fill="none" stroke="rgba(245, 245, 245,0.08)" stroke-width="2"/>`)
     .join("");
   return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${VIOLET}"/><stop offset="100%" stop-color="${CORAL}"/></linearGradient></defs><circle cx="232" cy="200" r="150" fill="none" stroke="${VIOLET}" stroke-width="3"/><circle cx="232" cy="200" r="138" fill="#0B0A12" stroke="${HAIRLINE}" stroke-width="2"/>${grooves}<circle cx="232" cy="200" r="44" fill="#D9D4F2" opacity="0.85"/><circle cx="232" cy="200" r="5" fill="${INK}"/><g transform="rotate(-8 128 214)"><rect x="34" y="120" width="188" height="188" rx="12" fill="url(#l)" stroke="${CORAL}" stroke-width="3"/><rect x="34" y="120" width="188" height="188" rx="12" fill="#FFFFFF" opacity="0.06"/></g><circle cx="364" cy="46" r="18" fill="#D9D4F2"/><line x1="364" y1="46" x2="318" y2="222" stroke="#B9B3D6" stroke-width="12" stroke-linecap="round"/><rect x="304" y="214" width="28" height="20" rx="4" fill="${CORAL}" transform="rotate(15 318 224)"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${GREY}"/><stop offset="100%" stop-color="${CORAL}"/></linearGradient></defs><circle cx="232" cy="200" r="150" fill="none" stroke="${GREY}" stroke-width="3"/><circle cx="232" cy="200" r="138" fill="#0D0D0D" stroke="${HAIRLINE}" stroke-width="2"/>${grooves}<circle cx="232" cy="200" r="44" fill="#D4D4D4" opacity="0.85"/><circle cx="232" cy="200" r="5" fill="${INK}"/><g transform="rotate(-8 128 214)"><rect x="34" y="120" width="188" height="188" rx="12" fill="url(#l)" stroke="${CORAL}" stroke-width="3"/><rect x="34" y="120" width="188" height="188" rx="12" fill="#FFFFFF" opacity="0.06"/></g><circle cx="364" cy="46" r="18" fill="#D4D4D4"/><line x1="364" y1="46" x2="318" y2="222" stroke="#B3B3B3" stroke-width="12" stroke-linecap="round"/><rect x="304" y="214" width="28" height="20" rx="4" fill="${CORAL}" transform="rotate(15 318 224)"/></svg>`,
   );
 }
 
@@ -125,13 +125,13 @@ function Needle({ size, cover }: { size: number; cover?: string | null }) {
 
 const initials = storyInitials;
 
-/** A record for the stems turntable: violet dotted and Tomato dashed rings, grooves, and the arm. */
+/** A record for the stems turntable: grey dotted and Tomato dashed rings, grooves, and the arm. */
 function turntableSvg(size: number): string {
   const grooves = [0.4, 0.34, 0.28]
-    .map((f) => `<circle cx="200" cy="200" r="${f * 400}" fill="none" stroke="rgba(244,242,255,0.08)" stroke-width="2" stroke-dasharray="${f > 0.3 ? "10 8" : "none"}"/>`)
+    .map((f) => `<circle cx="200" cy="200" r="${f * 400}" fill="none" stroke="rgba(245, 245, 245,0.08)" stroke-width="2" stroke-dasharray="${f > 0.3 ? "10 8" : "none"}"/>`)
     .join("");
   return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><radialGradient id="v" cx="0.4" cy="0.35" r="0.8"><stop offset="0%" stop-color="#22202e"/><stop offset="75%" stop-color="#0b0a12"/></radialGradient></defs><circle cx="200" cy="200" r="196" fill="#15141d" stroke="${HAIRLINE}" stroke-width="2"/><circle cx="200" cy="200" r="182" fill="none" stroke="${CORAL}" stroke-width="4" stroke-dasharray="16 10"/><circle cx="200" cy="200" r="170" fill="url(#v)"/><circle cx="200" cy="200" r="164" fill="none" stroke="${VIOLET}" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>${grooves}</svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><radialGradient id="v" cx="0.4" cy="0.35" r="0.8"><stop offset="0%" stop-color="#222222"/><stop offset="75%" stop-color="#0D0D0D"/></radialGradient></defs><circle cx="200" cy="200" r="196" fill="#151515" stroke="${HAIRLINE}" stroke-width="2"/><circle cx="200" cy="200" r="182" fill="none" stroke="${CORAL}" stroke-width="4" stroke-dasharray="16 10"/><circle cx="200" cy="200" r="170" fill="url(#v)"/><circle cx="200" cy="200" r="164" fill="none" stroke="${GREY}" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>${grooves}</svg>`,
   );
 }
 
@@ -156,11 +156,11 @@ function momentSvg(shares: Record<"morning" | "afternoon" | "evening" | "night",
     .map((m) => {
       const share = (shares[m] ?? 0) / total;
       const isTop = m === top;
-      return `<path d="${arcPath(200, 200, 142, start[m] + 4, start[m] + 86)}" fill="none" stroke="${isTop ? "url(#m)" : VIOLET}" stroke-opacity="${isTop ? 1 : (0.25 + share).toFixed(2)}" stroke-width="${(6 + share * 26).toFixed(1)}" stroke-linecap="round"/>`;
+      return `<path d="${arcPath(200, 200, 142, start[m] + 4, start[m] + 86)}" fill="none" stroke="${isTop ? "url(#m)" : GREY}" stroke-opacity="${isTop ? 1 : (0.25 + share).toFixed(2)}" stroke-width="${(6 + share * 26).toFixed(1)}" stroke-linecap="round"/>`;
     })
     .join("");
   return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${VIOLET}"/><stop offset="100%" stop-color="${CORAL}"/></linearGradient></defs><circle cx="200" cy="200" r="170" fill="rgba(8,8,15,0.55)" stroke="${HAIRLINE}"/><circle cx="200" cy="200" r="112" fill="none" stroke="${HAIRLINE}"/>${arcs}<circle cx="200" cy="200" r="64" fill="#16141F" stroke="${VIOLET}" stroke-width="2"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${GREY}"/><stop offset="100%" stop-color="${CORAL}"/></linearGradient></defs><circle cx="200" cy="200" r="170" fill="rgba(10, 10, 10,0.55)" stroke="${HAIRLINE}"/><circle cx="200" cy="200" r="112" fill="none" stroke="${HAIRLINE}"/>${arcs}<circle cx="200" cy="200" r="64" fill="#161616" stroke="${GREY}" stroke-width="2"/></svg>`,
   );
 }
 
@@ -171,19 +171,19 @@ function patchbaySvg(started: number, published: number, width: number): string 
   const wires = Array.from({ length: inputs }, (_, index) => {
     const y = 30 + index * (160 / Math.max(1, inputs - 1 || 1));
     const isDraft = index >= inputs - Math.min(inputs, drafts) && published > 0;
-    const stroke = index % 2 ? VIOLET_TEXT : index === 0 ? VIOLET : CORAL;
-    return `<path d="M 52 ${y} C 190 ${y}, 220 110, 318 110" fill="none" stroke="${stroke}" stroke-width="2.5" ${isDraft ? 'stroke-dasharray="5 6"' : ""} stroke-opacity="${isDraft ? 0.55 : 0.95}"/><circle cx="42" cy="${y}" r="9" fill="#16141F" stroke="${index % 2 ? VIOLET_TEXT : VIOLET}" stroke-width="2.5"/>`;
+    const stroke = index % 2 ? GREY_SOFT : index === 0 ? GREY : CORAL;
+    return `<path d="M 52 ${y} C 190 ${y}, 220 110, 318 110" fill="none" stroke="${stroke}" stroke-width="2.5" ${isDraft ? 'stroke-dasharray="5 6"' : ""} stroke-opacity="${isDraft ? 0.55 : 0.95}"/><circle cx="42" cy="${y}" r="9" fill="#161616" stroke="${index % 2 ? GREY_SOFT : GREY}" stroke-width="2.5"/>`;
   }).join("");
   const height = (width * 220) / 400;
   return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 400 220">${wires}<circle cx="340" cy="110" r="40" fill="#16141F" stroke="${CORAL}" stroke-width="2.5"/><circle cx="340" cy="110" r="50" fill="none" stroke="${CORAL}" stroke-opacity="0.35"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 400 220">${wires}<circle cx="340" cy="110" r="40" fill="#161616" stroke="${CORAL}" stroke-width="2.5"/><circle cx="340" cy="110" r="50" fill="none" stroke="${CORAL}" stroke-opacity="0.35"/></svg>`,
   );
 }
 
 /** The tonearm alone, on the turntable's 400 grid. */
 function armSvg(size: number): string {
   return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><circle cx="352" cy="40" r="20" fill="#D9D4F2"/><line x1="352" y1="40" x2="290" y2="230" stroke="#B9B3D6" stroke-width="12" stroke-linecap="round"/><rect x="276" y="222" width="30" height="20" rx="4" fill="${CORAL}" transform="rotate(18 290 232)"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><circle cx="352" cy="40" r="20" fill="#D4D4D4"/><line x1="352" y1="40" x2="290" y2="230" stroke="#B3B3B3" stroke-width="12" stroke-linecap="round"/><rect x="276" y="222" width="30" height="20" rx="4" fill="${CORAL}" transform="rotate(18 290 232)"/></svg>`,
   );
 }
 
@@ -194,7 +194,7 @@ function linkSvg(link: "crossfader" | "cable", width: number, height: number): s
   const body =
     link === "crossfader"
       ? `<rect x="120" y="${h / 2 - 3}" width="160" height="6" rx="3" fill="${HAIRLINE}"/><rect x="186" y="${h / 2 - 12}" width="28" height="24" rx="5" fill="${CORAL}"/>`
-      : `<path d="M 80 2 C 80 ${h}, 320 ${h}, 320 2" fill="none" stroke="${CORAL}" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="4" r="7" fill="${CORAL}"/><circle cx="320" cy="4" r="7" fill="${VIOLET}"/>`;
+      : `<path d="M 80 2 C 80 ${h}, 320 ${h}, 320 2" fill="none" stroke="${CORAL}" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="4" r="7" fill="${CORAL}"/><circle cx="320" cy="4" r="7" fill="${GREY}"/>`;
   return svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${w} ${h.toFixed(1)}">${body}</svg>`);
 }
 
@@ -218,7 +218,7 @@ function Label({ size, left, top, cover, text }: { size: number; left: number; t
         width: size,
         height: size,
         borderRadius: 999,
-        background: `linear-gradient(135deg, ${VIOLET}, ${CORAL})`,
+        background: `${SURFACE_HIGH}`,
         color: TEXT,
         fontWeight: 800,
         fontSize: size * 0.34,
@@ -254,7 +254,7 @@ function Deck({ size, value, label, ring }: { size: number; value: string; label
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "#14131C",
+          background: "#141414",
           border: `2px solid ${HAIRLINE}`,
           color: TEXT,
         }}
@@ -270,7 +270,7 @@ function Deck({ size, value, label, ring }: { size: number; value: string; label
 function orbitSvg(count: number, size: number): string {
   const rings = [0.46, 0.36, 0.26];
   const ringSvg = rings
-    .map((f, i) => `<circle cx="200" cy="200" r="${f * 400}" fill="none" stroke="${i === 0 ? VIOLET : HAIRLINE}" stroke-width="2" ${i === 0 ? 'stroke-dasharray="3 9" stroke-linecap="round"' : ""}/>`)
+    .map((f, i) => `<circle cx="200" cy="200" r="${f * 400}" fill="none" stroke="${i === 0 ? GREY : HAIRLINE}" stroke-width="2" ${i === 0 ? 'stroke-dasharray="3 9" stroke-linecap="round"' : ""}/>`)
     .join("");
   const dots: string[] = [];
   const shown = Math.min(Math.max(count, 0), 36);
@@ -280,22 +280,22 @@ function orbitSvg(count: number, size: number): string {
     const x = 200 + Math.cos(angle) * ring * 400;
     const y = 200 + Math.sin(angle) * ring * 400;
     const r = i === 0 ? 11 : 4 + ((i * 7) % 5);
-    const fill = i === 0 ? CORAL : i % 4 === 1 ? VIOLET_TEXT : i % 4 === 2 ? VIOLET : "rgba(244,242,255,0.55)";
+    const fill = i === 0 ? CORAL : i % 4 === 1 ? GREY_SOFT : i % 4 === 2 ? GREY : "rgba(245, 245, 245,0.55)";
     dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"/>`);
   }
   return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400">${ringSvg}<circle cx="200" cy="200" r="78" fill="#0B0A12" stroke="${HAIRLINE}" stroke-width="2"/>${dots.join("")}</svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400">${ringSvg}<circle cx="200" cy="200" r="78" fill="#0D0D0D" stroke="${HAIRLINE}" stroke-width="2"/>${dots.join("")}</svg>`,
   );
 }
 
 /** A vinyl record (grooves, no label): the label sits on top as a box. */
 function vinylSvg(size: number, ring: string | null): string {
   const grooves = [0.46, 0.4, 0.34, 0.28]
-    .map((f) => `<circle cx="100" cy="100" r="${f * 200}" fill="none" stroke="rgba(244,242,255,0.07)" stroke-width="1.5"/>`)
+    .map((f) => `<circle cx="100" cy="100" r="${f * 200}" fill="none" stroke="rgba(245, 245, 245,0.07)" stroke-width="1.5"/>`)
     .join("");
   const edge = ring ? `<circle cx="100" cy="100" r="98" fill="none" stroke="${ring}" stroke-width="3"/>` : "";
   return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 200 200"><defs><radialGradient id="v" cx="0.35" cy="0.3" r="0.8"><stop offset="0%" stop-color="#2a2836"/><stop offset="70%" stop-color="#0b0a12"/></radialGradient></defs><circle cx="100" cy="100" r="96" fill="url(#v)" stroke="${HAIRLINE}" stroke-width="1.5"/>${grooves}${edge}</svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 200 200"><defs><radialGradient id="v" cx="0.35" cy="0.3" r="0.8"><stop offset="0%" stop-color="#2B2B2B"/><stop offset="70%" stop-color="#0D0D0D"/></radialGradient></defs><circle cx="100" cy="100" r="96" fill="url(#v)" stroke="${HAIRLINE}" stroke-width="1.5"/>${grooves}${edge}</svg>`,
   );
 }
 
@@ -336,7 +336,7 @@ function Records({ artists, scale, wide }: { artists: Array<{ name: string; shar
                   width: label,
                   height: label,
                   borderRadius: 999,
-                  background: `linear-gradient(135deg, ${VIOLET}, ${CORAL})`,
+                  background: `${SURFACE_HIGH}`,
                   color: TEXT,
                   fontWeight: 800,
                   fontSize: label * 0.34,
@@ -387,7 +387,7 @@ function Visual({
             padding: 20 * scale,
             borderRadius: 32 * scale,
             border: `2px solid ${HAIRLINE}`,
-            background: "#0B0A12",
+            background: "#0D0D0D",
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
@@ -497,7 +497,7 @@ function Visual({
       );
     case "words": {
       const stems = kind === "stems";
-      const dots = [CORAL, VIOLET, VIOLET_TEXT, "#FFB199", "#5B3DE0"];
+      const dots = [CORAL, GREY, GREY_SOFT, "#FFB199", "#5C5C5C"];
       return (
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: wide ? "flex-start" : "center", gap: 16 * scale, maxWidth: wide ? 520 : 880 * scale }}>
           {visual.words.map((word, index) => {
@@ -558,13 +558,13 @@ function Visual({
             {[0, 1, 2, 3].map((line) => (
               <div
                 key={line}
-                style={{ display: "flex", whiteSpace: "nowrap", fontFamily: SERIF, fontStyle: "italic", fontWeight: 700, fontSize: side * 0.13, color: line % 2 ? CORAL : VIOLET_TEXT, marginLeft: line % 2 ? -side * 0.4 : 0 }}
+                style={{ display: "flex", whiteSpace: "nowrap", fontFamily: SERIF, fontStyle: "italic", fontWeight: 700, fontSize: side * 0.13, color: line % 2 ? CORAL : GREY_SOFT, marginLeft: line % 2 ? -side * 0.4 : 0 }}
               >
                 {row}
               </div>
             ))}
           </div>
-          <div style={{ display: "flex", position: "relative", width: side, height: side, borderRadius: side * 0.06, border: `3px solid ${CORAL}`, overflow: "hidden", background: `linear-gradient(135deg, ${VIOLET}, ${CORAL})` }}>
+          <div style={{ display: "flex", position: "relative", width: side, height: side, borderRadius: side * 0.06, border: `3px solid ${CORAL}`, overflow: "hidden", background: `${SURFACE_HIGH}` }}>
             {visual.cover ? (
               // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
               <img src={visual.cover} width={side} height={side} alt="" style={{ width: side, height: side, objectFit: "cover" }} />
@@ -581,7 +581,7 @@ function Visual({
                 justifyContent: "center",
                 padding: `${plateFont * 0.35}px ${plateFont * 0.6}px`,
                 borderRadius: side * 0.04,
-                background: "rgba(8,8,15,0.82)",
+                background: "rgba(10, 10, 10,0.82)",
                 border: `1px solid ${HAIRLINE}`,
                 fontFamily: SERIF,
                 fontStyle: "italic",
@@ -677,7 +677,7 @@ function Visual({
               <img src={orbitSvg(visual.count, size)} width={size} height={size} alt="" />
               <div style={{ position: "absolute", left: 0, top: 0, width: size, height: size, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
                 <div style={{ display: "flex", fontWeight: 800, fontSize: size * 0.11, lineHeight: 1 }}>{visual.value}</div>
-                <div style={{ display: "flex", fontFamily: MONO, fontSize: size * 0.035, color: VIOLET_TEXT, letterSpacing: "0.08em", textTransform: "uppercase", marginTop: size * 0.015 }}>{visual.label}</div>
+                <div style={{ display: "flex", fontFamily: MONO, fontSize: size * 0.035, color: GREY_SOFT, letterSpacing: "0.08em", textTransform: "uppercase", marginTop: size * 0.015 }}>{visual.label}</div>
               </div>
             </div>
           )}
@@ -687,7 +687,7 @@ function Visual({
                 const tile = (wide ? 80 : 200) * scale;
                 return (
                   <div key={`${pick.title}-${pick.detail}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: tile + 20 * scale }}>
-                    <div style={{ display: "flex", width: tile, height: tile, borderRadius: 14 * scale, overflow: "hidden", alignItems: "center", justifyContent: "center", background: `linear-gradient(135deg, ${VIOLET}, ${CORAL})`, fontWeight: 800, fontSize: tile * 0.3 }}>
+                    <div style={{ display: "flex", width: tile, height: tile, borderRadius: 14 * scale, overflow: "hidden", alignItems: "center", justifyContent: "center", background: `${SURFACE_HIGH}`, fontWeight: 800, fontSize: tile * 0.3 }}>
                       {pick.cover ? (
                         // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
                         <img src={pick.cover} width={tile} height={tile} alt="" style={{ width: tile, height: tile, objectFit: "cover" }} />
@@ -708,13 +708,13 @@ function Visual({
     case "decks": {
       const size = Math.round(objectSize * (wide ? 0.62 : 0.6));
       if (visual.link === "crossfader") {
-        // As on the card: violet deck A, the BLEND fader between, Tomato deck B.
+        // As on the card: grey deck A, the BLEND fader between, Tomato deck B.
         const deck = Math.round(objectSize * (wide ? 0.5 : 0.46));
         const fader = deck * 0.5;
         const font = Math.max(11, deck * 0.07);
         return (
           <div style={{ display: "flex", alignItems: "center", gap: deck * 0.06 }}>
-            <Deck size={deck} value={visual.left.value} label={visual.left.label} ring={VIOLET} />
+            <Deck size={deck} value={visual.left.value} label={visual.left.label} ring={GREY} />
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: fader }}>
               <div style={{ display: "flex", position: "relative", alignItems: "center", justifyContent: "center", width: fader, height: font * 2 }}>
                 <div style={{ position: "absolute", left: 0, top: font - 3, width: fader, height: 6, borderRadius: 3, background: HAIRLINE }} />
@@ -747,7 +747,7 @@ function Visual({
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap }}>
             <Deck size={size} value={visual.left.value} label={visual.left.label} ring={CORAL} />
-            <Deck size={size} value={visual.right.value} label={visual.right.label} ring={VIOLET} />
+            <Deck size={size} value={visual.right.value} label={visual.right.label} ring={GREY} />
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
           <img src={linkSvg("cable", size * 2 + gap, size * 0.34)} width={size * 2 + gap} height={size * 0.34} alt="" />
@@ -858,7 +858,6 @@ export function StoryImage({
           borderRadius: (wide ? 28 : 48) * scale,
           border: `2px solid ${HAIRLINE}`,
           backgroundColor: SURFACE,
-          backgroundImage: "radial-gradient(circle at 50% 46%, rgba(124,92,255,0.16) 0%, transparent 62%)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14 * scale, fontFamily: MONO, fontSize: (wide ? 18 : 28) * scale, letterSpacing: "0.16em", color: MUTED }}>
@@ -886,7 +885,7 @@ export function StoryImage({
             <div style={{ display: "flex", fontWeight: 800, fontSize: (wide ? 24 : 38) * scale }}>Resonate</div>
             <div style={{ display: "flex", color: MUTED, fontSize: (wide ? 17 : 26) * scale }}>A music streaming app in development</div>
           </div>
-          <div style={{ display: "flex", fontFamily: MONO, color: VIOLET_TEXT, fontSize: (wide ? 16 : 24) * scale }}>{site}</div>
+          <div style={{ display: "flex", fontFamily: MONO, color: GREY_SOFT, fontSize: (wide ? 16 : 24) * scale }}>{site}</div>
         </div>
       </div>
     </div>

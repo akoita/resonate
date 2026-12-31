@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { OpenApiController, WellKnownController } from '../modules/openapi/openapi.controller';
@@ -14,7 +14,6 @@ function createMockConfig(overrides: Partial<X402Config> = {}): X402Config {
     facilitatorUrl: 'https://facilitator.payai.network',
     network: 'eip155:8453',
     chainId: 8453,
-    contractSettlementEnabled: false,
     ...overrides,
   } as X402Config;
 }
@@ -195,7 +194,7 @@ describe('OpenApiService', () => {
         }),
       ]),
     );
-    expect(doc.licenseTiers).toEqual(['personal', 'remix', 'commercial']);
+    expect(doc.licenseTiers).toEqual(['personal', 'remix']);
     // #2821: the listener endpoint takes no payment; producers use /mcp/pro.
     expect(doc.payment).toEqual({ enabled: false, producerEndpoint: 'http://localhost:3000/mcp/pro' });
     expect(doc.toolDetails.every((detail: { payment: string }) => detail.payment === 'free')).toBe(true);
@@ -297,7 +296,7 @@ describe('OpenApiController', () => {
         }),
         tools: ['catalog.search', 'track.about', 'artist.about', 'catalog.card', 'library.playlists', 'playlist.card', 'library.save_track', 'artist.follow', 'playlist.create', 'playlist.add_tracks', 'playback.play', 'playback.devices', 'player.load', 'player.report', 'player.state', 'player.queue', 'player.take_queue', 'taste.summary', 'resonance.year', 'listening.stats', 'focus.start', 'focus.status', 'focus.end'],
         capabilitySchemaVersion: 'resonate-mcp-capabilities/v1',
-        licenseTiers: ['personal', 'remix', 'commercial'],
+        licenseTiers: ['personal', 'remix'],
         payment: { enabled: false, producerEndpoint: 'http://public.example.test/mcp/pro' },
         producer: expect.objectContaining({
           endpoint: 'http://public.example.test/mcp/pro',

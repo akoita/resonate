@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import {
   describeAccountBanner,
@@ -49,6 +50,7 @@ export default function AccountStatusBanner() {
 
 /** Presentational, so the copy can be asserted without a session. */
 export function AccountStatusBannerView({ status }: { status: OwnAccountStatus | null }) {
+  const t = useTranslations("AccountStatus");
   const copy = describeAccountBanner(status);
   if (!copy) return null;
   return (
@@ -74,7 +76,7 @@ export function AccountStatusBannerView({ status }: { status: OwnAccountStatus |
       </p>
       <span style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
         <Link href="/help/account-suspension" style={{ textDecoration: "underline" }}>
-          What this means and how to appeal
+          {t("learnMore")}
         </Link>
       </span>
     </section>

@@ -6,7 +6,7 @@ import {
   bandForEnergy,
   bandForTempo,
   EMPTY_MEASURED_TRACK_FEATURES,
-  MeasuredTrackFeatures,
+  type MeasuredTrackFeatures,
   measuredTrackFeatures,
 } from "./measured_track_features";
 

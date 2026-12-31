@@ -9,12 +9,17 @@ import {
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import {
-  PunchlineMomentCollectedEvent,
-  PunchlineSetCompletedEvent,
+  type PunchlineMomentCollectedEvent,
+  type PunchlineSetCompletedEvent,
 } from "../../events/event_types";
 import { EventBus } from "../shared/event_bus";
 import { PUNCHLINE_RIGHTS_SUMMARY } from "./punchline-rights";
 import { PunchlineUnlockService } from "./punchline-unlock.service";
+import {
+  PUNCHLINE_CLAIM_RULE_NOT_EARNED_MESSAGE,
+  hasEarnedClaim,
+  readClaimRule,
+} from "./punchline-claim-rule";
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import {
   evaluatePurchaseDelivery,
@@ -52,6 +57,7 @@ export type PunchlineCollectErrorCode =
   | "sold_out"
   | "already_collected"
   | "payment_required"
+  | "not_earned"
   | "paid_but_unfulfilled"
   | "collect_failed";
 
@@ -120,6 +126,21 @@ export class PunchlineCollectService {
       );
     }
 
+    // #3144: a moment reserved for fans who earned it. A stored rule this
+    // version does not know stays closed rather than open to everyone.
+    const claimRule = readClaimRule(moment.claimRule);
+    if (
+      claimRule !== "open" &&
+      (claimRule === null || !(await hasEarnedClaim(userId, claimRule, moment.drop)))
+    ) {
+      throw new PunchlineCollectException(
+        "not_earned",
+        claimRule
+          ? PUNCHLINE_CLAIM_RULE_NOT_EARNED_MESSAGE[claimRule]
+          : "This moment is reserved and can't be claimed yet.",
+      );
+    }
+
     const wallet = this.normalizeWallet(options?.collectorWallet);
 
     const collectible = await this.allocateEdition(userId, moment.id, {
@@ -131,6 +152,29 @@ export class PunchlineCollectService {
     });
 
     return this.finalizeCollect(userId, moment, collectible);
+  }
+
+  /**
+   * Whether the calling fan has earned a moment's claim (#3144), so the collect
+   * surface can say how to earn it before the fan tries. Says nothing about
+   * editions left or whether the fan already holds one.
+   */
+  async getClaimStatus(userId: string, momentId: string) {
+    const moment = await prisma.punchlineMoment.findUnique({
+      where: { id: momentId },
+      select: {
+        id: true,
+        claimRule: true,
+        drop: { select: { trackId: true, artistId: true, status: true } },
+      },
+    });
+    if (!moment || moment.drop.status !== "published") {
+      throw new NotFoundException(`Moment ${momentId} was not found.`);
+    }
+    const claimRule = readClaimRule(moment.claimRule);
+    const earned =
+      claimRule !== null && (await hasEarnedClaim(userId, claimRule, moment.drop));
+    return { momentId: moment.id, claimRule: claimRule ?? "reserved", earned };
   }
 
   /**

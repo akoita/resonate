@@ -43,7 +43,14 @@ describe("composition drafts (#2669)", () => {
       iswc: "T-034.524.680-1",
       coverOrSamples: false,
       coverNote: null,
+      reuseAuthorized: false,
     });
+  });
+
+  it("sends the reuse declaration only for an original song (#3009)", () => {
+    const base = { ...EMPTY_COMPOSITION_DRAFT, writers: [], selfPublished: true, reuseAuthorized: true };
+    expect(toCompositionInput(base)?.reuseAuthorized).toBe(true);
+    expect(toCompositionInput({ ...base, coverOrSamples: true })?.reuseAuthorized).toBe(false);
   });
 
   it("explains share, code and name problems", () => {
@@ -102,5 +109,10 @@ describe("composition drafts (#2669)", () => {
     );
     expect(formatIswc("T0345246801")).toBe("T-034.524.680-1");
     expect(formatIswc(null)).toBe("");
+  });
+
+  it("asks for writers before the reuse agreement can be sent (#3009)", () => {
+    const draft = { ...draftFromComposition(null), reuseAuthorized: true };
+    expect(validateCompositionDraft(draft).writers).toMatch(/writers/);
   });
 });

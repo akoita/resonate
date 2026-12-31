@@ -21,7 +21,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent, #7c5cff);
+  color: var(--accent, var(--r-on-surface-variant));
 }
 
 .title {
@@ -31,7 +31,7 @@
 }
 
 .client {
-  color: var(--accent, #7c5cff);
+  color: var(--accent, var(--r-on-surface-variant));
   overflow-wrap: anywhere;
 }
 
@@ -99,4 +99,23 @@
   .actions > * {
     flex: 1 1 auto;
   }
+}
+
+/* #3004: the Claude sign-in note sits above the card. */
+.stack {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.5;
 }

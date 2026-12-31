@@ -71,6 +71,13 @@ These decisions sit under the accepted business-model decisions
   behind a quote step; Sonic Radar stops being a purchase log (ADR-TE-5,
   [RFC §6](../rfc/taste-engine.md)); external agents keep the same quote,
   receipt and error contract.
+- **Update 2026-12-26 (owner decision):** the agent wallet, its session keys
+  and the agent's ERC-4337 purchase path were removed, because a key held by
+  the server could pay without a person approving each purchase. Points 1, 2
+  and 4 are unchanged. Point 3 (bounded watching) keeps its rule, but its
+  auto-buy part no longer has a mechanism and needs a new decision before it is
+  built. A person still buys in the app with their own account, or by sending
+  payment for a priced quote (x402).
 
 ## ADR-TE-2 — No ranking for sale, and public recommendation rules
 
@@ -199,6 +206,11 @@ These decisions sit under the accepted business-model decisions
   Scout or Listener Pro readiness.
 - **Consequences:** related open issues are relabeled or closed with a pointer
   to this decision; the AI DJ feature pages mark those slices as frozen.
+- **Update 2026-12-26 (owner decision):** the ERC-8004 identity and reputation
+  publishing code was removed, because it signed with the agent session key
+  that was removed the same day (see ADR-TE-1). The freeze is unchanged: work
+  resumes only through a new ADR that names a user and a revenue line. The
+  reputation snapshot computed by the backend stays.
 
 ## ADR-TE-7 — A stem purchase sells a license, and artists can supply official stems
 

@@ -9,9 +9,6 @@
 
 export const FIRST_SESSION_TIP_STORAGE_KEY = "resonate.dj.firstSessionTipDismissed";
 
-/** The example the tip suggests; the parser reads it fully (see `agentFirstSessionTip.test.ts`). */
-export const FIRST_SESSION_TIP_EXAMPLE = "Afrobeats, chill";
-
 /**
  * Whether the tip should stay hidden. When storage cannot be read, the answer is "dismissed":
  * a tip that cannot be remembered would otherwise come back on every visit.

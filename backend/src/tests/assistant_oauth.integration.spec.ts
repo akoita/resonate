@@ -7,7 +7,7 @@
  */
 import { createHash, randomBytes } from "crypto";
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { prisma } from "../db/prisma";
 import { McpController } from "../modules/mcp/mcp.controller";
 import { McpService } from "../modules/mcp/mcp.service";
@@ -20,6 +20,7 @@ import {
 import { AssistantOAuthService } from "../modules/assistant_auth/assistant_oauth.service";
 import { MCP_PROTOCOL_VERSION } from "../modules/mcp/mcp.constants";
 import { MCP_CARD_RESOURCE_URI } from "../modules/mcp/mcp-card";
+import { REFRESH_REUSE_WINDOW_SECONDS } from "../modules/assistant_auth/assistant_oauth.adapter";
 import { McpListenerToolsService } from "../modules/mcp/mcp-listener-tools.service";
 import { FocusSessionsService } from "../modules/mcp/focus_sessions.service";
 import { FocusSessionsController } from "../modules/mcp/focus_sessions.controller";
@@ -38,6 +39,23 @@ import { ListeningStatsService } from "../modules/listening_stats/listening_stat
 import { YearRecapService } from "../modules/listening_stats/year_recap.service";
 
 const TEST_PREFIX = `assistant_oauth_${Date.now()}_`;
+
+/**
+ * Retries an assertion until it passes. Confirming a play is handled off the
+ * event bus after `confirmCommand` returns, so a fixed sleep races on a busy
+ * runner; poll for the outcome instead.
+ */
+async function eventually<T>(assertion: () => Promise<T>, timeoutMs = 5_000): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      return await assertion();
+    } catch (error) {
+      if (Date.now() >= deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  }
+}
 // The in-chat player's plays go through the web player's analytics calls.
 const playStats = {
   recordPlaybackLifecycle: jest.fn(async () => ({ status: "ok" })),
@@ -271,7 +289,21 @@ describe("assistant sign-in (integration)", () => {
         resource: RESOURCE,
       })
       .expect(200);
-    return { details: details.body, token: token.body as Record<string, string> };
+    return { details: details.body, token: token.body as Record<string, string>, code, verifier };
+  }
+
+  /** Moves every spent refresh token of the test listener this many seconds into the past. */
+  async function ageSpentRefreshTokens(seconds: number): Promise<void> {
+    const spent = await prisma.assistantOAuthRecord.findMany({
+      where: { kind: "RefreshToken", accountId: USER_ID, consumedAt: { not: null } },
+      select: { id: true, consumedAt: true },
+    });
+    for (const row of spent) {
+      await prisma.assistantOAuthRecord.update({
+        where: { kind_id: { kind: "RefreshToken", id: row.id } },
+        data: { consumedAt: new Date(row.consumedAt!.getTime() - seconds * 1000) },
+      });
+    }
   }
 
   async function mcpSession(accessToken?: string): Promise<string> {
@@ -449,6 +481,8 @@ describe("assistant sign-in (integration)", () => {
       .send({ grant_type: "refresh_token", refresh_token: token.refresh_token, client_id: clientId, resource: RESOURCE })
       .expect(200);
     expect(refreshed.body.refresh_token).not.toBe(token.refresh_token);
+    // Past the reuse window (#3170), presenting the spent token is refused.
+    await ageSpentRefreshTokens(REFRESH_REUSE_WINDOW_SECONDS + 1);
     await request(app.getHttpServer())
       .post("/oauth/token")
       .type("form")
@@ -486,6 +520,133 @@ describe("assistant sign-in (integration)", () => {
       await prisma.assistantAuditEvent.findMany({ where: { userId: USER_ID, clientId }, orderBy: { createdAt: "asc" } })
     ).map((event) => event.action);
     expect(actions).toEqual(expect.arrayContaining(["granted", "token_issued", "token_refreshed", "revoked"]));
+  });
+
+  describe("refresh reuse window (#3170)", () => {
+    const refresh = (clientId: string, refreshToken: string) =>
+      request(app.getHttpServer())
+        .post("/oauth/token")
+        .type("form")
+        .send({ grant_type: "refresh_token", refresh_token: refreshToken, client_id: clientId, resource: RESOURCE });
+    const connected = async (clientName: string) => {
+      const listed = await request(app.getHttpServer())
+        .get("/assistant-auth/connections")
+        .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+        .expect(200);
+      return listed.body.connections.some((c: { clientName: string }) => c.clientName === clientName);
+    };
+
+    it("keeps the connection when an assistant refreshes from several requests at once", async () => {
+      const clientId = await registerClient("Parallel Assistant");
+      const { token } = await signIn(clientId, "library:read offline_access");
+      const results = await Promise.all([1, 2, 3].map(() => refresh(clientId, token.refresh_token)));
+      expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
+      expect(await connected("Parallel Assistant")).toBe(true);
+      // One chain, not three: every answer carries the same new refresh token,
+      // whichever answer the assistant keeps.
+      const successors = new Set(results.map((r) => r.body.refresh_token));
+      expect(successors.size).toBe(1);
+      expect(successors.has(token.refresh_token)).toBe(false);
+      for (const result of results) {
+        const sessionId = await mcpSession(result.body.access_token);
+        await callTool(sessionId, "library.playlists", result.body.access_token).expect(200);
+      }
+      // One more, a moment later and still inside the window: the same successor again.
+      const later = await refresh(clientId, token.refresh_token).expect(200);
+      expect(successors.has(later.body.refresh_token)).toBe(true);
+      // The grant holds one live refresh token.
+      const live = await prisma.assistantOAuthRecord.count({
+        where: { kind: "RefreshToken", accountId: USER_ID, consumedAt: null, payload: { path: ["clientId"], equals: clientId } },
+      });
+      expect(live).toBe(1);
+      // The shared successor refreshes normally.
+      await refresh(clientId, later.body.refresh_token).expect(200);
+      expect(await connected("Parallel Assistant")).toBe(true);
+    });
+
+    it("still catches a copied token replayed inside the window, at the next refresh", async () => {
+      const clientId = await registerClient("Copied Assistant");
+      const { token } = await signIn(clientId, "library:read offline_access");
+      // The assistant refreshes; a thief replays the same token seconds later.
+      const assistant = await refresh(clientId, token.refresh_token).expect(200);
+      const thief = await refresh(clientId, token.refresh_token).expect(200);
+      // The thief gets no chain of its own: only the assistant's successor.
+      expect(thief.body.refresh_token).toBe(assistant.body.refresh_token);
+      // Later the assistant refreshes with that successor, as usual.
+      const next = await refresh(clientId, assistant.body.refresh_token).expect(200);
+      expect(next.body.refresh_token).not.toBe(assistant.body.refresh_token);
+      // The thief uses its copy after the window: that is reuse, and it ends everything.
+      await ageSpentRefreshTokens(REFRESH_REUSE_WINDOW_SECONDS + 1);
+      await refresh(clientId, thief.body.refresh_token).expect(400);
+      expect(await connected("Copied Assistant")).toBe(false);
+      await refresh(clientId, next.body.refresh_token).expect(400);
+      const sessionId = await mcpSession();
+      await callTool(sessionId, "library.playlists", thief.body.access_token).expect(401);
+    });
+
+    it("ends the connection when the thief uses the shared token first", async () => {
+      const clientId = await registerClient("Raced Assistant");
+      const { token } = await signIn(clientId, "library:read offline_access");
+      const assistant = await refresh(clientId, token.refresh_token).expect(200);
+      const thief = await refresh(clientId, token.refresh_token).expect(200);
+      await refresh(clientId, thief.body.refresh_token).expect(200);
+      await ageSpentRefreshTokens(REFRESH_REUSE_WINDOW_SECONDS + 1);
+      // The assistant's own next refresh is now the reuse, so the person is asked to connect again.
+      await refresh(clientId, assistant.body.refresh_token).expect(400);
+      expect(await connected("Raced Assistant")).toBe(false);
+    });
+
+    it("ends the connection when a spent refresh token comes back after the window", async () => {
+      const clientId = await registerClient("Late Assistant");
+      const { token } = await signIn(clientId, "library:read offline_access");
+      const first = await refresh(clientId, token.refresh_token).expect(200);
+      await ageSpentRefreshTokens(REFRESH_REUSE_WINDOW_SECONDS + 1);
+      const late = await refresh(clientId, token.refresh_token).expect(400);
+      expect(late.body.error).toBe("invalid_grant");
+      expect(await connected("Late Assistant")).toBe(false);
+      // The tokens the real client got from that refresh die with the grant.
+      await refresh(clientId, first.body.refresh_token).expect(400);
+      const sessionId = await mcpSession();
+      await callTool(sessionId, "library.playlists", first.body.access_token).expect(401);
+    });
+
+    it("does not let repeated use move the window", async () => {
+      const clientId = await registerClient("Replaying Assistant");
+      const { token } = await signIn(clientId, "library:read offline_access");
+      await refresh(clientId, token.refresh_token).expect(200);
+      // 20 s after the first use: still accepted, and that use must not restart the clock.
+      await ageSpentRefreshTokens(20);
+      await refresh(clientId, token.refresh_token).expect(200);
+      const spent = await prisma.assistantOAuthRecord.findMany({
+        where: { kind: "RefreshToken", accountId: USER_ID, consumedAt: { not: null } },
+        select: { consumedAt: true },
+      });
+      const oldest = Math.min(...spent.map((row) => row.consumedAt!.getTime()));
+      expect(Date.now() - oldest).toBeGreaterThanOrEqual(20_000);
+      // 20 s more: 40 s after the first use, so it is reuse again.
+      await ageSpentRefreshTokens(20);
+      await refresh(clientId, token.refresh_token).expect(400);
+      expect(await connected("Replaying Assistant")).toBe(false);
+    });
+
+    it("leaves an authorization code single use", async () => {
+      const clientId = await registerClient("Code Assistant");
+      const { code, verifier } = await signIn(clientId, "library:read offline_access");
+      const again = await request(app.getHttpServer())
+        .post("/oauth/token")
+        .type("form")
+        .send({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: REDIRECT_URI,
+          client_id: clientId,
+          code_verifier: verifier,
+          resource: RESOURCE,
+        })
+        .expect(400);
+      expect(again.body.error).toBe("invalid_grant");
+      expect(await connected("Code Assistant")).toBe(false);
+    });
   });
 
   it("answers 403 when the token lacks the tool's scope", async () => {
@@ -683,9 +844,10 @@ describe("assistant sign-in (integration)", () => {
       expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: play.structuredContent.commandId } }))
         .toMatchObject({ userId: USER_ID, clientId, trackCount: 2, status: "pending" });
       await intents.confirmCommand(USER_ID, { commandId: play.structuredContent.commandId, outcome: "playing" });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: play.structuredContent.commandId } }))
-        .toMatchObject({ status: "passed", reason: "listener_confirmed_on_device" });
+      await eventually(async () => {
+        expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: play.structuredContent.commandId } }))
+          .toMatchObject({ status: "passed", reason: "listener_confirmed_on_device" });
+      });
 
       // A whole release plays in release order, and the player names the assistant asking.
       const release = await call("playback.play", { releaseId: RELEASE_ID });
@@ -793,6 +955,23 @@ describe("assistant sign-in (integration)", () => {
       expect(content.mimeType).toBe("text/html;profile=mcp-app");
       expect(content.text).toContain("Support this artist");
       expect(content._meta.ui.csp).toEqual({ resourceDomains: ["http://localhost:3000"] });
+
+      // An assistant that listed the tools before a release asks for the
+      // address it was given then: it gets today's card, not an error.
+      const earlier = await rpc(sessionId, "resources/read", { uri: "ui://resonate/card-000000000000.html" });
+      expect(earlier.body.error).toBeUndefined();
+      expect(earlier.body.result.contents[0]).toMatchObject({
+        uri: "ui://resonate/card-000000000000.html",
+        mimeType: "text/html;profile=mcp-app",
+      });
+      expect(earlier.body.result.contents[0].text).toBe(content.text);
+      expect(earlier.body.result.contents[0]._meta.ui.csp).toEqual({ resourceDomains: ["http://localhost:3000"] });
+      // Only the current address is listed, and nothing else on the server answers by pattern.
+      const listed = await rpc(sessionId, "resources/list", {});
+      const cards = listed.body.result.resources.filter((r: { uri: string }) => r.uri.startsWith("ui://resonate/card-"));
+      expect(cards.map((r: { uri: string }) => r.uri)).toEqual([MCP_CARD_RESOURCE_URI]);
+      const other = await rpc(sessionId, "resources/read", { uri: "ui://resonate/other.html" });
+      expect(other.body.error).toBeDefined();
     });
 
     it("returns a track card and a release card, with plain text for other hosts", async () => {
@@ -1222,9 +1401,11 @@ describe("assistant sign-in (integration)", () => {
       expect(intents.status(USER_ID, row.commandId!)).toMatchObject({ initiator: "external_agent", trackIds: ids });
       expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: row.commandId! } })).toMatchObject({ status: "pending", clientId });
       await intents.confirmCommand(USER_ID, { commandId: row.commandId!, outcome: "playing" });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      const status = await call("focus.status");
-      expect(status.structuredContent.session).toMatchObject({ state: "playing", minutesLeft: 30 });
+      const status = await eventually(async () => {
+        const current = await call("focus.status");
+        expect(current.structuredContent.session).toMatchObject({ state: "playing", minutesLeft: 30 });
+        return current;
+      });
       expect(status.structuredContent.session.artists).toEqual(
         expect.arrayContaining([
           { artistId: null, name: "Night Signals", trackCount: expect.any(Number), url: "http://localhost:3001/catalog/artists/Night%20Signals" },
@@ -1283,8 +1464,9 @@ describe("assistant sign-in (integration)", () => {
       // A declined confirmation starts nothing and ends the session.
       const declinedRow = await prisma.assistantFocusSession.findFirstOrThrow({ where: { userId: USER_ID, status: "active" } });
       await intents.confirmCommand(USER_ID, { commandId: declinedRow.commandId!, outcome: "blocked_by_policy", reason: "listener_declined" });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect((await call("focus.status")).structuredContent.session).toMatchObject({ state: "declined", endReason: "declined" });
+      await eventually(async () => {
+        expect((await call("focus.status")).structuredContent.session).toMatchObject({ state: "declined", endReason: "declined" });
+      });
 
       // A new session replaces nothing that is still running, and Stop on the player ends it.
       const second = await call("focus.start", { minutes: 15, vocals: false });

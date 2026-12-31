@@ -11,7 +11,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
-  INestApplication,
+  type INestApplication,
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";

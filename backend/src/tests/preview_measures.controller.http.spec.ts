@@ -3,7 +3,7 @@
  * view. The service is mocked (see preview_measures.integration.spec.ts).
  */
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { PreviewMeasuresController } from "../modules/preview_measures/preview_measures.controller";
 import { PreviewMeasuresService } from "../modules/preview_measures/preview_measures.service";
 import { writeAdminAuditEvent } from "../modules/admin_audit/admin_audit_event";

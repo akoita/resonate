@@ -1,7 +1,7 @@
 import {
-  CallHandler,
-  ExecutionContext,
-  NestInterceptor,
+  type CallHandler,
+  type ExecutionContext,
+  type NestInterceptor,
   PayloadTooLargeException,
 } from "@nestjs/common";
 import { Observable } from "rxjs";

@@ -1,10 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "../ui/Button";
 import { DJ_SEED_HREF, queueDjSeed, type DjSeed } from "../../lib/djSeed";
-
-export const START_DJ_FROM_SEED_LABEL = "Start a DJ session from this";
 
 /** Queues `seed` for the AI DJ prompt and opens the AI DJ page (#2244, #2746). */
 export function useStartDjFromSeed() {
@@ -16,10 +15,11 @@ export function useStartDjFromSeed() {
 
 /** The button used on artist and playlist pages. */
 export default function StartDjFromSeedButton({ seed, variant = "ghost" }: { seed: DjSeed; variant?: "ghost" | "primary" }) {
+    const t = useTranslations("Dj");
     const start = useStartDjFromSeed();
     return (
         <Button variant={variant} onClick={() => start(seed)}>
-            {START_DJ_FROM_SEED_LABEL}
+            {t("startFrom")}
         </Button>
     );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { ArtistEnrichmentField, ArtistProfile } from "../../lib/api";
-import { updateArtistProfile } from "../../lib/api";
+import { updateArtistProfile, uploadArtistImage } from "../../lib/api";
 import {
   ARTIST_SOCIAL_LINK_FIELDS,
   ARTIST_SOCIAL_LINK_LABELS,
@@ -15,6 +16,7 @@ import { useToast } from "../ui/Toast";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { ArtistEnrichmentPanel } from "./ArtistEnrichmentPanel";
+import { ArtistPicturePicker } from "./ArtistPicturePicker";
 
 type EditableField = keyof ArtistProfileFormState;
 
@@ -24,16 +26,22 @@ type EditableField = keyof ArtistProfileFormState;
  * is linked to the control through aria-describedby instead.
  */
 function FieldLabel({ htmlFor, label, suggested }: { htmlFor: string; label: string; suggested: boolean }) {
+  const t = useTranslations("ArtistProfile");
   return (
     <div className="artist-profile-edit-label-row">
       <label htmlFor={htmlFor}>{label}</label>
       {suggested && (
         <span id={`${htmlFor}-suggested`} className="artist-profile-edit-suggested-pill">
-          Suggested
+          {t("suggested")}
         </span>
       )}
     </div>
   );
+}
+
+/** #3031: whether the saved picture is a file this artist uploaded, not a link they typed. */
+export function isUploadedPicture(artist: Pick<ArtistProfile, "id" | "imageUrl">): boolean {
+  return Boolean(artist.imageUrl?.includes(`/artists/${artist.id}/image?`));
 }
 
 type ArtistProfileEditorProps = {
@@ -47,10 +55,13 @@ type ArtistProfileEditorProps = {
  * nothing at all when the signed-in user doesn't own this artist profile.
  */
 export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileEditorProps) {
+  const t = useTranslations("ArtistProfile");
+  const tCommon = useTranslations("Common");
   const { token } = useAuth();
   const { addToast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [picture, setPicture] = useState<File | null>(null);
   const [form, setForm] = useState<ArtistProfileFormState>(() =>
     artistProfileFormStateFromProfile(artist),
   );
@@ -62,6 +73,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
 
   const startEditing = () => {
     setForm(artistProfileFormStateFromProfile(artist));
+    setPicture(null);
     setSuggested(new Set());
     setIsEditing(true);
   };
@@ -99,26 +111,28 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
 
     const payload = buildArtistProfileUpdatePayload(form);
     if (!payload.ok) {
-      addToast({ type: "error", title: "Check your links", message: payload.error });
+      addToast({ type: "error", title: t("checkLinks"), message: payload.error });
       return;
     }
 
     setSaving(true);
     try {
-      const updated = await updateArtistProfile(token, artist.id, payload.body);
+      let updated = await updateArtistProfile(token, artist.id, payload.body);
+      if (picture) updated = await uploadArtistImage(token, artist.id, picture);
+      setPicture(null);
       onSaved(updated);
       setSuggested(new Set());
       setIsEditing(false);
       addToast({
         type: "success",
-        title: "Profile updated",
-        message: "Your artist profile has been saved.",
+        title: t("updated"),
+        message: t("updatedBody"),
       });
     } catch (err) {
       addToast({
         type: "error",
-        title: "Failed to save profile",
-        message: err instanceof Error ? err.message : "Something went wrong. Please try again.",
+        title: t("failed"),
+        message: err instanceof Error ? err.message : t("failedBody"),
       });
     } finally {
       setSaving(false);
@@ -134,7 +148,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
           className="artist-edit-profile-btn"
           onClick={startEditing}
         >
-          Edit profile
+          {t("edit")}
         </Button>
       </div>
     );
@@ -143,7 +157,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
   return (
     <form
       className="artist-profile-edit-form"
-      aria-label="Edit artist profile"
+      aria-label={t("editLabel")}
       onSubmit={handleSubmit}
     >
       {token && (
@@ -155,12 +169,22 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
         />
       )}
 
+      <ArtistPicturePicker
+        name={artist.displayName}
+        currentUrl={form.imageUrl.trim() || null}
+        file={picture}
+        onChange={setPicture}
+        onRemoveCurrent={() => updateField("imageUrl", "")}
+        disabled={saving}
+      />
+
       <div className={fieldClass("imageUrl")}>
-        <FieldLabel htmlFor="artist-edit-imageUrl" label="Image URL" suggested={suggested.has("imageUrl")} />
+        <FieldLabel htmlFor="artist-edit-imageUrl" label={t("pictureLink")} suggested={suggested.has("imageUrl")} />
         <Input
           id="artist-edit-imageUrl"
           aria-describedby={describedBy("imageUrl", "artist-edit-imageUrl")}
-          value={form.imageUrl}
+          // An uploaded picture has an address too, but it means nothing to the artist.
+          value={isUploadedPicture({ id: artist.id, imageUrl: form.imageUrl }) ? "" : form.imageUrl}
           onChange={(e) => updateField("imageUrl", e.target.value)}
           placeholder="https://..."
           maxLength={2048}
@@ -168,7 +192,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
       </div>
 
       <div className={fieldClass("summary")}>
-        <FieldLabel htmlFor="artist-edit-summary" label="Bio" suggested={suggested.has("summary")} />
+        <FieldLabel htmlFor="artist-edit-summary" label={t("bio")} suggested={suggested.has("summary")} />
         <textarea
           id="artist-edit-summary"
           aria-describedby={describedBy("summary", "artist-edit-summary")}
@@ -181,7 +205,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
       </div>
 
       <div className={fieldClass("website")}>
-        <FieldLabel htmlFor="artist-edit-website" label="Website" suggested={suggested.has("website")} />
+        <FieldLabel htmlFor="artist-edit-website" label={t("website")} suggested={suggested.has("website")} />
         <Input
           id="artist-edit-website"
           aria-describedby={describedBy("website", "artist-edit-website")}
@@ -214,7 +238,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
 
       <div className="artist-profile-edit-actions">
         <Button type="submit" disabled={saving}>
-          {saving ? "Saving..." : "Save changes"}
+          {saving ? t("saving") : t("save")}
         </Button>
         <Button
           type="button"
@@ -222,7 +246,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
           disabled={saving}
           onClick={cancelEditing}
         >
-          Cancel
+          {tCommon("cancel")}
         </Button>
       </div>
     </form>

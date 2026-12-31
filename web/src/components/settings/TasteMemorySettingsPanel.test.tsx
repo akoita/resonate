@@ -347,4 +347,12 @@ describe("TasteMemorySettingsPanel", () => {
     expect(html).toContain("AI DJ playback trains taste");
     expect(html).toContain("Let your playback and library activity shape taste when analytics consent is enabled.");
   });
+
+  it("offers AI-generated music as an opt-in, off by default", () => {
+    const html = renderToStaticMarkup(<TasteMemorySettingsPanel token={null} addToast={vi.fn()} />);
+
+    expect(html).toContain("Show AI-generated music");
+    expect(html).toContain("Include fully AI-generated releases in Home and the catalog.");
+    expect(html.split("Show AI-generated music")[1]).not.toMatch(/^[^>]*checked=""/);
+  });
 });

@@ -1,6 +1,6 @@
 /** Artist intros (#2795): the HTTP contract of upload, removal, audio and takedown. */
 import request from "supertest";
-import { ForbiddenException, INestApplication } from "@nestjs/common";
+import { ForbiddenException, type INestApplication } from "@nestjs/common";
 import { TrackArtistIntroController } from "../modules/catalog/track_artist_intro.controller";
 import { TrackArtistIntroService } from "../modules/catalog/track_artist_intro.service";
 import { authToken, createControllerTestApp } from "./e2e-helpers";

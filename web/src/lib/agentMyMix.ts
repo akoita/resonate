@@ -10,20 +10,21 @@ import type {
   ListeningLanesEmptyReason,
 } from "./api";
 import { getPlaybackLocalContext } from "./playbackAnalytics";
+import type { MessageKey, Translator } from "../i18n/translator";
 
 export const MAX_MY_MIX_ADDITIONS = 2;
 export const MAX_MY_MIX_TASTE_EDITS = 20;
 const MAX_SAVED_LANE_TERMS_PER_KIND = 5;
 
-const CONTEXT_LABELS: Record<ListeningLaneContextKey, string> = {
-  "night:weekday": "Night · weekdays",
-  "night:weekend": "Night · weekends",
-  "morning:weekday": "Morning · weekdays",
-  "morning:weekend": "Morning · weekends",
-  "afternoon:weekday": "Afternoon · weekdays",
-  "afternoon:weekend": "Afternoon · weekends",
-  "evening:weekday": "Evening · weekdays",
-  "evening:weekend": "Evening · weekends",
+const CONTEXT_LABEL_KEYS: Record<ListeningLaneContextKey, MessageKey<"Dj">> = {
+  "night:weekday": "context.nightWeekday",
+  "night:weekend": "context.nightWeekend",
+  "morning:weekday": "context.morningWeekday",
+  "morning:weekend": "context.morningWeekend",
+  "afternoon:weekday": "context.afternoonWeekday",
+  "afternoon:weekend": "context.afternoonWeekend",
+  "evening:weekday": "context.eveningWeekday",
+  "evening:weekend": "context.eveningWeekend",
 };
 
 /**
@@ -36,23 +37,20 @@ export type MyMixLanesStatus =
   | { state: "none"; reason: ListeningLanesEmptyReason | null }
   | { state: "unavailable" };
 
-const NO_LANES_COPY: Record<ListeningLanesEmptyReason, string> = {
-  no_signals: "Play some music and save, finish or skip a few tracks to start building My Mix.",
-  too_few_sessions: "Play and keep a few more sessions to unlock My Mix. A habit has to show up in more than one session.",
-  evidence_decayed: "Your listening has gone quiet lately. Play and save a few more tracks to bring My Mix back.",
-  unknown_genres: "Your recent plays have no genre My Mix can group yet. Play tracks that name a genre to unlock it.",
+const NO_LANES_KEYS: Record<ListeningLanesEmptyReason, MessageKey<"Dj">> = {
+  no_signals: "mix.noSignals",
+  too_few_sessions: "mix.tooFew",
+  evidence_decayed: "mix.decayed",
+  unknown_genres: "mix.unknownGenres",
 };
 
-/** Fallback for a server that sends no reason (older than #2270). */
-const NO_LANES_FALLBACK = "Play and keep a few more sessions to unlock My Mix.";
-
-/** The plain sentence for a listener with no lanes. */
-export function myMixNoLanesMessage(reason: ListeningLanesEmptyReason | null | undefined): string {
-  return (reason && NO_LANES_COPY[reason]) || NO_LANES_FALLBACK;
+/** The plain sentence for a listener with no lanes; a server older than #2270 sends no reason. */
+export function myMixNoLanesMessage(
+  reason: ListeningLanesEmptyReason | null | undefined,
+  t: Translator<"Dj">,
+): string {
+  return t((reason && NO_LANES_KEYS[reason]) || "mix.noLanes");
 }
-
-/** The sentence for a taste-memory call that failed; it says nothing about the listener's lanes. */
-export const MY_MIX_UNAVAILABLE_MESSAGE = "My Mix could not load right now. Reload the page to try again.";
 
 /** One centralized entitlement seam; Listener Pro controls stay off until entitlement policy exists. */
 export function isListenerProEnabled(): boolean {
@@ -84,8 +82,11 @@ export function withCurrentMyMixContext(
   };
 }
 
-export function myMixContextLabel(context: ListeningLaneContextKey | undefined): string | null {
-  return context ? CONTEXT_LABELS[context] : null;
+export function myMixContextLabel(
+  context: ListeningLaneContextKey | undefined,
+  t: Translator<"Dj">,
+): string | null {
+  return context ? t(CONTEXT_LABEL_KEYS[context]) : null;
 }
 
 /** Omit `lanes` so the backend's documented default selects every visible lane. */
@@ -242,17 +243,20 @@ function positiveRankedTerms(weights: Record<string, number>): Array<[string, nu
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
-export function myMixCoverageNotes(coverage: AgentMixCoverage | null | undefined): string[] {
+export function myMixCoverageNotes(
+  coverage: AgentMixCoverage | null | undefined,
+  t: Translator<"Dj">,
+): string[] {
   if (!coverage) return [];
   return coverage.lanes
     .filter((lane) => lane.requested > lane.matched)
     .map((lane) => {
       const label = lane.label.trim();
       const safeLabel = !label || label === lane.id || /^(?:lane|mix)_[a-f0-9]{16,}$/i.test(label)
-        ? "this lane"
+        ? t("mix.thisLane")
         : label;
       return lane.matched <= 0
-        ? `Not enough new tracks for ${safeLabel} yet.`
-        : `Only ${lane.matched} of ${lane.requested} picks matched ${safeLabel}.`;
+        ? t("mix.laneNone", { lane: safeLabel })
+        : t("mix.laneSome", { matched: lane.matched, requested: lane.requested, lane: safeLabel });
     });
 }

@@ -1,0 +1,94 @@
+/* The desktop app's download page (/download). */
+.download-page {
+  display: grid;
+  gap: 24px;
+  width: min(920px, 100%);
+  margin: 0 auto;
+  padding: 24px 0 64px;
+}
+
+.download-page h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  line-height: 1.1;
+}
+
+.download-page__lead {
+  max-width: 56ch;
+  margin: 0;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.download-main {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.download-main__button {
+  min-height: 52px;
+  padding-inline: 28px;
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.download-main__note {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+
+.download-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.download-link:focus-visible {
+  outline: 2px solid var(--r-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.download-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 18px;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.download-steps h2 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+}
+
+.download-steps ol {
+  display: grid;
+  gap: 8px;
+  max-width: 62ch;
+  margin: 0 0 12px;
+  padding-left: 1.3em;
+  list-style: decimal;
+  line-height: 1.55;
+}
+
+.download-page__picture {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}

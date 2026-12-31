@@ -65,10 +65,10 @@ capability metadata for external agents:
 
 | Tool | Payment | Purpose |
 | --- | --- | --- |
-| `catalog.search(query, limit)` | Free | Search public release cards; each lists its public `tracks` (id, title, credited artist) so an assistant can play or seed one |
+| `catalog.search(query, limit)` | Free | Search public release cards; each lists its public `tracks` (id, title, credited artist) so an assistant can play or seed one. When no title, genre or mood tag fits and the words ask for a feel ("something calm for a late evening", "for the gym"), it answers with releases the artist tagged with a mood that says the same (Chill, Zen, Late Night for calm; Hype, Club for high energy), then tracks measured at that energy, each with a `reason` |
 | `track.about(trackId)` | Free | Sourced facts about a public track, including the artist's note |
 | `artist.about(artistId \| name)` | Free | A credited artist's profile text, public releases and most listened tracks over 30 days (only tracks above Trending's minimum audience are ranked, counts are never shown; otherwise the newest release) |
-| `catalog.card(trackId \| releaseId \| artistId)` | Free | A track, release or artist card (an artist card plays their most listened tracks) for MCP Apps hosts (Play, Save, Support this artist link); text with links elsewhere |
+| `catalog.card(trackId \| releaseId \| artistId)` | Free | A track, release or artist card (an artist card plays their most listened tracks) for MCP Apps hosts (Play, Save, Support this artist link); text with links elsewhere. It is the answer to a request to play something when no device is named: the descriptions of `playback.play` and `focus.start`, the search summary and the card's text all point here, so an assistant does not hand over a link or send music to another device instead |
 | `stem.quote(stemId, licenseType)` | Free | `/mcp/pro` only. For producers: a USDC quote and x402 challenge |
 | `stem.download(stemId, licenseType, paymentProof)` | x402 | `/mcp/pro` only. For producers: validate proof and return the purchased stem resource |
 | `library.playlists()` | Free, `library:read` | The signed-in listener's own playlists |
@@ -133,7 +133,7 @@ its checks are in [model_vocabulary.md](model_vocabulary.md).
 
 ### Resonate card (MCP Apps)
 
-`catalog.card` (#2809) declares `_meta.ui.resourceUri: "ui://resonate/card-<hash>.html"` (a hash of the card HTML: hosts cache a `ui://` resource by address, so a changed card gets a new one)
+`catalog.card` (#2809) declares `_meta.ui.resourceUri: "ui://resonate/card-<hash>.html"` (a hash of the card HTML: hosts cache a `ui://` resource by address, so a changed card gets a new one; every earlier address still answers with the current card, so an assistant that listed the tools before a release keeps working)
 (and the older flat `ui/resourceUri`). The resource is served as
 `text/html;profile=mcp-app`: one static document with inline style and script
 only, and a resource CSP that allows images from the API origin and nothing
@@ -209,7 +209,19 @@ revocable, following the MCP authorization specification:
    started therefore grants nothing.
 4. The client swaps the code at `/oauth/token` for a 15-minute ES256 JWT access
    token (audience: the MCP URL) and a refresh token that rotates on every use.
-   Reusing a spent refresh token revokes the whole grant.
+   Reusing a spent refresh token revokes the whole grant, except during the 30
+   seconds after its first use (#3170): an assistant that refreshes from two
+   requests at once presents the same token twice. One request spends the token
+   and issues its replacement; a repeat inside the window receives that same
+   replacement refresh token (recorded as `successorId` on the spent one), with
+   an access token of its own, and is logged
+   (`assistant_auth.refresh_reused_in_window`). No second chain of tokens
+   starts. The first use fixes the window; repeats do not extend it. A copy of a
+   refresh token replayed inside the window therefore shares the real client's
+   chain: it gets up to one access token's lifetime, and the next use of the
+   shared replacement by the other holder, outside a window, is reuse and
+   revokes the grant as usual.
+   Authorization codes stay single use.
 5. Calls carry `Authorization: Bearer <token>`. A call lacking the tool's scope
    answers `403` with `error="insufficient_scope"`.
 

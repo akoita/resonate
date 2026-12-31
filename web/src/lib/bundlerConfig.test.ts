@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getBundlerUrl,
+  getPaymasterUrl,
   getPimlicoBundlerUrl,
   getServerBundlerChainId,
   getServerBundlerTarget,
+  getServerPaymasterTarget,
   isLocalDevEnvironment,
   isPaymasterEnabled,
 } from "./bundlerConfig";
@@ -17,6 +19,7 @@ const envKeys = [
   "CHAIN_ID",
   "ALTO_BUNDLER_URL",
   "AA_BUNDLER",
+  "AA_PAYMASTER",
   "PIMLICO_API_KEY",
 ] as const;
 
@@ -142,5 +145,34 @@ describe("getServerBundlerChainId", () => {
     delete process.env.CHAIN_ID;
     process.env.NEXT_PUBLIC_CHAIN_ID = "11155111";
     expect(getServerBundlerChainId()).toBe(11155111);
+  });
+});
+
+describe("paymaster address", () => {
+  it("sends the browser to this app's own proxy, whatever the bundler is", () => {
+    vi.stubEnv("NEXT_PUBLIC_AA_BUNDLER", "https://bundler.example/rpc");
+    expect(getPaymasterUrl()).toBe("/api/paymaster");
+  });
+
+  it("has no target until a paymaster is configured", () => {
+    vi.stubEnv("AA_PAYMASTER", "");
+    expect(getServerPaymasterTarget()).toBeNull();
+    // The bundler is not a stand-in: it does not answer sponsoring requests.
+    vi.stubEnv("AA_BUNDLER", "https://bundler.example/rpc");
+    expect(getServerPaymasterTarget()).toBeNull();
+  });
+
+  it("reads the configured paymaster", () => {
+    vi.stubEnv("AA_PAYMASTER", " https://paymaster.example/api/v3/project/chain/84532 ");
+    expect(getServerPaymasterTarget()).toBe("https://paymaster.example/api/v3/project/chain/84532");
+  });
+
+  it("accepts plain http only on this machine, and nothing that is not a web address", () => {
+    vi.stubEnv("AA_PAYMASTER", "http://localhost:4338");
+    expect(getServerPaymasterTarget()).toBe("http://localhost:4338/");
+    vi.stubEnv("AA_PAYMASTER", "http://paymaster.example/rpc");
+    expect(getServerPaymasterTarget()).toBeNull();
+    vi.stubEnv("AA_PAYMASTER", "not a url");
+    expect(getServerPaymasterTarget()).toBeNull();
   });
 });

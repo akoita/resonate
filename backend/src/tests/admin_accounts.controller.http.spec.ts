@@ -1,5 +1,5 @@
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { RolesGuard } from "../modules/auth/roles.guard";
 import { AccountStatusService } from "../modules/accounts/account_status.service";
 import { AccountController, AdminAccountsController } from "../modules/accounts/accounts.controller";

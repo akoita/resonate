@@ -1,5 +1,5 @@
 import request from "supertest";
-import { INestApplication, NotFoundException } from "@nestjs/common";
+import { type INestApplication, NotFoundException } from "@nestjs/common";
 import { RolesGuard } from "../modules/auth/roles.guard";
 import { AdminAssistantsController } from "../modules/assistant_auth/admin_assistants.controller";
 import { AdminAssistantsService } from "../modules/assistant_auth/admin_assistants.service";

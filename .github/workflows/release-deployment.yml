@@ -1,4 +1,6 @@
 name: Release Deployment
+# Daily Staging Release reads these inputs back from the run name.
+run-name: Release Deployment (${{ inputs.mode }}, ${{ inputs.environment }}, deploy=${{ inputs.deploy }}, ${{ inputs.source_sha }})
 
 # Release mutation is explicit and release-scoped. CI and merge-queue events
 # validate code only; this workflow is the sole caller of the image publisher.

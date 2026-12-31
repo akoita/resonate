@@ -68,15 +68,12 @@ RPC_URL=http://localhost:8545
 
 ## Agent Purchase Integration
 
-The AI agent prioritizes tracks with active marketplace listings for real on-chain purchases:
+The AI agent reads marketplace listings and never buys from them:
 
-1. `catalog.search` annotates results with `hasListing` flag; listed tracks are sorted first
-2. Selector and Vertex AI system prompt prefer `hasListing=true` tracks
-3. Negotiator queries `StemListing` for active on-chain listings
-4. `recordPurchase` does a fallback listing lookup if the runtime adapter didn't provide one
-5. If listing exists → `AgentPurchaseService.purchase()` submits a real UserOp
-6. If no listing → falls back to mock transaction record
-7. Agent purchases always use session-key-scoped UserOps through the bundler
+1. `catalog.search` annotates results with a `hasListing` flag
+2. The negotiator queries `StemListing` for active on-chain listings, as data for quotes and filters
+3. A purchase is always made by a person: in the app with their own account, or by
+   approving a priced quote (ADR-TE-1). The server holds no key that can buy for a listener.
 
 ## Frontend Hooks
 
@@ -105,11 +102,13 @@ same ownership state as a direct `StemMarketplaceV2.buy`.
 server-mediated rails such as x402. The original `buy(listingId, amount)` keeps
 transferring ownership to `msg.sender`; `buyFor` collects payment from
 `msg.sender` but transfers the purchased ERC-1155 stem units to `recipient` and
-emits `Sold(listingId, recipient, amount, totalPaid)`. When
-`X402_CONTRACT_SETTLEMENT_ENABLED=true`, the backend verifies the x402 payment,
-requires `X-Resonate-Buyer` or `?buyer=`, approves the listing payment token
-from the payout wallet, calls `buyFor`, waits for `Sold`, and only then serves
-the paid stem with `settlement.status = "contract_backed"`.
+emits `Sold(listingId, recipient, amount, totalPaid)`. The backend does not
+call `buyFor`: the option that made it settle a listed stem for an x402 payer
+needed a private key on the server that controlled the payout wallet, and was
+removed in December 2026. A stem with an active listing is bought on the
+marketplace by its buyer; the x402 endpoint answers `409` for it before any
+payment is asked for. Receipts written while the option existed keep
+`settlement.status = "contract_backed"`.
 
 ```typescript
 import { useMintStem, useListStem, useBuyQuote } from "@/hooks/useContracts";

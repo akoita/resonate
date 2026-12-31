@@ -1,3 +1,4 @@
+import { activeLocale } from "../i18n/format";
 /**
  * #2147: how the browser words an operator account restriction.
  *
@@ -17,7 +18,7 @@ export function formatRestrictionDate(value: string | null | undefined): string 
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return date.toLocaleDateString(activeLocale(), { day: "numeric", month: "short", year: "numeric" });
 }
 
 const STILL_WORKS = "You can still sign in, claim refunds, read your notices and export your data.";

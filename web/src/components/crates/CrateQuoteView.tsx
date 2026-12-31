@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import {
   formatCountdown,
   formatUsdDecimal,
@@ -31,6 +32,7 @@ import {
 } from "../../lib/crates";
 import { getExplorerTxUrl } from "../../lib/explorer";
 import "../../styles/crates.css";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /** Presentational pieces of the crate quote panel (#1964): no wallet, no network. */
 
@@ -39,6 +41,8 @@ function domId(prefix: string, value: string): string {
 }
 
 function ItemRow({ item }: { item: CrateQuoteItem }) {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   const price = itemPriceText(item);
   const split = itemSplitText(item);
   // A dollar stablecoin already reads as dollars; another token adds its rough dollar value.
@@ -52,20 +56,20 @@ function ItemRow({ item }: { item: CrateQuoteItem }) {
       data-status={item.status}
     >
       <span className="crates-quote-stem">
-        {titleCase(item.stemType)}
+        {say(titleCase(item.stemType))}
         {item.source ? <> <StemSourceBadge source={item.source} /></> : null}
       </span>
       {dropped ? (
-        <span className="crates-quote-reason">Not in this quote: {crateReasonText(item.reason)}</span>
+        <span className="crates-quote-reason">{t("quote.notInQuote", { crateReasonText: say(crateReasonText(item.reason)) })}</span>
       ) : (
         <>
           <span className="crates-quote-price">
-            {price ?? "Price unknown"}
-            {usd ? ` (about ${usd})` : ""}
+            {price ?? t("quote.priceUnknown")}
+            {usd ? t("quote.aboutUsd", { usd }) : ""}
           </span>
           {split ? (
             <span className="crates-hint">
-              Artist side {split.artist} · Platform fee {split.platform}
+              {t("quote.split", { artist: split.artist, platform: split.platform })}
             </span>
           ) : null}
         </>
@@ -101,11 +105,13 @@ function QuoteLine({
   onTierChange?: CrateQuoteViewProps["onTierChange"];
   onStemToggle?: CrateQuoteViewProps["onStemToggle"];
 }) {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   const tiers = tierChoices(crateItem, line.licenseType);
   const stems = stemChoices(crateItem, line);
   const selected = choice?.stemTypes ?? lineStemTypes(line);
   const tierId = domId("crate-quote-tier", line.trackId);
-  const title = line.title?.trim() || "Untitled track";
+  const title = line.title?.trim() || t("quote.untitledTrack");
   return (
     <li className="crates-quote-line" data-track-id={line.trackId}>
       <div className="crates-line-head">
@@ -114,7 +120,7 @@ function QuoteLine({
       </div>
 
       <div className="crates-field">
-        <label htmlFor={tierId}>License for {title}</label>
+        <label htmlFor={tierId}>{t("quote.licenseFor", { title })}</label>
         <select
           id={tierId}
           className="crates-select"
@@ -124,14 +130,14 @@ function QuoteLine({
         >
           {tiers.map((tier) => (
             <option key={tier} value={tier}>
-              {titleCase(tier)}
+              {say(titleCase(tier))}
             </option>
           ))}
         </select>
       </div>
 
       {line.rights.standardTerms && line.rights.grants.length > 0 ? (
-        <ul className="crates-quote-grants" aria-label={`What the ${line.licenseType} license grants`}>
+        <ul className="crates-quote-grants" aria-label={t("quote.grantsAria", { licenseType: line.licenseType })}>
           {line.rights.grants.map((grant) => (
             <li key={grant}>{grant}</li>
           ))}
@@ -141,7 +147,7 @@ function QuoteLine({
       )}
 
       <fieldset className="crates-quote-stems" disabled={disabled}>
-        <legend>Stems for {title}</legend>
+        <legend>{t("quote.stemsFor", { title })}</legend>
         {stems.map((stem) => {
           const checked = selected.includes(stem);
           const onlyOne = checked && selected.length === 1;
@@ -153,7 +159,7 @@ function QuoteLine({
                 disabled={onlyOne}
                 onChange={() => onStemToggle?.(line.trackId, stem)}
               />
-              {titleCase(stem)}
+              {say(titleCase(stem))}
             </label>
           );
         })}
@@ -178,6 +184,8 @@ export function CrateQuoteView({
   onTierChange,
   onStemToggle,
 }: CrateQuoteViewProps) {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   const expired = isQuoteExpired(quote, nowMs);
   const budget = overBudgetText(quote);
   const byTrack = new Map(crateItems.map((item) => [item.trackId, item]));
@@ -188,8 +196,8 @@ export function CrateQuoteView({
         data-expired={expired ? "true" : "false"}
       >
         {expired
-          ? "This quote has expired. Get a new quote."
-          : `Prices are good for ${formatCountdown(quote, nowMs)}`}
+          ? t("quote.expired")
+          : t("quote.goodFor", { countdown: formatCountdown(quote, nowMs) })}
       </p>
 
       <ol className="crates-quote-lines">
@@ -209,37 +217,39 @@ export function CrateQuoteView({
       <QuoteTotals quote={quote} />
       {budget ? (
         <p className="crates-error crates-quote-budget" role="status">
-          {budget}
+          {say(budget)}
         </p>
       ) : null}
     </div>
   );
 }
 
-export function QuoteTotals({ quote, label = "Quote total" }: { quote: CrateQuote; label?: string }) {
+export function QuoteTotals({ quote, label }: { quote: CrateQuote; label?: string }) {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   return (
-    <section aria-label={label}>
+    <section aria-label={label ?? t("quote.totalLabel")}>
       <dl className="crates-quote-totals">
         {quote.totals.length === 0 ? (
           <div>
-            <dt>Total</dt>
-            <dd>Nothing to buy</dd>
+            <dt>{t("quote.total")}</dt>
+            <dd>{t("quote.nothing")}</dd>
           </div>
         ) : (
           quote.totals.map((total) =>
             isUsdStablecoinSymbol(total.symbol) ? (
               <div key={total.paymentToken}>
-                <dt>{quote.totals.length > 1 ? "In dollars" : "Total"}</dt>
+                <dt>{quote.totals.length > 1 ? t("quote.inDollars") : t("quote.total")}</dt>
                 <dd>
                   {formatUsdDecimal(total.totalUsd ?? total.total)}
                 </dd>
               </div>
             ) : (
               <div key={total.paymentToken}>
-                <dt>Total in {total.symbol}</dt>
+                <dt>{t("quote.totalIn", { symbol: total.symbol })}</dt>
                 <dd>
                   {total.total} {total.symbol}
-                  {total.totalUsd ? ` (about ${formatUsdDecimal(total.totalUsd)})` : ""}
+                  {total.totalUsd ? t("quote.aboutUsdDecimal", { usdDecimal: formatUsdDecimal(total.totalUsd) }) : ""}
                 </dd>
               </div>
             ),
@@ -247,21 +257,21 @@ export function QuoteTotals({ quote, label = "Quote total" }: { quote: CrateQuot
         )}
         {quote.totals.length > 1 ? (
           <div>
-            <dt>Total, all currencies</dt>
+            <dt>{t("quote.totalAll")}</dt>
             <dd>
-              {quote.totalUsd === null ? "Not known for every currency" : formatUsdDecimal(quote.totalUsd)}
+              {quote.totalUsd === null ? t("quote.notKnownAll") : formatUsdDecimal(quote.totalUsd)}
             </dd>
           </div>
         ) : null}
       </dl>
       {quote.totals.some((total) => isUsdStablecoinSymbol(total.symbol)) ? (
         <details className="crates-hint crates-payment-details">
-          <summary>Payment details</summary>
+          <summary>{t("quote.paymentDetails")}</summary>
           {quote.totals
             .filter((total) => isUsdStablecoinSymbol(total.symbol))
             .map((total) => (
               <p key={total.paymentToken}>
-                {paidAsText({ amount: total.total, symbol: total.symbol })} from your Resonate wallet.
+                {t("quote.paidFromWallet", { paidAsText: say(paidAsText({ amount: total.total, symbol: total.symbol })) })}
               </p>
             ))}
         </details>
@@ -278,16 +288,18 @@ export function CrateDroppedList({
   quote: CrateQuote;
   dropped: readonly PreflightDrop[];
 }) {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   return (
-    <ul className="crates-quote-dropped" aria-label="Stems left out">
+    <ul className="crates-quote-dropped" aria-label={t("quote.droppedAria")}>
       {dropped.map((entry) => {
         const label = stemLabel(quote, entry.quoteLineId);
         return (
           <li key={entry.quoteLineId}>
             <strong>
-              {label ? `${label.trackTitle}: ${titleCase(label.stemType)}` : "A stem"}
+              {label ? `${label.trackTitle}: ${say(titleCase(label.stemType))}` : t("quote.aStem")}
             </strong>{" "}
-            <span>{crateReasonText(entry.reason)}</span>
+            <span>{say(crateReasonText(entry.reason))}</span>
           </li>
         );
       })}
@@ -296,38 +308,41 @@ export function CrateDroppedList({
 }
 
 export function TransactionLink({ hash }: { hash: string }) {
+  const t = useTranslations("Crates");
   const url = getExplorerTxUrl(hash);
   return url ? (
     <a href={url} target="_blank" rel="noreferrer">
-      View transaction {shortHash(hash)}
+      {t("quote.viewTx", { hash: shortHash(hash) })}
     </a>
   ) : (
-    <span title={hash}>Transaction {shortHash(hash)}</span>
+    <span title={hash}>{t("quote.tx", { hash: shortHash(hash) })}</span>
   );
 }
 
-const OUTCOME_TEXT = { settled: "Bought", failed: "Not bought", dropped: "Left out" } as const;
+const OUTCOME_TEXT = { settled: "quote.status.settled", failed: "quote.status.failed", dropped: "quote.status.dropped" } as const;
 
 /** Per-stem receipts once a purchase was sent. */
 export function CrateQuoteReceipts({ quote }: { quote: CrateQuote }) {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   if (!hasReceipts(quote) && quote.status !== "submitted") return null;
   const rows = receiptRows(quote);
   return (
-    <section className="crates-quote-receipts" aria-label="Receipts" data-quote-status={quote.status}>
-      <h3>Receipts</h3>
-      <p>{quoteSummaryText(quote)}</p>
+    <section className="crates-quote-receipts" aria-label={t("quote.receipts")} data-quote-status={quote.status}>
+      <h3>{t("quote.receipts")}</h3>
+      <p>{say(quoteSummaryText(quote))}</p>
       {rows.length > 0 ? (
         <ul className="crates-quote-receipt-list">
           {rows.map((row) => (
             <li key={row.quoteLineId} className={`crates-quote-receipt crates-quote-receipt--${row.outcome}`}>
               <span className="crates-quote-receipt-what">
-                <strong>{row.trackTitle}</strong>: {titleCase(row.stemType)}
+                <strong>{row.trackTitle}</strong>: {say(titleCase(row.stemType))}
               </span>
               <span className="crates-quote-receipt-outcome">
-                {OUTCOME_TEXT[row.outcome]}
-                {row.price && row.outcome === "settled" ? ` for ${row.price}` : ""}
+                {t(OUTCOME_TEXT[row.outcome])}
+                {row.price && row.outcome === "settled" ? t("quote.for", { price: row.price }) : ""}
               </span>
-              {row.reason ? <span className="crates-hint">{row.reason}</span> : null}
+              {row.reason ? <span className="crates-hint">{say(row.reason)}</span> : null}
               {row.outcome === "settled" && row.transactionHash ? (
                 <TransactionLink hash={row.transactionHash} />
               ) : null}

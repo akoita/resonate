@@ -121,6 +121,9 @@ Skill architecture and runtime setup are documented in
 - Run focused tests and lint for touched packages. Use the risk-based validation
   policy in `finish-issue` before committing or publishing; do not run unrelated
   full suites by default.
+- Backend runtime: Bun (ahead-of-time compiled for builds) is the default and
+  Node the fallback; code must run on both. See
+  `docs/engineering/bun-aot-backend.md`.
 - Backend testing and Prisma rules: `backend/AGENTS.md`
 - Frontend UI, help content, and screenshot rules: `web/AGENTS.md`
 - Smart-contract testing, verification, and deployment handoff:

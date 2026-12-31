@@ -7,7 +7,7 @@ import {
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import {
-  MintAuthorizationResponse,
+  type MintAuthorizationResponse,
   MintAuthorizationService,
 } from "./mint-authorization.service";
 import { MintAuthorizationBatchDto } from "./mint-authorization.dto";

@@ -42,10 +42,14 @@ const REVIEWED: Record<string, string> = {
     "The signed-in manager's own managed artist profiles.",
   "src/app/artist/management/page.tsx|`/artist/${encodeURIComponent(artist.id)}":
     "The manager's own managed artist profiles.",
+  "src/app/artist/onboarding/page.tsx|`/artist/${encodeURIComponent(artist.id)}":
+    "The profile the signed-in artist just created.",
   "src/app/artist/[id]/page.tsx|artistProfileHref(artist.id)":
     "The artist page linking to itself.",
   "src/lib/shows.ts|artistProfileHref(campaign.artistId)":
     "A show campaign belongs to the artist profile that runs it.",
+  "src/components/punchline/PunchlineCollectModule.tsx|`/artist/${encodeURIComponent(drop.artistId)}":
+    "Not a name link: it opens the Community tab of the profile that owns the drop, shown only after that same profile's holder room was found (#3131).",
   "src/lib/search.ts|artistProfileHref(artist.id)":
     "Artist search results are artist profiles.",
 };

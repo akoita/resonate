@@ -1,13 +1,13 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { AgentOrchestratorService } from "./agent_orchestrator.service";
-import { AgentRuntimeRunResult } from "./agent_runtime.types";
-import { AgentRuntimeInput } from "./runtime/agent_runtime.adapter";
+import { type AgentRuntimeRunResult } from "./agent_runtime.types";
+import { type AgentRuntimeInput } from "./runtime/agent_runtime.adapter";
 import { AdkAdapter } from "./runtime/adk_adapter";
 import { logDegradedFallback } from "../shared/degraded_fallback";
 import { agentRuntimeFallbackReason } from "./runtime/agent_runtime.errors";
 import { getAgentTrackLimit } from "./agent_runtime.config";
 import { resolveListeningLanes } from "./listening_lanes.service";
-import { resolveMyMixPlan, ResolvedMyMixPlan } from "./agent_my_mix";
+import { resolveMyMixPlan, type ResolvedMyMixPlan } from "./agent_my_mix";
 
 @Injectable()
 export class AgentRuntimeExecutorService {
@@ -84,6 +84,7 @@ function withoutMyMix(input: AgentRuntimeInput): AgentRuntimeInput {
     userId: input.userId,
     recentTrackIds: input.recentTrackIds,
     budgetRemainingUsd: input.budgetRemainingUsd,
+    ...(input.serveCount === undefined ? {} : { serveCount: input.serveCount }),
     preferences,
   };
 }

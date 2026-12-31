@@ -58,19 +58,22 @@ export function shouldSearch(raw: string): boolean {
   return normalizeQuery(raw).length >= SEARCH_MIN_QUERY_LENGTH;
 }
 
-export function createSearchApi({ request }: ApiContext) {
+export function createSearchApi({ request }: ApiContext, resolveAssetUrl: (value: string | null) => string | null) {
   return {
     /**
      * Search everything. Pass the viewer's token so restricted catalog content
      * (#2836) is found by viewers allowed to see it; `signal` cancels a stale
      * request while the listener types.
      */
-    searchEverything(query: string, options?: { token?: string | null; signal?: AbortSignal }) {
-      return request<SearchResults>(
+    async searchEverything(query: string, options?: { token?: string | null; signal?: AbortSignal }) {
+      const results = await request<SearchResults>(
         `/search?q=${encodeURIComponent(normalizeQuery(query))}`,
         { signal: options?.signal },
         options?.token,
       );
+      // An uploaded artist picture is a path on the API (#3031).
+      const artists = results.artists?.map((artist) => ({ ...artist, imageUrl: resolveAssetUrl(artist.imageUrl) }));
+      return artists ? { ...results, artists } : results;
     },
   };
 }

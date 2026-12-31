@@ -29,13 +29,16 @@ import {IContentProtection} from "../interfaces/IContentProtection.sol";
  *     `firstDisputeIdAfter` continues the numbering of the contract it replaces, so
  *     dispute ids stay unique per chain for indexers and off-chain records.
  *
- * @custom:version 2.1.0
+ * @custom:version 2.2.0
  */
 contract DisputeResolution is Ownable, ReentrancyGuard, IDisputeResolution {
     // ============ Constants ============
 
     uint256 public constant MAX_EVIDENCE_PER_PARTY = 5;
     uint8 public constant MAX_APPEALS = 2;
+
+    /// @notice How long the losing party has to appeal a ruling (RFC §5.4).
+    uint256 public constant APPEAL_WINDOW = 14 days;
     uint8 public constant DEFAULT_JURY_SIZE = 3;
     uint256 public constant DEFAULT_JURY_VOTING_PERIOD = 7 days;
 
@@ -373,6 +376,9 @@ contract DisputeResolution is Ownable, ReentrancyGuard, IDisputeResolution {
         if (d.filedAt == 0) revert DisputeNotFound();
         if (d.status != DisputeStatus.Resolved) revert DisputeNotResolved();
         if (d.appealCount >= MAX_APPEALS) revert MaxAppealsReached();
+        if (block.timestamp > d.resolvedAt + APPEAL_WINDOW) {
+            revert AppealWindowClosed(disputeId, d.resolvedAt + APPEAL_WINDOW);
+        }
 
         // Only the losing party can appeal
         address loser = d.outcome == Outcome.Upheld
@@ -471,6 +477,18 @@ contract DisputeResolution is Ownable, ReentrancyGuard, IDisputeResolution {
 
     function getDispute(uint256 disputeId) external view returns (Dispute memory) {
         return disputes[disputeId];
+    }
+
+    /**
+     * @notice True once a resolved ruling can no longer be appealed: the appeal
+     *         window has passed, both appeals are used, or the outcome is
+     *         Inconclusive (which cannot be appealed). Payouts wait for this.
+     */
+    function isFinal(uint256 disputeId) external view returns (bool) {
+        Dispute storage d = disputes[disputeId];
+        if (d.status != DisputeStatus.Resolved) return false;
+        if (d.outcome == Outcome.Inconclusive || d.appealCount >= MAX_APPEALS) return true;
+        return block.timestamp > d.resolvedAt + APPEAL_WINDOW;
     }
 
     function getAssignedJurors(uint256 disputeId) external view returns (address[] memory) {

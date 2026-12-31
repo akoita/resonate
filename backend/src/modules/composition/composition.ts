@@ -72,6 +72,12 @@ export interface CompositionData {
   iswc: string | null;
   coverOrSamples: boolean;
   coverNote: string | null;
+  /**
+   * #3009: everyone who owns the song (every writer and publisher) agrees to
+   * licences for reuse: the artist controls all of it, or holds the written
+   * agreement of each co-writer and publisher.
+   */
+  reuseAuthorized: boolean;
 }
 
 export class CompositionValidationError extends Error {
@@ -195,7 +201,15 @@ export function normalizeCompositionInput(input: unknown): CompositionData | nul
   const coverOrSamples = raw.coverOrSamples === true;
   const coverNote = coverOrSamples ? optionalText(raw.coverNote, "The cover or samples note", MAX_COVER_NOTE) : null;
 
-  const data: CompositionData = { writers, publisher, selfPublished, iswc, coverOrSamples, coverNote };
+  // A cover or a recording with samples uses someone else's work, so it is
+  // never authorised for reuse licences, whatever the input says.
+  const reuseAuthorized = raw.reuseAuthorized === true && !coverOrSamples;
+  // Agreement to reuse means nothing without the people who agreed.
+  if (reuseAuthorized && writers.length === 0) {
+    fail("Add the song's writers before confirming that everyone who owns it agrees to reuse.");
+  }
+
+  const data: CompositionData = { writers, publisher, selfPublished, iswc, coverOrSamples, coverNote, reuseAuthorized };
   return isEmptyComposition(data) ? null : data;
 }
 

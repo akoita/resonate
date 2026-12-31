@@ -1,18 +1,18 @@
 import { BadRequestException, Inject, Injectable, Optional } from "@nestjs/common";
 import {
-  AnalyticsEventEnvelope,
-  AnalyticsEventInput,
+  type AnalyticsEventEnvelope,
+  type AnalyticsEventInput,
   AnalyticsEventValidationError,
   normalizeAnalyticsEventInput,
 } from "./analytics_event";
 import {
   ANALYTICS_EVENT_STORE,
-  AnalyticsEventStore,
+  type AnalyticsEventStore,
   InMemoryAnalyticsEventStore,
 } from "./analytics_event_store";
 import {
   ANALYTICS_EVENT_PUBLISHER,
-  AnalyticsEventPublisher,
+  type AnalyticsEventPublisher,
   DisabledAnalyticsEventPublisher,
 } from "./analytics_event_publisher";
 import { AnalyticsDiscoveryMetadataService } from "./analytics_discovery_metadata.service";

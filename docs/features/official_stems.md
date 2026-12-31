@@ -29,10 +29,10 @@ machine, so separated audio alone gives a professional little reason to pay.
 Artists can now upload their own lossless parts, and every stem says where it
 comes from wherever it is sold.
 
-| Source | Label | Audio | Delivered as |
-| --- | --- | --- | --- |
-| `official` | **Official** | The artist's own parts, aligned with the published mix | The uploaded WAV or FLAC, unchanged |
-| `separated` | **Separated (AI)** | Split from the mix by the ingestion worker; the model is recorded (`demucs-htdemucs-6s`) | MP3 320 kbps |
+| Source | Label | Audio | Stored as | Sold as |
+| --- | --- | --- | --- | --- |
+| `official` | **Official** | The artist's own parts, aligned with the published mix | The uploaded WAV or FLAC, unchanged | Personal and Remix licences; the buyer receives the file |
+| `separated` | **Separated (AI)** | Split from the mix by the ingestion worker; the model is recorded (`demucs-htdemucs-6s`, or `scnet-large` when the worker runs with `SEPARATION_MODEL=scnet_large`) | MP3 320 kbps, or FLAC when the worker runs with `STEM_OUTPUT_FORMAT=flac` | Remix licence only, without the file (#3134) |
 
 The full-mix rows (`original`, remix `master`) are not stems a buyer licenses and
 have no source.
@@ -44,7 +44,8 @@ agents (quote and receipt shapes), backend and frontend developers.
 
 ## Data model
 
-`Stem.source` (`StemSource`: `separated` | `official`, nullable) and
+`StemPurchase.deliversFile` (default `true`) records whether a sale delivers
+the file (#3134, below). `Stem.source` (`StemSource`: `separated` | `official`, nullable) and
 `Stem.separationModel` (text). Migration
 `20261025150000_stem_source_official` backfills every existing stem whose type is
 not `original` or `master` to `separated` with `demucs-htdemucs-6s`; those two
@@ -71,8 +72,9 @@ Who may upload (ADR-BM-5, same verification as the release):
   generation, else **403** `official_stems_rights_route` (a blocked or
   quarantined release takes no new stems; marketplace and payout gates are the
   release's, exactly as for separated stems);
-- the release must be `ready` or `published` and not have an audio replacement
-  pending (409).
+- the release must be `ready` or `published`, or still `processing` with its
+  first rights decision made (see [With the song](#with-the-song)), and not
+  have an audio replacement pending (409).
 
 A package is **any non-empty subset** of the six stem types (#2379): an artist who
 has only the vocals and the bass uploads those two. Each part is judged on its
@@ -140,6 +142,65 @@ minted part does not block replacing another part: leave it out of the package.
 A track audio replacement makes every current stem, official ones included,
 historical, because the parts no longer match the mix.
 
+## With the song
+
+An artist who has the real parts adds them while uploading the song, in **Your
+own parts** on each track of `/artist/upload`
+(`web/src/components/upload/UploadTrackParts.tsx`). The section is optional and
+closed; a track without parts is separated exactly as before.
+
+**In the browser.** One picker per part type, or several files at once placed
+on their rows by their names (`guessPartType` in `web/src/lib/officialStems.ts`:
+whole words such as "vocals", "vox", "batterie", "basse", never part of a word,
+never two parts in one name). The placement is a suggestion the artist sees and
+can change; the server still never guesses a part from a name. The files are
+kept with the unfinished release (`lib/uploadDrafts.ts`), so a draft reopens
+with them.
+
+**When Publish is pressed.** The song goes first, by the usual upload request.
+The parts follow, one request per track to the route above
+(`sendPartsWithRelease`), with a step of their own on the progress screen. The
+release is published once the songs are in: a refused part, a lost connection
+or a closed tab never undoes it. The page then lists the parts that were added
+and, for a refused one, the server's reason; the artist can add it again on the
+release page.
+
+**On the server.** The route takes a package for a release that is still
+`processing`, because the mix the parts are checked against is stored when the
+song arrives. Three things differ from a ready release:
+
+- Nothing is taken before the release's first rights decision
+  (`rightsEvaluatedAt`, written moments after the upload): 409
+  `official_stems_release_not_ready`, which the page asks again a few times.
+- No part has been separated yet, so a track is expected to get all six types:
+  a package of all six is a complete one and its sum is held to the mix.
+- **Parts wait for the audio check.** A release from an uploader who is not
+  verified yet is held from the public until its audio has been checked
+  (route `QUARANTINED_REVIEW` with the flag `AWAITING_AUDIO_CHECK`). Its parts
+  are checked against the mix at once, so the artist hears of a problem while
+  they are still there, then stored encrypted with `Stem.isCurrent = false` and
+  `Stem.heldForAudioCheckAt` set (response `held: true`). Nothing offers,
+  lists, prices or delivers a held part. When the route starts taking stems,
+  because the check passed or a reviewer cleared the release,
+  `releaseHeldOfficialStems` (`modules/rights/held-official-stems.ts`) makes
+  them current. A release under any other review or block refuses parts as
+  before (403 `official_stems_rights_route`), and held parts of a release that
+  ends up under a human review stay held until it is decided. Parts sent again
+  while waiting replace the waiting ones of the same type. Held parts that can
+  no longer go on the release are removed with their stored files: the release
+  is blocked, the track's audio was replaced since, or a part of the same type
+  was added by hand meanwhile. The rights decision and the upload of parts take
+  the same release row lock, so a part is never judged against a half-written
+  decision.
+
+The rights rule is one function, `officialStemsRightsGate` (`take`, `hold` or
+`refuse`), used by the upload and by the release of held parts. Migration
+`20261229170000_official_stems_held_for_audio_check` adds the column.
+
+The uploaded song is always recorded as the track's mix (`ORIGINAL`). Its type
+used to be read from its file name, so a song called "Bass Culture.flac" was
+recorded as a bass part and had no mix to check parts against.
+
 ## Withdrawing a part
 
 `DELETE /ingestion/releases/:releaseId/tracks/:trackId/official-stems/:stemType`
@@ -168,12 +229,20 @@ confirmation first.
 
 - `POST /encryption/download` and `POST /encryption/decrypt` use `Stem.mimeType`
   for `Content-Type` and the download file name (`.wav`, `.flac`, `.mp3`).
+- `POST /encryption/decrypt` takes the stem's `uri` and the caller's signature.
+  The stem's encryption data, storage location and format are read from the
+  stored stem; the route answers `404 stem_not_found` when no stem is stored at
+  that location and `409 stem_not_encrypted` when the stem has no encrypted
+  file.
 - x402 and MCP downloads name the file from the stored MIME type.
 - Crate export names each file with the extension of its stored format and writes
   the rekordbox `Kind` (`WAV File`, `FLAC File`, `MP3 File`), so `Location` and
   the Serato path match the file the DJ downloaded. Byte-exact fixtures:
   `backend/src/tests/fixtures/crate-export/entries-lossless.json` and
   `rekordbox-lossless.xml`.
+- The public preview of a separated stem stored as FLAC is the same bounded MP3
+  transcode. `lossless` in the API stays reserved for official stems: a separated
+  stem in a FLAC file is still an AI separation of the mix.
 - The public side doors never serve the lossless file: `GET /catalog/stems/:id/blob`
   returns nothing for an official stem, and `GET /catalog/stems/:id/preview`
   serves a 128 kbps MP3 transcode. Token metadata points `animation_url` at that
@@ -182,6 +251,56 @@ confirmation first.
   transcode, repeats come from a small per-instance cache, and at most two
   transcodes run at once per instance; beyond that the route answers 503
   `stem_preview_busy` instead of queueing work.
+
+## Separated parts are not sold as files (#3134)
+
+ADR-LD-11 §2: a part separated from the mix by a model is a feature of the
+mixer and of Remix Studio, not a file for sale. Only official stems are sold as
+downloads. A separated stem keeps its **Remix** licence, which is what opens it
+in Remix Studio; that licence carries no file. This is the interim shape until
+the per-song remix licence (#3136) replaces per-stem licences.
+
+The rule is one function, `isSeparatedStem` in
+`backend/src/modules/shared/stem-source.ts` (an explicit `separated` source, or
+a legacy non-mix row with no source), applied at every seam:
+
+| Seam | Behaviour for a separated stem |
+| --- | --- |
+| x402 (`GET /api/stems/:stemId/x402`, `/x402/info`) | 409 `separated_stem_not_sold` before any charge. A download already settled is still served. |
+| Producer MCP `stem.quote` and `stem.download` | `RESOURCE_UNAVAILABLE` with `reason: "separated_stem_not_sold"`. |
+| Agent payment router | The purchase is rejected, under any licence. |
+| Storefront (`/api/storefront/stems`) | Lists and returns official stems only. |
+| Listing intent (`POST /metadata/notify-listing`) | A Personal tier is refused with 400 `separated_stem_not_sold`; Remix is accepted. |
+| Indexer and reconciliation | A Personal listing made on the chain is stored as `refused`: hidden from buyers, never relistable, shown to its seller with **Cancel listing**. |
+| Sale indexing | `StemPurchase.deliversFile` is `false` for a separated stem sold from now on. |
+| `POST /encryption/download` | 403 `license_without_file` when none of the caller's purchases of the stem carries a file. |
+| Crate export | A licence without its file exports nothing. |
+| Crate candidates | A separated stem gives a track no indicative Personal price. |
+
+The listing is judged with the stem the token was minted for, so naming another
+stem in the listing intent never lifts a refusal.
+
+**What stays honoured.** Purchases made before the rule keep their file:
+`deliversFile` defaults to `true` and only new sales of separated stems write
+`false`. The migration `20261226200000_separated_stems_not_sold_as_files` adds
+the column and sets active Personal listings of separated stems to `refused`,
+so they stop selling; their sellers can cancel them on the chain from Manage
+listings. Remix listings and every licence already sold are untouched.
+
+**Web.** The tier pickers (list, mint and list, batch) offer Remix only for a
+separated stem, the pricing panel has no per-play field for it, the buy window
+and the stem page say the licence comes without a file, Quick checkout is off,
+and Library shows such a holding with a **No file** badge and no download.
+
+**Known limits of this step.**
+
+- A Personal listing made before the rule stays open on the chain until its
+  seller cancels it or it expires. A sale made on the chain around the hidden
+  listing is recorded without a file.
+- The buyer-bound smart-account x402 route redeems a payment already made on
+  the chain, so it has no pre-payment refusal.
+- Agents can license official stems only; the Remix licence of a separated
+  stem is sold in the app.
 
 ## Where the source shows
 
@@ -224,6 +343,13 @@ backend image already installs.
 
 ## Known limits
 
+- Parts added with the song are sent by the browser after the song. A tab
+  closed in between leaves the release without them; they are not sent later
+  from another device. The artist adds them on the release page.
+- A held part is not listed anywhere yet: the release page does not show
+  "waiting for the audio check", and a held part cannot be withdrawn, only
+  replaced by sending it again.
+
 - Withdrawing takes a part off sale; it does not delete the stored file, which
   earlier buyers still need. There is no artist-facing erasure of an official
   part.
@@ -244,6 +370,7 @@ backend image already installs.
   a product decision, not made here.
 - Sync, sample and broadcast tiers stay reserved; there are no standard terms for
   them.
+- Separated parts are not sold as files; see the limits of that step above.
 
 ## Testing
 
@@ -253,9 +380,20 @@ backend image already installs.
   `crate_export.spec.ts`, `crate_selection.spec.ts`, `x402.quote.spec.ts`,
   `x402.receipt.spec.ts`, `official-stems.controller.http.spec.ts` (upload and
   withdraw routes).
+- Separated parts (#3134): `separated_stem_not_sold.spec.ts` (the rule),
+  `multi_tier_listing.integration.spec.ts` (intent, indexer, reconciliation,
+  sale without the file), `purchase_consent.integration.spec.ts` (download
+  refused for a licence without a file), `x402.middleware.integration.spec.ts`,
+  `mcp.stem.integration.spec.ts`, `payment_router_x402.integration.spec.ts`,
+  `storefront.service.integration.spec.ts`, `crate_export.integration.spec.ts`;
+  web `multiTierListing.test.ts`, `TierPicker.test.tsx`,
+  `StemDetailSections.test.tsx`, `ownedStems.test.ts`.
 - Integration (Postgres, ffmpeg, AES encryption, local storage):
   `official_stems.integration.spec.ts` (partial packages, retire-only-supplied,
-  minted part, complete package, real FLAC part, withdrawing a part), `crate_quote.integration.spec.ts`
+  minted part, complete package, real FLAC part, withdrawing a part, and parts
+  sent with the song: nothing before the rights decision, refused under review,
+  held for the audio check and released after it, a full set held to the mix,
+  kept when the separated parts arrive), `crate_quote.integration.spec.ts`
   (the same stem type sold as Official and as Separated (AI): the quote follows
   the crate's `stemSource` filter and never counts both),
   `crate_export.integration.spec.ts`, `metadata.controller.integration.spec.ts`,
@@ -263,7 +401,9 @@ backend image already installs.
 - Web: `stemSource.test.ts`, `marketplaceListingsQuery.test.ts` (the Browse stems
   `?source=` query), the listings proxy `route.test.ts`, `officialStems.test.ts`,
   `StemSourceBadge.test.tsx`, `OfficialStemsPanel.test.tsx`, `api.test.ts`,
-  `crates.test.ts`.
+  `crates.test.ts`; for parts added with the song, `officialStems.test.ts`,
+  `uploadDrafts.test.ts`, `UploadTrackParts.test.tsx` and the browser test in
+  `tests/upload.authenticated.spec.ts`.
 - User Guide figures `official-stems-panel.png` and `stem-source-badges.png`:
   `CAPTURE_OFFICIAL_STEMS=true` pass of `web/scripts/capture-help-screenshots.mjs`
   against the mocked data in `web/tests/fixtures/official-stems-mock.mjs`.

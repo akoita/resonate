@@ -34,23 +34,11 @@ import {
   type FalsePositiveRunDepth,
   type FalsePositiveRunEntry,
 } from "../modules/remix/remix-watermark-false-positive-run";
-import { GcsStorageProvider } from "../modules/storage/gcs_storage_provider";
-import { LighthouseStorageProvider } from "../modules/storage/lighthouse_storage_provider";
-import { LocalStorageProvider } from "../modules/storage/local_storage_provider";
-import type { StorageProvider } from "../modules/storage/storage_provider";
+import { createStorageProvider } from "../modules/storage/storage_provider.factory";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : undefined;
-}
-
-/** Mirrors the choice in `storage.module.ts`. */
-function storageFromEnv(): StorageProvider {
-  const config = new ConfigService();
-  const provider = config.get<string>("STORAGE_PROVIDER", "local");
-  if (provider === "gcs") return new GcsStorageProvider(config);
-  if (provider === "ipfs" || provider === "filecoin") return new LighthouseStorageProvider(config);
-  return new LocalStorageProvider();
 }
 
 async function main(): Promise<number> {
@@ -68,7 +56,7 @@ async function main(): Promise<number> {
     console.error("No remix watermark key is configured, so there is nothing to detect with.");
     return 2;
   }
-  const storage = storageFromEnv();
+  const storage = createStorageProvider(new ConfigService());
   const entries: FalsePositiveRunEntry[] = [];
 
   if (listPath) {

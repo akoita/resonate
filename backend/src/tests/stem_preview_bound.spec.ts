@@ -11,6 +11,7 @@ import { ServiceUnavailableException } from "@nestjs/common";
 import { execFile } from "child_process";
 import {
   MAX_CONCURRENT_TRANSCODES,
+  MAX_QUEUED_TRANSCODES,
   clearStemPreviewCache,
   lossyPreviewFor,
 } from "../modules/shared/stem-preview";
@@ -86,6 +87,27 @@ describe("lossyPreviewFor", () => {
     await waitForExec();
     finishAll();
     await expect(after).resolves.toEqual({ data: Buffer.from("mp3"), mimeType: "audio/mpeg" });
+  });
+
+  it("lets a queueing caller wait for a slot, never running more than the bound", async () => {
+    const six = Array.from({ length: 6 }, (_, index) => lossyPreviewFor(`queued-${index}`, wav, { queue: true }));
+    for (let batch = 0; batch < 6 / MAX_CONCURRENT_TRANSCODES; batch++) {
+      await waitForExec(MAX_CONCURRENT_TRANSCODES);
+      finishAll();
+    }
+    await expect(Promise.all(six)).resolves.toHaveLength(6);
+    expect(execFileMock).toHaveBeenCalledTimes(6);
+  });
+
+  it("refuses a queueing caller once the queue is full", async () => {
+    const total = MAX_CONCURRENT_TRANSCODES + MAX_QUEUED_TRANSCODES;
+    const accepted = Array.from({ length: total }, (_, index) => lossyPreviewFor(`full-${index}`, wav, { queue: true }));
+    await expect(lossyPreviewFor("one-too-many", wav, { queue: true })).rejects.toBeInstanceOf(ServiceUnavailableException);
+    for (let batch = 0; batch < total / MAX_CONCURRENT_TRANSCODES; batch++) {
+      await waitForExec(MAX_CONCURRENT_TRANSCODES);
+      finishAll();
+    }
+    await Promise.all(accepted);
   });
 
   it("frees the slot when a load fails", async () => {

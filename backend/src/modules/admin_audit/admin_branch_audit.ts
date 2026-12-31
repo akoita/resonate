@@ -1,5 +1,5 @@
-import { AdminAuditAction, writeAdminAuditEvent } from "./admin_audit_event";
-import { AdminAuditDetailValue, toAuditDetail } from "./admin_audit.interceptor";
+import { type AdminAuditAction, writeAdminAuditEvent } from "./admin_audit_event";
+import { type AdminAuditDetailValue, toAuditDetail } from "./admin_audit.interceptor";
 
 /** The two roles whose broader branches inside user-facing routes are recorded (#2380). */
 export function isAdminOrOperatorRole(role: unknown): boolean {

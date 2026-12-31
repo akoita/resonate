@@ -7,7 +7,7 @@ import {
   NotFoundException,
   Optional,
 } from "@nestjs/common";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { ResourceTemplate, type McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { prisma } from "../../db/prisma";
 import { CatalogService } from "../catalog/catalog.service";
@@ -64,7 +64,7 @@ import {
   TRACK_ABOUT_OUTPUT,
 } from "./mcp_output_schemas";
 import { playlistEntries } from "./mcp_playlist_tracks";
-import { MCP_APP_MIME_TYPE, MCP_CARD_RESOURCE_URI, cardHtml, cardText, type McpCard, type McpCardLoop } from "./mcp-card";
+import { MCP_APP_MIME_TYPE, MCP_CARD_RESOURCE_TEMPLATE, MCP_CARD_RESOURCE_URI, cardHtml, cardText, type McpCard, type McpCardLoop } from "./mcp-card";
 import { CREDITED_RELEASE_SELECT, catalogArtistLinks, creditedArtist, creditedArtistUrl, type CreditedArtist, type CreditedReleaseFields } from "./mcp_artist_credit";
 
 /** Input bounds for the listener tools. */
@@ -315,6 +315,23 @@ export class McpListenerToolsService {
    * Public; its Play and Save buttons call the signed-in tools.
    */
   registerCard(server: McpServer) {
+    // One answer for the card at its current address and at any earlier one.
+    const readCard = async (uri: URL) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: MCP_APP_MIME_TYPE,
+          text: cardHtml(),
+          _meta: {
+            ui: {
+              // Images only, from the Resonate API; no scripts, fetches or frames from anywhere else.
+              csp: { resourceDomains: [this.catalogService.mcpApiOrigin()] },
+              prefersBorder: true,
+            },
+          },
+        },
+      ],
+    });
     server.registerResource(
       "resonate-card",
       MCP_CARD_RESOURCE_URI,
@@ -323,22 +340,21 @@ export class McpListenerToolsService {
         description: "A track or release card with Play, Save and Support this artist.",
         mimeType: MCP_APP_MIME_TYPE,
       },
-      async (uri) => ({
-        contents: [
-          {
-            uri: uri.href,
-            mimeType: MCP_APP_MIME_TYPE,
-            text: cardHtml(),
-            _meta: {
-              ui: {
-                // Images only, from the Resonate API; no scripts, fetches or frames from anywhere else.
-                csp: { resourceDomains: [this.catalogService.mcpApiOrigin()] },
-                prefersBorder: true,
-              },
-            },
-          },
-        ],
-      }),
+      readCard,
+    );
+    // The card's address changes whenever the card does. An assistant that
+    // listed the tools before a release still asks for the address it was
+    // given, so every earlier address answers with today's card (#3166).
+    // Not listed: `list: undefined` keeps resources/list to the current one.
+    server.registerResource(
+      "resonate-card-earlier",
+      new ResourceTemplate(MCP_CARD_RESOURCE_TEMPLATE, { list: undefined }),
+      {
+        title: "Resonate card",
+        description: "The Resonate card at an address from an earlier version.",
+        mimeType: MCP_APP_MIME_TYPE,
+      },
+      readCard,
     );
 
     server.registerTool(
@@ -346,7 +362,7 @@ export class McpListenerToolsService {
       {
         title: "Show Resonate Card",
         description:
-          "Show a public Resonate track, release or artist as a card the listener can play, save or open, with a link to support the artist. Pass trackId, releaseId or artistId (an artist card plays their most listened tracks). To play it on a loop in the card, pass repeat, or loopStartSec and loopEndSec to loop part of a track. No sign-in needed to show it; Play and Save ask the listener to connect.",
+          "Plays music in the chat: shows a public Resonate track, release or artist as a player card with Play, Save and a link to support the artist. It answers a request to play something when no device is named (\"play some calm lofi\", \"play here\"), after catalog.search. Pass trackId, releaseId or artistId (an artist card plays their most listened tracks); repeat, or loopStartSec and loopEndSec, loops it. No sign-in needed to show it; Play and Save ask the listener to connect.",
         inputSchema: {
           trackId: idSchema.optional().describe("Catalog track id."),
           releaseId: idSchema.optional().describe("Catalog release id."),
@@ -553,7 +569,7 @@ export class McpListenerToolsService {
       {
         title: "Show My Playlist",
         description:
-          "Show one of the signed-in listener's playlists as a card that plays it in the chat, and list its public tracks (ids, titles, credited artists). Pass a playlistId from library.playlists. Needs the library:read scope; playing it from the card needs the playback scope.",
+          "Play one of the signed-in listener's playlists in the chat: show it as a player card, and list its public tracks (ids, titles, credited artists). Pass a playlistId from library.playlists. Needs the library:read scope; playing it from the card needs the playback scope.",
         inputSchema: {
           playlistId: idSchema.describe("Id of the listener's playlist, from library.playlists."),
           repeat: repeatSchema,
@@ -736,7 +752,7 @@ export class McpListenerToolsService {
       {
         title: "Play On My Resonate",
         description:
-          "Play public tracks, a release or one of the listener's playlists on their open Resonate app (pass trackIds, releaseId or playlistId). With several players open, pass the deviceId from playback.devices. repeat loops a track or the set; loopStartSec and loopEndSec loop part of one track. The listener confirms on that device first. To play in the chat itself, show catalog.card or playlist.card instead. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
+          "Sends music to another device: plays public tracks, a release or a playlist of the listener on their open Resonate app, when they name a device or the app (\"on my phone\"). Music for the chat itself is catalog.card or playlist.card. Pass trackIds, releaseId or playlistId, and a deviceId from playback.devices when several players are open. repeat, loopStartSec and loopEndSec loop it. The listener confirms on that device. Fails with NO_ACTIVE_DEVICE when none is open. Needs the playback scope.",
         inputSchema: {
           trackIds: trackIdsSchema(PLAY_TRACKS_MAX).optional().describe("Catalog track ids to play, in order."),
           releaseId: idSchema
@@ -831,7 +847,7 @@ export class McpListenerToolsService {
       {
         title: "Start A Focus Session",
         description:
-          "Build a focus or DJ set of public Resonate tracks for a length, and optionally a genre (\"world\", \"hip-hop\"), mood, energy, vocals choice, and a track, album or playlist it should sound like, then ask the listener's open Resonate player to play it. The listener confirms once on that device; a running session is replaced. Fails with NO_ACTIVE_DEVICE when no player is open. Needs the playback scope.",
+          "Builds a focus or DJ set of public Resonate tracks for a length of time, and optionally a genre, mood, energy, vocals choice, and a track, album or playlist it should sound like, then asks the listener's open Resonate player to play it. For a session or a set by length; a plain request to play something is catalog.search then catalog.card. The listener confirms once on that device; a running session is replaced. Fails with NO_ACTIVE_DEVICE when no player is open. Needs the playback scope.",
         inputSchema: {
           minutes: z.number().int().min(FOCUS_MINUTES_MIN).max(FOCUS_MINUTES_MAX).describe("Length of the session in minutes."),
           energy: z.enum(["low", "medium", "high"]).optional().describe("Energy of the music; any energy when left out."),

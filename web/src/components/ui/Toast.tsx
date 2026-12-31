@@ -8,6 +8,7 @@ import {
     type ReactNode,
 } from "react";
 import { useTranslations } from "next-intl";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 export type ToastType = "success" | "error" | "warning" | "info";
 
@@ -91,6 +92,8 @@ export function ToastItem({
     onRemove: (id: string) => void;
 }) {
     const t = useTranslations("Common");
+    // Text from the server or from shared library code arrives in English.
+    const say = useKnownText();
     const icons: Record<ToastType, ReactNode> = {
         success: (
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -132,8 +135,8 @@ export function ToastItem({
         <>
             <div className="toast-icon" aria-hidden="true">{icons[toast.type]}</div>
             <div className="toast-content">
-                <div className="toast-title">{toast.title}</div>
-                {toast.message && <div className="toast-message">{toast.message}</div>}
+                <div className="toast-title">{say(toast.title)}</div>
+                {toast.message && <div className="toast-message">{say(toast.message)}</div>}
             </div>
         </>
     );

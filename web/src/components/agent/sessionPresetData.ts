@@ -1,3 +1,4 @@
+import type { MessageKey } from "../../i18n/translator";
 import type { AgentNextPreferences, AgentSessionRequest } from "../../lib/api";
 
 /**
@@ -7,6 +8,10 @@ import type { AgentNextPreferences, AgentSessionRequest } from "../../lib/api";
  * the sentence reads as (`request`); the listener can edit either. A starter in
  * the Moments row sets mood, energy and tempo only, never genres: it searches
  * every genre, ranked by taste. A starter in the Sounds row sets genres only.
+ *
+ * The texts here are English and `name` is what a session records. The page shows
+ * them in the listener's language through `lib/djPresetLabels.ts`; a test keeps
+ * the English messages equal to these.
  */
 export type SessionPreset = {
   /** Stable id used in analytics and session history. Never renamed (#2249). */
@@ -31,20 +36,18 @@ export type SessionPreset = {
   request: AgentSessionRequest;
   /** What the listener will hear, shown before they start (#2052). */
   output: string;
-  gradient: string;
+  /** The tile's flat colour: muted, dark enough for white text. */
+  tone: string;
   preferences: AgentNextPreferences;
   /** Genres the starter searches; empty for Moments starters. */
   searchVibes: string[];
   queueStyle: string;
 };
 
-type Gradient = string;
-const gradient = (from: string, to: string): Gradient => `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
-
 function sound(
   fields: Pick<SessionPreset, "intent" | "name" | "description" | "input" | "sentence" | "output" | "queueStyle" | "familyId"> & {
     genres: string[];
-    gradient: Gradient;
+    tone: string;
   },
 ): SessionPreset {
   const { genres, ...rest } = fields;
@@ -58,7 +61,7 @@ function sound(
 }
 
 function moment(
-  fields: Pick<SessionPreset, "intent" | "name" | "description" | "input" | "sentence" | "output" | "queueStyle" | "gradient"> & {
+  fields: Pick<SessionPreset, "intent" | "name" | "description" | "input" | "sentence" | "output" | "queueStyle" | "tone"> & {
     mood?: string;
     /**
      * False when the parser reads the word as energy rather than a mood ("chill"
@@ -95,7 +98,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Calm, steady tracks",
     sentence: "Focus, low energy",
     output: "Calm instrumentals and steady grooves with little to distract you",
-    gradient: gradient("#5667ff", "#7447ff"),
+    tone: "#2A3F4A",
     queueStyle: "Stable pacing",
     mood: "Focus",
     energy: "low",
@@ -107,7 +110,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Loud, fast, big moments",
     sentence: "High energy, hype",
     output: "Loud, fast tracks with big drops and a lot of drive",
-    gradient: gradient("#ff3ea5", "#f04438"),
+    tone: "#6B2A2A",
     queueStyle: "Fast cuts",
     mood: "Hype",
     energy: "high",
@@ -119,7 +122,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Easy, mellow tracks",
     sentence: "Chill, mellow",
     output: "Mellow tracks with lighter drums and room to breathe",
-    gradient: gradient("#38bdf8", "#7c5cff"),
+    tone: "#234550",
     queueStyle: "Soft transitions",
     mood: "Chill",
     moodChip: false,
@@ -132,7 +135,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Moody, heavy, tense",
     sentence: "Dark, high energy",
     output: "Dark, heavy tracks with deep bass and building tension",
-    gradient: gradient("#2d033b", "#160014"),
+    tone: "#1F1F1F",
     queueStyle: "Tension build",
     mood: "Dark",
     energy: "high",
@@ -144,7 +147,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Quiet, spacious tracks",
     sentence: "Zen, relaxed",
     output: "Slow, quiet pieces with lots of space",
-    gradient: gradient("#f59e0b", "#7c3aed"),
+    tone: "#4A4A30",
     queueStyle: "Long blends",
     mood: "Zen",
     energy: "low",
@@ -156,7 +159,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Danceable, around 124 beats a minute",
     sentence: "Club, high energy, around 124 BPM",
     output: "Four-on-the-floor dance tracks that stay near 124 beats a minute",
-    gradient: gradient("#06b6d4", "#8b5cf6"),
+    tone: "#17474A",
     queueStyle: "Steady groove",
     mood: "Club",
     energy: "high",
@@ -169,7 +172,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "After-hours, slow and low",
     sentence: "Late night, low energy",
     output: "Hushed, slow-burning tracks for the small hours",
-    gradient: gradient("#312e81", "#0f172a"),
+    tone: "#26303D",
     queueStyle: "Slow burn",
     mood: "Late Night",
     energy: "low",
@@ -181,7 +184,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Cosy, friendly, analogue",
     sentence: "Warm, relaxed",
     output: "Soft, welcoming tracks with a glowing, easy feel",
-    gradient: gradient("#f97316", "#facc15"),
+    tone: "#6B4320",
     queueStyle: "Easy glow",
     mood: "Warm",
     energy: "low",
@@ -194,7 +197,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Hip-hop, rap, trap",
     sentence: "Hip-hop, rap, trap",
     output: "Hard-hitting beats with the rapper front and center",
-    gradient: gradient("#f97316", "#b91c1c"),
+    tone: "#5C2F1E",
     queueStyle: "Steady bounce",
     genres: ["Hip-Hop", "Rap", "Trap"],
   }),
@@ -206,7 +209,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "R&B, soul, funk",
     sentence: "R&B, soul, funk",
     output: "Silky singing over warm, laid-back grooves",
-    gradient: gradient("#db2777", "#7c3aed"),
+    tone: "#5A2636",
     queueStyle: "Smooth blends",
     genres: ["R&B", "Soul", "Funk"],
   }),
@@ -218,7 +221,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Pop, synthpop",
     sentence: "Pop, synthpop",
     output: "Upbeat, radio-friendly songs with memorable hooks",
-    gradient: gradient("#ec4899", "#f59e0b"),
+    tone: "#6B3440",
     queueStyle: "Hit after hit",
     genres: ["Pop", "Synthpop"],
   }),
@@ -230,7 +233,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Afrobeat, Afro-pop, amapiano",
     sentence: "Afrobeat, Afro-pop, amapiano",
     output: "Rolling percussion, deep log-drum bass and feel-good vocals",
-    gradient: gradient("#16a34a", "#ca8a04"),
+    tone: "#3B4A20",
     queueStyle: "Keep it moving",
     genres: ["Afrobeat", "Afro-Pop", "Amapiano"],
   }),
@@ -242,7 +245,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Reggae, dancehall, dub",
     sentence: "Reggae, dancehall, dub",
     output: "Offbeat guitars, deep bass and sunny vocals",
-    gradient: gradient("#15803d", "#eab308"),
+    tone: "#24482F",
     queueStyle: "Easy rocking",
     genres: ["Reggae", "Dancehall", "Dub"],
   }),
@@ -254,7 +257,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "Latin, reggaeton",
     sentence: "Latin, reggaeton",
     output: "Dembow beats, Latin percussion and Spanish-language hooks",
-    gradient: gradient("#e11d48", "#f97316"),
+    tone: "#6A2C22",
     queueStyle: "Party pace",
     genres: ["Latin", "Reggaeton"],
   }),
@@ -266,7 +269,7 @@ export const SESSION_PRESETS: SessionPreset[] = [
     input: "World, musiques du monde",
     sentence: "World, musiques du monde",
     output: "Voices and instruments from many cultures, old and new",
-    gradient: gradient("#0d9488", "#a16207"),
+    tone: "#2B4A42",
     queueStyle: "Wide journey",
     genres: ["World", "Musiques du monde"],
   }),
@@ -286,7 +289,7 @@ export const EXTRA_SOUND_PRESETS: SessionPreset[] = [
     input: "Electronic, house, techno",
     sentence: "Electronic, house, techno",
     output: "Pulsing synths and steady beats built for the dance floor",
-    gradient: gradient("#06b6d4", "#4f46e5"),
+    tone: "#1D4557",
     queueStyle: "Steady groove",
     genres: ["Electronic", "House", "Techno"],
   }),
@@ -298,7 +301,7 @@ export const EXTRA_SOUND_PRESETS: SessionPreset[] = [
     input: "Jazz",
     sentence: "Jazz",
     output: "Horns, piano and brushed drums with room for improvisation",
-    gradient: gradient("#b45309", "#1e3a8a"),
+    tone: "#5A3D1E",
     queueStyle: "Easy swing",
     genres: ["Jazz"],
   }),
@@ -310,7 +313,7 @@ export const EXTRA_SOUND_PRESETS: SessionPreset[] = [
     input: "Rock, indie",
     sentence: "Rock, indie",
     output: "Driving guitars, live drums and big choruses",
-    gradient: gradient("#dc2626", "#1f2937"),
+    tone: "#4A2222",
     queueStyle: "Loud and live",
     genres: ["Rock", "Indie"],
   }),
@@ -322,7 +325,7 @@ export const EXTRA_SOUND_PRESETS: SessionPreset[] = [
     input: "Ambient, lo-fi",
     sentence: "Ambient, lo-fi",
     output: "Slow, airy textures and laid-back beats that stay out of the way",
-    gradient: gradient("#0ea5e9", "#6366f1"),
+    tone: "#2C4A5C",
     queueStyle: "Long blends",
     genres: ["Ambient", "Lo-Fi"],
   }),
@@ -334,7 +337,7 @@ export const EXTRA_SOUND_PRESETS: SessionPreset[] = [
     input: "Classical",
     sentence: "Classical",
     output: "Strings, piano and orchestra, from baroque to modern",
-    gradient: gradient("#7c3aed", "#be185d"),
+    tone: "#4D3B33",
     queueStyle: "Long blends",
     genres: ["Classical"],
   }),
@@ -425,15 +428,15 @@ export function plainPresetLabel(storedName: string): string {
 export const LEGACY_PRESET_NAMES: ReadonlyArray<readonly [string, string]> = Object.entries(LEGACY_PRESET_LABELS);
 
 /**
- * Real sentences the prompt cycles through as its placeholder, so the box shows
+ * Real sentences, as `Dj` messages, the prompt cycles through as its placeholder, so the box shows
  * what the DJ can read. Each one parses with nothing left over (checked in
- * `sessionPresetData.test.ts`); words the parser does not know yet, such as
+ * `sessionPresetData.test.ts` for each language); words the parser does not know yet, such as
  * activities ("for cooking"), stay out until it reads them.
  */
-export const SESSION_PROMPT_EXAMPLES: readonly string[] = [
-  "Warm deep house around 122 BPM",
-  "Afrobeat around 110 BPM, chill",
-  "Late night jazz, low energy",
-  "Hip-hop, high energy",
-  "Club, around 124 BPM",
-];
+export const SESSION_PROMPT_EXAMPLE_KEYS = [
+  "example.e1",
+  "example.e2",
+  "example.e3",
+  "example.e4",
+  "example.e5",
+] as const satisfies readonly MessageKey<"Dj">[];

@@ -15,6 +15,7 @@ import {
     FIRST_BATCH_SIZE,
     TASTE_PROFILE_BUDGET_MS,
     firstBatchOf,
+    runResultOffRequestIds,
     runResultTrackIds,
     settleWithin,
     withoutRunTracks,
@@ -138,11 +139,8 @@ export class AgentConfigController {
 
         const config = await prisma.agentConfig.upsert({
             where: { userId: req.user.userId },
-            update: {
-                name: body.name,
-                vibes: body.vibes,
-                monthlyCapUsd: body.monthlyCapUsd,
-            },
+            // Create only: a stale tab must not rename an existing DJ (#3028). Changes go through PATCH.
+            update: {},
             create: {
                 userId: req.user.userId,
                 name: body.name,
@@ -150,10 +148,7 @@ export class AgentConfigController {
                 monthlyCapUsd: body.monthlyCapUsd,
             },
         });
-        return this.identityService.mintIdentity(req.user.userId).catch((error) => {
-            this.logger.warn(`Agent identity mint skipped after config create: ${error instanceof Error ? error.message : error}`);
-            return this.identityService.enrichConfig(config);
-        });
+        return this.identityService.enrichConfig(config);
     }
 
     @Patch()
@@ -199,12 +194,6 @@ export class AgentConfigController {
             data: allowedData,
         });
         return this.identityService.enrichConfig(config);
-    }
-
-    @Post("identity/mint")
-    @UseGuards(AuthGuard("jwt"))
-    async mintIdentity(@Req() req: any) {
-        return this.identityService.mintIdentity(req.user.userId);
     }
 
     @Get("session/mix-vocabulary")
@@ -325,30 +314,6 @@ export class AgentConfigController {
         if (!session) throw new NotFoundException("Session not found");
         const mixCoverage = this.runtimeService.getInitialMixCoverage(req.user.userId, sessionId);
         return mixCoverage ? { mixCoverage } : {};
-    }
-
-    @Post("identity/attest")
-    @UseGuards(AuthGuard("jwt"))
-    async attestIdentity(@Req() req: any) {
-        return this.identityService.attestReputation(req.user.userId);
-    }
-
-    @Get("identity/reputation-attestation")
-    @UseGuards(AuthGuard("jwt"))
-    async getReputationAttestation(@Req() req: any) {
-        return this.identityService.buildReputationAttestation(req.user.userId);
-    }
-
-    @Get("identity/registration-file")
-    @UseGuards(AuthGuard("jwt"))
-    async getRegistrationFile(@Req() req: any) {
-        const config = await prisma.agentConfig.findUnique({
-            where: { userId: req.user.userId },
-        });
-        if (!config) {
-            throw new BadRequestException("Agent config is required before exporting registration file");
-        }
-        return this.identityService.buildRegistrationFile(config);
     }
 
     @Post("signals")
@@ -649,9 +614,13 @@ export class AgentConfigController {
             const result = outcome.refines ? firstBatchOf(outcome.result, FIRST_BATCH_SIZE) : outcome.result;
             // A cut first batch is not a shortfall: demand is observed once, after the refinement.
             await this.recordRunResult(run, result, { observeDemand: !outcome.refines });
-            return { trackIds: runResultTrackIds(result), refines: outcome.refines };
+            return {
+                trackIds: runResultTrackIds(result),
+                offRequestIds: runResultOffRequestIds(result),
+                refines: outcome.refines,
+            };
         };
-        const refineAfter = (recorded: { trackIds: string[]; refines: boolean }) => {
+        const refineAfter = (recorded: { trackIds: string[]; offRequestIds: string[]; refines: boolean }) => {
             if (!recorded.refines) return;
             void refineInput
                 .then((input) => this.runtimeService.run({ ...input, recentTrackIds: recorded.trackIds }))
@@ -670,12 +639,13 @@ export class AgentConfigController {
                     const holds = [...recorded.trackIds, ...held.map((license) => license.trackId)];
                     await this.recordRunResult(run, withoutRunTracks(result, holds), {
                         priorTrackIds: recorded.trackIds,
+                        priorOffRequestIds: recorded.offRequestIds,
                     });
                 })
                 .catch(async (error) => {
                     this.publishRunFailure(run.sessionId, error);
                     // The first batch still played: observe its demand, which the cut batch skipped.
-                    await this.observeUnmetDemand(run, "approved", recorded.trackIds);
+                    await this.observeUnmetDemand(run, "approved", recorded.trackIds, recorded.offRequestIds);
                 });
         };
         const settled = await settleWithin(first, FIRST_BATCH_BUDGET_MS);
@@ -718,7 +688,7 @@ export class AgentConfigController {
     private async recordRunResult(
         run: SessionRunContext,
         result: AgentRuntimeRunResult,
-        options: { observeDemand?: boolean; priorTrackIds?: string[] } = {},
+        options: { observeDemand?: boolean; priorTrackIds?: string[]; priorOffRequestIds?: string[] } = {},
     ) {
         // Each pick's explanation is stored with its License (#2299), so
         // Session History shows it from any instance, and before play.
@@ -741,7 +711,8 @@ export class AgentConfigController {
             await this.recordMyMixDemand(run.userId, run.sessionId);
         }
         if (options.observeDemand !== false) {
-            await this.observeUnmetDemand(run, resultStatus, foundTrackIds, result.requestCoverage);
+            const offRequestIds = [...(options.priorOffRequestIds ?? []), ...runResultOffRequestIds(result)];
+            await this.observeUnmetDemand(run, resultStatus, foundTrackIds, offRequestIds, result.requestCoverage);
         }
         if ("tracks" in result) {
             // Orchestrator pipeline result (local mode)
@@ -856,6 +827,7 @@ export class AgentConfigController {
         run: SessionRunContext,
         resultStatus: string,
         foundTrackIds: string[],
+        offRequestTrackIds: string[],
         requestCoverage?: AgentRuntimeOrchestratorResult["requestCoverage"],
     ) {
         if (!this.unmetDemand || !run.request) return;
@@ -869,6 +841,7 @@ export class AgentConfigController {
                 request: run.request,
                 requestedCount: getAgentTrackLimit(),
                 foundTrackIds,
+                offRequestTrackIds,
                 requestCoverage,
             });
         } catch {

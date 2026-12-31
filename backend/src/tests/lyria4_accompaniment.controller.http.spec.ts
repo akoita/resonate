@@ -1,5 +1,5 @@
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { RemixController } from "../modules/remix/remix.controller";
 import { RemixService } from "../modules/remix/remix.service";
 import { RemixEligibilityService } from "../modules/remix/remix-eligibility.service";

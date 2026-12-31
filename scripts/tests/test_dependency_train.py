@@ -686,6 +686,97 @@ class DependencyTrainTests(unittest.TestCase):
             self.assertIn("HTTP 403", skipped[17].reason)
             self.assertEqual([item.pull_request.number for item in result.included], [18])
 
+    def _write_lifecycle_fixture(self, root: Path, decisions: dict[str, dict[str, str]], packages: dict[str, dict[str, object]]) -> None:
+        (root / "scripts").mkdir(parents=True, exist_ok=True)
+        (root / "backend").mkdir(parents=True, exist_ok=True)
+        policy = {
+            "schemaVersion": 1,
+            "projects": {
+                "backend": {
+                    "lockfile": "backend/package-lock.json",
+                    "packageLifecycles": decisions,
+                    "projectLifecycles": {},
+                }
+            },
+        }
+        (root / dependency_train.LIFECYCLE_POLICY_PATH).write_text(
+            json.dumps(policy, indent=2) + "\n", encoding="utf-8"
+        )
+        (root / "backend/package-lock.json").write_text(
+            json.dumps({"packages": {"": {}, **packages}}), encoding="utf-8"
+        )
+
+    def _policy_decisions(self, root: Path) -> dict[str, dict[str, str]]:
+        policy = json.loads((root / dependency_train.LIFECYCLE_POLICY_PATH).read_text(encoding="utf-8"))
+        return policy["projects"]["backend"]["packageLifecycles"]
+
+    def test_denied_lifecycle_is_carried_forward_to_the_bumped_version(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            deny = {"disposition": "deny", "rationale": "Prints a support message only."}
+            self._write_lifecycle_fixture(
+                root,
+                {"node_modules/@scope/pkg@1.0.0": dict(deny), "node_modules/protobufjs@7.6.5": dict(deny)},
+                {
+                    "node_modules/@scope/pkg": {"version": "1.0.0", "hasInstallScript": True},
+                    "node_modules/protobufjs": {"version": "7.6.6", "hasInstallScript": True},
+                },
+            )
+
+            carried = dependency_train.carry_forward_denied_lifecycles(root)
+
+            self.assertEqual(
+                carried,
+                ("backend/package-lock.json: node_modules/protobufjs@7.6.5 -> node_modules/protobufjs@7.6.6 (deny)",),
+            )
+            self.assertEqual(
+                self._policy_decisions(root),
+                {"node_modules/@scope/pkg@1.0.0": deny, "node_modules/protobufjs@7.6.6": deny},
+            )
+
+    def test_executed_or_ambiguous_lifecycles_are_never_carried_forward(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            decisions = {
+                "node_modules/native@1.0.0": {"disposition": "execute", "rationale": "Builds a binding."},
+                "node_modules/twice@1.0.0": {"disposition": "deny", "rationale": "No-op."},
+                "node_modules/twice@1.1.0": {"disposition": "deny", "rationale": "No-op."},
+            }
+            self._write_lifecycle_fixture(
+                root,
+                decisions,
+                {
+                    "node_modules/native": {"version": "1.0.1", "hasInstallScript": True},
+                    "node_modules/twice": {"version": "2.0.0", "hasInstallScript": True},
+                },
+            )
+            before = (root / dependency_train.LIFECYCLE_POLICY_PATH).read_text(encoding="utf-8")
+
+            self.assertEqual(dependency_train.carry_forward_denied_lifecycles(root), ())
+            self.assertEqual((root / dependency_train.LIFECYCLE_POLICY_PATH).read_text(encoding="utf-8"), before)
+
+    def test_carry_forward_keeps_the_repository_policy_unchanged(self) -> None:
+        repository_root = SCRIPTS.parent
+        policy = repository_root / dependency_train.LIFECYCLE_POLICY_PATH
+        text = policy.read_text(encoding="utf-8")
+        self.assertEqual(json.dumps(json.loads(text), indent=2, ensure_ascii=False) + "\n", text)
+
+    def test_red_train_on_an_older_main_is_rebuilt_but_green_is_left_alone(self) -> None:
+        body = dependency_train.render_train_section(
+            base_sha="b" * 40, included=(), skipped=(), conflicting=(), risky=()
+        )
+        original = dependency_train._commit_checks
+        try:
+            dependency_train._commit_checks = lambda *_a: dependency_train.CheckEvaluation("failed", ("Lint: failure",))
+            self.assertTrue(dependency_train._existing_train_needs_rebuild(Path("."), "akoita/resonate", body, "c" * 40, "d" * 40))
+            self.assertFalse(dependency_train._existing_train_needs_rebuild(Path("."), "akoita/resonate", body, "c" * 40, "b" * 40))
+            dependency_train._commit_checks = lambda *_a: dependency_train.CheckEvaluation("ready")
+            self.assertFalse(dependency_train._existing_train_needs_rebuild(Path("."), "akoita/resonate", body, "c" * 40, "d" * 40))
+            dependency_train._commit_checks = lambda *_a: dependency_train.CheckEvaluation("pending", ("CI: queued",))
+            self.assertFalse(dependency_train._existing_train_needs_rebuild(Path("."), "akoita/resonate", body, "c" * 40, "d" * 40))
+        finally:
+            dependency_train._commit_checks = original
+
     def test_branch_and_repository_validation_rejects_option_injection(self) -> None:
         with self.assertRaises(dependency_train.DependencyTrainError):
             dependency_train._validate_options("main; touch /tmp/x", "automation/dependency-train")

@@ -5,6 +5,7 @@ import {
   type PurchaseConsentSurface,
   type PurchaseConsentWording,
 } from "../../lib/api";
+import { activeLocale } from "../../i18n/format";
 
 /**
  * The buyer's delivery choice at checkout (#1776). Starts empty and unticked:
@@ -45,7 +46,7 @@ export function selectDeliveryChoice(
 export function formatHoldDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "the end of the 14-day withdrawal period";
-  return date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  return date.toLocaleDateString(activeLocale(), { year: "numeric", month: "long", day: "numeric" });
 }
 
 export type DeliveryConsentSubject = {

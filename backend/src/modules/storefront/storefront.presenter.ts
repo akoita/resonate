@@ -1,4 +1,5 @@
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
+import { isPaidLosslessStem } from "../shared/stem-source";
 import { X402Config } from "../x402/x402.config";
 import { buildStemX402Quote } from "../x402/x402.quote";
 
@@ -44,6 +45,7 @@ export function buildStorefrontStemItem(
   const stemLabel = row.title ?? `${row.track.title} - ${row.type}`;
   const quote = buildStemX402Quote({
     stemId: row.id,
+    trackId: row.track.id,
     type: row.type,
     title: row.title,
     trackTitle: row.track.title,
@@ -54,7 +56,6 @@ export function buildStorefrontStemItem(
     source: row,
     basePlayPriceUsd: row.pricing?.basePlayPriceUsd,
     remixLicenseUsd: row.pricing?.remixLicenseUsd,
-    commercialLicenseUsd: row.pricing?.commercialLicenseUsd,
     listingWei: row.listingWei ?? null,
     network: x402Config.network,
     payTo: x402Config.payoutAddress,
@@ -75,6 +76,7 @@ export function buildStorefrontStemItem(
     hasIpnft: Boolean(row.ipnftId),
     price: quote.price,
     licenseOptions: quote.licenseOptions,
+    byRequest: quote.byRequest,
     priceSummary: quote.priceSummary,
     alternativeOffers: quote.alternativeOffers,
     previewUrl: `/catalog/stems/${row.id}/preview`,
@@ -93,8 +95,8 @@ export function buildStorefrontStemDetail(
     ...item,
     preview: {
       url: item.previewUrl,
-      // The public preview of an official (lossless) stem is an MP3 transcode.
-      mimeType: row.source === "official" ? "audio/mpeg" : row.mimeType ?? "audio/mpeg",
+      // The public preview of a lossless stem is an MP3 transcode.
+      mimeType: isPaidLosslessStem(row) ? "audio/mpeg" : row.mimeType ?? "audio/mpeg",
     },
     pricing: {
       currency: item.price.currency,

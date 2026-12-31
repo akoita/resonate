@@ -1,3 +1,5 @@
+import type { MessageKey } from "../i18n/translator";
+
 /**
  * Optional voice input for "Ask the DJ" (#2774), on the browser's own speech recognition.
  *
@@ -60,8 +62,9 @@ export function speechErrorOf(code: string): SpeechInputError | null {
   return "unavailable";
 }
 
-export const SPEECH_ERROR_TEXT: Record<SpeechInputError, string> = {
-  denied: "The microphone is blocked for this site. You can allow it in your browser's site settings, or type instead.",
-  no_speech: "I didn't hear anything. Try again, or type instead.",
-  unavailable: "Voice input isn't working in this browser right now. You can type instead.",
-};
+/** What to tell the listener, as a `Dj` message. */
+export const SPEECH_ERROR_KEYS = {
+  denied: "ask.voiceDenied",
+  no_speech: "ask.voiceNoSpeech",
+  unavailable: "ask.voiceUnavailable",
+} as const satisfies Record<SpeechInputError, MessageKey<"Dj">>;

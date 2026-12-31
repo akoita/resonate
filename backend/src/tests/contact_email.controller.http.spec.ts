@@ -5,7 +5,7 @@
  */
 import { createHmac } from "crypto";
 import request from "supertest";
-import { HttpException, INestApplication } from "@nestjs/common";
+import { HttpException, type INestApplication } from "@nestjs/common";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { AccountStatusInterceptor } from "../modules/accounts/account_status.interceptor";
 import { AccountStatusService } from "../modules/accounts/account_status.service";

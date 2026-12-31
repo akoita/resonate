@@ -11,6 +11,9 @@ import { describe, expect, it } from "vitest";
 
 import { AccountClosureBanner } from "./AccountClosureNotice";
 import { formatClosureDate } from "./AccountClosurePanel";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("AccountClosure");
 
 const DUE_AT = "2026-10-18T10:00:00.000Z";
 
@@ -26,7 +29,7 @@ describe("account deletion notice (#1771)", () => {
     );
 
     expect(html).toContain("scheduled for deletion");
-    expect(html).toContain(formatClosureDate(DUE_AT));
+    expect(html).toContain(formatClosureDate(DUE_AT, t));
     expect(html).toContain("in 7 days");
     expect(html).toContain("Cancel deletion");
     expect(html).toContain("Signing in also cancels it");

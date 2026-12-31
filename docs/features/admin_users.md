@@ -59,6 +59,29 @@ States: loading skeleton, empty directory, "no one matches these filters" with
 a clear action, a page past the end, an error with retry, and a `403` shown as
 "Admins and operators only". An unknown or erased user shows "User not found".
 
+## Who gets the pages at all
+
+Every staff page (`/admin/*`, `/disputes/admin`, `/analytics/agent-quality`)
+answers the normal `404` "Page not found" to signed-out visitors and to accounts
+that are neither admin nor operator, before any of the page is sent.
+
+- `web/src/proxy.ts` decides, in one place, on every request: it reads the
+  `resonate_staff` cookie and asks `GET /admin/access` (`204` for staff). No
+  cookie, a refusal or an unreachable API all mean `404`; a signed-in staff
+  member is told when the API did not answer, with a retry.
+- The cookie is HttpOnly and holds the session token. `POST
+  /api/admin-session` sets it only after the API confirms the role, and sign-out
+  clears it. Other accounts never get one, and the API reads bearer headers only.
+- A staff member whose browser has no cookie yet gets the `404`, which hands the
+  session over and reloads once (`NotFoundView.tsx`).
+- A sign-out made offline is finished on the next visit (`staffSession.ts`).
+- Admin-only pages still tell an operator that they are for admins.
+- `staffPages.test.ts` fails when a page with an `admin` segment is outside the
+  proxy, and `admin_route_roles.spec.ts` when an admin API route has no staff
+  role. Add a new root to `STAFF_PAGE_ROOTS` and to the proxy `matcher`.
+
+The API stays the security boundary: the pages hold no data of their own.
+
 ## API contract (web half)
 
 All under `/admin/users`. The web client lives in `web/src/lib/api.ts`

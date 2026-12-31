@@ -28,7 +28,7 @@ export default function AgentQualityDashboard(props: Props) {
       <header className="analytics-header-section">
         <div className="analytics-title-row">
           <div>
-            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", opacity: 0.5, margin: "0 0 4px" }}>
+            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", margin: "0 0 4px" }}>
               AI DJ Quality
             </p>
             <h1 style={{ margin: 0 }}>Recommendation Quality</h1>
@@ -594,7 +594,7 @@ function ErrorDashboard({ message, onRetry }: { message: string; onRetry: () => 
 function ForbiddenDashboard() {
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-primary-soft)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
+      <p style={{ color: "var(--r-on-surface-variant)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
         Operator Access
       </p>
       <h2 style={{ fontSize: "20px", marginTop: "8px" }}>AI DJ quality metrics are restricted</h2>

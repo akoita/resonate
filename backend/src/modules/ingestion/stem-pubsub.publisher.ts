@@ -1,7 +1,7 @@
-import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { PubSub, Topic } from "@google-cloud/pubsub";
 import { GoogleAuth } from "google-auth-library";
-import { resolvePubSubRuntimeConfig } from "./pubsub-runtime";
+import { isPubSubPermissionDenied, resolvePubSubRuntimeConfig } from "./pubsub-runtime";
 
 /**
  * Message published to the `stem-separate` topic.
@@ -46,6 +46,8 @@ export interface StemResultMessage {
   status: "completed" | "quarantined" | "failed";
   /** GCS URIs for each separated stem type */
   stems?: Record<string, string>;
+  /** Model that separated the stems; older workers omit it. */
+  separationModel?: string;
   /**
    * Measured musical features per stem type (#1184). Optional for rollout
    * compatibility: old workers omit it, and a per-stem extraction failure
@@ -150,8 +152,12 @@ export class StemPubSubPublisher implements OnModuleInit {
         this.logger.log(`Created Pub/Sub subscription: ${workerSubName}`);
       }
     } catch (err) {
-      // In emulator mode or if topics already exist, this is expected
-      this.logger.warn(`Pub/Sub topic init (may be expected in emulator): ${err}`);
+      if (isPubSubPermissionDenied(err)) {
+        this.logger.log("Pub/Sub topics are managed outside the app (no permission to look them up); using them as they are");
+      } else {
+        // In emulator mode or if topics already exist, this is expected
+        this.logger.warn(`Pub/Sub topic init (may be expected in emulator): ${err}`);
+      }
     }
 
     this.logger.log("StemPubSubPublisher initialized");

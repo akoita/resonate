@@ -1,10 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type {
   PlayerTrackAction,
   PlayerTrackActionKey,
   PlayerTrackActionsResponse,
 } from "../../lib/api";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /*
  * Fixed slots (#1913 follow-up): every track shows the same actions in the
@@ -64,18 +67,18 @@ export function groupPlayerActions(
 }
 
 /** Short progress suffix for the one-line secondary pill ("53% funded"). */
-function getActionProgress(action: PlayerTrackAction) {
+function getActionProgress(action: PlayerTrackAction, t: Translator<"PlayerActions">) {
   if (action.key !== "shows_campaign" || action.status !== "available") return null;
-  return typeof action.metadata?.progressPct === "number" ? `${action.metadata.progressPct}% funded` : null;
+  return typeof action.metadata?.progressPct === "number" ? t("funded", { percent: action.metadata.progressPct }) : null;
 }
 
-function getActionDetail(action: PlayerTrackAction) {
+function getActionDetail(action: PlayerTrackAction, t: Translator<"PlayerActions">) {
   if (action.key !== "shows_campaign") return null;
 
   const title = typeof action.metadata?.title === "string" ? action.metadata.title : null;
   const city = typeof action.metadata?.city === "string" ? action.metadata.city : null;
   const progressPct = typeof action.metadata?.progressPct === "number"
-    ? `${action.metadata.progressPct}% funded`
+    ? t("funded", { percent: action.metadata.progressPct })
     : null;
   // Campaign titles usually already name a place ("Artist in Brooklyn") —
   // only append the city when the title carries no location of its own.
@@ -89,7 +92,7 @@ function getActionDetail(action: PlayerTrackAction) {
 
 /* Compact inline glyphs per action — keeps the action layer to a single
  * row instead of stacked cards, so the queue gets the vertical space. */
-function ActionIcon({ k }: { k: PlayerTrackActionKey | string }) {
+export function ActionIcon({ k }: { k: PlayerTrackActionKey | string }) {
   const common = {
     width: 17,
     height: 17,
@@ -120,6 +123,29 @@ function ActionIcon({ k }: { k: PlayerTrackActionKey | string }) {
   }
 }
 
+export const PLAYER_ACTIONS_ID = "player-track-actions";
+
+/** Folds the actions (and the About / Ask the DJ rows) to give the queue room. */
+function CollapseToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const t = useTranslations("PlayerActions");
+  const label = collapsed ? t("showAll") : t("fold");
+  return (
+    <button
+      type="button"
+      className="console-icon-btn player-action-toggle"
+      onClick={onToggle}
+      aria-expanded={!collapsed}
+      aria-controls={PLAYER_ACTIONS_ID}
+      aria-label={label}
+      title={label}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        {collapsed ? <path d="m6 9 6 6 6-6" /> : <path d="m18 15-6-6-6 6" />}
+      </svg>
+    </button>
+  );
+}
+
 export function PlayerActionPanel({
   actionState,
   loading,
@@ -127,6 +153,8 @@ export function PlayerActionPanel({
   saved = false,
   saving = false,
   onAction,
+  collapsed = false,
+  onToggleCollapsed,
 }: {
   actionState: PlayerTrackActionsResponse | null;
   /** First load with nothing to show yet: renders a same-height skeleton. */
@@ -140,14 +168,27 @@ export function PlayerActionPanel({
   saved?: boolean;
   saving?: boolean;
   onAction: (action: PlayerTrackAction) => void;
+  /** Folded into one row of icon buttons, so the queue below gets the room. */
+  collapsed?: boolean;
+  /** Shows the fold/unfold button when given. */
+  onToggleCollapsed?: () => void;
 }) {
+  const t = useTranslations("PlayerActions");
+  const say = useKnownText();
+  const toggle = onToggleCollapsed ? (
+    <CollapseToggle collapsed={collapsed} onToggle={onToggleCollapsed} />
+  ) : null;
+  const panelClass = (extra: string) =>
+    ["player-action-panel", extra, collapsed ? "is-collapsed" : ""].filter(Boolean).join(" ");
+
   if (loading && !actionState) {
     // Same slots and grid as the loaded panel, so nothing below moves when
     // the actions arrive.
     return (
-      <section className="player-action-panel is-loading" aria-label="Now Playing actions" aria-busy="true">
+      <section id={PLAYER_ACTIONS_ID} className={panelClass("is-loading")} aria-label={t("title")} aria-busy="true">
         <div className="player-action-kicker-row">
-          <div className="studio-label player-action-kicker">Now Playing Actions</div>
+          <div className="studio-label player-action-kicker">{t("heading")}</div>
+          {toggle}
         </div>
         <div className="player-action-row" aria-hidden="true">
           {PRIMARY_ACTION_SLOTS.map((k) => (
@@ -180,27 +221,29 @@ export function PlayerActionPanel({
 
   return (
     <section
-      className={`player-action-panel${inert ? " is-stale" : ""}`}
-      aria-label="Now Playing actions"
+      id={PLAYER_ACTIONS_ID}
+      className={panelClass(inert ? "is-stale" : "")}
+      aria-label={t("title")}
       aria-busy={inert || undefined}
       style={inert ? { opacity: 0.55, transition: "opacity 0.15s ease" } : { transition: "opacity 0.15s ease" }}
     >
       <div className="player-action-kicker-row">
-        <div className="studio-label player-action-kicker">Now Playing Actions</div>
+        <div className="studio-label player-action-kicker">{t("heading")}</div>
         {actionState.recommendation?.summary && (
-          <p className="player-action-reason" title={actionState.recommendation.summary}>
-            {actionState.recommendation.summary}
+          <p className="player-action-reason" title={say(actionState.recommendation.summary)}>
+            {say(actionState.recommendation.summary)}
           </p>
         )}
+        {toggle}
       </div>
 
-      <div className="player-action-row" aria-label="Track actions">
+      <div className="player-action-row" aria-label={t("track")}>
         {primaryActions.map((action) => {
           const available = action.status === "available";
           const isSavedAction = action.key === "save" && saved && available;
           const isBusy = saving && action.key === "save";
           const disabled = isBusy || inert;
-          const hint = available ? action.reason : action.reason || "Not available for this track yet.";
+          const hint = available ? say(action.reason) : say(action.reason) || t("notAvailable");
           return (
             <button
               key={action.key}
@@ -215,31 +258,31 @@ export function PlayerActionPanel({
               /* The accessible name has to contain the visible label
                * (WCAG 2.5.3), so the saved chip extends "Saved" rather than
                * replacing it with an unrelated "Remove from library". */
-              aria-label={isSavedAction ? `${action.label} — remove from library` : undefined}
+              aria-label={isSavedAction ? t("removeSaved", { label: say(action.label) }) : undefined}
               title={isSavedAction
-                ? `${action.label} — remove from library`
-                : hint ? `${action.label} — ${hint}` : action.label}
+                ? t("removeSaved", { label: say(action.label) })
+                : hint ? `${say(action.label)} — ${hint}` : say(action.label)}
             >
               {isBusy
                 ? <span className="player-action-chip__spinner" aria-hidden="true" />
                 : <ActionIcon k={action.key} />}
               <span className="player-action-chip-copy">
-                <span className="player-action-chip-label">{action.label}</span>
+                <span className="player-action-chip-label">{say(action.label)}</span>
               </span>
             </button>
           );
         })}
       </div>
 
-      {secondaryActions.length > 0 && (
-        <div className="player-action-locked" aria-label="More actions">
+      {secondaryActions.length > 0 && !collapsed && (
+        <div className="player-action-locked" aria-label={t("more")}>
           {secondaryActions.map((action) => {
             const available = action.status === "available";
-            const detail = getActionDetail(action);
-            const progress = getActionProgress(action);
+            const detail = getActionDetail(action, t);
+            const progress = getActionProgress(action, t);
             const hint = available
-              ? detail || action.reason
-              : action.reason || "Not available for this track yet.";
+              ? detail || say(action.reason)
+              : say(action.reason) || t("notAvailable");
             return (
               <button
                 key={action.key}
@@ -248,9 +291,9 @@ export function PlayerActionPanel({
                 onClick={() => press(action)}
                 disabled={inert}
                 aria-disabled={!available || undefined}
-                title={hint ? `${action.label} — ${hint}` : action.label}
+                title={hint ? `${say(action.label)} — ${hint}` : say(action.label)}
               >
-                {action.label}
+                {say(action.label)}
                 {progress ? <span className="player-action-lockchip__detail">{` \u00b7 ${progress}`}</span> : null}
               </button>
             );

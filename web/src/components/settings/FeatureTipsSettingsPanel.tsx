@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "../ui/Button";
 import {
     FEATURE_TIPS_UNAVAILABLE,
@@ -19,6 +20,7 @@ const NOT_READ = "not-read";
  * already shown. The choice lives in this browser only.
  */
 export default function FeatureTipsSettingsPanel() {
+    const t = useTranslations("FeatureTips");
     const raw = useSyncExternalStore(subscribeFeatureTips, getFeatureTipsSnapshot, () => NOT_READ);
     const [message, setMessage] = useState("");
     const loaded = raw !== NOT_READ;
@@ -34,14 +36,13 @@ export default function FeatureTipsSettingsPanel() {
                     disabled={!state}
                     onChange={(event) => {
                         const nextOff = !event.target.checked;
-                        if (setFeatureTipsOff(nextOff)) setMessage(nextOff ? "Tips are off." : "Tips are on.");
+                        if (setFeatureTipsOff(nextOff)) setMessage(nextOff ? t("settings.off") : t("settings.on"));
                     }}
                 />
                 <span>
-                    <strong>Show feature tips</strong>
+                    <strong>{t("settings.show")}</strong>
                     <small>
-                        Now and then, a small tip points out something that is easy to miss, right where you
-                        can use it. Each tip appears once, and never more than one a day.
+                        {t("settings.showHint")}
                     </small>
                 </span>
             </label>
@@ -50,13 +51,13 @@ export default function FeatureTipsSettingsPanel() {
                     variant="ghost"
                     disabled={!state || (state.seen.length === 0 && !state.off)}
                     onClick={() => {
-                        if (resetFeatureTips()) setMessage("Tips you have seen can appear again, one a day.");
+                        if (resetFeatureTips()) setMessage(t("settings.again"));
                     }}
                 >
-                    Show tips again
+                    {t("settings.showAgain")}
                 </Button>
                 <span className="settings-copy" role="status">
-                    {unavailable ? "This browser is not keeping site data, so tips stay hidden." : message}
+                    {unavailable ? t("settings.noStorage") : message}
                 </span>
             </div>
         </div>

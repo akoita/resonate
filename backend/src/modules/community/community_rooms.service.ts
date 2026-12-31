@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
-import { CommunityCohort, CommunityCohortMembership, CommunityRoom, Prisma } from "@prisma/client";
+import { type CommunityCohort, type CommunityCohortMembership, type CommunityRoom, Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { ensureWalletUser } from "./ensure_wallet_user";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { auditRef } from "../admin_audit/admin_audit.interceptor";
 import { normalizeUserId } from "../identity/user_id";
@@ -923,12 +924,7 @@ export class CommunityRoomsService {
   }
 
   private async ensureUser(rawUserId: string) {
-    const userId = normalizeUserId(rawUserId);
-    await prisma.user.upsert({
-      where: { id: userId },
-      update: {},
-      create: { id: userId, email: `${userId}@wallet.local` },
-    });
+    await ensureWalletUser(normalizeUserId(rawUserId));
   }
 
   private async ensureShowCampaignSupporterRoom(campaignIdOrSlug: string) {
@@ -1161,6 +1157,8 @@ function artistHolderPolicy(artistId: string): Prisma.InputJsonObject {
     policies: [
       { type: "ownership", assetType: "stem_nft", artistId },
       { type: "role", roleType: "holder", scopeType: "artist", scopeId: artistId },
+      // #3131: a collected Drops moment from this artist also opens the room.
+      { type: "moment", artistId, requirement: "any" },
     ],
   };
 }

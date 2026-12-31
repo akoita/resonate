@@ -1,0 +1,136 @@
+name: Publish Backend AOT Image
+
+# Builds and pushes the ahead-of-time compiled backend image (#3015) for one
+# main commit, so it can be compared with the Node image on staging
+# (resonate-iac#369). It never deploys anything and never changes the image
+# Release Deployment publishes. Same build path, registry and evidence as the
+# backend job in Publish Deployable Images, with `--target aot`.
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full main commit SHA to build.
+        required: true
+        type: string
+      environment:
+        description: Registry environment.
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-backend-aot-image-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  publish-backend-aot-image:
+    name: Publish Backend AOT Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check the commit is on main
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${SOURCE_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "source_sha must be a full lowercase commit SHA" >&2
+            exit 1
+          fi
+          git merge-base --is-ancestor "${SOURCE_SHA}" HEAD || {
+            echo "${SOURCE_SHA} is not on main" >&2
+            exit 1
+          }
+          git checkout --quiet "${SOURCE_SHA}"
+
+      - name: Resolve image
+        id: plan
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION }}
+        run: |
+          set -euo pipefail
+          test -n "${GCP_PROJECT_ID}" && test -n "${GCP_REGION}"
+          registry="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/resonate-${TARGET_ENVIRONMENT}"
+          tree_hash="$(git rev-parse "HEAD:backend")"
+          {
+            echo "registry=${registry}"
+            echo "image=${registry}/backend-aot:${SOURCE_SHA}"
+            echo "content_tag=src-${tree_hash}--Dockerfile--aot"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_ARTIFACT_REGISTRY_SA_EMAIL }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Build and push backend AOT image
+        id: build
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_ARTIFACT_REGISTRY_SA_EMAIL: ${{ secrets.GCP_ARTIFACT_REGISTRY_SA_EMAIL }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ inputs.source_sha }}
+          CI_FORCE_IMAGE_REBUILD: ${{ vars.CI_FORCE_IMAGE_REBUILD }}
+          CONTENT_TAG: ${{ steps.plan.outputs.content_tag }}
+          IMAGE: ${{ steps.plan.outputs.image }}
+        run: |
+          set -euo pipefail
+          printf 'BUILD_AOT=true\n' > "${RUNNER_TEMP}/aot-build-args"
+          bash .github/scripts/submit-cloud-build.sh \
+            --project "${GCP_PROJECT_ID}" \
+            --context backend \
+            --dockerfile Dockerfile \
+            --target aot \
+            --build-args-file "${RUNNER_TEMP}/aot-build-args" \
+            --content-tag "${CONTENT_TAG}" \
+            --git-source-url "https://github.com/${GITHUB_REPOSITORY}" \
+            --git-source-revision "${GITHUB_SHA}" \
+            --service-account "${GCP_ARTIFACT_REGISTRY_SA_EMAIL}" \
+            --image "${IMAGE}" \
+            --metadata-output "${RUNNER_TEMP}/backend-aot-build.json"
+
+      - name: Publish backend AOT image evidence
+        uses: ./.github/actions/publish-image-evidence
+        with:
+          image-name: backend-aot
+          image-ref: ${{ steps.build.outputs.image_ref }}
+          registry: ${{ steps.plan.outputs.registry }}
+          build-metadata: ${{ steps.build.outputs.evidence_path }}
+          evidence-dir: ${{ runner.temp }}/image-evidence/backend-aot
+          workflow-identity: https://github.com/${{ github.repository }}/.github/workflows/publish-backend-aot-image.yml@${{ github.ref }}
+          source-sha: ${{ inputs.source_sha }}
+
+      - name: Summary
+        env:
+          IMAGE_REF: ${{ steps.build.outputs.image_ref }}
+        run: |
+          {
+            echo "## Backend AOT image"
+            echo
+            echo "\`${IMAGE_REF}\`"
+            echo
+            echo "Compare it with the Node image on staging with resonate-iac's Compare Backend Builds workflow."
+          } >> "${GITHUB_STEP_SUMMARY}"

@@ -2,13 +2,16 @@ import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
 import { Injectable } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
 import { resolveCreditedArtistName, resolveCreditedArtistNames } from "../shared/artist_attribution";
-import { deriveCreatorVerificationStates } from "../trust/verification-semantics";
+import {
+  deriveCreatorVerificationStates,
+  HUMAN_VERIFICATION_RECORD_SELECT,
+} from "../trust/verification-semantics";
 import { discoveryArtistKey } from "./discovery-policy";
 import type { DiscoveryCandidate } from "./discovery-ranking.service";
 import {
   buildSteeringEvents,
   SESSION_STEERING_ACTIONS,
-  SessionSteering,
+  type SessionSteering,
   steeringArtistKey,
   steeringFamilyIds,
 } from "./session_steering";
@@ -291,18 +294,15 @@ export class DiscoveryPolicyContextService {
       where: { walletAddress: { in: wallets } },
       select: {
         walletAddress: true,
-        humanVerificationStatus: true,
-        humanVerifiedAt: true,
+        ...HUMAN_VERIFICATION_RECORD_SELECT,
       },
     });
     const verifiedWallets = new Set(
       reputations
         .filter(
           (record) =>
-            deriveCreatorVerificationStates({
-              humanVerificationStatus: record.humanVerificationStatus,
-              humanVerifiedAt: record.humanVerifiedAt,
-            }).humanVerificationStatus === "human_verified",
+            deriveCreatorVerificationStates(record).humanVerificationStatus ===
+            "human_verified",
         )
         .map((record) => record.walletAddress),
     );

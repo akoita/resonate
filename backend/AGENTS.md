@@ -130,3 +130,11 @@ All backend test files live in `backend/src/tests/`. See `backend/TESTING.md` fo
     for an optional dependency, or `@Inject(TOKEN)` for a token.
     `src/tests/nest_injection_metadata_guard.spec.ts` fails on any union-typed
     parameter of a Nest-managed class that has no `@Inject`.
+
+11. **Code must run on Bun, compiled, and Node (#3015).** Bun is the default
+    runtime (`npm run start:dev`, `npm run build:aot`) and Node the fallback.
+    Mark type-only imports with `type` (`import { type Foo } from ...`):
+    `npm run lint` fails otherwise, because Bun cannot tell a type from a value
+    when it strips types file by file. Use constant module names, start
+    workers from `__filename`, and don't patch modules at load time. The full
+    rules are in `docs/engineering/bun-aot-backend.md`.

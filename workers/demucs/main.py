@@ -1,5 +1,6 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException, Query
 import os
+import sys
 import shutil
 import asyncio
 import subprocess
@@ -16,6 +17,7 @@ from typing import Optional, Tuple
 from concurrent.futures import ThreadPoolExecutor
 
 from audio_features import extract_stem_features
+from separation_quality import measure_separation
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -41,6 +43,77 @@ RESULTS_TOPIC = os.getenv("PUBSUB_RESULTS_TOPIC", "stem-results")
 DEMUCS_MODEL = "htdemucs_6s"
 DEMUCS_DEVICE = os.getenv("DEMUCS_DEVICE", "auto").strip().lower()
 
+# Models the worker can separate with: the name recorded on every stem (backend
+# `Stem.separationModel`) and the stems each one produces.
+SEPARATION_MODELS = {
+    DEMUCS_MODEL: ("demucs-htdemucs-6s", ("vocals", "drums", "bass", "other", "piano", "guitar")),
+    "scnet_large": ("scnet-large", ("vocals", "drums", "bass", "other")),
+}
+
+
+def separation_model(raw: Optional[str] = None) -> str:
+    """Model that separates tracks: `htdemucs_6s` (default) or `scnet_large`."""
+    raw = os.getenv("SEPARATION_MODEL", "") if raw is None else raw
+    model = raw.strip().lower().replace("-", "_") or DEMUCS_MODEL
+    if model not in SEPARATION_MODELS:
+        raise ValueError("SEPARATION_MODEL must be htdemucs_6s or scnet_large")
+    return model
+
+def demucs_shifts(raw: Optional[str] = None) -> int:
+    """Prediction passes averaged per track (1 = one pass). GPU time grows with it."""
+    raw = os.getenv("DEMUCS_SHIFTS", "") if raw is None else raw
+    if not raw.strip():
+        return 1
+    try:
+        shifts = int(raw)
+    except ValueError:
+        shifts = 0
+    if not 1 <= shifts <= 5:
+        raise ValueError("DEMUCS_SHIFTS must be a whole number from 1 to 5")
+    return shifts
+
+
+def demucs_overlap(raw: Optional[str] = None) -> float:
+    """Overlap between the windows Demucs works on, as a fraction."""
+    raw = os.getenv("DEMUCS_OVERLAP", "") if raw is None else raw
+    if not raw.strip():
+        return 0.25
+    try:
+        overlap = float(raw)
+    except ValueError:
+        overlap = -1.0
+    if not 0 <= overlap <= 0.9:
+        raise ValueError("DEMUCS_OVERLAP must be a number from 0 to 0.9")
+    return overlap
+
+
+def stem_output_format(raw: Optional[str] = None) -> str:
+    """Format stems are stored in: `mp3` (320 kbps) or `flac` (lossless, 16-bit)."""
+    raw = os.getenv("STEM_OUTPUT_FORMAT", "") if raw is None else raw
+    output_format = raw.strip().lower() or "mp3"
+    if output_format not in STEM_ENCODERS:
+        raise ValueError("STEM_OUTPUT_FORMAT must be mp3 or flac")
+    return output_format
+
+
+# ffmpeg output options and Content-Type per stem format. 16-bit FLAC with
+# dither: the separation error is far above the 16-bit noise floor, and 24-bit
+# files would mostly store that error.
+STEM_ENCODERS = {
+    "mp3": (["-b:a", "320k"], "audio/mpeg"),
+    "flac": (
+        ["-af", "aresample=osf=s16:dither_method=triangular", "-c:a", "flac"],
+        "audio/flac",
+    ),
+}
+
+# Read once at startup so a wrong value stops the worker, not a track.
+SEPARATION_MODEL = separation_model()
+SEPARATION_MODEL_ID, SEPARATION_STEMS = SEPARATION_MODELS[SEPARATION_MODEL]
+DEMUCS_SHIFTS = demucs_shifts()
+DEMUCS_OVERLAP = demucs_overlap()
+STEM_OUTPUT_FORMAT = stem_output_format()
+
 # Upload ceiling for /separate and /analyze (#1184 review): librosa/demucs
 # load whole files into memory, so an unbounded upload is an OOM lever even
 # on a deployment-protected service. 200 MiB covers multi-minute lossless WAVs.
@@ -55,7 +128,7 @@ AUDIO_REVISION_PATTERN = re.compile(
 OUTPUT_PATH_SEGMENT_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,128}")
 # Max stems per analysis-only Pub/Sub message (#2013 audio-feature backfill).
 MAX_ANALYSIS_STEMS = 50
-STEM_FILENAME_PATTERN = re.compile(r"(?:vocals|drums|bass|other|piano|guitar)\.mp3")
+STEM_FILENAME_PATTERN = re.compile(r"(?:vocals|drums|bass|other|piano|guitar)\.(?:mp3|flac)")
 
 # Lazy-loaded GCS client (only imported when needed)
 _gcs_client = None
@@ -189,6 +262,23 @@ def demucs_devices_to_try() -> list[str]:
     return ["cpu"]
 
 
+def separation_devices_to_try() -> list[str]:
+    """Devices for the selected model, in order.
+
+    SCNet-large takes several times the length of a track on CPU, past the time
+    limits around the worker, so it never falls back to CPU: it runs there only
+    when `DEMUCS_DEVICE=cpu` asks for it.
+    """
+    devices = demucs_devices_to_try()
+    if SEPARATION_MODEL != "scnet_large" or DEMUCS_DEVICE == "cpu":
+        return devices
+    if "cuda" not in devices:
+        raise RuntimeError(
+            "SEPARATION_MODEL=scnet_large needs a GPU; set DEMUCS_DEVICE=cpu to run it on CPU anyway"
+        )
+    return ["cuda"]
+
+
 def should_retry_demucs_on_cpu(device: str, stderr: str) -> bool:
     """Retry once on CPU when a CUDA Demucs attempt fails.
 
@@ -229,6 +319,27 @@ def save_upload_capped(upload_file, dest_path: Path) -> None:
             buffer.write(chunk)
 
 
+def separation_command(input_path: Path, output_dir: Path, device: str) -> list[str]:
+    """Command that writes `<output_dir>/<model>/<input name>/<stem>.wav`."""
+    if SEPARATION_MODEL == "scnet_large":
+        return [
+            sys.executable,
+            str(Path(__file__).with_name("scnet_separate.py")),
+            "--device", device,
+            "--out", str(output_dir),
+            str(input_path),
+        ]
+    return [
+        "demucs",
+        "-n", DEMUCS_MODEL,
+        "-d", device,
+        "--shifts", str(DEMUCS_SHIFTS),
+        "--overlap", str(DEMUCS_OVERLAP),
+        "--out", str(output_dir),
+        str(input_path),
+    ]
+
+
 async def run_demucs_attempt(
     input_path: Path,
     temp_dir: str,
@@ -244,13 +355,9 @@ async def run_demucs_attempt(
     audio_revision = validate_audio_revision(audio_revision)
     attempt_output_dir = Path(temp_dir) / f"demucs-{device}"
     attempt_output_dir.mkdir(parents=True, exist_ok=True)
-    logger.info(f"Running Demucs on {input_path} with device={device}")
+    logger.info(f"Running {SEPARATION_MODEL} on {input_path} with device={device}")
     process = await asyncio.create_subprocess_exec(
-        "demucs",
-        "-n", DEMUCS_MODEL,
-        "-d", device,
-        "--out", str(attempt_output_dir),
-        str(input_path),
+        *separation_command(input_path, attempt_output_dir, device),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         env=demucs_attempt_env(device),
@@ -314,6 +421,15 @@ async def run_demucs_attempt(
     return process.returncode, combined_output, attempt_output_dir
 
 
+class FingerprintCheckError(RuntimeError):
+    """The upload's audio check could not run, so the job must not continue (#3010)."""
+
+
+def fingerprint_required() -> bool:
+    """Audio checks are required unless FINGERPRINT_REQUIRED=false (local development only)."""
+    return os.getenv("FINGERPRINT_REQUIRED", "true").strip().lower() != "false"
+
+
 def generate_fingerprint(audio_path: Path) -> Tuple[float, str, str]:
     """Generate a Chromaprint fingerprint for an audio file.
 
@@ -361,12 +477,15 @@ async def submit_fingerprint(callback_url: str, release_id: str, track_id: str,
             response = await client.post(url, json=payload, headers=internal_service_headers())
             if response.status_code == 200 or response.status_code == 201:
                 return response.json()
-            else:
-                logger.warning(f"Fingerprint submission returned {response.status_code}: {response.text}")
-                return {"quarantined": False}
+            raise FingerprintCheckError(
+                f"Fingerprint submission returned {response.status_code}"
+            )
+    except FingerprintCheckError:
+        raise
     except Exception as e:
-        logger.warning(f"Failed to submit fingerprint: {e}")
-        return {"quarantined": False}  # Don't block separation on fingerprint failures
+        # Fail closed (#3010): an upload whose audio could not be checked is
+        # not separated or published. The job fails and can be retried.
+        raise FingerprintCheckError(f"Failed to submit fingerprint: {e}") from e
 
 
 def get_gcs_client():
@@ -383,12 +502,16 @@ def ensure_output_base_dir() -> None:
         OUTPUT_BASE_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def upload_to_gcs(local_path: Path, gcs_key: str) -> str:
-    """Upload a file to GCS and return a public HTTPS URL."""
+def upload_to_gcs(local_path: Path, gcs_key: str, content_type: str = "audio/mpeg") -> str:
+    """Upload a file to GCS and return its HTTPS address.
+
+    The address is not public: the bucket may refuse anonymous reads, so the
+    backend fetches it with its own credentials.
+    """
     client = get_gcs_client()
     bucket = client.bucket(GCS_BUCKET)
     blob = bucket.blob(gcs_key)
-    blob.upload_from_filename(str(local_path), content_type="audio/mpeg")
+    blob.upload_from_filename(str(local_path), content_type=content_type)
     return f"https://storage.googleapis.com/{GCS_BUCKET}/{gcs_key}"
 
 
@@ -418,6 +541,20 @@ def download_from_gcs(gcs_uri: str, dest_path: Path) -> Path:
     else:
         raise ValueError(f"Unsupported URI scheme: {gcs_uri}")
     return dest_path
+
+
+def measure_separation_or_none(output_dir: Path, filenames: list[str]) -> dict:
+    """How cleanly the track was split, per stem (#3084); empty when it cannot be measured."""
+    paths = {
+        filename.removesuffix(".wav"): output_dir / filename
+        for filename in filenames
+        if (output_dir / filename).exists()
+    }
+    try:
+        return measure_separation(paths)
+    except Exception as error:
+        logger.warning(f"[separation] measurement failed: {error}")
+        return {}
 
 
 async def run_demucs_separation(
@@ -454,7 +591,7 @@ async def run_demucs_separation(
     selected_device: Optional[str] = None
     attempt_errors: list[str] = []
 
-    for device in demucs_devices_to_try():
+    for device in separation_devices_to_try():
         returncode, stderr_str, attempt_output_dir = await run_demucs_attempt(
             input_path=input_path,
             temp_dir=temp_dir,
@@ -487,30 +624,32 @@ async def run_demucs_separation(
 
     # Process output stems
     track_stem = input_path.stem
-    demucs_out_path = selected_output_dir / DEMUCS_MODEL / track_stem
+    demucs_out_path = selected_output_dir / SEPARATION_MODEL / track_stem
 
     if not demucs_out_path.exists():
         raise RuntimeError(f"Demucs output directory {demucs_out_path} not found")
 
-    stems_list = ["vocals.wav", "drums.wav", "bass.wav", "other.wav", "piano.wav", "guitar.wav"]
+    stems_list = [f"{stem}.wav" for stem in SEPARATION_STEMS]
+    encoder_args, content_type = STEM_ENCODERS[STEM_OUTPUT_FORMAT]
     results = {}
     stem_features = {}
+    separation = measure_separation_or_none(demucs_out_path, stems_list)
     for stem in stems_list:
         stem_src = demucs_out_path / stem
         if stem_src.exists():
-            mp3_filename = stem.replace(".wav", ".mp3")
-            stem_dest_mp3 = final_output_dir / mp3_filename
+            stem_filename = stem.replace(".wav", f".{STEM_OUTPUT_FORMAT}")
+            stem_dest = final_output_dir / stem_filename
 
-            logger.info(f"Compressing {stem} to MP3...")
+            logger.info(f"Encoding {stem} to {STEM_OUTPUT_FORMAT.upper()}...")
             ffmpeg_proc = await asyncio.create_subprocess_exec(
                 "ffmpeg", "-y", "-i", str(stem_src),
-                "-b:a", "320k", str(stem_dest_mp3),
+                *encoder_args, str(stem_dest),
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL
             )
             await ffmpeg_proc.wait()
 
-            if ffmpeg_proc.returncode == 0 and stem_dest_mp3.exists():
+            if ffmpeg_proc.returncode == 0 and stem_dest.exists():
                 stem_name = stem.replace(".wav", "")
 
                 # Measured musical features from the lossless WAV (#1184).
@@ -518,6 +657,8 @@ async def run_demucs_separation(
                 try:
                     feature_start = time.monotonic()
                     stem_features[stem_name] = extract_stem_features(stem_src)
+                    if separation.get(stem_name):
+                        stem_features[stem_name]["separation"] = separation[stem_name]
                     logger.info(
                         f"[features] {stem_name} extracted in "
                         f"{time.monotonic() - feature_start:.2f}s"
@@ -530,18 +671,18 @@ async def run_demucs_separation(
 
                 if STORAGE_MODE == "gcs" and GCS_BUCKET:
                     gcs_key = gcs_stem_key(
-                        release_id, track_id, mp3_filename, audio_revision
+                        release_id, track_id, stem_filename, audio_revision
                     )
-                    url = upload_to_gcs(stem_dest_mp3, gcs_key)
+                    url = upload_to_gcs(stem_dest, gcs_key, content_type)
                     results[stem_name] = url
                     logger.info(f"Uploaded stem to GCS: {url}")
                 else:
                     results[stem_name] = local_stem_uri(
-                        release_id, track_id, mp3_filename, audio_revision
+                        release_id, track_id, stem_filename, audio_revision
                     )
-                    logger.info(f"Generated stem: {stem_dest_mp3}")
+                    logger.info(f"Generated stem: {stem_dest}")
             else:
-                logger.warning(f"FFmpeg failed or MP3 missing for {stem}")
+                logger.warning(f"FFmpeg failed or output missing for {stem}")
         else:
             logger.warning(f"Stem {stem} not found in output")
 
@@ -607,6 +748,7 @@ async def separate_audio(
                 "track_id": track_id,
                 "storage_mode": STORAGE_MODE,
                 "stems": results,
+                "separationModel": SEPARATION_MODEL_ID,
                 "stemFeatures": stem_features,
             }
             add_audio_revision(response, audio_revision)
@@ -762,6 +904,10 @@ async def process_pubsub_message(message_data: dict):
 
         # ─── Fingerprint full track BEFORE separation ─────────────────
         duration, fingerprint, fingerprint_hash = generate_fingerprint(input_path)
+        if not fingerprint and callback_url and fingerprint_required():
+            # Fail closed (#3010): no fingerprint means no audio check, so the
+            # track is not separated or published.
+            raise FingerprintCheckError("The audio check could not run for this track")
         if fingerprint and callback_url:
             logger.info(f"[PubSub] Submitting fingerprint for {track_id}")
             fp_result = await submit_fingerprint(
@@ -818,6 +964,7 @@ async def process_pubsub_message(message_data: dict):
             "trackPosition": message_data.get("trackPosition"),
             "status": "completed",
             "stems": results,
+            "separationModel": SEPARATION_MODEL_ID,
             "stemFeatures": stem_features,
             "originalStemMeta": {
                 **original_stem_meta,
@@ -1037,6 +1184,7 @@ def health():
         "storage_mode": STORAGE_MODE,
         "processing_mode": PROCESSING_MODE,
         "demucs_device": DEMUCS_DEVICE or "auto",
+        "separation_model": SEPARATION_MODEL_ID,
     }
 
 

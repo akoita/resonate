@@ -10,6 +10,7 @@ interface Props {
 }
 
 export function CampaignProgress({ campaign, daysLeft, compact = false }: Props) {
+  const tShowCampaign = useTranslations("ShowCampaign");
   const t = useTranslations("Shows");
   const locale = useLocale();
   const ratio = progressRatio(campaign);
@@ -24,7 +25,7 @@ export function CampaignProgress({ campaign, daysLeft, compact = false }: Props)
       <div className="campaign-progress__amounts tabular">
         <span className="campaign-progress__raised">
           {compact ? raisedCompact : raisedFull}
-          <span className="campaign-progress__goal"> of {goalCompact}</span>
+          <span className="campaign-progress__goal">{" "}{tShowCampaign("ofGoal", { goalCompact })}</span>
         </span>
         <span className="campaign-progress__pct">{pct}%</span>
       </div>
@@ -35,7 +36,7 @@ export function CampaignProgress({ campaign, daysLeft, compact = false }: Props)
         aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`${pct}% of goal reached`}
+        aria-label={tShowCampaign("reached", { pct })}
       >
         <div
           className="campaign-progress__fill"
@@ -55,7 +56,7 @@ export function CampaignProgress({ campaign, daysLeft, compact = false }: Props)
           ·
         </span>
         <span>
-          <strong>{daysLeft}</strong> {daysLeft === 1 ? "day" : "days"} left
+          {tShowCampaign.rich("daysLeft", { daysLeft, strong: (chunks) => <strong>{chunks}</strong> })}
         </span>
       </div>
     </div>

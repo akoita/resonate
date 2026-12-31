@@ -7,7 +7,7 @@ import {
   matchingMyMixLaneIds,
   resolveMyMixPlan,
 } from "../modules/agents/agent_my_mix";
-import { computeListeningLanes, laneGenreFor, ListeningLane } from "../modules/agents/listening_lanes";
+import { computeListeningLanes, laneGenreFor, type ListeningLane } from "../modules/agents/listening_lanes";
 import type { AgentTasteSignalInput } from "../modules/agents/agent_learning.service";
 import { genreMatchesRequest } from "../modules/recommendations/genre_families";
 import { DiscoveryRankingService } from "../modules/recommendations/discovery-ranking.service";

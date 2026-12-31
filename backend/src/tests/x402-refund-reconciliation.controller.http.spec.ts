@@ -1,5 +1,5 @@
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { RolesGuard } from "../modules/auth/roles.guard";
 import { X402RefundReconciliationController } from "../modules/punchline/x402-refund-reconciliation.controller";
 import { X402RefundReconciliationService } from "../modules/punchline/x402-refund-reconciliation.service";

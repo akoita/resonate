@@ -1,15 +1,18 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
-import { AgentPurchaseInput, AgentPurchaseService } from "./agent_purchase.service";
 import type { AgentLicenseType } from "./agent_runtime.types";
 import {
-  AgentPaymentRail,
+  isSelfServeLicenseTier,
+  LICENSE_BY_REQUEST_MESSAGE,
+} from "../contracts/stem_license_tier";
+import {
+  type AgentPaymentRail,
   PolicyGuardService,
   type PolicyGuardResult,
 } from "./policy_guard.service";
 import { X402Config } from "../x402/x402.config";
 import {
-  X402PaymentChallenge,
+  type X402PaymentChallenge,
   X402PaymentService,
 } from "../x402/x402.payment.service";
 import { buildStemX402Receipt } from "../x402/x402.receipt";
@@ -17,8 +20,13 @@ import { getX402ChainId, resolveX402AssetInfo } from "../x402/x402.public";
 import { PaymentsService } from "../payments/payments.service";
 import { loadX402DirectPurchaseCommerceSettled, publishCommerceSettled } from "../analytics/analytics_commerce_settled";
 import { EventBus } from "../shared/event_bus";
+import {
+  isSeparatedStem,
+  SEPARATED_STEM_NOT_SOLD_CODE,
+  SEPARATED_STEM_NOT_SOLD_REFUSAL,
+} from "../shared/stem-source";
 
-export interface PaymentRouterInput extends Partial<AgentPurchaseInput> {
+export interface PaymentRouterInput {
   sessionId: string;
   userId: string;
   rail?: AgentPaymentRail;
@@ -59,8 +67,6 @@ export class PaymentRouterService {
   constructor(
     private readonly policyGuard: PolicyGuardService,
     @Optional()
-    private readonly erc4337Rail?: AgentPurchaseService,
-    @Optional()
     private readonly x402Rail?: X402PaymentService,
     @Optional()
     private readonly x402Config?: X402Config,
@@ -72,76 +78,15 @@ export class PaymentRouterService {
 
   private readonly logger = new Logger(PaymentRouterService.name);
 
+  /**
+   * The x402 rail is the only one: without a payment proof it answers with a
+   * priced quote (`payment_required`), and it settles only the proof a person's
+   * client sends back. The server holds no key that can pay for a listener.
+   */
   async purchase(input: PaymentRouterInput): Promise<PaymentRouterResult> {
-    const rail = input.rail ?? "erc4337_marketplace";
+    const rail = input.rail ?? "x402";
     const licenseType = input.licenseType ?? "personal";
-    if (rail === "x402") {
-      return this.purchaseWithX402({ ...input, rail, licenseType });
-    }
-
-    if (!this.hasErc4337Fields(input)) {
-      return {
-        success: false,
-        rail,
-        status: "rejected",
-        reason: "invalid_erc4337_purchase_input",
-      };
-    }
-
-    if (!this.erc4337Rail) {
-      return {
-        success: false,
-        rail,
-        status: "rejected",
-        reason: "erc4337_not_configured",
-      };
-    }
-
-    const policy = this.policyGuard.evaluate({
-      sessionId: input.sessionId,
-      userId: input.userId,
-      rail,
-      licenseType,
-      priceUsd: input.priceUsd,
-      budgetRemainingUsd: input.budgetRemainingUsd,
-      allowedRails: input.allowedRails,
-      allowedLicenseTypes: input.allowedLicenseTypes,
-    });
-
-    if (!policy.allowed) {
-      return {
-        success: false,
-        rail,
-        status: "rejected",
-        reason: policy.reason,
-        remaining: policy.remainingUsd,
-        policy,
-      };
-    }
-
-    const result = await this.erc4337Rail.purchase(input);
-    if (result.success) {
-      return {
-        success: true,
-        rail,
-        status: "confirmed",
-        transactionId: result.transactionId,
-        txHash: result.txHash,
-        remaining: result.remaining,
-        policy,
-      };
-    }
-
-    return {
-      success: false,
-      rail,
-      status: "failed",
-      reason: result.reason,
-      message: result.message,
-      transactionId: result.transactionId,
-      remaining: result.remaining ?? policy.remainingUsd,
-      policy,
-    };
+    return this.purchaseWithX402({ ...input, rail, licenseType });
   }
 
   private async purchaseWithX402(
@@ -165,6 +110,20 @@ export class PaymentRouterService {
       };
     }
 
+    // Business use is a request to the artist: no challenge is built and
+    // nothing is charged, whatever the session allows (ADR-LD-12 §5, #3133).
+    if (!isSelfServeLicenseTier(input.licenseType)) {
+      return {
+        success: false,
+        rail: "x402",
+        status: "rejected",
+        reason: "license_not_allowed",
+        message: LICENSE_BY_REQUEST_MESSAGE,
+        licenseType: input.licenseType,
+        stemId: input.stemId,
+      };
+    }
+
     const stem = await this.findX402Stem(input.stemId);
     if (!stem) {
       return {
@@ -172,6 +131,19 @@ export class PaymentRouterService {
         rail: "x402",
         status: "rejected",
         reason: "stem_not_found",
+        stemId: input.stemId,
+      };
+    }
+    // ADR-LD-11 §2 (#3134): a separated part is not sold as a file. No
+    // challenge is built and nothing is charged.
+    if (isSeparatedStem(stem)) {
+      return {
+        success: false,
+        rail: "x402",
+        status: "rejected",
+        reason: SEPARATED_STEM_NOT_SOLD_CODE,
+        message: SEPARATED_STEM_NOT_SOLD_REFUSAL.message,
+        licenseType: input.licenseType,
         stemId: input.stemId,
       };
     }
@@ -348,17 +320,6 @@ export class PaymentRouterService {
       receipt,
       policy,
     };
-  }
-
-  private hasErc4337Fields(input: PaymentRouterInput): input is PaymentRouterInput & AgentPurchaseInput {
-    return (
-      input.rail === undefined ||
-      input.rail === "erc4337_marketplace"
-    ) && input.listingId !== undefined &&
-      input.tokenId !== undefined &&
-      input.amount !== undefined &&
-      input.totalPriceWei !== undefined &&
-      input.priceUsd !== undefined;
   }
 
   private findX402Stem(stemId: string) {

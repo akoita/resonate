@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { StemSourceBadge } from "./StemSourceBadge";
 import type { StemSource } from "../../lib/stemSource";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { BusinessUseByRequest } from "../licensing/BusinessUseByRequest";
 import {
   formatListingCountdown,
   orderArtworkSources,
@@ -49,12 +51,13 @@ export function StemHero({
   onTogglePreview?: () => void;
   now?: Date;
 }) {
+  const t = useTranslations("StemPage");
   const theme = stemTypeTheme(identity.stemType);
   const countdown = formatListingCountdown(identity.listingExpiresAt, now);
   const displayName =
     identity.name ?? (identity.stemType
-      ? `${identity.stemType.charAt(0).toUpperCase()}${identity.stemType.slice(1)} Stem`
-      : `Stem #${identity.tokenId}`);
+      ? t("hero.typeStem", { type: `${identity.stemType.charAt(0).toUpperCase()}${identity.stemType.slice(1)}`, key: identity.stemType })
+      : t("hero.stemNumber", { tokenId: identity.tokenId }));
 
   // Artwork source chain: real art first (the generic default cover is
   // demoted behind the release artwork), then the themed placeholder. A
@@ -86,7 +89,7 @@ export function StemHero({
         <div
           className="absolute inset-0"
           style={{
-            background: `radial-gradient(ellipse 70% 90% at 28% 0%, rgba(${theme.accentRgb}, 0.22) 0%, transparent 55%), linear-gradient(180deg, rgba(${theme.accentRgb}, 0.10) 0%, rgba(0,0,0,0.85) 60%, #000 100%)`,
+            background: "var(--r-surface-low)",
           }}
         />
       </div>
@@ -96,7 +99,7 @@ export function StemHero({
           href="/crates?tab=stems"
           className="text-sm text-zinc-400 hover:text-white inline-flex items-center gap-1"
         >
-          ← Back to Marketplace
+          {t("hero.back")}
         </Link>
 
         <div className="flex items-center gap-10 mt-8 flex-wrap">
@@ -104,7 +107,7 @@ export function StemHero({
           <div
             className="relative w-60 h-60 rounded-2xl overflow-hidden shrink-0 bg-zinc-900 group"
             style={{
-              boxShadow: `0 0 0 2px rgba(${theme.accentRgb}, 0.55), 0 18px 80px rgba(${theme.accentRgb}, 0.28)`,
+              boxShadow: `0 0 0 2px rgba(${theme.accentRgb}, 0.55)`,
             }}
           >
             {artworkSrc ? (
@@ -119,7 +122,7 @@ export function StemHero({
               <div
                 className="w-full h-full flex items-center justify-center text-7xl"
                 style={{
-                  background: `radial-gradient(circle at 50% 42%, rgba(${theme.accentRgb}, 0.28) 0%, rgba(24,24,27,1) 72%)`,
+                  background: "var(--r-surface-high)",
                 }}
               >
                 {theme.emoji}
@@ -129,7 +132,7 @@ export function StemHero({
               <button
                 type="button"
                 onClick={onTogglePreview}
-                aria-label={isPlaying ? "Pause preview" : "Play preview"}
+                aria-label={isPlaying ? t("hero.pause") : t("hero.play")}
                 className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/45 transition-colors stem-hero__preview"
               >
                 <span
@@ -147,11 +150,11 @@ export function StemHero({
           {/* Identity */}
           <div className="flex-1 min-w-[16rem]">
             <div className="rs-kicker mb-3">
-              Stem · Token #{identity.tokenId}
+              {t("hero.token", { tokenId: identity.tokenId })}
             </div>
             <div className="flex items-center gap-2 flex-wrap mb-3">
               {identity.isAiGenerated && (
-                <span className="stem-type-badge stem-type-badge--ai">🤖 AI</span>
+                <span className="stem-type-badge stem-type-badge--ai">{t("hero.ai")}</span>
               )}
               {identity.stemType && (
                 <span className={`stem-type-badge ${theme.badgeClass}`}>
@@ -162,13 +165,13 @@ export function StemHero({
               {identity.remixable === true && (
                 <span
                   className="stem-type-badge"
-                  style={{ background: "rgba(168, 85, 247, 0.25)", color: "#d8b4fe" }}
+                  style={{ background: "rgba(255, 255, 255, 0.13)", color: "var(--r-on-surface-variant)" }}
                 >
-                  Remixable
+                  {t("remixable")}
                 </span>
               )}
               <span className="stem-type-badge" style={{ background: "rgba(16,185,129,0.2)", color: "#6ee7b7" }}>
-                ✓ NFT
+                {t("hero.nft")}
               </span>
             </div>
 
@@ -178,7 +181,7 @@ export function StemHero({
               <p className="text-zinc-300 mt-3 text-lg stem-hero__attribution">
                 {identity.trackTitle && (
                   <>
-                    from{" "}
+                    {t("hero.from")}{" "}
                     {identity.releaseId ? (
                       <Link
                         href={`/release/${identity.releaseId}`}
@@ -200,7 +203,7 @@ export function StemHero({
 
             <div className="flex items-center gap-3 mt-5 flex-wrap text-sm">
               <span className="px-3 py-1 rounded-full bg-zinc-900/80 border border-zinc-700 text-zinc-400">
-                by <span className="font-mono text-zinc-300">{shortAddress(identity.creatorAddress)}</span>
+                {t("hero.by")}{" "}<span className="font-mono text-zinc-300">{shortAddress(identity.creatorAddress)}</span>
               </span>
               {countdown && (
                 <span
@@ -223,7 +226,8 @@ export function StemHero({
 }
 
 export type TierAvailability = {
-  tier: "personal" | "remix" | "commercial";
+  /** Tiers sold at a fixed price. Business use is by request (#3133). */
+  tier: "personal" | "remix";
   label: string;
   description: string;
   /** Catalog seller-default price (shown only while a tier is unlisted). */
@@ -242,8 +246,14 @@ export function buildTierRows(input: {
   } | null;
   /** Formatted active-listing prices per tier, when known. */
   listedPriceLabels?: Partial<Record<"personal" | "remix" | "commercial", string>>;
+  /**
+   * The stem's resolved source. A part separated from the mix is not sold for
+   * personal use, which would be a paid download, so it has no Personal row
+   * (#3134).
+   */
+  stemSource?: string | null;
 }): TierAvailability[] {
-  return [
+  const rows = [
     {
       tier: "personal" as const,
       label: "Personal",
@@ -256,13 +266,10 @@ export function buildTierRows(input: {
       description: "Derivative works · unlocks Remix Studio",
       priceUsd: input.pricing?.remixLicenseUsd ?? null,
     },
-    {
-      tier: "commercial" as const,
-      label: "Commercial",
-      description: "Ads, films, products, monetized content",
-      priceUsd: input.pricing?.commercialLicenseUsd ?? null,
-    },
-  ].map((row) => ({
+  ];
+  return rows
+    .filter((row) => !(input.stemSource === "separated" && row.tier === "personal"))
+    .map((row) => ({
     ...row,
     listed: !!input.listedTiers[row.tier],
     listedPriceLabel: input.listedPriceLabels?.[row.tier] ?? null,
@@ -274,30 +281,42 @@ export function LicenseTiersPanel({
   stemType,
   onBuyTier,
   notForSaleReason,
+  trackId,
+  trackTitle,
+  ownListing = false,
+  separated = false,
 }: {
+  /** A part separated from the mix: say that its licence carries no file (#3134). */
+  separated?: boolean;
   rows: TierAvailability[];
   stemType?: string | null;
   /** When provided, listed tiers render a Buy button. Omit for sellers viewing
    *  their own listing (they manage instead of buying). */
-  onBuyTier?: (tier: "personal" | "remix" | "commercial") => void;
+  onBuyTier?: (tier: "personal" | "remix") => void;
   /** Set when no right can ever be bought (fully AI-generated music): the
    *  panel shows this reason instead of tiers and prices. */
   notForSaleReason?: string | null;
+  /** The stem's song: lets a visitor ask the artist about business use. */
+  trackId?: string | null;
+  trackTitle?: string | null;
+  /** The viewer's own listing: there is nobody to ask. */
+  ownListing?: boolean;
 }) {
+  const t = useTranslations("StemPage");
   const theme = stemTypeTheme(stemType);
   if (notForSaleReason) {
     return (
       <section className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 license-tiers-panel license-tiers-panel--not-for-sale">
-        <h2 className="text-lg font-semibold text-white mb-1">License tiers</h2>
+        <h2 className="text-lg font-semibold text-white mb-1">{t("tiers.title")}</h2>
         <p className="text-sm text-zinc-400">{notForSaleReason}</p>
       </section>
     );
   }
   return (
     <section className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 license-tiers-panel">
-      <h2 className="text-lg font-semibold text-white mb-1">License tiers</h2>
+      <h2 className="text-lg font-semibold text-white mb-1">{t("tiers.title")}</h2>
       <p className="text-xs text-zinc-500 mb-4">
-        What rights can be bought for this stem right now.
+        {t("tiers.lead")}
       </p>
       <ul className="space-y-2">
         {rows.map((row) => (
@@ -309,14 +328,14 @@ export function LicenseTiersPanel({
           >
             <div>
               <div className="text-sm text-zinc-200 flex items-center gap-2">
-                {row.label}
+                {t("tiers.label", { tier: row.tier })}
                 {row.tier === "remix" && (
                   <span style={{ color: `rgb(${theme.accentRgb})` }} aria-hidden>
                     ✦
                   </span>
                 )}
               </div>
-              <div className="text-xs text-zinc-500">{row.description}</div>
+              <div className="text-xs text-zinc-500">{t("tiers.description", { tier: row.tier })}</div>
             </div>
             <div className="text-right shrink-0 flex flex-col items-end gap-1.5">
               {/* A listed tier shows what a buyer actually pays (the live
@@ -328,12 +347,12 @@ export function LicenseTiersPanel({
                 <div className="text-sm text-zinc-200">
                   ${row.priceUsd.toFixed(2)}
                   {!row.listed && (
-                    <span className="text-zinc-500"> default</span>
+                    <span className="text-zinc-500">{" "}{t("tiers.default")}</span>
                   )}
                 </div>
               ) : null}
               <div className={`text-xs ${row.listed ? "text-emerald-400" : "text-zinc-500"}`}>
-                {row.listed ? "Listed" : "Not listed"}
+                {row.listed ? t("tiers.listed") : t("tiers.notListed")}
               </div>
               {row.listed && onBuyTier && (
                 <button
@@ -341,15 +360,25 @@ export function LicenseTiersPanel({
                   onClick={() => onBuyTier(row.tier)}
                   className="mt-0.5 px-3 py-1 rounded-md text-xs font-semibold text-white transition-transform hover:scale-[1.03] license-tiers-panel__buy"
                   style={{ background: `rgb(${theme.accentRgb})` }}
-                  aria-label={`Buy ${row.label} license`}
+                  aria-label={t("tiers.buyAria", { tier: row.tier })}
                 >
-                  Buy {row.label.toLowerCase()}
+                  {t("tiers.buy", { tier: row.tier })}
                 </button>
               )}
             </div>
           </li>
         ))}
       </ul>
+      {separated && (
+        <p className="text-xs text-zinc-400 mt-3 license-tiers-panel__note" data-testid="license-tiers-no-file">
+          {t("tiers.separatedNoFile")}
+        </p>
+      )}
+      <BusinessUseByRequest
+        trackId={ownListing ? null : trackId}
+        trackTitle={trackTitle}
+        className="mt-2"
+      />
     </section>
   );
 }

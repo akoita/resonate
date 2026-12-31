@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import {
@@ -11,6 +12,8 @@ import {
   type IncomingRemixApproval,
 } from "../../../lib/api";
 import { approvalStatusLabel } from "../../../lib/remixApproval";
+import { useKnownText } from "../../../i18n/CatalogProvider";
+import { formatDate } from "../../../i18n/format";
 
 /**
  * Remix approvals (#2682): AI-assisted remixes of the artist's music that
@@ -24,10 +27,6 @@ type LoadState =
   | { status: "error" };
 
 
-function formatDay(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-}
-
 function ApprovalCard({
   token,
   item,
@@ -37,6 +36,9 @@ function ApprovalCard({
   item: IncomingRemixApproval;
   onDecided: (next: IncomingRemixApproval) => void;
 }) {
+  const say = useKnownText();
+  const locale = useLocale();
+  const t = useTranslations("RemixApprovals");
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [reason, setReason] = useState("");
@@ -56,7 +58,7 @@ function ApprovalCard({
       const blob = await getRemixApprovalAudioBlob(token, item.id);
       setAudioUrl(URL.createObjectURL(blob));
     } catch {
-      setError("This version could not be loaded. The creator may have replaced it.");
+      setError(t("error.load"));
     } finally {
       setLoadingAudio(false);
     }
@@ -69,7 +71,7 @@ function ApprovalCard({
       const result = await decideRemixApproval(token, item.id, decision, reason);
       onDecided({ ...item, ...result });
     } catch {
-      setError("Your answer was not saved. Please try again.");
+      setError(t("error.save"));
     } finally {
       setBusy(null);
     }
@@ -81,30 +83,29 @@ function ApprovalCard({
     <li className="rounded-lg border border-zinc-800 bg-zinc-900 p-5 remix-approval-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-base font-semibold text-zinc-100">{item.remixTitle}</h2>
-        <span className="text-xs text-zinc-400">{approvalStatusLabel(item)}</span>
+        <span className="text-xs text-zinc-400">{say(approvalStatusLabel(item))}</span>
       </div>
       <p className="mt-1 text-sm text-zinc-400">
-        A remix of <strong className="text-zinc-200">{item.sourceTrack.title}</strong> by {item.creatorName}, asked{" "}
-        {formatDay(item.createdAt)}.
+        {t.rich("asked", { title: item.sourceTrack.title, creatorName: item.creatorName, day: formatDate(item.createdAt, { day: "numeric", month: "short", year: "numeric" }, locale), strong: (chunks) => <strong className="text-zinc-200">{chunks}</strong> })}
       </p>
       {item.message && (
         <p className="mt-2 text-sm text-zinc-300">
-          Their note: <q>{item.message}</q>
+          {t("theirNote")}{" "}<q>{item.message}</q>
         </p>
       )}
       {item.status === "declined" && item.reason && (
         <p className="mt-2 text-sm text-zinc-400">
-          Your note: <q>{item.reason}</q>
+          {t("yourNote")}{" "}<q>{item.reason}</q>
         </p>
       )}
 
       {item.versionAvailable && (
         <div className="mt-3">
           {audioUrl ? (
-            <audio controls src={audioUrl} className="w-full" aria-label={`Listen to ${item.remixTitle}`} />
+            <audio controls src={audioUrl} className="w-full" aria-label={t("listenTo", { remixTitle: item.remixTitle })} />
           ) : (
             <button type="button" className="ui-btn ui-btn-ghost" disabled={loadingAudio} onClick={() => void listen()}>
-              {loadingAudio ? "Loading…" : "Listen to this version"}
+              {loadingAudio ? t("loading") : t("listen")}
             </button>
           )}
         </div>
@@ -113,7 +114,7 @@ function ApprovalCard({
       {pending && (
         <div className="mt-4">
           <label className="block text-xs text-zinc-400" htmlFor={`approval-reason-${item.id}`}>
-            A note for the creator (optional)
+            {t("note")}
           </label>
           <textarea
             id={`approval-reason-${item.id}`}
@@ -130,7 +131,7 @@ function ApprovalCard({
               disabled={busy !== null}
               onClick={() => void decide("approve")}
             >
-              {busy === "approve" ? "Approving…" : "Approve this version"}
+              {busy === "approve" ? t("approving") : t("approve")}
             </button>
             <button
               type="button"
@@ -138,12 +139,11 @@ function ApprovalCard({
               disabled={busy !== null}
               onClick={() => void decide("decline")}
             >
-              {busy === "decline" ? "Declining…" : "Decline"}
+              {busy === "decline" ? t("declining") : t("decline")}
             </button>
           </div>
           <p className="mt-2 text-xs text-zinc-500">
-            Approving lets them publish this version on Resonate, and export it if their licence allows. A new version
-            needs a new approval. Declining keeps it a private draft.
+            {t("explain")}
           </p>
         </div>
       )}
@@ -158,6 +158,7 @@ function ApprovalCard({
 }
 
 export default function RemixApprovalsPage() {
+  const t = useTranslations("RemixApprovals");
   const { token } = useAuth();
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
@@ -187,26 +188,25 @@ export default function RemixApprovalsPage() {
   const others = state.status === "ready" ? state.items.filter((item) => !(item.status === "pending" && item.versionAvailable)) : [];
 
   return (
-    <AuthGate title="Sign in to answer remix approval requests.">
+    <AuthGate title={t("signIn")}>
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <h1 className="text-2xl font-semibold text-zinc-100">Remix approvals</h1>
+        <h1 className="text-2xl font-semibold text-zinc-100">{t("title")}</h1>
         <p className="mt-2 text-sm text-zinc-400">
-          You asked to approve AI-assisted remixes of your music before they are shared. Listen to each version, then
-          approve or decline it. Nothing is published until you approve.
+          {t("lead")}
         </p>
 
-        {state.status === "loading" && <p className="mt-6 text-sm text-zinc-400">Loading…</p>}
+        {state.status === "loading" && <p className="mt-6 text-sm text-zinc-400">{t("loading")}</p>}
         {state.status === "error" && (
           <p role="alert" className="mt-6 text-sm text-red-300">
-            Requests could not be loaded. Please try again.
+            {t("loadFailed")}
           </p>
         )}
 
         {state.status === "ready" && token && (
           <>
-            <h2 className="mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-400">Waiting for you</h2>
+            <h2 className="mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-400">{t("waiting")}</h2>
             {waiting.length === 0 ? (
-              <p className="mt-2 text-sm text-zinc-500">No remix is waiting for your approval.</p>
+              <p className="mt-2 text-sm text-zinc-500">{t("none")}</p>
             ) : (
               <ul className="mt-3 flex flex-col gap-4">
                 {waiting.map((item) => (
@@ -216,7 +216,7 @@ export default function RemixApprovalsPage() {
             )}
             {others.length > 0 && (
               <>
-                <h2 className="mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-400">Answered</h2>
+                <h2 className="mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-400">{t("answered")}</h2>
                 <ul className="mt-3 flex flex-col gap-4">
                   {others.map((item) => (
                     <ApprovalCard key={item.id} token={token} item={item} onDecided={replace} />

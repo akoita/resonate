@@ -13,6 +13,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import DataExportPanel, { DataExportCard, downloadPersonalDataExport } from "./DataExportPanel";
 import { API_BASE } from "../../lib/api";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("DataExport");
 
 type Toast = { type: string; title: string; message: string };
 
@@ -96,7 +99,7 @@ describe("data export download (#1771)", () => {
     mockFetch.mockResolvedValueOnce(exportResponse());
     const { toasts, addToast } = collectToasts();
 
-    await downloadPersonalDataExport("jwt-token", addToast);
+    await downloadPersonalDataExport("jwt-token", addToast, t);
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(mockFetch.mock.calls[0][0]).toBe(`${API_BASE}/privacy/export`);
@@ -111,7 +114,7 @@ describe("data export download (#1771)", () => {
     mockFetch.mockResolvedValueOnce(exportResponse());
     const { toasts, addToast } = collectToasts();
 
-    await downloadPersonalDataExport("jwt-token", addToast);
+    await downloadPersonalDataExport("jwt-token", addToast, t);
     vi.runAllTimers();
 
     expect(anchors).toHaveLength(1);
@@ -129,7 +132,7 @@ describe("data export download (#1771)", () => {
     );
     const { addToast } = collectToasts();
 
-    await downloadPersonalDataExport("jwt-token", addToast);
+    await downloadPersonalDataExport("jwt-token", addToast, t);
 
     expect(anchors[0].download).toMatch(/^resonate-data-export-\d{4}-\d{2}-\d{2}\.json$/);
   });
@@ -143,7 +146,7 @@ describe("data export download (#1771)", () => {
     });
     const { toasts, addToast } = collectToasts();
 
-    await downloadPersonalDataExport("jwt-token", addToast);
+    await downloadPersonalDataExport("jwt-token", addToast, t);
 
     expect(toasts).toHaveLength(1);
     expect(toasts[0].type).not.toBe("error");
@@ -164,7 +167,7 @@ describe("data export download (#1771)", () => {
 
     // Resolving rather than throwing is what lets the panel's `finally` clear
     // the in-progress state and leave the control usable again.
-    await expect(downloadPersonalDataExport("jwt-token", addToast)).resolves.toBeUndefined();
+    await expect(downloadPersonalDataExport("jwt-token", addToast, t)).resolves.toBeUndefined();
 
     expect(toasts).toHaveLength(1);
     expect(toasts[0].type).toBe("error");

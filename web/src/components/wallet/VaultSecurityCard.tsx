@@ -1,39 +1,42 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { signedInWithEmail } from "../../lib/hostedKernelAccount";
 import { useIsDeployed } from "../../hooks/useIsDeployed";
+import type { Translator } from "../../i18n/translator";
 
 const subscribeNothing = () => () => {};
 
 /** What signs for the account, in words. An emailed-code account has no passkey (#2876). */
-export function signerCopy(byEmail: boolean, active: boolean): { title: string; status: string; recovery: string } {
+export function signerCopy(byEmail: boolean, active: boolean, t: Translator<"Wallet">): { title: string; status: string; recovery: string } {
     if (byEmail) {
         return {
-            title: "Email sign-in",
+            title: t("security.emailTitle"),
             status: active
                 ? "Active — the key is held by our sign-in provider and unlocked by the code we email you"
                 : "Sign in to activate it",
             recovery:
-                "The code we email you is the way into this account, so keep that mailbox secure. If you lose access to the mailbox, the account cannot be recovered yet.",
+                t("security.emailRecovery"),
         };
     }
     return {
-        title: "Passkey Signer",
+        title: t("security.passkeyTitle"),
         status: active ? "Active — WebAuthn passkey controls your Smart Account" : "Connect to activate your passkey",
         recovery:
-            "Your passkey is the only way into this account. If you lose every device that holds it, the account cannot be recovered yet, so keep passkey sync turned on in your password manager.",
+            t("security.passkeyRecovery"),
     };
 }
 
 export default function VaultSecurityCard() {
+    const t = useTranslations("Wallet");
     const { status, wallet, address } = useAuth();
     const isAuthenticated = status === "authenticated";
     const { isDeployed } = useIsDeployed(address);
     const hasPasskey = isAuthenticated; // a signer is active for the session
     const byEmail = useSyncExternalStore(subscribeNothing, () => signedInWithEmail(), () => false);
-    const copy = signerCopy(isAuthenticated && byEmail, isAuthenticated);
+    const copy = signerCopy(isAuthenticated && byEmail, isAuthenticated, t);
 
     return (
         <div className="vault-card">
@@ -43,7 +46,7 @@ export default function VaultSecurityCard() {
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                         <path d="M7 11V7a5 5 0 0110 0v4" />
                     </svg>
-                    Security &amp; Recovery
+                    {t("security.title")}
                 </span>
             </div>
 
@@ -63,7 +66,7 @@ export default function VaultSecurityCard() {
                     </div>
                     <span className={`vault-status-badge ${hasPasskey ? "vault-status-badge--active" : "vault-status-badge--locked"}`}>
                         <span className="vault-status-dot" />
-                        {hasPasskey ? "Active" : "Off"}
+                        {hasPasskey ? t("security.active") : t("security.off")}
                     </span>
                 </div>
 
@@ -77,16 +80,16 @@ export default function VaultSecurityCard() {
                         </svg>
                     </div>
                     <div className="vault-security-info">
-                        <div className="vault-security-title">Kernel Account (ERC-4337)</div>
+                        <div className="vault-security-title">{t("security.kernel")}</div>
                         <div className="vault-security-desc">
                             {isDeployed
-                                ? "Deployed on Sepolia — transactions via EntryPoint"
-                                : "Not yet deployed on-chain"}
+                                ? t("security.deployed")
+                                : t("security.notDeployed")}
                         </div>
                     </div>
                     <span className={`vault-status-badge ${isDeployed ? "vault-status-badge--active" : "vault-status-badge--inactive"}`}>
                         <span className="vault-status-dot" />
-                        {isDeployed ? "Live" : "Pending"}
+                        {isDeployed ? t("security.live") : t("security.pending")}
                     </span>
                 </div>
 
@@ -98,16 +101,16 @@ export default function VaultSecurityCard() {
                         </svg>
                     </div>
                     <div className="vault-security-info">
-                        <div className="vault-security-title">Gas Sponsorship</div>
+                        <div className="vault-security-title">{t("security.gas")}</div>
                         <div className="vault-security-desc">
                             {wallet?.paymaster
-                                ? "Pimlico Paymaster — gas fees are sponsored"
-                                : "Not configured — transactions require ETH for gas"}
+                                ? t("security.gasSponsored")
+                                : t("security.gasNone")}
                         </div>
                     </div>
                     <span className={`vault-status-badge ${wallet?.paymaster ? "vault-status-badge--active" : "vault-status-badge--inactive"}`}>
                         <span className="vault-status-dot" />
-                        {wallet?.paymaster ? "Sponsored" : "Self-pay"}
+                        {wallet?.paymaster ? t("security.sponsored") : t("security.selfPay")}
                     </span>
                 </div>
             </div>

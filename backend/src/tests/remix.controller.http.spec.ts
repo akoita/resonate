@@ -12,7 +12,7 @@ import request from 'supertest';
 import {
   ConflictException,
   ForbiddenException,
-  INestApplication,
+  type INestApplication,
   NotFoundException,
 } from '@nestjs/common';
 import { RemixController } from '../modules/remix/remix.controller';

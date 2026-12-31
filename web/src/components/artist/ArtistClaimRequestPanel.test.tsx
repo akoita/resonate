@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ApiRequestError, type ArtistClaim } from "../../lib/api";
 import { ArtistClaimRequestPanel, claimSubmitErrorMessage } from "./ArtistClaimRequestPanel";
+import { testTranslator } from "../../i18n/testTranslator";
 
 vi.mock("../../lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../lib/api")>();
@@ -71,12 +72,13 @@ describe("ArtistClaimRequestPanel (#1856)", () => {
 });
 
 describe("claimSubmitErrorMessage", () => {
+  const t = testTranslator("ArtistClaim");
   const apiError = (status: number, message: string) =>
     new ApiRequestError(`API ${status}: ${message}`, status, { message, statusCode: status });
 
   it("explains a claim that is already pending", () => {
     expect(
-      claimSubmitErrorMessage(apiError(409, "A pending claim already exists for this artist")),
+      claimSubmitErrorMessage(apiError(409, "A pending claim already exists for this artist"), t),
     ).toBe("You already have a claim under review for this profile.");
   });
 
@@ -84,52 +86,52 @@ describe("claimSubmitErrorMessage", () => {
     const error = new ApiRequestError("API 409: Conflict", 409, {
       message: "A pending claim already exists for this artist",
     });
-    expect(claimSubmitErrorMessage(error)).toBe(
+    expect(claimSubmitErrorMessage(error, t)).toBe(
       "You already have a claim under review for this profile.",
     );
   });
 
   it("explains an ineligible profile", () => {
     expect(
-      claimSubmitErrorMessage(apiError(409, "Artist profile is not eligible for a claim")),
+      claimSubmitErrorMessage(apiError(409, "Artist profile is not eligible for a claim"), t),
     ).toBe(
       "This profile can't be claimed right now. It may already be claimed, or it has no confirmed releases yet.",
     );
   });
 
   it("explains the concurrent pending-request cap", () => {
-    expect(claimSubmitErrorMessage(apiError(409, "A claimant may have at most 5 pending artist claims")))
+    expect(claimSubmitErrorMessage(apiError(409, "A claimant may have at most 5 pending artist claims"), t))
       .toBe("You can have up to five profile requests under review at once. Wait for a decision before sending another.");
   });
 
   it("explains invalid evidence length", () => {
     expect(
-      claimSubmitErrorMessage(apiError(400, "evidence must be between 20 and 4000 characters")),
+      claimSubmitErrorMessage(apiError(400, "evidence must be between 20 and 4000 characters"), t),
     ).toBe("Evidence must be between 20 and 4,000 characters.");
   });
 
   it("explains an expired session", () => {
-    expect(claimSubmitErrorMessage(apiError(401, "Unauthorized"))).toBe(
+    expect(claimSubmitErrorMessage(apiError(401, "Unauthorized"), t)).toBe(
       "Your session expired. Sign in again, then resubmit.",
     );
   });
 
   it("explains a missing artist", () => {
-    expect(claimSubmitErrorMessage(apiError(404, "Artist not found"))).toBe(
+    expect(claimSubmitErrorMessage(apiError(404, "Artist not found"), t)).toBe(
       "This artist profile no longer exists.",
     );
   });
 
   it("explains rate limiting", () => {
-    expect(claimSubmitErrorMessage(apiError(429, "Too Many Requests"))).toBe(
+    expect(claimSubmitErrorMessage(apiError(429, "Too Many Requests"), t)).toBe(
       "Too many requests. Wait up to an hour before trying again.",
     );
   });
 
   it("falls back to a generic message for other failures", () => {
     const fallback = "We couldn't submit your claim. Check your connection and try again.";
-    expect(claimSubmitErrorMessage(apiError(500, "Internal server error"))).toBe(fallback);
-    expect(claimSubmitErrorMessage(new TypeError("Failed to fetch"))).toBe(fallback);
-    expect(claimSubmitErrorMessage("nope")).toBe(fallback);
+    expect(claimSubmitErrorMessage(apiError(500, "Internal server error"), t)).toBe(fallback);
+    expect(claimSubmitErrorMessage(new TypeError("Failed to fetch"), t)).toBe(fallback);
+    expect(claimSubmitErrorMessage("nope", t)).toBe(fallback);
   });
 });

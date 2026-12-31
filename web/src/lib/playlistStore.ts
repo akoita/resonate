@@ -2,6 +2,7 @@
  * Playlist Store - IndexedDB storage for user playlists and folders
  * Uses localforage for cross-browser IndexedDB abstraction
  */
+import { listCatalogSwaps, playlistEntriesFor, withoutReplacedFiles } from "./catalogSwaps";
 import localforage from "localforage";
 import type { LocalTrack } from "./localLibrary";
 import {
@@ -578,7 +579,8 @@ export async function removeTrackFromPlaylist(
     const playlist = await getPlaylist(playlistId);
     if (!playlist || isReadOnlyPlaylist(playlist)) return null;
 
-    playlist.trackIds = playlist.trackIds.filter((id) => id !== trackId);
+    const removing = playlistEntriesFor(playlist.trackIds, [trackId], await listCatalogSwaps());
+    playlist.trackIds = playlist.trackIds.filter((id) => !removing.has(id));
     playlist.updatedAt = new Date().toISOString();
 
     const token = getToken();
@@ -609,7 +611,9 @@ export async function removeTracksFromPlaylist(
 ): Promise<Playlist | null> {
     const playlist = await getPlaylist(playlistId);
     if (!playlist || isReadOnlyPlaylist(playlist)) return null;
-    const removing = new Set(trackIds);
+    if (trackIds.length === 0) return playlist;
+    // A song shown as the artist's version is kept under the id of the listener's file.
+    const removing = playlistEntriesFor(playlist.trackIds, trackIds, await listCatalogSwaps());
     if (removing.size === 0) return playlist;
 
     playlist.trackIds = playlist.trackIds.filter((id) => !removing.has(id));
@@ -678,7 +682,8 @@ export async function addTracksByCriteria(
 
     // Import listTracks to get all library tracks
     const { listTracks } = await import("./localLibrary");
-    const allTracks = await listTracks();
+    // What the Library shows: a file an artist's release stands in for is not listed.
+    const allTracks = withoutReplacedFiles(await listTracks());
 
     const tracksToAdd = allTracks.filter(t => {
         if (criteria.album && t.album === criteria.album && t.artist === criteria.artist) return true;

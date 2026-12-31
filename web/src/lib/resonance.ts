@@ -4,8 +4,9 @@
  * is unit-tested directly (`resonance.test.ts`).
  */
 import type { ArtistYearRecap, ListeningMoment, ListeningStatsTrack, YearRecap } from "./api";
-import { formatListeningTime, localDays, MOMENT_LABELS, pluralize, topMoment } from "./listeningStats";
+import { formatListeningTime, localDays, MOMENT_LABELS, topMoment } from "./listeningStats";
 import { showcaseSiteUrl } from "./showcase";
+import type { Translator } from "../i18n/translator";
 
 export const RESONANCE_HREF = "/resonance";
 export const RESONANCE_ARTIST_HREF = "/resonance/artist";
@@ -285,16 +286,14 @@ export function signatureRings(months: number[], seedText: string, size = 400, r
 export const RESONATE_TAGLINE = "Made on Resonate, a music streaming app in development.";
 
 /** A few words that say how a year sounded: hours, top artist, archetype, then what Resonate is. */
-export function shareText(recap: YearRecap, archetype: ResonanceArchetype): string {
-  const parts = [`My ${recap.year} in music: ${archetype.name}.`];
-  if (recap.listening.minutes > 0) parts.push(`${formatListeningTime(recap.listening.minutes).text} of music`);
-  if (recap.listening.artists > 0) {
-    parts.push(`${recap.listening.artists.toLocaleString("en")} artist${recap.listening.artists === 1 ? "" : "s"}`);
-  }
+export function shareText(recap: YearRecap, archetype: ResonanceArchetype, t: Translator<"Resonance">): string {
+  const parts = [t("caption.opening", { year: recap.year, archetype: t(`archetype.${archetype.key}.name`) })];
+  if (recap.listening.minutes > 0) parts.push(t("caption.time", { time: formatListeningTime(recap.listening.minutes).text }));
+  if (recap.listening.artists > 0) parts.push(t("count.artist", { count: recap.listening.artists }));
   const top = recap.listening.topArtists[0];
-  if (top) parts.push(`${top.name} on top`);
+  if (top) parts.push(t("caption.onTop", { name: top.name }));
   const summary = parts.length > 1 ? `${parts[0]} ${parts.slice(1).join(", ")}.` : parts[0];
-  return `${summary} ${RESONATE_TAGLINE}`;
+  return `${summary} ${t("caption.tagline")}`;
 }
 
 /** Where the page's quiet "Made on Resonate" line leads: the showcase site when one is configured. */
@@ -337,16 +336,16 @@ export function stemLabel(type: string): string {
  * Small listener counts come back as null so a handful of fans can't be
  * singled out; show them as "Under 5" instead of a number.
  */
-export function countOrFew(count: number | null): string {
-  return count === null ? "Under 5" : count.toLocaleString("en");
+export function countOrFew(count: number | null, t: Translator<"Resonance">): string {
+  return count === null ? t("artist.underFive") : t("artist.exactCount", { count });
 }
 
 /** One line an artist can post about their year. Counts only, no listener named. */
-export function artistShareText(recap: ArtistYearRecap): string {
-  const parts = [`My ${recap.year} on Resonate:`];
-  if (recap.listeners !== null && recap.listeners > 0) parts.push(`${pluralize(recap.listeners, "listener")} played my music`);
-  if (recap.followers.gained > 0) parts.push(`${pluralize(recap.followers.gained, "new follower")}`);
-  if (recap.remixes.started > 0) parts.push(`${pluralize(recap.remixes.started, "remix", "remixes")} of my work`);
-  if (parts.length === 1) parts.push("new music, made to be heard");
-  return `${parts[0]} ${parts.slice(1).join(", ")}. Thank you!`;
+export function artistShareText(recap: ArtistYearRecap, t: Translator<"Resonance">): string {
+  const parts = [t("artistCaption.opening", { year: recap.year })];
+  if (recap.listeners !== null && recap.listeners > 0) parts.push(t("artistCaption.listeners", { count: recap.listeners }));
+  if (recap.followers.gained > 0) parts.push(t("artistCaption.followers", { count: recap.followers.gained }));
+  if (recap.remixes.started > 0) parts.push(t("artistCaption.remixes", { count: recap.remixes.started }));
+  if (parts.length === 1) parts.push(t("artistCaption.newMusic"));
+  return t("artistCaption.sentence", { opening: parts[0], rest: parts.slice(1).join(", ") });
 }

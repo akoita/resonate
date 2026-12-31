@@ -976,7 +976,7 @@ describe("mashups in the studio (#2560)", () => {
       exporting: false,
       eligibility,
     });
-    expect(result.reason).toBe("Track B needs a commercial license to export.");
+    expect(result.reason).toBe("Track B needs the artist's agreement to export.");
     expect(result.reasonCode).toBe("export_rights_required");
   });
 
@@ -2373,9 +2373,9 @@ describe("Describe it (#1900)", () => {
     expect(next.title).toBe("Typed meanwhile");
     expect(next.prompt).toBe(edits.prompt);
     expect(next.aiTarget).toBe(edits.aiTarget);
-    // Gains stay the listener's own; unknown stems are ignored.
+    // A described volume is set too (#3148); unknown stems are ignored.
     expect(next.stems).toEqual({
-      "stem-1": { gainDb: -3, muted: true, sections: [true, false, true] },
+      "stem-1": { gainDb: 6, muted: true, sections: [true, false, true] },
       "stem-2": { gainDb: null, muted: false, sections: null },
     });
     expect(next.effects).toBe(effects);
@@ -2523,7 +2523,7 @@ describe("Describe it (#1900)", () => {
 
   it("renders the Describe box in the studio and locks it once published", () => {
     const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project({ sectionGrid })} />);
-    expect(html).toContain("Describe the remix you want");
+    expect(html).toContain("Say how it should sound");
     expect(html).toMatch(/<input(?![^>]*disabled="")[^>]*remix-describe-input/);
     const published = renderToStaticMarkup(
       <RemixStudioEditor defaultView="studio" project={project({ sectionGrid, status: "published" })} />,

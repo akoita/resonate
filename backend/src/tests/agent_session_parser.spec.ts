@@ -421,3 +421,61 @@ describe("Google client", () => {
     expect(config.generationConfig.responseSchema.properties.artists).toMatchObject({ type: SchemaType.ARRAY });
   });
 });
+
+describe("a refusal in the opening sentence is not read as a request", () => {
+  const rules = new ArtistAwareRulesParser(catalog);
+  const read = async (text: string) => {
+    const { filters, unparsed } = await rules.parse(text);
+    return { genres: filters.genres, moods: filters.moods, unparsed };
+  };
+
+  it.each([
+    ["calm african music, no jazz", ["African"], "no jazz"],
+    ["hip-hop without rock or metal", ["Hip-Hop"], "without rock or metal"],
+    ["anything but techno", [], "anything but techno"],
+    ["sans jazz, musique calme", [], "sans jazz"],
+    ["pas de rap, du reggae", ["Reggae"], "pas de rap"],
+  ])("%s", async (text, genres, refusal) => {
+    const result = await read(text);
+    expect(result.genres).toEqual(genres);
+    expect(result.unparsed).toContain(refusal);
+  });
+
+  it("keeps a genre the sentence asks for elsewhere", async () => {
+    expect((await read("jazz, no rock")).genres).toEqual(["Jazz"]);
+  });
+
+  it.each([
+    ["not too fast jazz", ["Jazz"]],
+    ["no more than 120 bpm house", ["House"]],
+    ["nothing but house", ["House"]],
+    ["non-stop techno", ["Techno"]],
+  ])("leaves %s as a request", async (text, genres) => {
+    expect((await read(text)).genres).toEqual(genres);
+  });
+
+  it("reads a sentence without a refusal exactly as before", async () => {
+    const text = "Warm deep house around 122 BPM";
+    expect(await rules.parse(text)).toEqual(await new ArtistAwareRulesParser(catalog).parse(` ${text} `.trim()));
+    expect((await read(text)).genres).toEqual(["Deep House"]);
+  });
+});
+
+describe("refusals, artist names and the model", () => {
+  it("keeps an artist whose name starts with a refusal word", async () => {
+    const index = buildArtistNameIndex(["No Blues"]);
+    const resolver: SessionArtistResolver = { mentionsIn: async (text) => findArtistMentions(text, index), resolveNames: async () => [] };
+    const result = await new ArtistAwareRulesParser(resolver).parse("more No Blues");
+    expect(result.artists).toEqual(["No Blues"]);
+    expect(result.unparsed).not.toContain("No Blues");
+  });
+
+  it("never sends a refusal to the model", async () => {
+    const { parser, generateJson } = modelParser(async () => answer({ genres: ["Techno"] }));
+    const result = await parser.parse("something for tonight, anything but techno", { userId: "u1" });
+    expect(generateJson).toHaveBeenCalledTimes(1);
+    expect(generateJson.mock.calls[0][0].prompt).not.toMatch(/anything but/i);
+    expect(JSON.parse(generateJson.mock.calls[0][0].prompt).sentence).not.toMatch(/techno/i);
+    expect(result.unparsed).toContain("anything but techno");
+  });
+});

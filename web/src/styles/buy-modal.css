@@ -39,16 +39,14 @@
   max-width: 480px;
   max-height: 90vh;
   overflow-y: auto;
-  background: rgba(15, 15, 22, 0.95);
+  background: rgba(28, 28, 28, 0.95);
   backdrop-filter: blur(40px) saturate(180%);
   -webkit-backdrop-filter: blur(40px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 24px;
   padding: 28px;
   box-shadow:
-    0 24px 80px rgba(0, 0, 0, 0.6),
-    0 0 60px rgba(124, 92, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    0 24px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   animation: buy-modal-slide-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -71,7 +69,7 @@
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -150,8 +148,8 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(124, 92, 255, 0.15), rgba(99, 102, 241, 0.1));
-  border: 1px solid rgba(124, 92, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -307,10 +305,7 @@
 .buy-modal__breakdown-row--total .buy-modal__breakdown-value {
   font-size: 16px;
   font-weight: 800;
-  background: linear-gradient(135deg, #fff 30%, var(--color-accent) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--r-on-surface);
 }
 
 .buy-modal__breakdown-note {
@@ -409,14 +404,14 @@
 }
 
 .buy-modal__btn--confirm {
-  background: linear-gradient(135deg, var(--color-accent), #6b4fe9);
-  color: #fff;
-  box-shadow: 0 4px 20px rgba(124, 92, 255, 0.25);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  box-shadow: none;
 }
 
 .buy-modal__btn--confirm:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 8px 30px rgba(124, 92, 255, 0.35);
+  box-shadow: none;
 }
 
 .buy-modal__btn--confirm:disabled {
@@ -477,9 +472,9 @@
 }
 
 .buy-modal__pay-method--active {
-  background: rgba(56, 189, 248, 0.12);
-  border-color: rgba(56, 189, 248, 0.4);
-  color: var(--color-text, #fff);
+  background: var(--r-selected);
+  border-color: var(--r-selected-border);
+  color: var(--r-on-surface);
 }
 
 .buy-modal__pay-method:disabled {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
   getUsageSummary,
   requestGenerationCredits,
@@ -16,6 +17,9 @@ import { BuyCreditsSection } from "./BuyCredits";
 import { useBillingCurrencyPreference } from "./BillingCurrencyChoice";
 import { PlanBillingSection } from "./PlanBilling";
 import { WithdrawContractSection } from "./WithdrawContract";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
+import { activeLocale } from "../../i18n/format";
 
 type ToastFn = (toast: {
   type: "success" | "error" | "info" | "warning";
@@ -46,7 +50,7 @@ export function formatLedgerAmount(type: string, amountCents: number): string {
 function formatTxnDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(activeLocale(), {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -59,23 +63,23 @@ function formatTxnDate(iso: string): string {
  * or Pro (granted) from an operator or promo grant, with its end date. Pro
  * tools are still free for everyone, and the copy says so.
  */
-export function describePlan(plan: UsageSummary["plan"]): { label: string; note: string } {
-  if (plan.tier !== "pro") return { label: "Free", note: "Uploading, selling and payouts are always free." };
+export function describePlan(plan: UsageSummary["plan"], t: Translator<"Billing">): { label: string; note: string } {
+  if (plan.tier !== "pro") return { label: t("tier.free"), note: t("tier.freeNote") };
   const granted = plan.source === "operator_grant" || plan.source === "promo";
   const end = plan.validUntil ? new Date(plan.validUntil) : null;
   const date =
     end && !Number.isNaN(end.getTime())
-      ? end.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })
+      ? end.toLocaleDateString(activeLocale(), { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })
       : null;
   if (plan.source === "stripe_subscription") {
     return {
-      label: "Pro",
-      note: `${date ? `Artist Pro subscription, paid through ${date}` : "Artist Pro subscription"}. Pro tools are free for everyone for now.`,
+      label: t("tier.pro"),
+      note: t("tier.proNote", { isDate: (date) ? "yes" : "no", date: date ?? "" }),
     };
   }
   return {
-    label: granted ? "Pro (granted)" : "Pro",
-    note: `${date ? `Until ${date}` : "No end date"}. Pro tools are free for everyone for now.`,
+    label: granted ? t("tier.granted") : t("tier.pro"),
+    note: t("tier.grantedNote", { isDate: (date) ? "yes" : "no", date: date ?? "" }),
   };
 }
 
@@ -83,7 +87,7 @@ function formatUtcDate(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  return date.toLocaleDateString(activeLocale(), { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 export type AllowanceCopy = {
@@ -102,24 +106,24 @@ export type AllowanceCopy = {
  */
 export function describeAllowance(
   allowance: GenerationAllowance | null | undefined,
-  monthlyAllowanceCents: number | null | undefined,
+  monthlyAllowanceCents: number | null | undefined, t: Translator<"Billing">,
 ): AllowanceCopy | null {
   const lapsed =
     allowance && allowance.previousExpiredCents > 0 && formatUtcDate(allowance.previousEndedAt)
-      ? `${formatCents(allowance.previousExpiredCents)} left unused expired on ${formatUtcDate(allowance.previousEndedAt)}.`
+      ? t("allowance.lapsed", { cents: formatCents(allowance.previousExpiredCents), utcDate: formatUtcDate(allowance.previousEndedAt) ?? "" })
       : null;
   if (allowance && allowance.grantedCents > 0 && allowance.expiresAt) {
     const resets = formatUtcDate(allowance.expiresAt);
     const remaining = Math.max(0, allowance.remainingCents);
     return {
-      headline: `${formatCents(remaining)} of ${formatCents(allowance.grantedCents)} Pro allowance left${resets ? ` · resets ${resets}` : ""}`,
+      headline: t("allowance.left", { cents: formatCents(remaining), cents2: formatCents(allowance.grantedCents), isResets: (resets) ? "yes" : "no", resets: resets ?? "" }),
       percentLeft: Math.max(0, Math.min(100, Math.round((remaining / allowance.grantedCents) * 100))),
       note: lapsed,
     };
   }
   if (typeof monthlyAllowanceCents === "number" && monthlyAllowanceCents > 0) {
     return {
-      headline: `${formatCents(monthlyAllowanceCents)} Pro allowance a month · arrives when your next month is paid`,
+      headline: t("allowance.monthly", { cents: formatCents(monthlyAllowanceCents) }),
       percentLeft: 0,
       note: lapsed,
     };
@@ -134,16 +138,17 @@ function humanizeType(type: string): string {
 }
 
 /** Ledger reasons with a plain-language label (#1422); others show as written. */
-const LEDGER_REASON_LABELS: Record<string, string> = {
-  top_up: "Credit pack",
-  top_up_refund: "Credit pack refund",
+const LEDGER_REASON_LABELS: Record<string, Parameters<Translator<"Billing">>[0]> = {
+  top_up: "ledger.topUp",
+  top_up_refund: "ledger.topUpRefund",
 };
 
 /** A ledger row's reason in plain words (#1422), noting any part paid from the Pro allowance (#2408). */
-export function describeLedgerReason(txn: Pick<GenerationCreditTransaction, "reason" | "allowanceCents">): string {
-  const label = LEDGER_REASON_LABELS[txn.reason] ?? (txn.reason || "—");
+export function describeLedgerReason(txn: Pick<GenerationCreditTransaction, "reason" | "allowanceCents">, t: Translator<"Billing">): string {
+  const known = LEDGER_REASON_LABELS[txn.reason];
+  const label = known ? t(known) : txn.reason || "—";
   const allowanceCents = txn.allowanceCents ?? 0;
-  return allowanceCents > 0 ? `${label} · ${allowanceCents}¢ from Pro allowance` : label;
+  return allowanceCents > 0 ? t("ledger.fromAllowance", { label, allowanceCents }) : label;
 }
 
 /**
@@ -172,10 +177,12 @@ export function UsageBillingView({
   /** The Buy credits controls under the balance (#1422). */
   creditsExtra?: ReactNode;
 }) {
+  const say = useKnownText();
+  const t = useTranslations("Billing");
   const { credits, limits, breakdown, plan } = summary;
   const transactions = credits.recentTransactions ?? [];
-  const planCopy = describePlan(plan);
-  const allowanceCopy = describeAllowance(credits.allowance, plan.monthlyAllowanceCents);
+  const planCopy = describePlan(plan, t);
+  const allowanceCopy = describeAllowance(credits.allowance, plan.monthlyAllowanceCents, t);
 
   return (
     <div className="usage-billing">
@@ -183,7 +190,7 @@ export function UsageBillingView({
       <section className="usage-billing-block" aria-labelledby="usage-plan-heading">
         <div className="usage-billing-block-head">
           <h3 id="usage-plan-heading" className="settings-section-title">
-            Plan
+            {t("usage.plan")}
           </h3>
         </div>
         <div className="usage-plan-row">
@@ -199,11 +206,10 @@ export function UsageBillingView({
       <section className="usage-billing-block" aria-labelledby="usage-credits-heading">
         <div className="usage-billing-block-head">
           <h3 id="usage-credits-heading" className="settings-section-title">
-            Credits
+            {t("usage.credits")}
           </h3>
           <p className="settings-copy">
-            A pre-funded balance spent down per AI action. Buy a credit pack, or run out and request
-            a top-up from an operator.
+            {t("usage.creditsLead")}
           </p>
         </div>
         <CreditBalanceMeter
@@ -220,7 +226,7 @@ export function UsageBillingView({
             <div
               className="usage-limit-bar"
               role="progressbar"
-              aria-label="Pro allowance left"
+              aria-label={t("allowance.label")}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={allowanceCopy.percentLeft}
@@ -228,31 +234,26 @@ export function UsageBillingView({
               <div className="usage-limit-bar-fill" style={{ width: `${allowanceCopy.percentLeft}%` }} />
             </div>
             <span className="usage-limit-reset">
-              Spent before your credits. Unused allowance expires at the end of each month and has
-              no cash value.{allowanceCopy.note ? ` ${allowanceCopy.note}` : ""}
+              {t("allowance.hint", { isNote: (allowanceCopy.note) ? "yes" : "no", note: allowanceCopy.note ?? "" })}
             </span>
           </div>
         ) : null}
         {creditsExtra}
         <div className="usage-grant-info">
-          <strong>How credits are added</strong>
+          <strong>{t("how.title")}</strong>
           <ul>
             <li>
-              New accounts can start with a one-time free allowance, when the operator has turned
-              it on.
+              {t("how.welcome")}
             </li>
             <li>
-              An operator can grant more. Use <em>Request credits</em> when you run low and
-              you&rsquo;ll be notified once they&rsquo;re added.
+              {t.rich("how.request", { em: (chunks) => <em>{chunks}</em> })}
             </li>
             <li>
-              With an Artist Pro subscription, each paid month adds a generation allowance. It is
-              spent first, then your credits, and it expires at the end of the month.
+              {t("how.pro")}
             </li>
-            <li>A generation that fails is refunded automatically, to the allowance or credits it came from.</li>
+            <li>{t("how.failed")}</li>
             <li>
-              Credit packs ($5, $10 or $25) are bought through Stripe, where the server has them set
-              up. Bought credits do not expire. Automatic top-ups are not available yet.
+              {t("how.packs")}
             </li>
           </ul>
         </div>
@@ -262,11 +263,10 @@ export function UsageBillingView({
       <section className="usage-billing-block" aria-labelledby="usage-limits-heading">
         <div className="usage-billing-block-head">
           <h3 id="usage-limits-heading" className="settings-section-title">
-            Usage limits
+            {t("limits.title")}
           </h3>
           <p className="settings-copy">
-            Fair-use rate quotas that reset over time — separate from your credit balance. Hitting
-            a limit means waiting for the reset, not topping up.
+            {t("limits.lead")}
           </p>
         </div>
         {limits.length ? (
@@ -278,7 +278,7 @@ export function UsageBillingView({
             ))}
           </ul>
         ) : (
-          <div className="usage-empty">No usage limits apply to your account.</div>
+          <div className="usage-empty">{t("limits.none")}</div>
         )}
       </section>
 
@@ -286,11 +286,10 @@ export function UsageBillingView({
       <section className="usage-billing-block" aria-labelledby="usage-breakdown-heading">
         <div className="usage-billing-block-head">
           <h3 id="usage-breakdown-heading" className="settings-section-title">
-            Spend by action
+            {t("spend.title")}
           </h3>
           <p className="settings-copy">
-            What each kind of AI action cost you in credits over the last {breakdown.periodDays}{" "}
-            days, net of refunds for failed runs. Prices are per 30 seconds of audio.
+            {t("spend.lead", { periodDays: breakdown.periodDays })}
           </p>
         </div>
         {breakdown.items.some((item) => item.charges > 0) ? (
@@ -298,28 +297,28 @@ export function UsageBillingView({
             <table className="usage-history-table">
               <thead>
                 <tr>
-                  <th scope="col">Action</th>
+                  <th scope="col">{t("spend.action")}</th>
                   <th scope="col" className="usage-num">
-                    Price
+                    {t("spend.price")}
                   </th>
                   <th scope="col" className="usage-num">
-                    Runs
+                    {t("spend.runs")}
                   </th>
                   <th scope="col" className="usage-num">
-                    Spent
+                    {t("spend.spent")}
                   </th>
                   <th scope="col" className="usage-num">
-                    Refunded
+                    {t("spend.refunded")}
                   </th>
                   <th scope="col" className="usage-num">
-                    Net
+                    {t("spend.net")}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {breakdown.items.map((item) => (
                   <tr key={`${item.kind}:${item.lineId}`}>
-                    <td>{item.label}</td>
+                    <td>{say(item.label)}</td>
                     <td className="usage-num">
                       {formatCents(item.unitCostCents)} / {item.unitSeconds}s
                     </td>
@@ -334,11 +333,9 @@ export function UsageBillingView({
           </div>
         ) : (
           <div className="usage-empty">
-            No credits spent in the last {breakdown.periodDays} days.{" "}
-            {breakdown.items
-              .map((item) => `${item.label}: ${formatCents(item.unitCostCents)} per ${item.unitSeconds}s`)
-              .join(" · ")}
-            .
+            {t("spend.none", { periodDays: breakdown.periodDays, map: breakdown.items
+              .map((item) => t("spend.unitPrice", { label: say(item.label), price: formatCents(item.unitCostCents), seconds: item.unitSeconds }))
+              .join(" · ") })}
           </div>
         )}
       </section>
@@ -347,23 +344,23 @@ export function UsageBillingView({
       <section className="usage-billing-block" aria-labelledby="usage-history-heading">
         <div className="usage-billing-block-head">
           <h3 id="usage-history-heading" className="settings-section-title">
-            Usage history
+            {t("history.title")}
           </h3>
-          <p className="settings-copy">Your most recent credit activity.</p>
+          <p className="settings-copy">{t("history.lead")}</p>
         </div>
         {transactions.length ? (
           <div className="usage-history-scroll">
             <table className="usage-history-table">
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Reason</th>
+                  <th scope="col">{t("column.date")}</th>
+                  <th scope="col">{t("column.type")}</th>
+                  <th scope="col">{t("column.reason")}</th>
                   <th scope="col" className="usage-num">
-                    Amount
+                    {t("column.amount")}
                   </th>
                   <th scope="col" className="usage-num">
-                    Balance
+                    {t("column.balance")}
                   </th>
                 </tr>
               </thead>
@@ -372,7 +369,7 @@ export function UsageBillingView({
                   <tr key={txn.id}>
                     <td>{formatTxnDate(txn.createdAt)}</td>
                     <td>{humanizeType(txn.type)}</td>
-                    <td>{describeLedgerReason(txn)}</td>
+                    <td>{describeLedgerReason(txn, t)}</td>
                     <td className="usage-num">{formatLedgerAmount(txn.type, txn.amountCents)}</td>
                     <td className="usage-num">{txn.balanceAfterCents}¢</td>
                   </tr>
@@ -381,7 +378,7 @@ export function UsageBillingView({
             </table>
           </div>
         ) : (
-          <div className="usage-empty">No usage yet.</div>
+          <div className="usage-empty">{t("history.none")}</div>
         )}
       </section>
     </div>
@@ -416,6 +413,8 @@ export function UsageBillingBody({
   planExtra?: ReactNode;
   creditsExtra?: ReactNode;
 }) {
+  const t = useTranslations("Billing");
+  const tCommon = useTranslations("Common");
   if (summary) {
     return (
       <UsageBillingView
@@ -431,16 +430,16 @@ export function UsageBillingBody({
   if (loading) {
     return (
       <div className="usage-empty" role="status">
-        Loading usage &amp; billing…
+        {t("usage.loading")}
       </div>
     );
   }
   if (error) {
     return (
       <div className="usage-error" role="alert">
-        <p>Could not load your usage &amp; billing summary.</p>
+        <p>{t("usage.loadFailed")}</p>
         <Button variant="ghost" onClick={onRetry} disabled={retryDisabled}>
-          Retry
+          {tCommon("retry")}
         </Button>
       </div>
     );
@@ -457,6 +456,7 @@ export function UsageBillingBody({
  * Credits section the credit pack checkout (#1422).
  */
 export default function UsageBillingPanel({ token, addToast }: Props) {
+  const t = useTranslations("Billing");
   const [summary, setSummary] = useState<UsageSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -497,15 +497,15 @@ export default function UsageBillingPanel({ token, addToast }: Props) {
       setCreditRequestState("sent");
       addToast({
         type: "success",
-        title: "Operator notified",
-        message: "You’ll get generation credits soon.",
+        title: t("request.sent.title"),
+        message: t("request.sent.message"),
       });
     } catch {
       setCreditRequestState("idle");
       addToast({
         type: "error",
-        title: "Request failed",
-        message: "Could not send the request. Please try again.",
+        title: t("request.failed.title"),
+        message: t("request.failed.message"),
       });
     }
   };
@@ -514,13 +514,13 @@ export default function UsageBillingPanel({ token, addToast }: Props) {
     <div className="settings-section">
       <div className="settings-section-header">
         <div>
-          <h3 className="settings-section-title">Usage &amp; Billing</h3>
+          <h3 className="settings-section-title">{t("usage.title")}</h3>
           <p className="home-subtitle">
-            Your plan, generation credits, usage limits, spend by action, and recent activity.
+            {t("usage.lead")}
           </p>
         </div>
         <Button variant="ghost" onClick={refresh} disabled={loading || !token}>
-          {loading ? "Refreshing..." : "Refresh"}
+          {loading ? t("usage.refreshing") : t("usage.refresh")}
         </Button>
       </div>
 

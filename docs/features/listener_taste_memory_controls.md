@@ -258,6 +258,10 @@ listener types is never logged, stored or published; a written note's text is
 stored only as the control the listener confirmed, and is omitted from every
 event, including the restore event when it is removed.
 
+`showAiGeneratedMusic` (default off) lists fully AI-generated releases in Home
+and the catalog. It never affects ranking or AI DJ picks, and a taste reset
+keeps it. See [AI Music Integrity](ai_music_integrity.md#listener-and-promotion-behavior).
+
 Agent-mediated playback analytics can now carry `initiator`,
 `agentOriginated`, `agentSessionId`, and `playbackCommandId` markers. Downstream
 analytics-to-taste learning requires both current optional measurement consent

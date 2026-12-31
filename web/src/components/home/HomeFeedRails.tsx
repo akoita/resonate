@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AI_DJ_HREF } from "../../lib/aiDjRoute";
 import {
   type HomeFeedItem,
@@ -9,6 +10,7 @@ import {
 import { HomeReleaseArtwork } from "./HomeReleaseArtwork";
 import { HomeShelf, type ShelfTone } from "./HomeShelf";
 import { HomeTile } from "./HomeTile";
+import type { MessageKey, Translator } from "../../i18n/translator";
 
 /*
  * Home feed v2 (#1454 WS-7) — multi-rail personalized feed.
@@ -22,24 +24,24 @@ import { HomeTile } from "./HomeTile";
  *     fabricates a reason.
  */
 
-const RAIL_KICKERS: Record<HomeFeedRail["kind"], { label: string; tone: ShelfTone }> = {
-  because_genre: { label: "Personalized picks", tone: "violet" },
-  listening_genre: { label: "Your listening", tone: "violet" },
-  new_from_artists: { label: "Your artists", tone: "violet" },
-  trending_genre: { label: "What listeners play", tone: "tertiary" },
-  exploration: { label: "Exploration", tone: "tertiary" },
-  catalog_signal: { label: "Catalog signal", tone: "tertiary" },
+const RAIL_KICKERS: Record<HomeFeedRail["kind"], { labelKey: MessageKey<"HomeShelves">; tone: ShelfTone }> = {
+  because_genre: { labelKey: "feed.picks", tone: "violet" },
+  listening_genre: { labelKey: "feed.listening", tone: "violet" },
+  new_from_artists: { labelKey: "feed.artists", tone: "violet" },
+  trending_genre: { labelKey: "feed.listenersPlay", tone: "tertiary" },
+  exploration: { labelKey: "feed.exploration", tone: "tertiary" },
+  catalog_signal: { labelKey: "feed.catalogSignal", tone: "tertiary" },
 };
 
-const RAIL_ACTIONS: Partial<Record<HomeFeedRail["kind"], { href: string; label: string }>> = {
-  because_genre: { href: AI_DJ_HREF, label: "Start an AI DJ session" },
+const RAIL_ACTIONS: Partial<Record<HomeFeedRail["kind"], { href: string; labelKey: MessageKey<"HomeShelves"> }>> = {
+  because_genre: { href: AI_DJ_HREF, labelKey: "feed.startDj" },
   // #2100: the cold rail points at the one place a listener declares taste.
-  catalog_signal: { href: "/settings?section=taste", label: "Tell us your taste" },
+  catalog_signal: { href: "/settings?section=taste", labelKey: "feed.tellTaste" },
 };
 
 /** Neutral kicker for a rail kind this build does not know (newer backend). */
-const UNKNOWN_RAIL_KICKER: { label: string; tone: ShelfTone } = {
-  label: "Discovery",
+const UNKNOWN_RAIL_KICKER: { labelKey: MessageKey<"HomeShelves">; tone: ShelfTone } = {
+  labelKey: "feed.discovery",
   tone: "tertiary",
 };
 
@@ -47,7 +49,7 @@ const UNKNOWN_RAIL_KICKER: { label: string; tone: ShelfTone } = {
  * `label` is the short chip text. `description` is set when the chip is
  * abbreviated, and carries the full sentence for the tooltip and screen readers.
  */
-function reasonLabel(item: HomeFeedItem): { label: string; description?: string } {
+function reasonLabel(item: HomeFeedItem, t: Translator<"HomeShelves">): { label: string; description?: string } {
   const meaningful = item.reasons.filter(
     (reason) => reason && !reason.startsWith("downranked:"),
   );
@@ -56,18 +58,49 @@ function reasonLabel(item: HomeFeedItem): { label: string; description?: string 
     const label = cohort.slice("cohort:".length).trim();
     // The ~196px tile chip clips the full sentence; show just the cohort title.
     return label
-      ? { label, description: `From your ${label} cohort` }
-      : { label: "Cohort signal" };
+      ? { label, description: t("feed.fromCohort", { label }) }
+      : { label: t("feed.cohort") };
   }
   const first = meaningful[0];
-  if (!first) return { label: "Catalog signal" };
-  if (first.startsWith("genre:")) return { label: "Taste match" };
-  if (first.startsWith("mood:")) return { label: "Mood match" };
-  if (first.startsWith("trending:")) return { label: "Trending" };
-  if (first.startsWith("artist:")) return { label: "Artist you play" };
-  if (first.startsWith("exploration:")) return { label: "Fresh find" };
-  if (first.startsWith("catalog:")) return { label: "Catalog signal" };
+  if (!first) return { label: t("feed.catalogSignal") };
+  if (first.startsWith("genre:")) return { label: t("feed.taste") };
+  if (first.startsWith("mood:")) return { label: t("feed.mood") };
+  if (first.startsWith("trending:")) return { label: t("feed.trending") };
+  if (first.startsWith("artist:")) return { label: t("feed.artistYouPlay") };
+  if (first.startsWith("exploration:")) return { label: t("feed.fresh") };
+  if (first.startsWith("catalog:")) return { label: t("feed.catalogSignal") };
   return { label: first.replace(/_/g, " ") };
+}
+
+/**
+ * The server words each rail in English. The rails it is known to send have the
+ * same words in the catalog; the genre is read back from the server's title.
+ * A rail this build does not know keeps the server's words.
+ */
+const RAIL_GENRE = {
+  because_genre: /^Because you save a lot of (.+)$/,
+  listening_genre: /^Because you've been playing (.+)$/,
+  trending_genre: /^Trending in (.+)$/,
+} as const;
+
+function railWords(rail: HomeFeedRail, t: Translator<"HomeShelves">): { title: string; explanation: string } {
+  switch (rail.kind) {
+    case "because_genre":
+    case "listening_genre":
+    case "trending_genre": {
+      const genre = RAIL_GENRE[rail.kind].exec(rail.title)?.[1];
+      if (!genre) break;
+      return {
+        title: t(`feed.rail.${rail.kind}.title`, { genre }),
+        explanation: t(`feed.rail.${rail.kind}.why`, { genre }),
+      };
+    }
+    case "new_from_artists":
+    case "exploration":
+    case "catalog_signal":
+      return { title: t(`feed.rail.${rail.kind}.title`), explanation: t(`feed.rail.${rail.kind}.why`) };
+  }
+  return { title: rail.title, explanation: rail.explanation };
 }
 
 export function HomeFeedRails({
@@ -84,6 +117,8 @@ export function HomeFeedRails({
   /** Offer Play Next / Add to Queue on each tile. Needs the player provider. */
   queueable?: boolean;
 }) {
+  const t = useTranslations("HomeShelves");
+  const tLabels = useTranslations("Labels");
   if (feed === null) return null;
 
   if (feed.rails.length === 0) {
@@ -91,11 +126,10 @@ export function HomeFeedRails({
       <section className="ng-section ng-shelf" data-testid="home-feed-empty">
         <header className="ng-shelf__header">
           <div className="ng-shelf__heading">
-            <span className="ng-kicker ng-kicker--violet">Personalized picks</span>
-            <h3 className="ng-section-title">Your feed is warming up</h3>
+            <span className="ng-kicker ng-kicker--violet">{t("feed.picks")}</span>
+            <h3 className="ng-section-title">{t("feed.warmingUp")}</h3>
             <p className="ng-shelf__description">
-              Nothing to rank honestly yet — play a few tracks or tell us what you
-              like in Taste Memory and this page starts working for you.
+              {t("feed.empty")}
             </p>
           </div>
         </header>
@@ -107,21 +141,24 @@ export function HomeFeedRails({
     <>
       {feed.rails.map((rail) => {
         const kicker = RAIL_KICKERS[rail.kind] ?? UNKNOWN_RAIL_KICKER;
+        const kickerLabel = t(kicker.labelKey);
+        const action = RAIL_ACTIONS[rail.kind];
+        const words = railWords(rail, t);
         return (
           <HomeShelf
             key={rail.id}
-            kicker={kicker.label}
+            kicker={kickerLabel}
             kickerTone={kicker.tone}
-            title={rail.title}
-            description={rail.explanation}
-            action={RAIL_ACTIONS[rail.kind]}
+            title={words.title}
+            description={words.explanation}
+            action={action && { href: action.href, label: t(action.labelKey) }}
             railKind={rail.kind}
             itemWidth={196}
           >
             {rail.items.map((item, position) => {
               const seedKey = item.id;
               const starting = startingSeed === seedKey;
-              const reason = reasonLabel(item);
+              const reason = reasonLabel(item, t);
               return (
                 <HomeTile
                   key={item.id}
@@ -143,11 +180,11 @@ export function HomeFeedRails({
                     )
                   }
                   title={item.title}
-                  subtitle={item.artist ?? "Unknown Artist"}
-                  meta={item.genre || "Discovery"}
+                  subtitle={item.artist ?? tLabels("unknownArtist")}
+                  meta={item.genre || t("feed.discovery")}
                   // A chip that only repeats the rail's own kicker adds noise.
                   badge={
-                    reason.label === kicker.label ? undefined : reason.description ? (
+                    reason.label === kickerLabel ? undefined : reason.description ? (
                       <span title={reason.description}>
                         <span aria-hidden>{reason.label}</span>
                         <span className="visually-hidden">{reason.description}</span>
@@ -167,8 +204,8 @@ export function HomeFeedRails({
                       <button
                         type="button"
                         className="ng-tile__action"
-                        aria-label={`Start session from ${item.title}`}
-                        title="Start an AI DJ session seeded by this track"
+                        aria-label={t("feed.startFrom", { title: item.title })}
+                        title={t("feed.startFromTitle")}
                         onClick={() => onStartSession(item, rail.id, position)}
                         disabled={starting}
                       >

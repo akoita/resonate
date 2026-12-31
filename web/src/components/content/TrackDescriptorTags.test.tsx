@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { TrackDescriptor } from "../../lib/api";
 import { TrackDescriptorTags, trackDescriptorTagLabels } from "./TrackDescriptorTags";
+import { testTranslator } from "../../i18n/testTranslator";
 
 const descriptor: TrackDescriptor = {
   families: ["african", "world"],
@@ -45,7 +46,7 @@ describe("TrackDescriptorTags", () => {
   });
 
   it("orders labels families, styles, then sound", () => {
-    expect(trackDescriptorTagLabels(descriptor)).toEqual([
+    expect(trackDescriptorTagLabels(descriptor, testTranslator("TrackTags"))).toEqual([
       "African",
       "World",
       "sahel blues",

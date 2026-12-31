@@ -1,4 +1,4 @@
-import { ExecutionContext } from "@nestjs/common";
+import { type ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { RolesGuard } from "../modules/auth/roles.guard";
 

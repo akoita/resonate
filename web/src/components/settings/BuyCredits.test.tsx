@@ -22,6 +22,9 @@ import {
   readCreditsReturn,
   type BuyCreditsViewProps,
 } from "./BuyCredits";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("Billing");
 
 const consent = {
   version: "2026-10-24.draft-1",
@@ -180,7 +183,7 @@ describe("BuyCredits (#1422)", () => {
     });
     expect(html).toContain("You chose the <strong>€25 credit pack</strong>: $25.00 of generation credits.");
     expect(html).toMatch(/<input(?=[^>]*value="eur")(?=[^>]*disabled="")/);
-    expect(creditPackLabel(state().packs[0], "usd")).toBe("$5 credit pack");
+    expect(creditPackLabel(state().packs[0], "usd", t)).toBe("$5 credit pack");
   });
 
   it("asks for a confirmed contact email instead of a Buy button", () => {
@@ -251,16 +254,16 @@ describe("BuyCredits (#1422)", () => {
   });
 
   it("describes each purchase status", () => {
-    expect(describeCreditPurchase(purchase())).toBe("Added to your balance");
-    expect(describeCreditPurchase(purchase({ status: "held", heldUntil: null }))).toBe("On hold for 14 days");
+    expect(describeCreditPurchase(purchase(), t)).toBe("Added to your balance");
+    expect(describeCreditPurchase(purchase({ status: "held", heldUntil: null }), t)).toBe("On hold for 14 days");
     // #2596: a card dispute is shown before the purchase's own status.
-    expect(describeCreditPurchase(purchase({ dispute: { status: "open", pausedCents: 300 } }))).toBe(
+    expect(describeCreditPurchase(purchase({ dispute: { status: "open", pausedCents: 300 } }), t)).toBe(
       "Payment disputed with your bank: $3.00 of credits paused",
     );
-    expect(describeCreditPurchase(purchase({ status: "held", dispute: { status: "open", pausedCents: 1000 } }))).toBe(
+    expect(describeCreditPurchase(purchase({ status: "held", dispute: { status: "open", pausedCents: 1000 } }), t)).toBe(
       "Payment disputed with your bank: on hold until the dispute is closed",
     );
-    expect(describeCreditPurchase(purchase({ dispute: { status: "lost", pausedCents: 300 } }))).toBe(
+    expect(describeCreditPurchase(purchase({ dispute: { status: "lost", pausedCents: 300 } }), t)).toBe(
       "Refunded by your bank: $3.00 of credits removed",
     );
   });

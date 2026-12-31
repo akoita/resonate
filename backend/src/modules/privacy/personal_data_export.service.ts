@@ -5,13 +5,13 @@ import { PRISMA_DATAMODEL_MODELS } from "../../db/generated/prisma_datamodel";
 import { prisma } from "../../db/prisma";
 import {
   PersonalDataResolverService,
-  ResolvedPersonalIdentifiers,
+  type ResolvedPersonalIdentifiers,
 } from "../identity/personal_data_resolver.service";
 import { writeStructuredLog } from "../shared/structured_logging";
 import {
   EXPORTED_MODELS,
-  ExportedModel,
-  PersonalDataKey,
+  type ExportedModel,
+  type PersonalDataKey,
   REDACTED_FIELDS,
 } from "./personal_data_export_manifest";
 
@@ -135,7 +135,7 @@ type PrismaDelegate = {
   findMany(args: Record<string, unknown>): Promise<Array<Record<string, unknown>>>;
 };
 
-/** Prisma exposes `SessionKey` as `prisma.sessionKey`. */
+/** Prisma exposes `LibraryTrack` as `prisma.libraryTrack`. */
 function delegateName(model: string): string {
   return model.charAt(0).toLowerCase() + model.slice(1);
 }

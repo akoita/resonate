@@ -1,4 +1,4 @@
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { promises as fs } from "fs";
 import * as http from "http";
 import { IngestionController } from "../modules/ingestion/ingestion.controller";

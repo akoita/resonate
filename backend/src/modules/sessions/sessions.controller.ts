@@ -3,11 +3,11 @@ import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
 import { AllowWhileSuspended } from "../accounts/allow_while_suspended.decorator";
 import {
-  PlaybackCommandAction,
-  PlaybackConfirmationMode,
+  type PlaybackCommandAction,
+  type PlaybackConfirmationMode,
   PlaybackIntentsService,
-  PlaybackIntentOutcome,
-  PlaybackSource,
+  type PlaybackIntentOutcome,
+  type PlaybackSource,
 } from "./playback_intents.service";
 import { AgentAskDto, AgentNextDto, AgentSteerDto, PlayTrackDto, StartSessionDto, StopSessionDto } from "./sessions.dto";
 import { SessionsService } from "./sessions.service";
@@ -50,7 +50,7 @@ export class SessionsController {
     @Body() body: PlayTrackDto,
     @Request() req: AuthenticatedPlaybackRequest,
   ) {
-    // Only these fields: the on-chain purchase inputs are never taken from the body.
+    // Only these fields are read from the body.
     return this.sessionsService.playTrack(authenticatedUserId(req), {
       sessionId: body?.sessionId,
       trackId: body?.trackId,

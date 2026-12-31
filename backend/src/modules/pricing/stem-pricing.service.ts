@@ -1,3 +1,5 @@
+import { checkCompositionClearanceForStem } from "../composition/composition-clearance";
+import { compositionRefusalBody } from "../composition/composition-clearance.policy";
 import {
   ConflictException,
   Injectable,
@@ -6,7 +8,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
-import { calculatePrice, PricingInput } from "../../pricing/pricing";
+import { calculatePrice, type PricingInput } from "../../pricing/pricing";
 import { resolveStemSource, type StemSourceValue } from "../shared/stem-source";
 import {
   FULLY_AI_NOT_PAID_REFUSAL,
@@ -16,6 +18,11 @@ import {
 export interface StemPricingDto {
   basePlayPriceUsd: number;
   remixLicenseUsd: number;
+  /**
+   * Legacy column. The Commercial tier is no longer sold: business use is a
+   * request to the artist (ADR-LD-12 §5, #3133). The value is stored as sent
+   * and is never quoted or shown as a price.
+   */
   commercialLicenseUsd: number;
   floorUsd: number;
   ceilingUsd: number;
@@ -29,10 +36,10 @@ export interface PricingTemplate {
   pricing: Omit<StemPricingDto, "listingDurationDays">;
 }
 
+/** The prices a buyer can pay at checkout. Business use has none (#3133). */
 export interface ComputedPrices {
   personal: number;
   remix: number;
-  commercial: number;
 }
 
 const PRICING_TEMPLATES: PricingTemplate[] = [
@@ -144,7 +151,6 @@ export class StemPricingService {
         computed: this.computePrices({
           basePlayPriceUsd: 0.05,
           remixLicenseUsd: 5.0,
-          commercialLicenseUsd: 25.0,
         }),
       };
     }
@@ -155,7 +161,6 @@ export class StemPricingService {
       computed: this.computePrices({
         basePlayPriceUsd: pricing.basePlayPriceUsd,
         remixLicenseUsd: pricing.remixLicenseUsd,
-        commercialLicenseUsd: pricing.commercialLicenseUsd,
       }),
     };
   }
@@ -195,7 +200,6 @@ export class StemPricingService {
           computed: this.computePrices({
             basePlayPriceUsd: 0.05,
             remixLicenseUsd: 5.0,
-            commercialLicenseUsd: 25.0,
           }),
         };
       } else {
@@ -205,7 +209,6 @@ export class StemPricingService {
           computed: this.computePrices({
             basePlayPriceUsd: pricing.basePlayPriceUsd,
             remixLicenseUsd: pricing.remixLicenseUsd,
-            commercialLicenseUsd: pricing.commercialLicenseUsd,
           }),
         };
       }
@@ -237,7 +240,6 @@ export class StemPricingService {
       computed: this.computePrices({
         basePlayPriceUsd: pricing.basePlayPriceUsd,
         remixLicenseUsd: pricing.remixLicenseUsd,
-        commercialLicenseUsd: pricing.commercialLicenseUsd,
       }),
     };
   }
@@ -388,7 +390,7 @@ export class StemPricingService {
   private async validateCurrentStemForPricing(stemId: string): Promise<void> {
     const stem = await prisma.stem.findUnique({
       where: { id: stemId },
-      select: { isCurrent: true, track: { select: { aiDisclosureLevel: true } } },
+      select: { isCurrent: true, trackId: true, track: { select: { aiDisclosureLevel: true } } },
     });
 
     if (!stem) {
@@ -403,21 +405,25 @@ export class StemPricingService {
     if (!isEarningEligible(stem.track?.aiDisclosureLevel)) {
       throw new ForbiddenException(FULLY_AI_NOT_PAID_REFUSAL);
     }
+    // #3009: a price offers licences to reuse the song, which everyone who
+    // owns it must have agreed to.
+    const clearance = await checkCompositionClearanceForStem(stemId);
+    if (!clearance.cleared) {
+      throw new ForbiddenException(compositionRefusalBody(clearance));
+    }
   }
 
   /**
-   * Compute final prices — personal uses floor/ceiling from calculatePrice,
-   * remix and commercial are flat independent amounts.
+   * The prices offered at checkout: personal and remix are flat independent
+   * amounts. Business use is by request and has no price here (#3133).
    */
   private computePrices(input: {
     basePlayPriceUsd: number;
     remixLicenseUsd: number;
-    commercialLicenseUsd: number;
   }): ComputedPrices {
     return {
       personal: input.basePlayPriceUsd,
       remix: input.remixLicenseUsd,
-      commercial: input.commercialLicenseUsd,
     };
   }
 }

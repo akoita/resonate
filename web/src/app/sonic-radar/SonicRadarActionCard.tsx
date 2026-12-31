@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import { useTranslations } from "next-intl";
 
 export type SonicRadarCardBadge = {
     label: string;
@@ -28,6 +29,7 @@ export default function SonicRadarActionCard({
     onPlay,
     onSave,
 }: SonicRadarActionCardProps) {
+    const t = useTranslations("Journal");
     const act = (action: () => void) => (e: MouseEvent) => {
         e.stopPropagation();
         action();
@@ -67,19 +69,19 @@ export default function SonicRadarActionCard({
                 <button
                     type="button"
                     className="ui-btn ui-btn-ghost ui-btn-sm sonic-radar-pending-save-btn"
-                    aria-label={`Play ${title}`}
+                    aria-label={t("card.playNamed", { title })}
                     onClick={act(onPlay)}
                 >
-                    Play
+                    {t("card.play")}
                 </button>
                 <button
                     type="button"
                     className="ui-btn ui-btn-primary ui-btn-sm sonic-radar-pending-save-btn"
-                    aria-label={`Save ${title}`}
+                    aria-label={t("card.saveNamed", { title })}
                     disabled={saving}
                     onClick={act(onSave)}
                 >
-                    {saving ? "Saving…" : "Save"}
+                    {saving ? t("card.saving") : t("card.save")}
                 </button>
             </div>
         </div>

@@ -9,6 +9,7 @@ type ArtworkMimeType = (typeof ARTWORK_MIME_TYPES)[number];
 
 export type ArtworkUpload = {
   buffer: Buffer;
+  /** Declared by the client. Informational only: validation reads the bytes. */
   mimetype?: string | null;
   size?: number | null;
 };
@@ -183,15 +184,13 @@ export function validateArtworkUpload(
     fail(field, `file must be ${Math.floor(maxBytes / (1024 * 1024))} MiB or smaller`);
   }
 
+  // The bytes decide the type. The type a browser declares comes from the file
+  // name, so a WebP saved as "cover.jpg" arrives as image/jpeg; refusing it told
+  // the artist nothing they could act on. Callers store the detected type, never
+  // the declared one, so a wrong declaration cannot reach a stored or served file.
   const detected = detectImage(buffer);
-  if (!detected) fail(field, "must be a JPEG, PNG, or WebP image with readable dimensions");
-
-  const declaredMime = file.mimetype?.split(";", 1)[0]?.trim().toLowerCase();
-  if (!declaredMime || !ARTWORK_MIME_TYPES.includes(declaredMime as ArtworkMimeType)) {
-    fail(field, "must be a JPEG, PNG, or WebP image");
-  }
-  if (declaredMime !== detected.mimeType) {
-    fail(field, "MIME type does not match its file contents");
+  if (!detected) {
+    fail(field, "must be a JPEG, PNG, or WebP image. Save it in one of those formats and try again");
   }
 
   const maxInputPixels = options.maxInputPixels ?? getArtworkMaxInputPixels();

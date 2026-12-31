@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
@@ -13,6 +14,7 @@ import {
   type ShowInterestSummary,
 } from "../../lib/showInterest";
 import { useCampaignManageAccess } from "./useCampaignManageAccess";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /**
  * #2668: what the campaign's artist (or an operator) sees about interest:
@@ -24,6 +26,8 @@ export function ShowInterestOwnerPanel({
 }: {
   campaign: Pick<Campaign, "backendId" | "rawStatus" | "mode">;
 }) {
+  const say = useKnownText();
+  const t = useTranslations("ShowInterest");
   const access = useCampaignManageAccess(campaign);
   const { token } = useAuth();
   const { surfaces } = useProductSurfaces();
@@ -75,8 +79,8 @@ export function ShowInterestOwnerPanel({
       setMode(result.mode);
       setNotice(
         result.mode === "pledge"
-          ? `Pledges can open now. ${result.notified} ${result.notified === 1 ? "person was" : "people were"} told.`
-          : "Fans can now say they would come. Nothing is charged.",
+          ? t("opened", { notified: result.notified })
+          : t("asking"),
       );
       if (result.mode === "interest") void load();
     } catch (reason) {
@@ -89,19 +93,19 @@ export function ShowInterestOwnerPanel({
 
   return (
     <section className="show-interest-owner" aria-labelledby="show-interest-owner-title">
-      <h2 id="show-interest-owner-title">Who would come</h2>
+      <h2 id="show-interest-owner-title">{t("who")}</h2>
       {mode === "interest" ? (
         <>
           {summary ? (
             <>
-              <p>{interestSummaryLine(summary)}</p>
+              <p>{interestSummaryLine(summary, t)}</p>
               {summary.cities.length > 0 ? (
                 <table className="show-interest-owner__table">
-                  <caption className="visually-hidden">People who would come, by city</caption>
+                  <caption className="visually-hidden">{t("byCity")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">City</th>
-                      <th scope="col">People</th>
+                      <th scope="col">{t("city")}</th>
+                      <th scope="col">{t("people")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -113,7 +117,7 @@ export function ShowInterestOwnerPanel({
                     ))}
                     {summary.otherCount > 0 ? (
                       <tr>
-                        <td>Other cities or no city</td>
+                        <td>{t("otherCities")}</td>
                         <td>{summary.otherCount}</td>
                       </tr>
                     ) : null}
@@ -121,11 +125,11 @@ export function ShowInterestOwnerPanel({
                 </table>
               ) : null}
               <p className="show-interest-owner__hint">
-                A city is shown once at least {summary.minimumGroup} people name it, so nobody can be singled out.
+                {t("privacy", { minimumGroup: summary.minimumGroup })}
               </p>
             </>
           ) : (
-            <p className="show-interest-owner__hint">Loading…</p>
+            <p className="show-interest-owner__hint">{t("loading")}</p>
           )}
           <div className="show-interest__actions">
             <button
@@ -134,11 +138,11 @@ export function ShowInterestOwnerPanel({
               disabled={busy || !pledgingAvailable}
               onClick={() => setConfirming("pledge")}
             >
-              Open pledges
+              {t("openPledges")}
             </button>
             {!pledgingAvailable ? (
               <span className="show-interest-owner__hint">
-                Pledges are not available yet. Keep collecting interest; you can open them later.
+                {t("notYet")}
               </span>
             ) : null}
           </div>
@@ -146,28 +150,28 @@ export function ShowInterestOwnerPanel({
       ) : (
         <div className="show-interest__actions">
           <p className="show-interest-owner__hint">
-            Not ready to take pledges? Ask fans whether they would come first. It costs them nothing.
+            {t("notReady")}
           </p>
           <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => setConfirming("interest")}>
-            Ask who would come
+            {t("ask")}
           </button>
         </div>
       )}
       {notice ? <p role="status">{notice}</p> : null}
       {error ? (
         <p className="show-interest__error" role="alert">
-          {error}
+          {say(error)}
         </p>
       ) : null}
       <ConfirmDialog
         isOpen={confirming !== null}
-        title={confirming === "pledge" ? "Open pledges?" : "Ask who would come?"}
+        title={confirming === "pledge" ? t("openTitle") : t("askTitle")}
         message={
           confirming === "pledge"
-            ? "The page switches to pledges, and everyone who asked to be told gets a notice. The counts you collected stay here while the campaign is a draft."
-            : "The page asks fans whether they would come instead of taking pledges. You can open pledges later."
+            ? t("openBody")
+            : t("askBody")
         }
-        confirmLabel={busy ? "Saving…" : confirming === "pledge" ? "Open pledges" : "Ask who would come"}
+        confirmLabel={busy ? t("saving") : confirming === "pledge" ? t("openPledges") : t("ask")}
         variant="warning"
         onConfirm={change}
         onCancel={() => setConfirming(null)}

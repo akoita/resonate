@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { useAddToPlaylist } from "../library/useAddToPlaylist";
@@ -21,6 +22,7 @@ type PlaylistRef = Pick<PublicPlaylistSummary, "id" | "name" | "ownerUserId">;
  * are already in their library. Signed-out listeners are asked to sign in.
  */
 export function usePlaylistCardActions(playlist: PlaylistRef) {
+  const t = useTranslations("CatalogCards");
   const { token, userId } = useAuth();
   const { addToast } = useToast();
   const { openAddToPlaylist } = useAddToPlaylist();
@@ -31,14 +33,14 @@ export function usePlaylistCardActions(playlist: PlaylistRef) {
   const own = Boolean(userId) && playlist.ownerUserId === userId;
   const savedPlaylistId = saved.get(playlist.id) ?? null;
   const target = { kind: "playlist" as const, title: playlist.name, playlistId: playlist.id };
-  const noTracks = `${playlist.name} has no playable tracks yet.`;
+  const noTracks = t("playlist.noTracks", { name: playlist.name });
 
   const loadTracks = async (step: "playlist" | "play") => {
     setBusy(step);
     try {
       return await resolveCardQueueTracks(target);
     } catch {
-      addToast({ type: "error", title: "Couldn't load the playlist", message: "Please try again." });
+      addToast({ type: "error", title: t("playlist.loadFailedTitle"), message: t("tryAgain") });
       return null;
     } finally {
       setBusy(null);
@@ -54,7 +56,7 @@ export function usePlaylistCardActions(playlist: PlaylistRef) {
     const tracks = await loadTracks("play");
     if (!tracks) return;
     if (tracks.length === 0) {
-      addToast({ type: "info", title: "Nothing to play", message: noTracks });
+      addToast({ type: "info", title: t("playlist.nothing"), message: noTracks });
       return;
     }
     void playQueue(tracks, 0, { playlistId: playlist.id, publicPlaylist: true });
@@ -62,7 +64,7 @@ export function usePlaylistCardActions(playlist: PlaylistRef) {
 
   const save = async () => {
     if (!token) {
-      addToast({ type: "info", title: "Sign in to save", message: "Sign in to keep playlists in your library." });
+      addToast({ type: "info", title: t("playlist.signInTitle"), message: t("playlist.signIn") });
       return;
     }
     setBusy("library");
@@ -70,7 +72,7 @@ export function usePlaylistCardActions(playlist: PlaylistRef) {
       const result = await savePlaylistAPI(token, playlist.id);
       setSavedPlaylistEntry(playlist.id, result.savedPlaylistId);
       notifySavedPlaylistsChanged();
-      addToast({ type: "success", title: "Added to library", message: `“${playlist.name}” is now in your library.` });
+      addToast({ type: "success", title: t("playlist.addedTitle"), message: t("playlist.added", { name: playlist.name }) });
       recordProductAnalyticsFromBrowser("playlist.saved", {
         source: "catalog_card",
         subjectType: "playlist",
@@ -78,7 +80,7 @@ export function usePlaylistCardActions(playlist: PlaylistRef) {
         payload: { playlistId: playlist.id },
       });
     } catch {
-      addToast({ type: "error", title: "Couldn't save", message: "Please try again." });
+      addToast({ type: "error", title: t("playlist.saveFailedTitle"), message: t("tryAgain") });
     } finally {
       setBusy(null);
     }
@@ -91,7 +93,7 @@ export function usePlaylistCardActions(playlist: PlaylistRef) {
       await removeSavedPlaylistAPI(savedPlaylistId, token);
       setSavedPlaylistEntry(playlist.id, null);
       notifySavedPlaylistsChanged();
-      addToast({ type: "success", title: "Removed", message: `“${playlist.name}” is no longer in your library.` });
+      addToast({ type: "success", title: t("playlist.removedTitle"), message: t("playlist.removed", { name: playlist.name }) });
       recordProductAnalyticsFromBrowser("playlist.removed_from_library", {
         source: "catalog_card",
         subjectType: "playlist",
@@ -99,7 +101,7 @@ export function usePlaylistCardActions(playlist: PlaylistRef) {
         payload: { playlistId: playlist.id },
       });
     } catch {
-      addToast({ type: "error", title: "Couldn't remove", message: "Please try again." });
+      addToast({ type: "error", title: t("removeFailedTitle"), message: t("tryAgain") });
     } finally {
       setBusy(null);
     }
@@ -108,7 +110,7 @@ export function usePlaylistCardActions(playlist: PlaylistRef) {
   const actions: CatalogCardAction[] = [
     {
       icon: "playlist_add",
-      label: `Add ${playlist.name} to playlist`,
+      label: t("playlist.addTo", { name: playlist.name }),
       onClick: () => void addToPlaylist(),
       busy: busy === "playlist",
     },
@@ -118,14 +120,14 @@ export function usePlaylistCardActions(playlist: PlaylistRef) {
       savedPlaylistId
         ? {
             icon: "library_add_check",
-            label: `Remove ${playlist.name} from library`,
+            label: t("playlist.remove", { name: playlist.name }),
             onClick: () => void remove(),
             busy: busy === "library",
             pressed: true,
           }
         : {
             icon: "library_add",
-            label: `Add ${playlist.name} to library`,
+            label: t("playlist.save", { name: playlist.name }),
             onClick: () => void save(),
             busy: busy === "library",
             pressed: false,

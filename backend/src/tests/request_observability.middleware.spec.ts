@@ -56,6 +56,15 @@ describe("request observability middleware", () => {
     expect(requestPath({ path: "/email/webhook", url: "/email/webhook" })).toBe("/email/webhook");
   });
 
+  it("never logs the fee sponsoring webhook's secret", () => {
+    const token = "s".repeat(48);
+    expect(requestPath({ path: `/fee-sponsorship/policy/${token}`, url: "" })).toBe("/fee-sponsorship/policy/:token");
+    expect(requestPath({ path: "", url: `/fee-sponsorship/policy/${token}?x=1` })).toBe(
+      "/fee-sponsorship/policy/:token",
+    );
+    expect(requestPath({ path: `/Fee-Sponsorship/Policy/${token}`, url: "" })).toBe("/Fee-Sponsorship/Policy/:token");
+  });
+
   it("generates a request ID when the inbound value is missing or unusable", () => {
     expect(normalizeRequestId(undefined)).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,

@@ -55,6 +55,12 @@ export type ArtistLookup =
   | { ambiguous: Array<{ artistId: string; name: string }> }
   | { nameMismatch: { artistId: string; name: string } };
 
+/** An uploaded picture is stored as a path on this API (#3031); assistants need the full address. */
+function absoluteArtistImage(imageUrl: string | null): string | null {
+  if (!imageUrl?.startsWith("/")) return imageUrl ?? null;
+  return new URL(imageUrl, process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 3000}`).toString();
+}
+
 function publicReleaseWhere(artistId: string) {
   return {
     ...PUBLIC_RELEASE_WHERE,
@@ -186,7 +192,7 @@ export async function lookupArtistAbout(input: ArtistAboutInput, now = new Date(
       artistId: artist.id,
       name: artist.displayName,
       summary: artist.summary?.trim() || null,
-      imageUrl: artist.imageUrl ?? null,
+      imageUrl: absoluteArtistImage(artist.imageUrl),
       website: artist.website ?? null,
       releases: releases.map((release) => ({
         id: release.id,

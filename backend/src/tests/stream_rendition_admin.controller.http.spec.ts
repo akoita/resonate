@@ -1,4 +1,4 @@
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { authToken, createControllerTestApp } from "./e2e-helpers";
 import { writeAdminAuditEvent } from "../modules/admin_audit/admin_audit_event";

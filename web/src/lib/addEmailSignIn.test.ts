@@ -4,12 +4,14 @@ import {
   EXECUTE_SELECTOR,
   addEmailProblem,
   emailSignerInstallData,
+  emailSignerRemoveData,
   installedEmailSigner,
   passkeyRecordFields,
   waitForEmailSigner,
 } from "./addEmailSignIn";
+import { MAIN_KEY_VALIDATOR } from "./addedPasskey";
 
-const VALIDATOR = "0x845ADb2C711129d4f3966735eD98a9F09fC4cE57";
+const VALIDATOR = MAIN_KEY_VALIDATOR;
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
 const SIGNER = "0x2222222222222222222222222222222222222222";
 
@@ -42,6 +44,18 @@ describe("emailSignerInstallData", () => {
   });
 });
 
+describe("emailSignerRemoveData", () => {
+  it("asks the account to stop accepting the email validator", () => {
+    const decoded = decodeFunctionData({
+      abi: parseAbi(["function uninstallValidation(bytes21 vId, bytes deinitData, bytes hookDeinitData)"]),
+      data: emailSignerRemoveData(),
+    });
+    expect(decoded.args[0].toLowerCase()).toBe(`0x01${VALIDATOR.slice(2).toLowerCase()}`);
+    expect(decoded.args[1]).toBe("0x");
+    expect(decoded.args[2]).toBe("0x");
+  });
+});
+
 describe("installedEmailSigner / waitForEmailSigner", () => {
   it("reads the signer, and null when none is installed", async () => {
     expect(await installedEmailSigner(clientReturning(zeroAddress).client, VALIDATOR, ACCOUNT)).toBeNull();
@@ -56,6 +70,14 @@ describe("installedEmailSigner / waitForEmailSigner", () => {
 
     const never = clientReturning(zeroAddress, zeroAddress).client;
     expect(await waitForEmailSigner(never, VALIDATOR, ACCOUNT, SIGNER, { tries: 2, sleep })).toBe(false);
+  });
+
+  it("waits until no signer is left when asked for none", async () => {
+    const sleep = vi.fn(async () => {});
+    const { client, readContract } = clientReturning(SIGNER, zeroAddress);
+    expect(await waitForEmailSigner(client, VALIDATOR, ACCOUNT, null, { tries: 5, sleep })).toBe(true);
+    expect(readContract).toHaveBeenCalledTimes(2);
+    expect(await waitForEmailSigner(clientReturning(SIGNER, SIGNER).client, VALIDATOR, ACCOUNT, null, { tries: 2, sleep })).toBe(false);
   });
 });
 

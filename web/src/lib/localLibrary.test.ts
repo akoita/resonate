@@ -35,6 +35,7 @@ vi.mock("./api", () => ({
     saveLibraryTracksAPI: mocks.saveMany,
     listLibraryTracksAPI: mocks.listRemote,
     getLibraryTrackAPI: mocks.getLibraryTrack,
+    getPersonalUploadsAPI: async () => ({ uploads: [] }),
     getTrack: mocks.getCatalogTrack,
     getReleaseTrackStreamUrl: (releaseId: string, trackId: string) => `/stream/${releaseId}/${trackId}`,
     getReleaseArtworkUrl: (releaseId: string) => `/artwork/${releaseId}`,

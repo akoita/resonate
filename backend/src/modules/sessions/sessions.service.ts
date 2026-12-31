@@ -4,8 +4,7 @@ import { WalletService } from "../identity/wallet.service";
 import { prisma } from "../../db/prisma";
 import { endOpenSessions } from "./open_sessions";
 import { EventBus } from "../shared/event_bus";
-import { AgentPurchaseService } from "../agents/agent_purchase.service";
-import { AgentRuntimeCommerceResult } from "../agents/agent_runtime.types";
+import { type AgentRuntimeCommerceResult } from "../agents/agent_runtime.types";
 import { AgentRuntimeService } from "../agents/agent_runtime.service";
 import type { MyMixContext, MyMixPreferences } from "../agents/agent_my_mix";
 import { djPickVariantFields } from "./dj_pick_variant";
@@ -144,7 +143,6 @@ export class SessionsService {
     private readonly walletService: WalletService,
     private readonly eventBus: EventBus,
     private readonly agentRuntimeService: AgentRuntimeService,
-    private readonly agentPurchaseService: AgentPurchaseService,
     private readonly agentLearningService?: AgentLearningService,
     private readonly unmetDemand?: UnmetDemandService,
     @Optional() private readonly audioFeatures?: AgentAudioFeatureService,
@@ -252,10 +250,6 @@ export class SessionsService {
     sessionId: string;
     trackId: string;
     priceUsd: number;
-    listingId?: bigint;
-    tokenId?: bigint;
-    amount?: bigint;
-    totalPriceWei?: string;
   }) {
     if (typeof input.sessionId !== "string" || !input.sessionId) {
       throw new BadRequestException("sessionId is required");
@@ -272,43 +266,8 @@ export class SessionsService {
       return { allowed: false, reason: "session_inactive" };
     }
 
-    // Check if agent wallet supports on-chain purchases
-    const wallet = await this.walletService.getWallet(session.userId);
-    const isOnChain =
-      (wallet as any)?.accountType === "erc4337" &&
-      input.listingId !== undefined;
-
-    if (isOnChain) {
-      // Delegate to AgentPurchaseService for on-chain (or mock on-chain) purchase
-      const result = await this.agentPurchaseService.purchase({
-        sessionId: input.sessionId,
-        userId: session.userId,
-        listingId: input.listingId!,
-        tokenId: input.tokenId ?? BigInt(0),
-        amount: input.amount ?? BigInt(1),
-        totalPriceWei: input.totalPriceWei ?? "0",
-        priceUsd: input.priceUsd,
-      });
-
-      if (result.success) {
-        await prisma.session.update({
-          where: { id: input.sessionId },
-          data: { spentUsd: session.spentUsd + input.priceUsd },
-        });
-      }
-
-      return {
-        allowed: result.success,
-        reason: result.success ? undefined : (result as any).reason,
-        trackId: input.trackId,
-        txHash: (result as any).txHash,
-        transactionId: (result as any).transactionId,
-        remaining: (result as any).remaining,
-        mode: (result as any).mode,
-      };
-    }
-
-    // Fallback: off-chain mock purchase (local wallet or no listing info)
+    // The session's own budget ledger: nothing here signs or sends a payment.
+    // The server holds no key that can spend for a listener.
     const spend = await this.walletService.spend(session.userId, input.priceUsd);
     if (!spend.allowed) {
       return { allowed: false, reason: "budget_exceeded", remaining: spend.remaining };
@@ -336,15 +295,15 @@ export class SessionsService {
       },
     });
 
-    // Also record as AgentTransaction so wallet card surfaces it
+    // Also recorded as an AgentTransaction, which Session History reads.
     await prisma.agentTransaction.create({
       data: {
         sessionId: input.sessionId,
         userId: session.userId,
-        listingId: input.listingId ?? BigInt(0),
-        tokenId: input.tokenId ?? BigInt(0),
-        amount: input.amount ?? BigInt(1),
-        totalPriceWei: input.totalPriceWei ?? "0",
+        listingId: BigInt(0),
+        tokenId: BigInt(0),
+        amount: BigInt(1),
+        totalPriceWei: "0",
         priceUsd: input.priceUsd,
         status: "confirmed",
         txHash: mockTxHash,
@@ -384,7 +343,7 @@ export class SessionsService {
     };
   }
 
-  async agentNext(input: { sessionId: string; userId: string; preferences?: AgentPreferences }) {
+  async agentNext(input: { sessionId: string; userId: string; preferences?: AgentPreferences; count?: number }) {
     const session = await prisma.session.findUnique({ where: { id: input.sessionId } });
     if (!session || session.userId !== input.userId) {
       throw new NotFoundException("Session not found");
@@ -473,6 +432,7 @@ export class SessionsService {
       userId: session.userId,
       recentTrackIds,
       budgetRemainingUsd,
+      ...(input.count ? { serveCount: input.count } : {}),
       preferences: {
         ...withoutSessionSeed(preferences),
         // The session's seed (#2244) stays in force for every pick of the live session.
@@ -497,11 +457,18 @@ export class SessionsService {
       },
     });
 
-    await this.recordMyMixDemand(input.sessionId, session.userId);
+    // One swapped track says nothing about how well each My Mix lane was filled.
+    if (!input.count) await this.recordMyMixDemand(input.sessionId, session.userId);
+
+    // Marked stand-ins play, but the request is still unmet (ADR-TE-4).
+    const offRequestTrackIds = [result.primaryTrack, ...result.tracks].flatMap((track) =>
+      track?.requestMatch === false ? [track.trackId] : [],
+    );
 
     // #2797: a steered request, as fixed-vocabulary values only, and whether nothing fit.
     if (this.djRequests && steer && (result.status === "approved" || result.status === "no_tracks")) {
-      const found = (result.primaryTrack ? 1 : 0) + result.tracks.length;
+      const found = new Set([result.primaryTrack, ...result.tracks].flatMap((track) => (track ? [track.trackId] : [])));
+      for (const trackId of offRequestTrackIds) found.delete(trackId);
       await this.djRequests.record({
         userId: session.userId,
         sessionId: input.sessionId,
@@ -510,7 +477,7 @@ export class SessionsService {
           energy: steered.energy ?? requested.energy,
           tempoBpm: steered.tempoBpm ?? requested.tempoBpm,
         }),
-        nothingFits: result.status === "no_tracks" || found === 0,
+        nothingFits: result.status === "no_tracks" || found.size === 0,
       });
     }
 
@@ -522,7 +489,8 @@ export class SessionsService {
           resultStatus: result.status,
           observedAt: new Date(),
           request: requested.request,
-          requestedCount: getAgentTrackLimit(),
+          requestedCount: input.count ?? getAgentTrackLimit(),
+          offRequestTrackIds,
           foundTrackIds: [
             ...(result.primaryTrack ? [result.primaryTrack.trackId] : []),
             ...result.tracks.map((track) => track.trackId),
@@ -534,7 +502,11 @@ export class SessionsService {
       }
     }
 
-    return this.toAgentNextResponse(input.sessionId, session.userId, result);
+    // The runtime serves `count` picks already; this holds for any runtime.
+    return this.toAgentNextResponse(input.sessionId, session.userId, {
+      ...result,
+      tracks: result.tracks.slice(0, input.count),
+    });
   }
 
   /**

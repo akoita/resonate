@@ -4,6 +4,10 @@ export type ChoiceSetting = keyof ParticipationConsentChoices;
 
 export type ChoiceGroup = "music" | "agents";
 
+/** The known-sentence lookup of `useKnownText()`; English when left out. */
+type Say = (text: string) => string;
+const same: Say = (text) => text;
+
 /** The heading of each group of choices. */
 export const CHOICE_GROUP_LEGENDS: Record<ChoiceGroup, string> = {
   music: "How your music may be used",
@@ -21,6 +25,8 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
   on: string;
   off: string;
   label: string;
+  /** Names the choice in one line with its on or off state. */
+  shortLabel?: string;
   help: string;
 }> = [
   {
@@ -61,6 +67,7 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
     on: "allowed",
     off: "disabled",
     label: "Allow my music in assistant focus sessions",
+    shortLabel: "Assistant focus sessions",
     help: "A listener's AI assistant can include your tracks in a set they play on Resonate while they work. Plays count like any other once the listener confirms.",
   },
   {
@@ -69,6 +76,7 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
     on: "ask",
     off: "disabled",
     label: "Let creator agents find my music for licensing",
+    shortLabel: "Licensing requests",
     help: "Agents helping with videos or podcasts can find your music and send you a licensing request. Nothing is licensed until you accept.",
   },
   {
@@ -77,6 +85,7 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
     on: "ask",
     off: "never",
     label: "Let agents ask to use my music with AI or for training",
+    shortLabel: "AI and training requests",
     help: "Off means never: no agent may use your music with AI tools or to train a model. On, they can only ask you first.",
   },
 ];
@@ -96,6 +105,16 @@ export function withChoice(
   return { ...choices, [setting]: on ? entry.on : entry.off } as ParticipationConsentChoices;
 }
 
+/**
+ * What a folded group is set to, choice by choice, so nothing that is on by
+ * default is hidden behind the fold (#3031).
+ */
+export function groupStateLine(choices: ParticipationConsentChoices, group: ChoiceGroup, say: Say = same): string {
+  return PARTICIPATION_CHOICES.filter((choice) => choice.group === group)
+    .map((choice) => `${say(choice.shortLabel ?? choice.label)}: ${say(choiceIsOn(choices, choice.setting) ? "on" : "off")}`)
+    .join(" · ");
+}
+
 /** Only the settings whose value differs, for a PATCH. */
 export function changedChoices(
   before: ParticipationConsentChoices,
@@ -111,9 +130,12 @@ export function changedChoices(
 }
 
 /** One history line in plain words, e.g. "Stems as collectibles: on → off". */
-export function describeChange(change: { setting: string; previousValue: string | null; value: string }): string {
+export function describeChange(
+  change: { setting: string; previousValue: string | null; value: string },
+  say: Say = same,
+): string {
   const entry = PARTICIPATION_CHOICES.find((c) => c.setting === change.setting);
   if (!entry) return `${change.setting}: ${change.value}`;
   const word = (value: string | null) => (value === null ? "not set" : value === entry.on ? "on" : "off");
-  return `${entry.label}: ${word(change.previousValue)} → ${word(change.value)}`;
+  return `${say(entry.label)}: ${say(word(change.previousValue))} → ${say(word(change.value))}`;
 }

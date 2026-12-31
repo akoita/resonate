@@ -2,7 +2,6 @@ import {
   assertAaKernelVersion,
   resolveAaChain,
   resolveAaEntryPoint,
-  resolveAaFunderKey,
 } from "../modules/identity/kernel_account.service";
 
 describe("Kernel account custom-chain configuration", () => {
@@ -34,22 +33,6 @@ describe("Kernel account custom-chain configuration", () => {
     });
     expect(() => resolveAaEntryPoint(3_151_908)).toThrow(
       "AA_ENTRY_POINT is required for custom chain 3151908",
-    );
-  });
-
-  it("uses the well-known development key only on plain Anvil", () => {
-    expect(resolveAaFunderKey(31337)).toMatch(/^0x[0-9a-f]{64}$/);
-    expect(resolveAaFunderKey(3_151_908)).toBeNull();
-  });
-
-  it("accepts an explicit isolated-devnet funder key", () => {
-    const key = "11".repeat(32);
-    expect(resolveAaFunderKey(3_151_908, key)).toBe(`0x${key}`);
-  });
-
-  it("rejects malformed funder keys before creating a signer", () => {
-    expect(() => resolveAaFunderKey(3_151_908, "0x1234")).toThrow(
-      "AA_FUNDER_KEY must be a 32-byte hexadecimal private key",
     );
   });
 

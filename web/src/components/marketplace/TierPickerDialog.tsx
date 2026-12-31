@@ -8,6 +8,7 @@ import {
   formatPriceInput,
   initialTierDrafts,
   validateTierDrafts,
+  type ListableTier,
   type TierListingInput,
 } from "../../lib/multiTierListing";
 import { formatListingPrice, type MarketplaceListingAsset } from "../../lib/listingPricing";
@@ -31,6 +32,8 @@ interface TierPickerDialogProps {
   onClose: () => void;
   pending?: boolean;
   notice?: ReactNode;
+  /** Tiers this stem can be listed under; both when omitted (#3134). */
+  tiers?: readonly ListableTier[];
 }
 
 /**
@@ -50,6 +53,7 @@ export function TierPickerDialog({
   onClose,
   pending = false,
   notice,
+  tiers,
 }: TierPickerDialogProps) {
   const defaults = useMemo(
     () =>
@@ -59,13 +63,14 @@ export function TierPickerDialog({
         pricing,
         initialTier,
         maxPriceUnits,
+        tiers,
       }),
-    [asset, initialTier, maxPriceUnits, personalPriceUnits, pricing],
+    [asset, initialTier, maxPriceUnits, personalPriceUnits, pricing, tiers],
   );
-  const [drafts, setDrafts] = useTierDrafts(defaults);
+  const [drafts, setDrafts] = useTierDrafts(defaults, tiers);
   const maxPriceLabel =
     maxPriceUnits != null ? formatListingPrice({ priceUnits: maxPriceUnits, asset }) : undefined;
-  const validated = validateTierDrafts(drafts, { asset, maxPriceUnits, maxPriceLabel });
+  const validated = validateTierDrafts(drafts, { asset, maxPriceUnits, maxPriceLabel, tiers });
   const check = validated.valid ? checkPlan(validated.tiers) : null;
   const symbol = asset?.symbol ?? "ETH";
   const step = asset?.decimals === 6 ? "0.000001" : "0.000000000000000001";
@@ -87,6 +92,7 @@ export function TierPickerDialog({
           priceStep={step}
           idPrefix="mint-tier"
           disabled={pending}
+          tiers={tiers}
           summary={
             check ? (
               check.ok ? (
@@ -110,7 +116,7 @@ export function TierPickerDialog({
             type="button"
             onClick={() => onConfirm(validated.tiers)}
             disabled={pending || !check?.ok}
-            className="flex-1 bg-violet-600 hover:bg-violet-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white py-3 rounded-md transition-colors"
+            className="flex-1 bg-ds-primary-container hover:bg-ds-primary-hover disabled:bg-zinc-700 disabled:cursor-not-allowed text-white py-3 rounded-md transition-colors"
           >
             {pending ? "Processing..." : confirmLabel}
           </button>

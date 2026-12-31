@@ -298,7 +298,7 @@ export function initialMashup(input: {
 
 /**
  * Names the source that blocks an action on a two-source project, so the
- * studio can say "Track B needs a commercial license to export" instead of a
+ * studio can say "Track B needs the artist's agreement to export" instead of a
  * bare denial. Null when the reason is not tied to a source.
  */
 export function denialSourceLabel(

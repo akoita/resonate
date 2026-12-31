@@ -3,7 +3,7 @@
 import { prisma } from "../db/prisma";
 import { EncryptionService } from "../modules/encryption/encryption.service";
 import {
-  ListDropsOptions,
+  type ListDropsOptions,
   PunchlineDropService,
 } from "../modules/punchline/punchline-drop.service";
 import { PunchlineClipService } from "../modules/punchline/punchline-clip.service";

@@ -128,15 +128,6 @@ export function DownloadIcon() {
   );
 }
 
-export function SellIcon() {
-  return (
-    <Glyph>
-      <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
-      <circle cx="7.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" />
-    </Glyph>
-  );
-}
-
 export function InfoIcon() {
   return (
     <Glyph>
@@ -197,6 +188,27 @@ export function SaveToLibraryIcon() {
       <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" />
       <line x1="12" y1="7" x2="12" y2="13" />
       <line x1="9" y1="10" x2="15" y2="10" />
+    </Glyph>
+  );
+}
+
+/** A song that plays on every device. */
+export function DevicesIcon() {
+  return (
+    <Glyph>
+      <path d="M4 15V6a1 1 0 0 1 1-1h13" />
+      <path d="M2 19h11" />
+      <rect x="16" y="9" width="6" height="11" rx="1" />
+    </Glyph>
+  );
+}
+
+/** A song kept on this device only. */
+export function DeviceOnlyIcon() {
+  return (
+    <Glyph>
+      <rect x="3" y="5" width="18" height="11" rx="1" />
+      <path d="M8 20h8" />
     </Glyph>
   );
 }

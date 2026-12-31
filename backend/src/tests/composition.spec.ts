@@ -35,6 +35,14 @@ describe("composition rules (#2669)", () => {
       iswc: "T0345246801",
       coverOrSamples: false,
       coverNote: null,
+      reuseAuthorized: false,
+    });
+  });
+
+  it("refuses agreement to reuse when no writer is named (#3009)", () => {
+    expect(() => normalizeCompositionInput({ reuseAuthorized: true })).toThrow(CompositionValidationError);
+    expect(normalizeCompositionInput({ writers: [{ name: "Ada", role: "composer" }], reuseAuthorized: true })).toMatchObject({
+      reuseAuthorized: true,
     });
   });
 

@@ -68,8 +68,8 @@ describe("Sidebar route prefetching", () => {
     ).toEqual([]);
   });
 
-  it("marks Drops with the same NEW navigation badge as Shows", () => {
-    expect(readPrimaryItemBadge("shows")).toBe("NEW");
-    expect(readPrimaryItemBadge("drops")).toBe("NEW");
+  it("gives no permanent navigation badge to Shows or Drops (#3030)", () => {
+    expect(readPrimaryItemBadge("shows")).toBeUndefined();
+    expect(readPrimaryItemBadge("drops")).toBeUndefined();
   });
 });

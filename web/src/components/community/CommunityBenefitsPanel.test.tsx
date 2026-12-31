@@ -1,3 +1,4 @@
+import { testTranslator } from "../../i18n/testTranslator";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -11,6 +12,8 @@ import {
   partitionCommunityBenefits,
   shouldApplyCommunityBenefitList,
 } from "./CommunityBenefitsPanel";
+
+const tCommunity = testTranslator("Community");
 
 function benefit(overrides: Partial<CommunityBenefit> = {}): CommunityBenefit {
   return {
@@ -77,8 +80,8 @@ describe("CommunityBenefitsPanel", () => {
   });
 
   it("uses safe user-facing labels without exposing raw proof reasons", () => {
-    expect(communityBenefitTypeLabel("remix_eligibility")).toBe("Remix eligibility");
-    expect(communityBenefitStatusCopy(benefit({ eligible: false, redeemable: false })).body).toContain("Proof details stay private");
+    expect(communityBenefitTypeLabel("remix_eligibility", tCommunity)).toBe("Remix eligibility");
+    expect(communityBenefitStatusCopy(benefit({ eligible: false, redeemable: false }), tCommunity).body).toContain("Proof details stay private");
 
     const html = renderToStaticMarkup(content({
       response: response([benefit()]),

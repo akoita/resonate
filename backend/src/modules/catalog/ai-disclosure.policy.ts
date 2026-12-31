@@ -69,6 +69,25 @@ export const AI_PROMOTIONAL_ELIGIBILITY_WHERE = {
   aiDisclosureLevel: { not: "ALL" },
 } satisfies Prisma.TrackWhereInput;
 
+/**
+ * Releases to browse by default: everything except a release whose tracks are
+ * all fully AI-generated. A release with at least one other track stays, and so
+ * does one whose tracks are not listed yet. Releases that Resonate's own
+ * generation tools made are left out by their recorded source too: a legacy
+ * stem-separation copy can carry it while its tracks are still `UNDECLARED`.
+ */
+export const AI_BROWSE_DEFAULT_WHERE = {
+  AND: [
+    {
+      OR: [
+        { tracks: { some: AI_PROMOTIONAL_ELIGIBILITY_WHERE } },
+        { tracks: { none: {} } },
+      ],
+    },
+    { OR: [{ rightsSourceType: null }, { rightsSourceType: { notIn: ["ai_generated", "ai_generation"] } }] },
+  ],
+} satisfies Prisma.ReleaseWhereInput;
+
 export function toDdexContainsAi(
   level: AiDisclosureLevel,
 ): DdexContainsAi | null {

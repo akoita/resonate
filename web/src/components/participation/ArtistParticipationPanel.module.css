@@ -19,7 +19,7 @@
 .notice {
   margin: 0;
   padding: 10px 14px;
-  border: 1px solid var(--color-accent);
+  border: 1px solid var(--ds-outline-variant);
   border-radius: 10px;
   color: var(--color-text);
   font-size: 0.875rem;
@@ -140,4 +140,59 @@
   margin: 0;
   color: var(--color-text);
   font-size: 0.875rem;
+}
+
+.hiddenLegend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.fold {
+  position: relative;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.fold summary {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 12px 28px 12px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold summary::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--color-muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.fold[open] summary::after {
+  top: 22px;
+  transform: rotate(225deg);
+}
+
+.fold summary small {
+  color: var(--color-muted);
+  line-height: 1.45;
+}
+
+.fold[open] {
+  padding-bottom: 14px;
 }

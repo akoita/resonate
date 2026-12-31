@@ -18,5 +18,6 @@ export function publicPlaylistTrackToLocal(t: PublicPlaylistTrack): LocalTrack {
     remoteUrl: t.streamPath ? `${API_BASE}${t.streamPath}` : undefined,
     remoteArtworkUrl: t.artworkPath ? `${API_BASE}${t.artworkPath}` : undefined,
     source: "remote",
+    aiDisclosure: t.aiDisclosure ?? undefined,
   };
 }

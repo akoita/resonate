@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { PunchlineCollectibleCard } from "./PunchlineCollectibleCard";
 // Client component, so the client-module export is fine here; #1518 moves the
 // canonical definition to punchlineDropHelpers and keeps this path re-exported.
@@ -25,6 +26,7 @@ export function MomentPermalinkCard({
   share: PublicMomentShare;
   clipUrl: string | null;
 }) {
+  const t = useTranslations("Drops");
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -87,14 +89,14 @@ export function MomentPermalinkCard({
           onClick={playing ? stopClip : playClip}
           aria-label={
             playing
-              ? `Stop preview of ${share.moment.title}`
-              : `Preview ${share.moment.title}`
+              ? t("stopPreviewAria", { title: share.moment.title })
+              : t("previewAria", { title: share.moment.title })
           }
         >
           <span className="punchline-permalink-preview__icon" aria-hidden>
             {playing ? "■" : "▶"}
           </span>
-          <span>{playing ? "Playing — tap to stop" : "Play preview"}</span>
+          <span>{playing ? t("permalink.playing") : t("permalink.play")}</span>
           <span className="punchline-permalink-preview__duration" aria-hidden>
             {formatClipDuration(share.moment.endMs - share.moment.startMs)}
           </span>

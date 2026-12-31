@@ -67,6 +67,18 @@ export function isValidSocialProfileUrl(field: ArtistSocialLinkField, value: str
   return SOCIAL_HOSTS[field].some((domain) => host === domain || host.endsWith(`.${domain}`));
 }
 
+/**
+ * #3031: artist setup asks for one link. A link to a known network goes to
+ * that network's field, anything else is the website. Null when it is not a
+ * web address.
+ */
+export function singleProfileLink(value: string): Pick<ArtistProfileUpdateBody, "website" | "socialLinks"> | null {
+  const url = normalizeSocialUrl(value);
+  if (!url || !new URL(url).hostname.includes(".")) return null;
+  const field = ARTIST_SOCIAL_LINK_FIELDS.find((candidate) => isValidSocialProfileUrl(candidate, url));
+  return field ? { socialLinks: { [field]: url } } : { website: url };
+}
+
 export type ArtistProfileFormState = {
   imageUrl: string;
   summary: string;

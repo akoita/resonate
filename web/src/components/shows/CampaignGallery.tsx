@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 
 export type CampaignGalleryVisual = {
   id: string;
@@ -18,6 +19,7 @@ export type CampaignGalleryVisual = {
  * the visitor.
  */
 export function CampaignGallery({ visuals: allVisuals }: { visuals: CampaignGalleryVisual[] }) {
+  const t = useTranslations("ShowDetail");
   // A visual whose file fails to load leaves the wall instead of showing a
   // broken-image frame.
   const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -67,7 +69,7 @@ export function CampaignGallery({ visuals: allVisuals }: { visuals: CampaignGall
               type="button"
               className="show-detail__visual-open"
               onClick={() => setOpenIndex(index)}
-              aria-label={visual.caption ? `Open: ${visual.caption}` : `Open image ${index + 1}`}
+              aria-label={visual.caption ? t("openCaption", { caption: visual.caption }) : t("openImage", { index: index + 1 })}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- campaign visuals are dynamic backend media. */}
               <img
@@ -107,14 +109,14 @@ export function CampaignGallery({ visuals: allVisuals }: { visuals: CampaignGall
           className="gallery-lightbox"
           role="dialog"
           aria-modal="true"
-          aria-label="Campaign gallery"
+          aria-label={t("campaignGallery")}
           onClick={close}
         >
           <button
             type="button"
             className="gallery-lightbox__close"
             onClick={close}
-            aria-label="Close gallery"
+            aria-label={t("closeGallery")}
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <line x1="18" y1="6" x2="6" y2="18" />
@@ -130,7 +132,7 @@ export function CampaignGallery({ visuals: allVisuals }: { visuals: CampaignGall
                 event.stopPropagation();
                 go(-1);
               }}
-              aria-label="Previous image"
+              aria-label={t("previousImage")}
             >
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 18 9 12 15 6" />
@@ -161,7 +163,7 @@ export function CampaignGallery({ visuals: allVisuals }: { visuals: CampaignGall
                 event.stopPropagation();
                 go(1);
               }}
-              aria-label="Next image"
+              aria-label={t("nextImage")}
             >
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="9 18 15 12 9 6" />
@@ -180,7 +182,7 @@ export function CampaignGallery({ visuals: allVisuals }: { visuals: CampaignGall
                   type="button"
                   className={`gallery-lightbox__thumb ${index === openIndex ? "is-active" : ""}`}
                   onClick={() => setOpenIndex(index)}
-                  aria-label={`Go to image ${index + 1}`}
+                  aria-label={t("goToImage", { index: index + 1 })}
                   aria-current={index === openIndex || undefined}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- campaign visuals are dynamic backend media. */}

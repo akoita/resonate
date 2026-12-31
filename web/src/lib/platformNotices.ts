@@ -5,6 +5,7 @@ import {
   type PlatformNoticeList,
   type PlatformNoticeCategory,
 } from "./api";
+import type { Translator } from "../i18n/translator";
 
 /**
  * #2146: the browser's one view of the signed-in person's platform notices.
@@ -142,6 +143,7 @@ export function selectBannerNotice(notices: readonly PlatformNotice[]): Platform
   );
 }
 
+/** For the staff pages, which stay in English; elsewhere use `PlatformNotice.category`. */
 export const NOTICE_CATEGORY_LABELS: Record<PlatformNoticeCategory, string> = {
   policy: "Policy",
   terms: "Terms",
@@ -154,9 +156,13 @@ export const NOTICE_CATEGORY_LABELS: Record<PlatformNoticeCategory, string> = {
 };
 
 /** "Takes effect 1 Nov 2026", or null without a valid effective date. */
-export function formatNoticeEffectiveDate(effectiveAt: string | null | undefined): string | null {
+export function formatNoticeEffectiveDate(
+  effectiveAt: string | null | undefined,
+  t: Translator<"PlatformNotice">,
+  locale: string,
+): string | null {
   if (!effectiveAt) return null;
   const date = new Date(effectiveAt);
   if (Number.isNaN(date.getTime())) return null;
-  return `Takes effect ${date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
+  return t("effective", { date: date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }) });
 }

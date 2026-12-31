@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { shouldRunBackgroundLoop } from "../../config/runtime_mode";
 import { prisma } from "../../db/prisma";
 import { EventBus } from "../shared/event_bus";

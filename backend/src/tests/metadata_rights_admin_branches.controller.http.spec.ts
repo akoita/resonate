@@ -8,7 +8,7 @@
  *   admin_branch_audit.integration.spec.ts).
  */
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { MetadataController } from '../modules/contracts/metadata.controller';
 import { ContractsService } from '../modules/contracts/contracts.service';
 import { IndexerService } from '../modules/contracts/indexer.service';

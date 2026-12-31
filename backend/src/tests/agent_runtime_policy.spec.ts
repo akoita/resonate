@@ -263,7 +263,7 @@ describe("AgentRuntimePolicyService (LLM picks, rules 1, 2, 4, 5)", () => {
       status: "approved",
       picks: [pick("a1"), pick("a2"), pick("a3"), pick("b1")],
     });
-    expect(ids(result)).toEqual(["a1", "a2", "b1"]);
+    expect(ids(result)).toEqual(["a1", "b1", "a2"]);
     expect(result.policy?.dropped.diversity).toBe(1);
   });
 
@@ -875,7 +875,7 @@ describe("AgentRuntimePolicyService exploration share for LLM picks (rule 3)", (
       picks: [pick("a1"), pick("a2"), pick("b1")],
     });
     // a1 is already picked; v2's artist already has a1 and a2 in the batch.
-    expect(ids(result)).toEqual(["a1", "a2", "b1"]);
+    expect(ids(result)).toEqual(["a1", "b1", "a2"]);
     expect(result.policy?.exploration?.injected).toBe(false);
   });
 
@@ -899,7 +899,7 @@ describe("AgentRuntimePolicyService exploration share for LLM picks (rule 3)", (
       status: "approved",
       picks: [pick("x1"), pick("x2"), pick("y")],
     });
-    expect(ids(result)).toEqual(["x1", "x2", "d2"]);
+    expect(ids(result)).toEqual(["x1", "d2", "x2"]);
     expect(result.policy?.exploration?.injected).toBe(true);
   });
 
@@ -1479,7 +1479,7 @@ describe("AgentRuntimePolicyService top-up to the selection target (#2094)", () 
       picks: [pick("m1"), pick("m2")],
     });
 
-    expect(ids(result)).toEqual(["m1", "m2", "s1", "s2", "s3"]);
+    expect(ids(result)).toEqual(["m1", "s1", "m2", "s2", "s3"]);
   });
 
   it("caps an artist across the fill-ins themselves, by credited artist", async () => {
@@ -1493,7 +1493,7 @@ describe("AgentRuntimePolicyService top-up to the selection target (#2094)", () 
       ],
     });
     const result = await service.apply(baseInput(), { status: "approved", picks: [pick("m1")] });
-    expect(ids(result)).toEqual(["m1", "x1", "x2", "y1"]);
+    expect(ids(result)).toEqual(["m1", "x1", "y1", "x2"]);
   });
 
   it("holds the session window on the strict pass but not once the selector relaxed it", async () => {
@@ -1524,7 +1524,7 @@ describe("AgentRuntimePolicyService top-up to the selection target (#2094)", () 
       picks: [pick("m1")],
     });
     // The prior window is ignored, the page cap (two per artist) still holds.
-    expect(ids(relaxedResult)).toEqual(["m1", "p1", "p2", "s1", "s2"]);
+    expect(ids(relaxedResult)).toEqual(["m1", "p1", "s1", "p2", "s2"]);
   });
 
   it("fills an empty model reply and approves it", async () => {
@@ -1661,7 +1661,7 @@ describe("AgentRuntimePolicyService top-up to the selection target (#2094)", () 
       status: "approved",
       picks: [pick("first"), pick("second")],
     });
-    expect(ids(result)).toEqual(["first", "discover", "d2", "s1"]);
+    expect(ids(result)).toEqual(["first", "discover", "s1", "d2"]);
   });
 });
 

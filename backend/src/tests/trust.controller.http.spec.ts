@@ -1,5 +1,5 @@
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { RolesGuard } from "../modules/auth/roles.guard";
 import { TrustController } from "../modules/trust/trust.controller";
 import { TrustService } from "../modules/trust/trust.service";

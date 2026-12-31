@@ -1,7 +1,7 @@
 /*
  * Resonance (/resonance), the year in review: "the living instrument". A
  * nocturnal studio stage in the brand palette whatever the theme: tonal dark
- * surfaces and hairlines, Hyacinth violet for structure, Tomato for sound and
+ * surfaces and hairlines, greys for structure, Tomato for sound and
  * the one chapter tag per card. Big titles use the editorial serif
  * (--font-rz-serif, Resonance only); everything else is the brand face, and
  * numbers use the app mono. Every loop animates transform or opacity only,
@@ -9,15 +9,15 @@
  */
 
 .rz-page {
-  --rz-ink: #08080f;
-  --rz-violet: #7c5cff;
+  --rz-ink: #161616;
+  --rz-violet: var(--r-on-surface-variant);
   --rz-coral: #ff6b4a;
-  --rz-text: #f4f2ff;
-  --rz-muted: rgba(244, 242, 255, 0.68);
-  --rz-line: rgba(244, 242, 255, 0.14);
-  --rz-surface: #12111a;
-  --rz-surface-high: #1b1a26;
-  --rz-hairline: rgba(244, 242, 255, 0.1);
+  --rz-text: #F5F5F5;
+  --rz-muted: #F5F5F5;
+  --rz-line: rgba(255, 255, 255, 0.12);
+  --rz-surface: #1D1D1D;
+  --rz-surface-high: #242424;
+  --rz-hairline: rgba(255, 255, 255, 0.09);
   --rz-serif: var(--font-rz-serif), Georgia, "Times New Roman", serif;
   --rz-mono: var(--font-mono), ui-monospace, monospace;
   min-height: calc(100dvh - 160px);
@@ -59,14 +59,14 @@
   height: 40px;
   border-radius: 50%;
   border: 0;
-  background: rgba(244, 242, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--rz-text);
   cursor: pointer;
   transition: background 0.2s ease, transform 0.2s ease;
 }
 
 .rz-icon-button:hover {
-  background: rgba(244, 242, 255, 0.16);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 .rz-icon-button:focus-visible,
@@ -156,7 +156,7 @@
   min-width: 0;
   padding: 12px 14px;
   border-radius: var(--r-radius-md);
-  background: rgba(244, 242, 255, 0.07);
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--rz-line);
   display: flex;
   flex-direction: column;
@@ -184,7 +184,7 @@
   padding: 0 18px;
   border-radius: var(--r-radius-full);
   border: 1px solid var(--rz-line);
-  background: rgba(244, 242, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--rz-text);
   font: inherit;
   font-weight: 700;
@@ -195,7 +195,7 @@
 }
 
 .rz-button:hover {
-  background: rgba(244, 242, 255, 0.16);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 .rz-button:active {
@@ -221,7 +221,7 @@
   align-self: flex-start;
   font-size: 0.92rem;
   font-weight: 700;
-  color: #c4b5fd;
+  color: var(--r-on-surface-variant);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -271,7 +271,8 @@ button.rz-inline-link:disabled {
   place-items: center;
   overflow: hidden;
   border-radius: var(--r-radius-sm);
-  background: linear-gradient(135deg, #5a3fd9, var(--rz-coral));
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
 }
 
 .rz-cover img {
@@ -448,7 +449,7 @@ button.rz-inline-link:disabled {
   gap: 10px;
   padding: 14px;
   border-radius: var(--r-radius-lg);
-  background: rgba(244, 242, 255, 0.05);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--rz-line);
 }
 
@@ -513,7 +514,7 @@ button.rz-inline-link:disabled {
   padding: 0 10px;
   border-radius: var(--r-radius-sm);
   border: 1px solid var(--rz-line);
-  background: rgba(8, 8, 15, 0.8);
+  background: rgba(22, 22, 22, 0.8);
   color: var(--rz-text);
   font: inherit;
 }
@@ -532,7 +533,7 @@ button.rz-inline-link:disabled {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  border: 3px solid rgba(244, 242, 255, 0.15);
+  border: 3px solid rgba(255, 255, 255, 0.12);
   border-top-color: var(--rz-coral);
   animation: rz-loading-spin 1s linear infinite;
 }
@@ -568,10 +569,7 @@ button.rz-inline-link:disabled {
   gap: 8px;
   padding: var(--r-xl);
   border-radius: var(--r-radius-hero);
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgba(124, 92, 255, 0.4) 0%, transparent 55%),
-    radial-gradient(90% 120% at 100% 100%, rgba(255, 107, 74, 0.28) 0%, transparent 60%),
-    var(--rz-ink);
+  background: var(--rz-ink);
   border: 1px solid var(--rz-line);
 }
 
@@ -610,9 +608,7 @@ button.rz-inline-link:disabled {
 }
 
 .rz-artist-card.is-glow {
-  background:
-    radial-gradient(80% 120% at 100% 0%, rgba(255, 107, 74, 0.25) 0%, transparent 60%),
-    var(--rz-ink);
+  background: var(--rz-ink);
 }
 
 .rz-artist-card .rz-share-actions {
@@ -666,14 +662,14 @@ button.rz-inline-link:disabled {
   display: flex;
   align-items: flex-end;
   border-radius: var(--r-radius-sm);
-  background: rgba(244, 242, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
   overflow: hidden;
 }
 
 .rz-moment-bar span {
   width: 100%;
   height: 100%;
-  background: rgba(196, 181, 253, 0.6);
+  background: #E5E5E5;
   transform-origin: bottom;
 }
 
@@ -857,7 +853,7 @@ button.rz-inline-link:disabled {
   padding: 8px 12px;
   border-radius: 999px;
   border: 1px solid var(--rz-line);
-  background: rgba(8, 8, 15, 0.6);
+  background: rgba(22, 22, 22, 0.6);
   color: var(--rz-text);
   font: inherit;
   font-size: 0.85rem;
@@ -882,13 +878,13 @@ button.rz-inline-link {
   padding: 20px;
   border: 1px solid var(--rz-line);
   border-radius: 20px;
-  background: #12111f;
+  background: #1E1E1E;
   color: var(--rz-text);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
 }
 
 .rz-story-share::backdrop {
-  background: rgba(8, 8, 15, 0.7);
+  background: rgba(22, 22, 22, 0.7);
 }
 
 .rz-story-share-head {
@@ -960,7 +956,6 @@ button.rz-inline-link {
   border-radius: 24px;
   border: 1px solid var(--rz-hairline);
   background:
-    radial-gradient(60% 55% at 50% 46%, rgba(124, 92, 255, 0.1) 0%, transparent 70%),
     var(--rz-surface);
   outline: none;
   display: flex;
@@ -1041,7 +1036,7 @@ button.rz-inline-link {
   padding: 6px;
   border-radius: 999px;
   border: 1px solid var(--rz-hairline);
-  background: rgba(8, 8, 15, 0.5);
+  background: rgba(22, 22, 22, 0.5);
 }
 
 .rz-progress {
@@ -1060,11 +1055,11 @@ button.rz-inline-link {
   flex: none;
   border-radius: 999px;
   overflow: hidden;
-  background: rgba(244, 242, 255, 0.22);
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .rz-progress > span.is-done {
-  background: rgba(244, 242, 255, 0.6);
+  background: #E5E5E5;
 }
 
 .rz-progress > span.is-current {
@@ -1193,7 +1188,7 @@ button.rz-inline-link {
   margin: 0;
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(8, 8, 15, 0.78);
+  background: rgba(22, 22, 22, 0.78);
   border: 1px solid var(--rz-hairline);
   font-size: 0.8rem;
   color: var(--rz-text);
@@ -1247,7 +1242,7 @@ button.rz-inline-link {
   font-family: var(--rz-mono);
   font-size: 13px;
   letter-spacing: 0.08em;
-  fill: #958db5;
+  fill: var(--r-on-surface-muted);
 }
 
 .rz-dial-month.is-peak {
@@ -1301,7 +1296,7 @@ button.rz-inline-link {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: #958db5;
+  color: var(--r-on-surface-muted);
 }
 
 .rz-ring-label.is-top { top: 0; left: 50%; transform: translateX(-50%); }
@@ -1339,7 +1334,7 @@ button.rz-inline-link {
 }
 
 .rz-chip-month:hover {
-  background: #262434;
+  background: #2C2C2C;
 }
 
 .rz-chip-month.is-selected {
@@ -1377,8 +1372,7 @@ button.rz-inline-link {
   place-items: center;
   border-radius: 50%;
   background:
-    radial-gradient(circle, transparent 0 34%, rgba(244, 242, 255, 0.05) 34.5% 35%, transparent 35.5% 46%, rgba(244, 242, 255, 0.05) 46.5% 47%, transparent 47.5% 60%, rgba(244, 242, 255, 0.05) 60.5% 61%, transparent 61.5%),
-    radial-gradient(circle at 35% 30%, #2a2836 0%, #0b0a12 70%);
+    radial-gradient(circle at 35% 30%, #2F2F2F 0%, #181818 70%);
   box-shadow: inset 0 0 0 1px var(--rz-hairline);
 }
 
@@ -1442,10 +1436,11 @@ button.rz-inline-link {
   width: 4%;
   height: 52%;
   border-radius: 999px;
-  background: linear-gradient(180deg, #d9d6e8, #8d89a3);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
   transform-origin: 50% 4%;
   transform: rotate(24deg);
-  box-shadow: 0 0 0 1px rgba(8, 8, 15, 0.6);
+  box-shadow: 0 0 0 1px rgba(22, 22, 22, 0.6);
 }
 
 .rz-tonearm::before {
@@ -1456,7 +1451,7 @@ button.rz-inline-link {
   width: 260%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #d9d6e8;
+  background: #E5E5E5;
   transform: translateX(-50%);
 }
 
@@ -1491,7 +1486,7 @@ button.rz-inline-link {
   border: 1.5px solid var(--rz-coral);
   background: var(--rz-surface-high);
   transform: rotate(-6deg);
-  box-shadow: 0 18px 40px rgba(8, 8, 15, 0.6);
+  box-shadow: 0 18px 40px rgba(22, 22, 22, 0.6);
 }
 
 .rz-cover-sleeve {
@@ -1531,7 +1526,7 @@ button.rz-inline-link {
   font-size: clamp(2.4rem, 1.6rem + 4cqi, 4.6rem);
   line-height: 1.05;
   white-space: nowrap;
-  color: rgba(124, 92, 255, 0.16);
+  color: rgba(255, 255, 255, 0.11);
   text-align: center;
 }
 
@@ -1545,7 +1540,7 @@ button.rz-inline-link {
   width: min(280px, 56cqi, 40cqh);
   aspect-ratio: 4 / 5;
   border-radius: 18px;
-  border: 1.5px solid rgba(183, 166, 255, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
   background: var(--rz-surface-high);
   overflow: hidden;
 }
@@ -1569,7 +1564,7 @@ button.rz-inline-link {
   bottom: 6%;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(18, 17, 26, 0.88);
+  background: rgba(29, 29, 29, 0.88);
   border: 1px solid var(--rz-hairline);
 }
 
@@ -1673,7 +1668,7 @@ button.rz-inline-link {
   z-index: 1;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(8, 8, 15, 0.8);
+  background: rgba(22, 22, 22, 0.8);
   font-family: var(--rz-mono);
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
@@ -1755,7 +1750,7 @@ button.rz-inline-link {
     position: static;
     padding: 0;
     background: none;
-    color: var(--rz-violet-text, #9880ff);
+    color: var(--rz-violet-text, var(--r-on-surface-variant));
   }
 
   .rz-crate li.is-first .rz-crate-rank {

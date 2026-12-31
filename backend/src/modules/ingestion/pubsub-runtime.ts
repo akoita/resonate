@@ -39,3 +39,12 @@ export async function resolvePubSubRuntimeConfig(): Promise<PubSubRuntimeConfig>
     };
   }
 }
+
+/**
+ * True when Pub/Sub refused a topic or subscription lookup for lack of
+ * permission. A service account that may only publish and subscribe gets this
+ * at startup wherever the topics are created outside the app; it is not a fault.
+ */
+export function isPubSubPermissionDenied(err: unknown): boolean {
+  return (err as { code?: unknown } | null)?.code === 7;
+}

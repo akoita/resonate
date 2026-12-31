@@ -16,8 +16,10 @@ const noSubscription = () => () => {};
  * without speech recognition, so the button renders only where it works. Heard words go to
  * `onText` as they arrive; nothing is ever submitted from here.
  */
-export function useSpeechInput({ maxLength, onText, onEnd }: {
+export function useSpeechInput({ maxLength, lang, onText, onEnd }: {
   maxLength: number;
+  /** The language the box is read in, which is not always the page's. */
+  lang: string;
   onText: (text: string) => void;
   /** Called when listening stops, so the box can take focus for a check. */
   onEnd?: () => void;
@@ -51,7 +53,7 @@ export function useSpeechInput({ maxLength, onText, onEnd }: {
     const Recognition = speechRecognitionOf();
     if (!Recognition || recognitionRef.current) return;
     const recognition = new Recognition();
-    recognition.lang = document.documentElement.lang || navigator.language || "en";
+    recognition.lang = lang;
     recognition.interimResults = true;
     recognition.continuous = false;
     recognition.maxAlternatives = 1;
@@ -70,7 +72,7 @@ export function useSpeechInput({ maxLength, onText, onEnd }: {
     } catch {
       setError("unavailable");
     }
-  }, [maxLength]);
+  }, [maxLength, lang]);
 
   // Leaving the page stops listening; the microphone is never left on.
   useEffect(() => () => recognitionRef.current?.abort(), []);

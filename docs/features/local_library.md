@@ -9,9 +9,10 @@
 
 Listeners can add folders of their own music and use those files in their
 library, playlists and queue next to Resonate tracks. A local file is private
-and **device-only**: it plays only on the device where its folder was added,
-it is never uploaded or copied, and it never behaves like a release. Putting
-music on Resonate for others stays an artist operation (release upload).
+and stays on the device where its folder was added, unless the listener asks
+for a [private online copy](personal_uploads.md) to play it on their other
+devices. Either way it never behaves like a release. Putting music on Resonate
+for others stays an artist operation (release upload).
 
 ## Who it's for
 
@@ -37,16 +38,24 @@ music on Resonate for others stays an artist operation (release upload).
 - **Playing.** `resolveTrackPlayback()` returns a URL or a reason:
   `other_device`, `needs_permission` (browser read permission lapsed after a
   restart; pressing play asks again) or `missing` (moved, renamed, deleted).
-  The player shows a message for each. Only a few object URLs are kept alive.
+  With a [private online copy](personal_uploads.md) it plays from that copy in
+  all three cases, and adds `preparing` and `unreachable`. The player shows a
+  message for each. Only a few object URLs are kept alive.
 - **Across devices.** The library list follows the account; the audio does
   not. A file plays on any device that can reach it: adding a folder there
   links every row whose path inside the folder and size match (or file name
   and size, for a parent or subfolder), and those rows become playable on that
-  device. Rows with no link on this device resolve to `available: false`.
+  device. Rows with neither a link on this device nor an online copy that is
+  ready resolve to `available: false`.
   They are **hidden by default**; *Show them greyed out* (in the library
   notice, and *Show files that are not on this device* in Settings › Library,
   stored per device as `showUnreachableFiles`) shows them greyed out as
-  **On another device**. The older `showOtherDeviceTracks` setting, which
+  **On another device**. A Library row carries only that short mark (the
+  sentence is its hover text and is read by screen readers), and the mark is
+  never the part of the row that gets cut off; the notice above the list is
+  the one place that says what to do, one way per line: put the files online
+  from the device that has them (see `personal_uploads.md`), or add their
+  folder here. The older `showOtherDeviceTracks` setting, which
   defaulted to on, is retired so every device starts hidden.
 - **Which folder to add.** Each row records `sourceFolder`, the name of the
   library folder it was found in (a name only: browsers never reveal where a
@@ -173,6 +182,38 @@ Outside the library:
 `isCatalogTrack`) is the single client-side answer to "is this a catalog
 track?". Use it for anything that leaves the device.
 
+## The kinds of library track
+
+Every library track is in exactly one situation (`libraryTrackKind` in
+`web/src/lib/trackIdentity.ts`):
+
+| Kind | What it is | Plays on | Counts for the artist |
+| --- | --- | --- | --- |
+| `catalog` | An artist's release | Every device | Yes |
+| `stem` | A part of a release the listener bought or listed | Every device | As today |
+| `device_file` | The listener's own file in a folder | Devices that have the folder | Never |
+| `everywhere_file` | The listener's own file with a ready [online copy](personal_uploads.md) | All their devices | Never |
+
+- Own file or not is decided first, by `source` alone. No other field (a
+  catalog id, a stream address, an online copy) moves a track across that line.
+- A file whose copy is being sent, prepared, or failed is a `device_file`
+  until the copy is ready.
+- Moving between the two own-file kinds (*Play on all my devices*, *Keep on
+  this device only*) changes where the song plays, never its row, its id or
+  anything about counting.
+
+Two tests hold the whole table, one track of each kind through every decision
+that depends on it. Add a situation or a decision there first:
+
+- `web/src/lib/libraryTrackKinds.test.ts`: twelve situations (each kind, on a
+  device with the file and on one without, at every stage of an online copy)
+  against playback, availability, the menu's moves, counted plays, listening
+  events and saved queues; rows that mix kinds; the moves step by step.
+- `backend/src/tests/library_track_kinds.integration.spec.ts`: one listener
+  with one song of each kind against the library, the writes that would turn
+  one kind into another, counted plays, other listeners, public playlists,
+  assistants, the moves and each kind's removal.
+
 ## Browser support
 
 Adding folders needs the File System Access API (Chrome, Edge, other
@@ -181,6 +222,9 @@ section of Settings explains this; the rest of Settings works.
 
 ## Tests
 
+- `web/src/lib/libraryTrackKinds.test.ts`,
+  `backend/src/tests/library_track_kinds.integration.spec.ts` — every kind of
+  library track through every decision (see above).
 - `web/src/lib/localLibraryDevice.test.ts` — handles, device availability,
   playback problems, legacy copies.
 - `web/src/lib/libraryScanner.test.ts`, `web/src/lib/trackIdentity.test.ts`.
@@ -204,5 +248,6 @@ section of Settings explains this; the rest of Settings works.
 
 ## Related
 
+- [Your own music on every device](personal_uploads.md)
 - [Removing music from My Library](library_removal.md)
 - [Public Playlists](public_playlists.md)

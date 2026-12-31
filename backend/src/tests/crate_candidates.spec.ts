@@ -131,10 +131,12 @@ describe("candidateFactsFromRow", () => {
       row([
         stem({
           type: "drums",
+          source: "official",
           pricing: { basePlayPriceUsd: 0.1, remixLicenseUsd: 8, commercialLicenseUsd: 30 },
         }),
         stem({
           type: "vocals",
+          source: "official",
           pricing: { basePlayPriceUsd: 0.05, remixLicenseUsd: 12, commercialLicenseUsd: 20 },
         }),
         // Original and superseded stems never set a price.
@@ -151,7 +153,8 @@ describe("candidateFactsFromRow", () => {
       new Set(),
       NOW,
     );
-    expect(facts.indicativePriceUsd).toEqual({ personal: 0.05, remix: 8, commercial: 20 });
+    // Business use has no indicative price: it is a request to the artist (#3133).
+    expect(facts.indicativePriceUsd).toEqual({ personal: 0.05, remix: 8 });
   });
 
   it("omits every tier when no stem has pricing", () => {
@@ -165,6 +168,7 @@ describe("candidateFactsFromRow", () => {
       row([
         stem({
           type: "drums",
+          source: "official",
           pricing: { basePlayPriceUsd: 0, remixLicenseUsd: Number.NaN, commercialLicenseUsd: -1 },
         }),
       ]),
@@ -172,6 +176,29 @@ describe("candidateFactsFromRow", () => {
       NOW,
     );
     expect(facts.indicativePriceUsd).toEqual({ personal: 0 });
+  });
+
+  it("gives no Personal price from a separated part: it is not sold as a file (#3134)", () => {
+    const pricing = { basePlayPriceUsd: 0.05, remixLicenseUsd: 8, commercialLicenseUsd: 20 };
+    // A stored source of `separated`, and a legacy row with none, count the same.
+    for (const source of ["separated", null] as const) {
+      const facts = candidateFactsFromRow(
+        row([stem({ type: "drums", source, pricing })]),
+        new Set(),
+        NOW,
+      );
+      expect(facts.indicativePriceUsd).toEqual({ remix: 8 });
+    }
+    // The official stem of the same track gives the Personal price back.
+    const facts = candidateFactsFromRow(
+      row([
+        stem({ type: "drums", source: "separated", pricing }),
+        stem({ type: "drums", source: "official", pricing: { ...pricing, basePlayPriceUsd: 2 } }),
+      ]),
+      new Set(),
+      NOW,
+    );
+    expect(facts.indicativePriceUsd).toEqual({ personal: 2, remix: 8 });
   });
 
   it("lists license tiers from active, unexpired listings only", () => {

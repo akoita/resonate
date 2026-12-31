@@ -13,7 +13,7 @@ import "reflect-metadata";
 import { execSync } from "child_process";
 import * as path from "path";
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { Controller, Get, UseGuards, type INestApplication } from "@nestjs/common";
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { AuthGuard } from "@nestjs/passport";
 import { ROLES_KEY } from "../modules/auth/roles.decorator";
@@ -23,12 +23,7 @@ import { AgentGoldenEvalService } from "../modules/agents/agent_golden_eval.serv
 import { AgentOrchestratorService } from "../modules/agents/agent_orchestrator.service";
 import { AgentRuntimeService } from "../modules/agents/agent_runtime.service";
 import { AgentRunnerService } from "../modules/agents/agent_runner.service";
-import { AgentWalletService } from "../modules/agents/agent_wallet.service";
-import { AgentPurchaseService } from "../modules/agents/agent_purchase.service";
 import { CommunityRoomsService } from "../modules/community/community_rooms.service";
-import { CurationController } from "../modules/curation/curation.controller";
-import { CurationService } from "../modules/curation/curation.service";
-import { SessionKeyService } from "../modules/identity/session_key.service";
 import { WalletController } from "../modules/identity/wallet.controller";
 import { WalletService } from "../modules/identity/wallet.service";
 import { ShowsController } from "../modules/shows/shows.controller";
@@ -49,9 +44,6 @@ const mockWalletService = {
 const mockShowsService = {
   approveAuthority: jest.fn().mockResolvedValue({ id: "campaign-1" }),
 };
-const mockCurationService = {
-  listReports: jest.fn().mockReturnValue([]),
-};
 
 const orchestrateBody = {
   sessionId: "s1",
@@ -70,7 +62,7 @@ describe("global RolesGuard ordering (http)", () => {
 
   beforeAll(async () => {
     app = await createControllerTestApp(
-      [AgentsController, WalletController, ShowsController, CurationController],
+      [AgentsController, WalletController, ShowsController],
       [
         { provide: AgentRunnerService, useValue: {} },
         { provide: AgentOrchestratorService, useValue: mockOrchestrator },
@@ -78,14 +70,10 @@ describe("global RolesGuard ordering (http)", () => {
         { provide: AgentGoldenEvalService, useValue: {} },
         { provide: AgentRuntimeService, useValue: mockRuntime },
         { provide: WalletService, useValue: mockWalletService },
-        { provide: SessionKeyService, useValue: {} },
-        { provide: AgentWalletService, useValue: {} },
-        { provide: AgentPurchaseService, useValue: {} },
         { provide: ShowsService, useValue: mockShowsService },
         { provide: ShowRefundReminderService, useValue: {} },
         { provide: ShowInterestService, useValue: {} },
         { provide: CommunityRoomsService, useValue: {} },
-        { provide: CurationService, useValue: mockCurationService },
       ],
     );
   });
@@ -173,24 +161,6 @@ describe("global RolesGuard ordering (http)", () => {
       expect(mockShowsService.approveAuthority).toHaveBeenCalledTimes(1);
     });
   });
-
-  describe("GET /curation/reports (@Roles admin)", () => {
-    it("403 for a listener", async () => {
-      await request(app.getHttpServer())
-        .get("/curation/reports")
-        .set("Authorization", `Bearer ${listener}`)
-        .expect(403);
-      expect(mockCurationService.listReports).not.toHaveBeenCalled();
-    });
-
-    it("200 for an admin", async () => {
-      await request(app.getHttpServer())
-        .get("/curation/reports")
-        .set("Authorization", `Bearer ${admin}`)
-        .expect(200);
-      expect(mockCurationService.listReports).toHaveBeenCalledTimes(1);
-    });
-  });
 });
 
 describe("@Roles routes authenticate with AuthGuard('jwt') (reflection)", () => {
@@ -240,6 +210,66 @@ describe("@Roles routes authenticate with AuthGuard('jwt') (reflection)", () => 
     const offenders = rolesRoutes
       .filter((r) => !r.guards.includes(JwtAuthGuard))
       .map((r) => r.route);
+    expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * A guard decorator applies to the member written right after it. A helper
+ * method inserted between `@UseGuards(...)` and its route silently moves the
+ * guard onto the helper and leaves the route open. No guard may sit on a
+ * controller method that is not a route.
+ */
+describe("guards sit on routes, never on helper methods (reflection)", () => {
+  const srcDir = path.join(__dirname, "..");
+  const controllerFiles = execSync("find modules -name '*.controller.ts'", { cwd: srcDir })
+    .toString()
+    .split("\n")
+    .map((f) => f.trim())
+    .filter(Boolean)
+    .sort();
+
+  function guardedHelpers(controller: { name: string; prototype: object }): string[] {
+    const offenders: string[] = [];
+    for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+      if (name === "constructor") continue;
+      const handler = Object.getOwnPropertyDescriptor(controller.prototype, name)?.value;
+      if (typeof handler !== "function") continue;
+      const guards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+      if (guards.length > 0 && Reflect.getMetadata(METHOD_METADATA, handler) === undefined) {
+        offenders.push(`${controller.name}.${name}`);
+      }
+    }
+    return offenders;
+  }
+
+  it("flags a guard that landed on a helper", () => {
+    @Controller("sample")
+    class SampleController {
+      @UseGuards(AuthGuard("jwt"))
+      helper() {
+        return null;
+      }
+
+      @Get("open")
+      open() {
+        return null;
+      }
+    }
+    expect(guardedHelpers(SampleController)).toEqual(["SampleController.helper"]);
+  });
+
+  it("finds none in the controllers", () => {
+    const offenders: string[] = [];
+    for (const file of controllerFiles) {
+      const mod = require(path.join(srcDir, file));
+      for (const exported of Object.values(mod)) {
+        if (typeof exported !== "function") continue;
+        const controller = exported as { name: string; prototype: object };
+        if (Reflect.getMetadata(PATH_METADATA, controller) === undefined) continue;
+        offenders.push(...guardedHelpers(controller).map((name) => `${file}#${name}`));
+      }
+    }
     expect(offenders).toEqual([]);
   });
 });

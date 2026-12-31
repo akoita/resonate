@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   campaignDisplayTitle,
   findArtistCampaigns,
@@ -10,24 +11,25 @@ import {
   progressRatio,
   type Campaign,
 } from "../../lib/shows";
+import type { Translator } from "../../i18n/translator";
 
 /** At most this many campaign banners render for one artist. */
 const MAX_ARTIST_CAMPAIGNS = 2;
 
 type CampaignKicker = { label: string; live: boolean };
 
-export function artistCampaignKicker(campaign: Pick<Campaign, "rawStatus">): CampaignKicker {
+export function artistCampaignKicker(campaign: Pick<Campaign, "rawStatus">, t: Translator<"ShowCampaign">): CampaignKicker {
   switch (campaign.rawStatus) {
     case "active":
-      return { label: "Live show campaign", live: true };
+      return { label: t("kicker.live"), live: true };
     case "funded":
-      return { label: "Funded show campaign", live: false };
+      return { label: t("kicker.funded"), live: false };
     case "booking_confirmed":
     case "deposit_released":
     case "fulfilled":
-      return { label: "Show booked", live: false };
+      return { label: t("kicker.booked"), live: false };
     default:
-      return { label: "Show campaign", live: false };
+      return { label: t("kicker.default"), live: false };
   }
 }
 
@@ -46,30 +48,31 @@ export function ArtistCampaignBanners({
   campaigns: Campaign[];
   className?: string;
 }) {
+  const t = useTranslations("ShowCampaign");
   if (campaigns.length === 0) return null;
   return (
     <div
       className={`artist-campaign-links${className ? ` ${className}` : ""}`}
       role="group"
-      aria-label="Show campaigns"
+      aria-label={t("campaigns")}
     >
       {campaigns.map((campaign) => {
         const title = campaignDisplayTitle(campaign);
         const pct = Math.round(progressRatio(campaign) * 100);
-        const kicker = artistCampaignKicker(campaign);
+        const kicker = artistCampaignKicker(campaign, t);
         const where = campaignWhere(campaign);
         const image = campaign.cardImage || campaign.heroImage || campaign.visuals[0]?.url || "";
         const accessibleName = [
           `${kicker.label}: ${title}`,
           where,
-          `${pct}% funded`,
+          t("funded", { pct }),
         ].filter(Boolean).join(", ");
         return (
           <Link
             key={campaign.id}
             href={`/shows/${encodeURIComponent(campaign.id)}`}
             className="artist-campaign-link"
-            aria-label={`${accessibleName}. Open the campaign`}
+            aria-label={t("openNamed", { name: accessibleName })}
           >
             <span
               className={`artist-campaign-link__thumb${image ? " artist-campaign-link__thumb--image" : ""}`}
@@ -92,7 +95,7 @@ export function ArtistCampaignBanners({
               {where ? <span className="artist-campaign-link__where">{where}</span> : null}
             </span>
             <span className="artist-campaign-link__progress" aria-hidden="true">
-              <span className="artist-campaign-link__pct">{pct}% funded</span>
+              <span className="artist-campaign-link__pct">{t("funded", { pct })}</span>
               <span className="artist-campaign-link__track">
                 <span
                   className="artist-campaign-link__fill"

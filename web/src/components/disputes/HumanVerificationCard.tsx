@@ -1,9 +1,13 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { useAuth } from "../auth/AuthProvider";
 import { getHumanVerificationStatus, submitHumanVerification, type HumanVerificationStatus } from "../../lib/api";
+import { activeLocale } from "../../i18n/format";
 
 type Props = {
   walletAddress: string;
@@ -110,24 +114,27 @@ const PROVIDERS = [
   {
     id: "passport",
     label: "Gitcoin Passport",
-    description: "Anti-sybil wallet score",
+    descriptionKey: "provider.passportDescription",
     icon: IconFingerprint,
   },
   {
     id: "worldcoin",
     label: "World ID",
-    description: "Personhood proof",
+    descriptionKey: "provider.worldDescription",
     icon: IconGlobe,
   },
   {
     id: "mock",
     label: "Mock",
-    description: "Dev environments only",
+    descriptionKey: "provider.mockDescription",
     icon: IconFlask,
   },
 ] as const;
 
 export default function HumanVerificationCard({ walletAddress, onVerified, compact = false }: Props) {
+  const t = useTranslations("HumanVerification");
+  const say = useKnownText();
+  const { token } = useAuth();
   const [status, setStatus] = useState<HumanVerificationStatus>(DEFAULT_STATUS);
   const [provider, setProvider] = useState<VerificationProvider>(DEFAULT_STATUS.defaultProvider ?? "mock");
   const [proof, setProof] = useState("");
@@ -144,20 +151,18 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
         const next = await getHumanVerificationStatus(walletAddress);
         if (!cancelled) {
           setStatus(next);
-          const availableProviders: VerificationProvider[] = next.availableProviders?.length
-            ? next.availableProviders
-            : PROVIDERS.map((item) => item.id);
+          const availableProviders: VerificationProvider[] = next.availableProviders ?? PROVIDERS.map((item) => item.id);
           const preferredProvider: VerificationProvider = next.provider && availableProviders.includes(next.provider as VerificationProvider)
             ? (next.provider as VerificationProvider)
             : next.defaultProvider && availableProviders.includes(next.defaultProvider)
               ? next.defaultProvider
-              : (availableProviders[0] ?? "mock");
+              : (availableProviders[0] ?? next.defaultProvider ?? "mock");
 
           setProvider(preferredProvider);
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load verification status.");
+          setError(err instanceof Error ? err.message : t("error.status"));
         }
       } finally {
         if (!cancelled) {
@@ -170,7 +175,7 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
     return () => {
       cancelled = true;
     };
-  }, [walletAddress]);
+  }, [walletAddress, t]);
 
   useEffect(() => {
     if (provider === "mock" && !proof.trim()) {
@@ -180,22 +185,25 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
 
   const hint = useMemo(() => {
     if (provider === "passport") {
-      return "Gitcoin Passport checks the connected wallet score on the backend. No pasted proof is required.";
+      return t("help.passport");
     }
     if (provider === "worldcoin") {
-      return "Paste the World ID proof JSON payload from your verification client.";
+      return t("help.world");
     }
-    return `Use the local mock token for development environments. Default: ${DEFAULT_MOCK_PROOF}.`;
-  }, [provider]);
+    return t("help.mock", { DEFAULT_MOCK_PROOF });
+  }, [provider, t]);
 
-  const availableProviders: VerificationProvider[] = status.availableProviders?.length
-    ? status.availableProviders
-    : PROVIDERS.map((item) => item.id);
+  const availableProviders: VerificationProvider[] = status.availableProviders ?? PROVIDERS.map((item) => item.id);
   const providerAvailable = availableProviders.includes(provider);
 
   const handleVerify = async () => {
     if (!providerAvailable) {
-      setError(`${PROVIDERS.find((item) => item.id === provider)?.label ?? "This provider"} is not configured in this environment.`);
+      setError(t("error.notConfigured", { label: PROVIDERS.find((item) => item.id === provider)?.label ?? "This provider" }));
+      return;
+    }
+
+    if (!token) {
+      setError(t("error.signIn"));
       return;
     }
 
@@ -205,14 +213,14 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
       const profile = await submitHumanVerification(walletAddress, {
         provider,
         proof: provider === "passport" ? undefined : provider === "mock" ? (proof.trim() || DEFAULT_MOCK_PROOF) : proof,
-      });
+      }, token);
       setStatus((current) => ({
         ...current,
         ...profile.humanVerification,
       }));
       onVerified?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Verification failed.");
+      setError(err instanceof Error ? err.message : t("error.failed"));
     } finally {
       setSubmitting(false);
     }
@@ -228,12 +236,12 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
       {/* Header row */}
       <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", alignItems: "flex-start", marginBottom: "20px" }}>
         <div>
-          <div style={{ fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)", fontWeight: 600 }}>
-            Proof of Humanity
+          <div style={{ fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--r-on-surface-muted)", fontWeight: 600 }}>
+            {t("eyebrow")}
           </div>
-          <h3 style={{ margin: "8px 0 10px", fontSize: compact ? "18px" : "22px", fontWeight: 700 }}>Human Verification Status</h3>
+          <h3 style={{ margin: "8px 0 10px", fontSize: compact ? "18px" : "22px", fontWeight: 700 }}>{t("title")}</h3>
           <p style={{ margin: 0, opacity: 0.55, lineHeight: 1.6, fontSize: "13px" }}>
-            Curators with {status.requiredAfterReports} or more reports need proof-of-humanity before they can keep filing disputes. This checks personhood, not music ownership rights.
+            {t("lead", { requiredAfterReports: status.requiredAfterReports })}
           </p>
         </div>
 
@@ -261,14 +269,14 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
           ) : (
             <IconAlertTriangle size={14} />
           )}
-          {loading ? "Loading..." : status.verified ? "Human Verified" : "Not Human Verified"}
+          {loading ? t("loading") : status.verified ? t("verified") : t("notVerified")}
         </div>
       </div>
 
       <div style={{ display: "grid", gap: "16px" }}>
         {/* Provider selection cards */}
         <div>
-          <span style={labelStyle}>Provider</span>
+          <span style={labelStyle}>{t("provider.title")}</span>
           <div style={providerGridStyle}>
             {PROVIDERS.map((p) => {
               const isSelected = provider === p.id;
@@ -286,13 +294,13 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
                   disabled={!isAvailable}
                   style={{
                     ...providerCardStyle,
-                    borderColor: isSelected ? "rgba(124,92,255,0.4)" : "rgba(255,255,255,0.08)",
-                    background: isSelected ? "rgba(124,92,255,0.08)" : "rgba(255,255,255,0.02)",
+                    borderColor: isSelected ? "rgba(255, 255, 255, 0.2)" : "rgba(255,255,255,0.08)",
+                    background: isSelected ? "rgba(255, 255, 255, 0.04)" : "rgba(255,255,255,0.02)",
                     opacity: isAvailable ? 1 : 0.45,
                     cursor: isAvailable ? "pointer" : "not-allowed",
                   }}
                 >
-                  <div style={{ color: isSelected ? "#a78bfa" : "rgba(255,255,255,0.3)", marginBottom: "6px" }}>
+                  <div style={{ color: isSelected ? "var(--r-primary-soft)" : "rgba(255,255,255,0.3)", marginBottom: "6px" }}>
                     <Icon />
                   </div>
                   <div style={{
@@ -304,10 +312,10 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
                   </div>
                   <div style={{
                     fontSize: "10px",
-                    color: "rgba(255,255,255,0.3)",
+                    color: "var(--r-on-surface-muted)",
                     marginTop: "2px",
                   }}>
-                    {isAvailable ? p.description : "Unavailable here"}
+                    {isAvailable ? t(p.descriptionKey) : t("unavailableHere")}
                   </div>
                 </button>
               );
@@ -319,7 +327,7 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
         {provider !== "passport" && (
           <div>
             <span style={labelStyle}>
-              {provider === "worldcoin" ? "Proof JSON" : "Mock token"}
+              {provider === "worldcoin" ? t("proofJson") : t("mockToken")}
             </span>
             {provider === "worldcoin" ? (
               <textarea
@@ -345,21 +353,21 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
           <div style={statsGridStyle}>
             {status.score != null && (
               <div style={statCardStyle}>
-                <span style={statLabelStyle}>Score</span>
+                <span style={statLabelStyle}>{t("score")}</span>
                 <span style={{ fontSize: "16px", fontWeight: 700, color: "#10b981" }}>{status.score}</span>
               </div>
             )}
             {status.threshold != null && (
               <div style={statCardStyle}>
-                <span style={statLabelStyle}>Threshold</span>
+                <span style={statLabelStyle}>{t("threshold")}</span>
                 <span style={{ fontSize: "16px", fontWeight: 700, color: "rgba(255,255,255,0.7)" }}>{status.threshold}</span>
               </div>
             )}
             {status.verifiedAt && (
               <div style={statCardStyle}>
-                <span style={statLabelStyle}>Human Verified</span>
+                <span style={statLabelStyle}>{t("verified")}</span>
                 <span style={{ fontSize: "13px", fontWeight: 600, color: "#60a5fa" }}>
-                  {new Date(status.verifiedAt).toLocaleDateString()}
+                  {new Date(status.verifiedAt).toLocaleDateString(activeLocale())}
                 </span>
               </div>
             )}
@@ -372,18 +380,18 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
             <div style={{ color: "#ef4444", flexShrink: 0, marginTop: "1px" }}>
               <IconAlertCircle size={16} />
             </div>
-            <span>{error}</span>
+            <span>{say(error)}</span>
           </div>
         )}
 
         <Button type="button" onClick={handleVerify} disabled={submitting || loading || !providerAvailable} variant="primary">
-          {submitting ? "Verifying..." : status.verified ? (
+          {submitting ? t("verifying") : status.verified ? (
             <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-              <IconRefresh size={14} /> Refresh Verification
+              <IconRefresh size={14} />{" "}{t("refresh")}
             </span>
           ) : (
             <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-              <IconShieldCheck size={14} /> Verify Humanity
+              <IconShieldCheck size={14} />{" "}{t("verify")}
             </span>
           )}
         </Button>
@@ -407,7 +415,7 @@ const labelStyle: React.CSSProperties = {
   fontWeight: 600,
   textTransform: "uppercase",
   letterSpacing: "0.5px",
-  color: "rgba(255,255,255,0.35)",
+  color: "var(--r-on-surface-muted)",
   marginBottom: "8px",
 };
 
@@ -435,7 +443,7 @@ const textareaStyle: React.CSSProperties = {
   width: "100%",
   minHeight: "120px",
   borderRadius: "12px",
-  background: "rgba(8,12,24,0.72)",
+  background: "rgba(12, 12, 12, 0.72)",
   color: "white",
   border: "1px solid rgba(255,255,255,0.08)",
   padding: "12px 14px",
@@ -467,7 +475,7 @@ const statLabelStyle: React.CSSProperties = {
   fontWeight: 600,
   textTransform: "uppercase",
   letterSpacing: "0.5px",
-  color: "rgba(255,255,255,0.3)",
+  color: "var(--r-on-surface-muted)",
 };
 
 const errorStyle: React.CSSProperties = {

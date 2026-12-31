@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import {
   campaignDisplayTitle,
   daysUntil,
@@ -8,6 +9,7 @@ import {
 import { CampaignPoster } from "../shows/CampaignPoster";
 import { HomeCampaignVisual } from "./HomeCampaignVisual";
 import { HomeShelf } from "./HomeShelf";
+import { formatDate } from "../../i18n/format";
 
 /*
  * Home v3 "Upcoming Live Events" — ticket-style campaign cards on a shelf.
@@ -20,18 +22,20 @@ import { HomeShelf } from "./HomeShelf";
 
 const MAX_EVENTS = 8;
 
-function formatShowDate(iso: string): string | null {
+function formatShowDate(iso: string, locale: string): string | null {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return formatDate(date, { day: "numeric", month: "short" }, locale === "en" ? "en-GB" : locale);
 }
 
 function TicketCard({ campaign }: { campaign: Campaign }) {
+  const t = useTranslations("HomeShelves");
+  const locale = useLocale();
   const title = campaignDisplayTitle(campaign);
   const image = campaign.cardImage || campaign.heroImage || campaign.visuals[0]?.url;
   const pct = Math.round(progressRatio(campaign) * 100);
   const days = daysUntil(campaign.deadline);
-  const showDate = formatShowDate(campaign.targetDate);
+  const showDate = formatShowDate(campaign.targetDate, locale);
   const place = campaign.venue || campaign.city;
 
   return (
@@ -56,7 +60,7 @@ function TicketCard({ campaign }: { campaign: Campaign }) {
         <div
           className="ng-ticket__progress"
           role="progressbar"
-          aria-label="Funding progress"
+          aria-label={t("live.progress")}
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -64,20 +68,20 @@ function TicketCard({ campaign }: { campaign: Campaign }) {
           <span style={{ width: `${pct}%` }} />
         </div>
         <p className="ng-ticket__stats">
-          <strong>{pct}% funded</strong>
+          <strong>{t("live.funded", { pct })}</strong>
           <span aria-hidden>·</span>
           <span>
-            {campaign.backerCount} backer{campaign.backerCount === 1 ? "" : "s"}
+            {t("live.backers", { backerCount: campaign.backerCount })}
           </span>
           {days > 0 ? (
             <>
               <span aria-hidden>·</span>
-              <span>{days}d left</span>
+              <span>{t("live.daysLeft", { days })}</span>
             </>
           ) : null}
         </p>
         <span className="ng-ticket__cta">
-          Back this show
+          {t("live.back")}
           <span className="ms-icon" aria-hidden>arrow_forward</span>
         </span>
       </div>
@@ -86,14 +90,15 @@ function TicketCard({ campaign }: { campaign: Campaign }) {
 }
 
 export function LiveEventRail({ campaigns }: { campaigns: Campaign[] }) {
+  const t = useTranslations("HomeShelves");
   if (campaigns.length === 0) return null;
   return (
     <HomeShelf
-      kicker="Real-time performance"
+      kicker={t("live.kicker")}
       kickerTone="tertiary"
-      title="Upcoming Live Events"
-      description="Fan-funded shows. Pledges are held safely and refunded if the goal isn't met."
-      action={{ href: "/shows", label: "Browse all" }}
+      title={t("live.title")}
+      description={t("live.description")}
+      action={{ href: "/shows", label: t("browseAll") }}
       itemWidth={300}
       testId="live-event-rail"
     >

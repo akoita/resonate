@@ -1,10 +1,9 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { Release } from "../../lib/api";
 import { publicReleaseHref } from "../../lib/artistRoutes";
 import {
   displayGenre,
-  formatCatalogAge,
-  formatReleaseType,
   getArtistName,
   getCatalogReleaseArtworkUrl,
   getCatalogSortTime,
@@ -13,6 +12,7 @@ import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { HomeReleaseArtwork } from "../home/HomeReleaseArtwork";
 import { CardQueueButton } from "../ui/CardQueueButton";
 import type { CardQueueTarget } from "../../lib/cardQueue";
+import { useLabels } from "../../i18n/useLabels";
 
 /*
  * Action icons are rendered as literal ligatures so the Material Symbols subset
@@ -60,12 +60,13 @@ export function CatalogReleaseCard({
   /** Offer queueing from the card. Needs the player provider. */
   queueable?: boolean;
 }) {
+  const { releaseType, shortAge } = useLabels();
   const canPlay = Boolean(onPlay) && (release.tracks?.length ?? 0) > 0;
   const addedAt = getCatalogSortTime(release);
   const meta = [
-    formatReleaseType(release.type),
+    releaseType(release.type),
     displayGenre(release.genre),
-    addedAt ? formatCatalogAge(addedAt) : null,
+    addedAt ? shortAge(addedAt) : null,
   ].filter(Boolean).join(" · ");
 
   return (
@@ -152,6 +153,7 @@ export function CatalogCardPlayButton({
   busy?: boolean;
   className?: string;
 }) {
+  const t = useTranslations("CatalogCards");
   return (
     <button
       type="button"
@@ -159,8 +161,8 @@ export function CatalogCardPlayButton({
       onClick={onPlay}
       disabled={busy}
       aria-busy={busy || undefined}
-      aria-label={`Play ${title}`}
-      title={`Play ${title}`}
+      aria-label={t("playNamed", { title })}
+      title={t("playNamed", { title })}
     >
       <span className="ms-icon" data-fill="1" aria-hidden>{busy ? "progress_activity" : "play_arrow"}</span>
     </button>

@@ -270,11 +270,35 @@ export function formatPaymentAmountWithSymbol(
   return `${formatPaymentAmount(amountUnits, decimals)} ${symbol}`;
 }
 
+/**
+ * Surfaces where something is priced and sold. Prices there are in stablecoins
+ * only; the native token is fee money, never a price. Mirrors the server rule
+ * in `payments.service.ts`.
+ */
+const STABLECOIN_ONLY_SURFACES: ReadonlySet<PaymentSurface> = new Set<PaymentSurface>([
+  "marketplace",
+  "revenue_escrow",
+  "x402",
+]);
+
+/**
+ * Whether an asset is a stablecoin. An entry configured without a `kind` counts
+ * when it is priced as pegged to the dollar and is not the native token, so an
+ * older asset configuration keeps working.
+ */
+export function isStablecoinAsset(
+  asset: Partial<Pick<PaymentAsset, "kind" | "pricingStrategy" | "tokenAddress">>,
+) {
+  if (asset.kind) return asset.kind === "stablecoin";
+  return asset.pricingStrategy === "usd_pegged" && !isNativePaymentToken(asset.tokenAddress);
+}
+
 export function paymentAssetSupportsSurface(
-  asset: Pick<PaymentAsset, "enabled" | "settlement">,
+  asset: Pick<PaymentAsset, "enabled" | "settlement"> & Parameters<typeof isStablecoinAsset>[0],
   surface: PaymentSurface,
 ) {
   if (!asset.enabled) return false;
+  if (STABLECOIN_ONLY_SURFACES.has(surface) && !isStablecoinAsset(asset)) return false;
   return asset.settlement.includes(surface) ||
     (surface === "upload_stake" && asset.settlement.includes("stake"));
 }

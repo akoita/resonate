@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { generateArtwork } from "../../lib/api";
 
 interface AICreationPublishModalProps {
@@ -157,6 +158,7 @@ export function AICreationPublishModal({
   userDisplayName,
   token,
 }: AICreationPublishModalProps) {
+  const t = useTranslations("Create");
   const [title, setTitle] = useState(defaultTitle || "Night Drive");
   const [genre, setGenre] = useState("Electronic");
   const [remixPrice, setRemixPrice] = useState("5");
@@ -194,13 +196,13 @@ export function AICreationPublishModal({
   const handleImageFile = useCallback((file: File) => {
     if (!file.type.startsWith('image/')) return;
     if (file.size > 5 * 1024 * 1024) {
-      alert('Image must be under 5MB');
+      alert(t("publish.imageTooBig"));
       return;
     }
     const blob = new Blob([file], { type: file.type });
     setArtworkBlob(blob);
     setArtworkUrl(URL.createObjectURL(blob));
-  }, []);
+  }, [t]);
 
   // Drag-and-drop handlers
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -259,7 +261,8 @@ export function AICreationPublishModal({
       await onPublish({
         title,
         artist,
-        remixedBy,
+        // "You" is only for this screen, never a published credit.
+        remixedBy: userDisplayName ?? "",
         genre,
         label,
         releaseDate,
@@ -300,8 +303,8 @@ export function AICreationPublishModal({
       >
         <form onSubmit={handleSubmit} className="publish-form-container">
           <div className="modal-header">
-            <h2>{action === 'demucs' ? 'Publish & Send to Demucs' : 'Publish Release'}</h2>
-            <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+            <h2>{action === 'demucs' ? t("publish.publishAndSend") : t("publish.publish")}</h2>
+            <button type="button" className="modal-close" onClick={onClose} aria-label={t("publish.close")}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -311,15 +314,15 @@ export function AICreationPublishModal({
 
           <div className="modal-body">
             <div className="form-group">
-              <label>Release type</label>
+              <label>{t("publish.type")}</label>
               <select className="form-input" disabled defaultValue="Single">
-                <option value="Single">Single</option>
+                <option value="Single">{t("publish.single")}</option>
               </select>
             </div>
 
             {/* ── Artwork Section with Tabs ── */}
             <div className="artwork-section">
-              <label className="section-title">RELEASE ARTWORK <span className="required-badge">⚠️ REQUIRED FOR VISIBILITY</span></label>
+              <label className="section-title">{t("publish.artwork")}{" "}<span className="required-badge">{t("publish.required")}</span></label>
               
               {/* Tab Switcher */}
               <div className="artwork-tabs">
@@ -333,7 +336,7 @@ export function AICreationPublishModal({
                     <polyline points="17 8 12 3 7 8" />
                     <line x1="12" y1="3" x2="12" y2="15" />
                   </svg>
-                  Upload
+                  {t("publish.upload")}
                 </button>
                 <button
                   type="button"
@@ -343,7 +346,7 @@ export function AICreationPublishModal({
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
                   </svg>
-                  AI Generate
+                  {t("publish.aiGenerate")}
                 </button>
               </div>
 
@@ -351,7 +354,7 @@ export function AICreationPublishModal({
                 {/* Preview thumbnail */}
                 <div className="artwork-preview">
                   {artworkUrl ? (
-                    <Image src={artworkUrl} alt="Cover Art" className="artwork-img" fill unoptimized style={{ objectFit: 'cover' }} />
+                    <Image src={artworkUrl} alt={t("publish.coverAlt")} className="artwork-img" fill unoptimized style={{ objectFit: 'cover' }} />
                   ) : (
                     <div className="artwork-placeholder">
                       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -386,9 +389,9 @@ export function AICreationPublishModal({
                         <line x1="12" y1="3" x2="12" y2="15" />
                       </svg>
                       <span className="dropzone-text">
-                        {isDragging ? 'Drop image here' : 'Click or drag image'}
+                        {isDragging ? t("publish.drop") : t("publish.clickOrDrag")}
                       </span>
-                      <span className="dropzone-hint">JPG, PNG, WebP · Max 5MB</span>
+                      <span className="dropzone-hint">{t("publish.formats")}</span>
                     </div>
                   </div>
                 )}
@@ -397,12 +400,12 @@ export function AICreationPublishModal({
                 {artworkMode === 'generate' && (
                   <div className="artwork-mode-content">
                     <div className="artwork-prompt-group">
-                      <label className="prompt-label">Describe your cover art</label>
+                      <label className="prompt-label">{t("publish.describe")}</label>
                       <textarea
                         className="artwork-prompt-input"
                         value={artworkPrompt}
                         onChange={(e) => setArtworkPrompt(e.target.value)}
-                        placeholder="cosmic afrobeat sunset, vinyl record floating in space..."
+                        placeholder={t("publish.describePlaceholder")}
                         rows={2}
                       />
                     </div>
@@ -415,7 +418,7 @@ export function AICreationPublishModal({
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: 8, verticalAlign: 'text-bottom' }}>
                         <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
                       </svg>
-                      {isGeneratingArtwork ? "Generating..." : "Generate Artwork"}
+                      {isGeneratingArtwork ? t("generating") : t("publish.generateArtwork")}
                     </button>
                   </div>
                 )}
@@ -424,13 +427,13 @@ export function AICreationPublishModal({
 
             {/* ── Audio Preview ── */}
             <div className="form-group">
-               <label>Audio Preview</label>
+               <label>{t("publish.preview")}</label>
                <CustomAudioPreview url={defaultAudioUrl} />
             </div>
 
             {/* ── Release Title (editable) ── */}
             <div className="form-group">
-              <label>Release title</label>
+              <label>{t("publish.releaseTitle")}</label>
               <input
                 type="text"
                 className="form-input"
@@ -444,7 +447,7 @@ export function AICreationPublishModal({
             {/* ── Primary Artist + Remixed by (both immutable) ── */}
             <div className="form-row">
               <div className="form-group flex-1">
-                <label>Primary artist <LockIcon /></label>
+                <label>{t("publish.primaryArtist")}{" "}<LockIcon /></label>
                 <input
                   type="text"
                   className="form-input form-input-locked"
@@ -453,7 +456,7 @@ export function AICreationPublishModal({
                 />
               </div>
               <div className="form-group flex-1">
-                <label>Remixed by <LockIcon /></label>
+                <label>{t("publish.remixedBy")}{" "}<LockIcon /></label>
                 <div className="remixed-by-badge">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -467,7 +470,7 @@ export function AICreationPublishModal({
             {/* ── Genre (editable) + Remix Price (editable) ── */}
             <div className="form-row">
               <div className="form-group flex-1">
-                <label>Genre</label>
+                <label>{t("publish.genre")}</label>
                 <input
                   type="text"
                   className="form-input"
@@ -477,7 +480,7 @@ export function AICreationPublishModal({
                 />
               </div>
               <div className="form-group flex-1">
-                <label>Remix price (USDC)</label>
+                <label>{t("publish.price")}</label>
                 <input
                   type="number"
                   className="form-input"
@@ -492,7 +495,7 @@ export function AICreationPublishModal({
             {/* ── Label + Release Date (both immutable) ── */}
             <div className="form-row">
               <div className="form-group flex-1">
-                <label>Label <LockIcon /></label>
+                <label>{t("publish.label")}{" "}<LockIcon /></label>
                 <input
                   type="text"
                   className="form-input form-input-locked"
@@ -501,7 +504,7 @@ export function AICreationPublishModal({
                 />
               </div>
               <div className="form-group flex-1">
-                <label>Release date <LockIcon /></label>
+                <label>{t("publish.date")}{" "}<LockIcon /></label>
                 <input
                   type="date"
                   className="form-input form-input-locked"
@@ -514,12 +517,12 @@ export function AICreationPublishModal({
 
           <div className="modal-actions console-actions">
             <button type="button" className="btn-console btn-cancel" onClick={onClose} disabled={isPublishing}>
-              Cancel
+              {t("publish.cancel")}
             </button>
             <button type="submit" className="btn-console btn-primary" disabled={isPublishing}>
               {isPublishing
-                ? (action === 'demucs' ? 'Publishing & Sending…' : 'Publishing…')
-                : (action === 'demucs' ? 'Publish & Send to Demucs' : 'Publish Release')}
+                ? (action === 'demucs' ? t("publish.publishingSending") : t("publish.publishing"))
+                : (action === 'demucs' ? t("publish.publishAndSend") : t("publish.publish"))}
             </button>
           </div>
         </form>
@@ -527,15 +530,15 @@ export function AICreationPublishModal({
         <style jsx>{`
 
         .console-card {
-          background: #09090B;
-          border: 1px solid #27272A;
+          background: #131313;
+          border: 1px solid #2C2C2C;
           border-top: 1px solid #3F3F46;
           border-radius: 20px;
           padding: 0; 
           box-shadow: 
             0 40px 80px rgba(0, 0, 0, 0.8),
             inset 0 1px 0 rgba(255, 255, 255, 0.1),
-            inset 0 0 40px rgba(139, 92, 246, 0.05);
+            inset 0 0 40px rgba(255, 255, 255, 0.03);
           position: relative;
           width: 620px;
           max-width: 95vw;
@@ -559,7 +562,7 @@ export function AICreationPublishModal({
           align-items: center;
           padding: 24px 32px 20px;
           border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-          background: #09090B;
+          background: #131313;
           border-radius: 20px 20px 0 0;
           z-index: 10;
         }
@@ -585,7 +588,7 @@ export function AICreationPublishModal({
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          background: #27272A;
+          background: #2C2C2C;
           box-shadow: inset 0 1px 2px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.1);
           z-index: 20;
         }
@@ -679,7 +682,7 @@ export function AICreationPublishModal({
           background: rgba(255, 255, 255, 0.015);
           color: #52525B;
           cursor: not-allowed;
-          border-color: #1C1C1E;
+          border-color: #232323;
           border-style: dashed;
         }
 
@@ -962,7 +965,7 @@ export function AICreationPublishModal({
           flex-shrink: 0;
           padding: 20px 32px;
           border-top: 1px solid rgba(255, 255, 255, 0.05);
-          background: #09090B;
+          background: #131313;
           border-radius: 0 0 20px 20px;
           display: flex;
           justify-content: flex-end;

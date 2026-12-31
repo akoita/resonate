@@ -5,7 +5,8 @@ import { API_BASE, viewerAuthHeaders } from "../lib/api";
 import type { StemTierPricing } from "../lib/listingTiers";
 
 /**
- * Catalog per-tier prices for a stem, used to prefill listing prices.
+ * Catalog per-tier prices for a stem, used to prefill listing prices, with the
+ * stem's source (a separated part is listed for remix only, #3134).
  * Returns null while loading, without a stem id, or when the lookup fails —
  * manual pricing still works in every case.
  */
@@ -24,6 +25,7 @@ export function useStemTierPricing(stemId: string | null | undefined): StemTierP
             value: {
               remixLicenseUsd: data.remixLicenseUsd ?? null,
               commercialLicenseUsd: data.commercialLicenseUsd ?? null,
+              source: data.source === "official" || data.source === "separated" ? data.source : null,
             },
           });
         }

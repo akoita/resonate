@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   API_BASE,
   disconnectAssistant,
@@ -15,6 +16,9 @@ import { lastUsedLabel } from "../assistants/assistantConsent";
 import { assistantApps } from "../../lib/assistantConnect";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
+import { activeLocale } from "../../i18n/format";
 
 /** The address an assistant connects to: this server's MCP endpoint. */
 export function assistantServerAddress(apiBase: string = API_BASE) {
@@ -34,6 +38,9 @@ type Props = {
  * ends its access at once.
  */
 export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
+  const say = useKnownText();
+  const t = useTranslations("ConnectedAssistants");
+  const tCommon = useTranslations("Common");
   const [connections, setConnections] = useState<ConnectedAssistant[] | null>(null);
   const [available, setAvailable] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -77,13 +84,13 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
       await disconnectAssistant(token, pending.id);
       addToast({
         type: "success",
-        title: "Assistant disconnected",
-        message: `${pending.clientName} can no longer use Resonate for you.`,
+        title: t("disconnected.title"),
+        message: t("disconnected.message", { clientName: pending.clientName }),
       });
       setPending(null);
       await load();
     } catch {
-      addToast({ type: "error", title: "Could not disconnect", message: "Please try again." });
+      addToast({ type: "error", title: t("disconnectFailed"), message: tCommon("pleaseTryAgain") });
     }
   };
 
@@ -108,7 +115,7 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
         ) ?? current,
       );
     } catch {
-      addToast({ type: "error", title: "Could not change taste sharing", message: "Please try again." });
+      addToast({ type: "error", title: t("sharingFailed"), message: tCommon("pleaseTryAgain") });
     } finally {
       setSavingTaste(null);
     }
@@ -118,25 +125,23 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
     <div className="settings-section" data-testid="connected-assistants">
       <div className="settings-section-header">
         <div>
-          <span className="settings-kicker">Outside assistants</span>
-          <h2 className="settings-section-title">Connected assistants</h2>
+          <span className="settings-kicker">{t("kicker")}</span>
+          <h2 className="settings-section-title">{t("title")}</h2>
           <p className="settings-copy">
-            Assistants you allowed to use Resonate for you, such as searching the catalog, editing your library
-            or playing on a Resonate app you have open. None of them can buy anything, pay or move money.{" "}
-            <Link href="/agent-rules">Rules our agents follow</Link>
+            {t.rich("lead", { link: (chunks) => <Link href="/agent-rules">{chunks}</Link> })}
           </p>
         </div>
       </div>
 
       {available ? <ConnectAddress addToast={addToast} /> : null}
 
-      {failed ? <p className="settings-copy">Your connected assistants could not be loaded right now.</p> : null}
-      {!failed && connections === null ? <p className="settings-copy">Loading…</p> : null}
+      {failed ? <p className="settings-copy">{t("loadFailed")}</p> : null}
+      {!failed && connections === null ? <p className="settings-copy">{tCommon("loading")}</p> : null}
       {!failed && connections && connections.length === 0 ? (
         <p className="settings-copy">
           {available
-            ? "No assistant is connected. When an assistant asks to connect, Resonate shows you what it wants to do first."
-            : "Connecting assistants is not available on this server yet."}
+            ? t("none")
+            : t("unavailable")}
         </p>
       ) : null}
 
@@ -148,17 +153,16 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
                 <div>
                   <strong>{connection.clientName}</strong>
                   <span>
-                    {connection.redirectHost ? `${connection.redirectHost} · ` : ""}
-                    Connected {new Date(connection.connectedAt).toLocaleDateString()} · {lastUsedLabel(connection.lastUsedAt)}
+                    {t("meta", { isRedirectHost: (connection.redirectHost) ? "yes" : "no", redirectHost: connection.redirectHost ?? "", localeDateString: new Date(connection.connectedAt).toLocaleDateString(activeLocale()), lastUsedLabel: say(lastUsedLabel(connection.lastUsedAt)) })}
                   </span>
                 </div>
                 <Button variant="ghost" onClick={() => setPending(connection)}>
-                  Disconnect
+                  {t("disconnect")}
                 </Button>
               </div>
-              <ul className="connected-assistant__scopes" aria-label={`What ${connection.clientName} may do`}>
+              <ul className="connected-assistant__scopes" aria-label={t("mayDo", { clientName: connection.clientName })}>
                 {connection.scopes.map((scope) => (
-                  <li key={scope.scope}>{scope.label}</li>
+                  <li key={scope.scope}>{say(scope.label)}</li>
                 ))}
               </ul>
               {connection.taste ? (
@@ -171,8 +175,8 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
                       onChange={(event) => toggleTaste(connection, event.target.checked)}
                     />
                     <span>
-                      <strong>Share my taste summary</strong>
-                      <small>{tasteSharingLabel(connection.taste)}</small>
+                      <strong>{t("shareTaste")}</strong>
+                      <small>{tasteSharingLabel(connection.taste, t)}</small>
                     </span>
                   </label>
                   <details
@@ -181,7 +185,7 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
                       if ((event.currentTarget as HTMLDetailsElement).open) void loadPreview();
                     }}
                   >
-                    <summary>Preview what it sees</summary>
+                    <summary>{t("preview")}</summary>
                     <TastePreview preview={preview} />
                   </details>
                 </div>
@@ -193,13 +197,13 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
 
       <ConfirmDialog
         isOpen={pending !== null}
-        title="Disconnect this assistant?"
+        title={t("confirmTitle")}
         message={
           pending
-            ? `${pending.clientName} will stop working with your Resonate account right away. You can connect it again later.`
+            ? t("confirmBody", { clientName: pending.clientName })
             : ""
         }
-        confirmLabel="Disconnect"
+        confirmLabel={t("disconnect")}
         variant="danger"
         onConfirm={disconnect}
         onCancel={() => setPending(null)}
@@ -209,35 +213,38 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
 }
 
 /** The line under "Share my taste summary". */
-export function tasteSharingLabel(taste: { sharing: boolean; lastReadAt: string | null }): string {
-  if (!taste.sharing) return "Off · this assistant stays connected but cannot read your taste";
-  return taste.lastReadAt ? `On · Last read ${new Date(taste.lastReadAt).toLocaleString()}` : "On · Not read yet";
+export function tasteSharingLabel(taste: { sharing: boolean; lastReadAt: string | null }, t: Translator<"ConnectedAssistants">): string {
+  if (!taste.sharing) return t("taste.off");
+  return taste.lastReadAt ? t("taste.read", { value: new Date(taste.lastReadAt).toLocaleString(activeLocale()) }) : t("taste.unread");
 }
 
 /** The summary exactly as an assistant receives it, in plain words and fields. */
 export function TastePreview({ preview }: { preview: AssistantTasteSummary | "loading" | "failed" | null }) {
-  if (preview === null || preview === "loading") return <p className="settings-copy">Loading…</p>;
-  if (preview === "failed") return <p className="settings-copy">The preview could not be loaded right now.</p>;
+  const tCommon = useTranslations("Common");
+  const t = useTranslations("ConnectedAssistants");
+  if (preview === null || preview === "loading") return <p className="settings-copy">{tCommon("loading")}</p>;
+  if (preview === "failed") return <p className="settings-copy">{t("previewFailed")}</p>;
   return (
     <div className="connected-assistant__preview-body" data-testid="assistant-taste-preview">
       <p>{preview.summary}</p>
       <dl>
-        <dt>Genres</dt>
-        <dd>{preview.genres.length ? preview.genres.join(", ") : "None yet"}</dd>
-        <dt>Moods</dt>
-        <dd>{preview.moods.length ? preview.moods.join(", ") : "None yet"}</dd>
-        <dt>Energy</dt>
-        <dd>{preview.energy ?? "Not known yet"}</dd>
-        <dt>New discoveries this week</dt>
+        <dt>{t("genres")}</dt>
+        <dd>{preview.genres.length ? preview.genres.join(", ") : t("noneYet")}</dd>
+        <dt>{t("moods")}</dt>
+        <dd>{preview.moods.length ? preview.moods.join(", ") : t("noneYet")}</dd>
+        <dt>{t("energy")}</dt>
+        <dd>{preview.energy ?? t("unknownYet")}</dd>
+        <dt>{t("discoveries")}</dt>
         <dd>{preview.recentDiscoveries}</dd>
       </dl>
-      <p className="settings-copy">Never shared: what you played and when, tracks, playlists, notes you wrote, or anyone else.</p>
+      <p className="settings-copy">{t("neverShared")}</p>
     </div>
   );
 }
 
 /** The address to paste into an assistant, with steps for each main app. */
 function ConnectAddress({ addToast }: { addToast: ToastFn }) {
+  const t = useTranslations("ConnectedAssistants");
   const address = assistantServerAddress();
   const apps = assistantApps(address);
   const [appId, setAppId] = useState(apps[0].id);
@@ -245,19 +252,18 @@ function ConnectAddress({ addToast }: { addToast: ToastFn }) {
   const copy = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      addToast({ type: "success", title: "Copied", message: `Paste it into ${app.name}.` });
+      addToast({ type: "success", title: t("copied.title"), message: t("copied.message", { name: app.name }) });
     } catch {
-      addToast({ type: "error", title: "Could not copy", message: "Select the text and copy it yourself." });
+      addToast({ type: "error", title: t("copyFailed.title"), message: t("copyFailed.message") });
     }
   };
   return (
     <div className="connect-assistant" data-testid="assistant-server-address">
-      <span className="settings-kicker">Connect an assistant</span>
+      <span className="settings-kicker">{t("connect")}</span>
       <p className="settings-copy">
-        Pick your app for the exact steps. Each one signs you in to Resonate and asks you to Allow; nobody pastes a
-        password or key. <Link href="/help/connected-assistants#connect">Full guide</Link>
+        {t.rich("connectLead", { link: (chunks) => <Link href="/help/connected-assistants#connect">{chunks}</Link> })}
       </p>
-      <div className="connect-assistant__apps" role="group" aria-label="Assistant app">
+      <div className="connect-assistant__apps" role="group" aria-label={t("app")}>
         {apps.map((candidate) => (
           <button
             key={candidate.id}
@@ -286,7 +292,7 @@ function ConnectAddress({ addToast }: { addToast: ToastFn }) {
             {app.copy.value}
           </code>
           <Button variant="ghost" onClick={() => copy(app.copy!.value)}>
-            Copy
+            {t("copy")}
           </Button>
         </div>
       ) : null}

@@ -1,11 +1,13 @@
+import { useKnownText } from "../../i18n/CatalogProvider";
 import React from "react";
+import { useTranslations } from "next-intl";
 import {
   momentKindGlyph,
   momentKindLabel,
   normalizeMomentKind,
 } from "./punchlineMomentKind";
 import "../../styles/punchline.css";
-import { formatClipDuration, formatEditionLabel, formatPriceCents, maskSensitiveLyric } from "./punchlineDropHelpers";
+import { formatClipDuration, formatEditionLabel, formatPriceCents, maskSensitiveLyric, rightsLabelText } from "./punchlineDropHelpers";
 
 /**
  * Deterministic hue (0-359) from a seed string, so every moment gets its own
@@ -77,7 +79,9 @@ export function PunchlineCollectibleCard({
   imageLoading,
   imageDecoding,
 }: PunchlineCollectibleCardProps) {
-  const displayTitle = title.trim() || "Untitled moment";
+  const t = useTranslations("Drops");
+  const say = useKnownText();
+  const displayTitle = title.trim() || t("untitledMoment");
   // Display-only masking of socially-weighted words: the stored lyric is never
   // mutated — the card just doesn't broadcast them on discovery surfaces.
   const displayLyric = maskSensitiveLyric(lyricText.trim());
@@ -96,7 +100,7 @@ export function PunchlineCollectibleCard({
           <img
             className="punchline-card-art-img"
             src={artworkUrl}
-            alt={`Artwork for ${displayTitle}`}
+            alt={t("card.artworkAlt", { displayTitle })}
             loading={imageLoading}
             decoding={imageDecoding}
           />
@@ -141,27 +145,27 @@ export function PunchlineCollectibleCard({
           ) : null
         ) : !displayLyric ? (
           <p className="punchline-card-lyric is-placeholder">
-            Add the lyric to bring this moment to life.
+            {t("card.addLyric")}
           </p>
         ) : null}
 
         <div className="punchline-card-meta">
           <span className="punchline-card-edition">
-            {formatEditionLabel(editionSize)}
+            {say(formatEditionLabel(editionSize))}
           </span>
           <span className="punchline-card-price">
-            {formatPriceCents(priceCents)}
+            {say(formatPriceCents(priceCents))}
           </span>
         </div>
 
         {typeof collectedCount === "number" && (
           <div className="punchline-card-collected">
-            {collectedCount} collected
+            {t("collectedCount", { collectedCount })}
           </div>
         )}
 
-        <span className="punchline-card-rights" title={rightsLabel}>
-          {rightsLabel}
+        <span className="punchline-card-rights">
+          {rightsLabelText(rightsLabel, t)}
         </span>
       </div>
     </div>

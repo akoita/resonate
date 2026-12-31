@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ApiRequestError,
   deliverHeldCreditsNow,
@@ -14,7 +15,6 @@ import {
 import {
   formatMoney,
   formatWholeMoney,
-  priceNote,
   resolveBillingCurrency,
   type BillingCurrency,
 } from "../../lib/billingCurrency";
@@ -27,6 +27,8 @@ import {
 } from "../consent/deliveryConsent";
 import { Button } from "../ui/Button";
 import { BillingCurrencyChoice, useBillingCurrencyPreference } from "./BillingCurrencyChoice";
+import type { Translator } from "../../i18n/translator";
+import { activeLocale } from "../../i18n/format";
 
 type ToastFn = (toast: {
   type: "success" | "error" | "info" | "warning";
@@ -67,8 +69,8 @@ export function findReturnedPurchase(
 }
 
 /** A pack's name in a currency, for example "€10 credit pack". */
-export function creditPackLabel(pack: CreditPack, currency: BillingCurrency): string {
-  return `${formatWholeMoney(pack.prices[currency], currency)} credit pack`;
+export function creditPackLabel(pack: CreditPack, currency: BillingCurrency, t: Translator<"Billing">): string {
+  return t("pack.name", { wholeMoney: formatWholeMoney(pack.prices[currency], currency) });
 }
 
 /** The pack the checkout starts on: the server's default ($10). */
@@ -81,30 +83,30 @@ function formatDate(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  return date.toLocaleDateString(activeLocale(), { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 /** One purchase's status, in the buyer's words. */
-export function describeCreditPurchase(purchase: CreditPurchase): string {
+export function describeCreditPurchase(purchase: CreditPurchase, t: Translator<"Billing">): string {
   // #2596: a card dispute comes first, whatever the purchase's own status.
   if (purchase.dispute?.status === "open") {
     return purchase.status === "held"
-      ? "Payment disputed with your bank: on hold until the dispute is closed"
-      : `Payment disputed with your bank: ${formatCents(purchase.dispute.pausedCents)} of credits paused`;
+      ? t("purchase.disputed")
+      : t("purchase.disputedPaused", { cents: formatCents(purchase.dispute.pausedCents) });
   }
   if (purchase.dispute?.status === "lost") {
-    return `Refunded by your bank: ${formatCents(purchase.dispute.pausedCents)} of credits removed`;
+    return t("purchase.bankRefunded", { cents: formatCents(purchase.dispute.pausedCents) });
   }
   if (purchase.status === "held") {
     const date = formatDate(purchase.heldUntil);
-    return date ? `On hold until ${date}` : "On hold for 14 days";
+    return date ? t("purchase.heldUntil", { date }) : t("purchase.held14");
   }
-  if (purchase.status === "refunded") return "Refunded";
-  if (purchase.status === "needs_review") return "Payment received, under review";
+  if (purchase.status === "refunded") return t("purchase.refunded");
+  if (purchase.status === "needs_review") return t("purchase.review");
   if (purchase.refundedCreditsCents > 0) {
-    return `Added to your balance; ${formatCents(purchase.refundedCreditsCents)} refunded`;
+    return t("purchase.partRefunded", { cents: formatCents(purchase.refundedCreditsCents) });
   }
-  return "Added to your balance";
+  return t("purchase.added");
 }
 
 export type BuyCreditsViewProps = {
@@ -163,6 +165,8 @@ export function BuyCreditsView({
   onReleaseConfirm,
   onReleaseCancel,
 }: BuyCreditsViewProps) {
+  const t = useTranslations("Billing");
+  const tCommon = useTranslations("Common");
   const groupId = useId();
   const selected = state?.packs.find((pack) => pack.id === selectedPackId) ?? null;
   const consentComplete = isDeliveryConsentComplete(consent);
@@ -172,7 +176,7 @@ export function BuyCreditsView({
   return (
     <div className="buy-credits" aria-labelledby={`${groupId}-title`}>
       <h4 id={`${groupId}-title`} className="buy-credits-title">
-        Buy credits
+        {t("buy.title")}
       </h4>
 
       {returnNotice ? (
@@ -183,24 +187,24 @@ export function BuyCreditsView({
 
       {state?.available && state.testMode ? (
         <p className="plan-billing-test-mode">
-          <strong>Test mode.</strong> Credit purchases run in Stripe&rsquo;s test environment: no real card is charged.
+          {t.rich("buy.testMode", { strong: (chunks) => <strong>{chunks}</strong> })}
         </p>
       ) : null}
 
-      {kind === "loading" ? <p className="usage-muted-note">Loading credit packs…</p> : null}
+      {kind === "loading" ? <p className="usage-muted-note">{t("buy.loading")}</p> : null}
 
       {kind === "error" ? (
         <div className="usage-error" role="alert">
-          <p>Could not load the credit packs.</p>
+          <p>{t("buy.loadFailed")}</p>
           <Button variant="ghost" onClick={onRetry}>
-            Retry
+            {tCommon("retry")}
           </Button>
         </div>
       ) : null}
 
       {kind === "unavailable" ? (
         <p className="usage-muted-note">
-          Credit packs of $5, $10 and $25. Buying credits is not available on this server yet.
+          {t("buy.unavailable")}
         </p>
       ) : null}
 
@@ -212,7 +216,7 @@ export function BuyCreditsView({
             disabled={consentOpen || busy}
             onChange={onCurrencyChange}
           />
-          <div className="buy-credits-packs" role="radiogroup" aria-label="Credit pack">
+          <div className="buy-credits-packs" role="radiogroup" aria-label={t("pack.label")}>
             {state.packs.map((pack) => (
               <label key={pack.id} className="buy-credits-pack" data-selected={pack.id === selectedPackId}>
                 <input
@@ -223,31 +227,29 @@ export function BuyCreditsView({
                   onChange={() => onSelectPack?.(pack.id)}
                 />
                 <span className="buy-credits-pack-price">{formatMoney(pack.prices[currency], currency)}</span>
-                <span className="usage-muted-note">{formatCents(pack.creditsCents)} of credits</span>
+                <span className="usage-muted-note">{t("pack.credits", { cents: formatCents(pack.creditsCents) })}</span>
               </label>
             ))}
           </div>
           <p className="usage-muted-note">
-            {priceNote(currency)} Bought credits do not expire.
+            {t("buy.noExpiry", { priceNote: t(`priceNote.${currency}`) })}
           </p>
 
           {!state.contactEmailConfirmed ? (
             <p className="plan-billing-email-gate">
-              Buying credits needs a confirmed contact email: your receipts are sent there.{" "}
-              <a href="/settings?section=email">Add a contact email</a>
+              {t.rich("buy.needsEmail", { link: (chunks) => <a href="/settings?section=email">{chunks}</a> })}
             </p>
           ) : !consentOpen ? (
             <div className="plan-billing-actions">
               <Button onClick={onOpenConsent} disabled={!selected || busy}>
-                {selected ? `Buy ${formatMoney(selected.prices[currency], currency)} of credits` : "Choose a pack"}
+                {selected ? t("buy.buyAmount", { money: formatMoney(selected.prices[currency], currency) }) : t("buy.choose")}
               </Button>
             </div>
           ) : (
             <div className="buy-credits-consent">
               {selected ? (
                 <p>
-                  You chose the <strong>{creditPackLabel(selected, currency)}</strong>: {formatCents(selected.creditsCents)} of generation
-                  credits.
+                  {t.rich("buy.chosen", { creditPackLabel: creditPackLabel(selected, currency, t), cents: formatCents(selected.creditsCents), strong: (chunks) => <strong>{chunks}</strong> })}
                 </p>
               ) : null}
               <DeliveryConsentStep
@@ -258,10 +260,10 @@ export function BuyCreditsView({
               />
               <div className="plan-billing-actions">
                 <Button onClick={onContinue} disabled={!consentComplete || !selected || busy}>
-                  {busy ? "Opening checkout…" : "Continue to secure checkout"}
+                  {busy ? t("checkout.opening") : t("checkout.continue")}
                 </Button>
                 <Button variant="ghost" onClick={onBack} disabled={busy}>
-                  Back
+                  {t("checkout.back")}
                 </Button>
               </div>
             </div>
@@ -272,14 +274,13 @@ export function BuyCreditsView({
       {held.length ? (
         <div className="buy-credits-held">
           <p>
-            <strong>{formatCents(state?.heldCents ?? 0)} of credits on hold.</strong> You chose to keep your right to
-            withdraw, so these arrive in your balance automatically when the 14 days end.
+            {t.rich("held.title", { cents: formatCents(state?.heldCents ?? 0), strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
           <ul className="buy-credits-list">
             {held.map((purchase) => (
               <li key={purchase.id}>
                 <span>
-                  {purchase.label}: {describeCreditPurchase(purchase)}
+                  {purchase.label}: {describeCreditPurchase(purchase, t)}
                 </span>
                 {releaseId === purchase.id && state ? (
                   <div className="buy-credits-release">
@@ -293,14 +294,14 @@ export function BuyCreditsView({
                     </label>
                     <div className="plan-billing-actions">
                       <Button onClick={onReleaseConfirm} disabled={!releaseAcknowledged || busy}>
-                        {busy ? "Adding…" : "Add them to my balance now"}
+                        {busy ? t("held.adding") : t("held.addNow")}
                       </Button>
                       <Button variant="ghost" onClick={onReleaseCancel} disabled={busy}>
-                        Cancel
+                        {tCommon("cancel")}
                       </Button>
                     </div>
                     {!releaseAcknowledged ? (
-                      <p className="usage-muted-note">Tick the box to continue. Nothing is ticked for you.</p>
+                      <p className="usage-muted-note">{t("checkout.tick")}</p>
                     ) : null}
                   </div>
                 ) : (
@@ -309,7 +310,7 @@ export function BuyCreditsView({
                     onClick={() => onAskRelease?.(purchase.id)}
                     disabled={busy || Boolean(releaseId) || purchase.dispute?.status === "open"}
                   >
-                    Deliver now
+                    {t("held.deliver")}
                   </Button>
                 )}
               </li>
@@ -321,13 +322,13 @@ export function BuyCreditsView({
       {purchases.length ? (
         <div className="usage-history-scroll">
           <table className="usage-history-table">
-            <caption className="usage-muted-note">Your recent credit purchases</caption>
+            <caption className="usage-muted-note">{t("recent.title")}</caption>
             <thead>
               <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Pack</th>
-                <th scope="col">Status</th>
-                <th scope="col">Receipt reference</th>
+                <th scope="col">{t("column.date")}</th>
+                <th scope="col">{t("column.pack")}</th>
+                <th scope="col">{t("column.status")}</th>
+                <th scope="col">{t("column.receipt")}</th>
               </tr>
             </thead>
             <tbody>
@@ -335,7 +336,7 @@ export function BuyCreditsView({
                 <tr key={purchase.id}>
                   <td>{formatDate(purchase.paidAt) ?? "—"}</td>
                   <td>{purchase.label}</td>
-                  <td>{describeCreditPurchase(purchase)}</td>
+                  <td>{describeCreditPurchase(purchase, t)}</td>
                   <td>
                     <code>{purchase.receiptRef ?? "—"}</code>
                   </td>
@@ -356,8 +357,8 @@ function errorCode(error: unknown): string | null {
 }
 
 const RETURN_NOTICES = {
-  success: "Thanks! Stripe is confirming your payment; this can take a few seconds.",
-  cancel: "Checkout canceled. Nothing was charged.",
+  success: "return.payment",
+  cancel: "return.canceled",
 } as const;
 
 /** How often, and how many times, the state is re-read after a successful checkout. */
@@ -387,6 +388,7 @@ export function BuyCreditsSection({
   currencyPreference?: BillingCurrency | null;
   onCurrencyChange?: (currency: BillingCurrency) => void;
 }) {
+  const t = useTranslations("Billing");
   const [ownPreference, setOwnPreference] = useBillingCurrencyPreference();
   const preference = currencyPreference !== undefined ? currencyPreference : ownPreference;
   const changeCurrency = onCurrencyChange ?? setOwnPreference;
@@ -428,7 +430,7 @@ export function BuyCreditsSection({
     url.searchParams.delete("credits");
     url.searchParams.delete("credits_session");
     window.history.replaceState(null, "", url.toString());
-    setReturnNotice(RETURN_NOTICES[returned.result]);
+    setReturnNotice(t(RETURN_NOTICES[returned.result]));
     if (returned.result === "cancel") return;
     const returnedAt = Date.now();
     let tries = 0;
@@ -440,19 +442,17 @@ export function BuyCreditsSection({
       if (latest) {
         setReturnNotice(
           latest.status === "held"
-            ? `Payment confirmed. As you chose, your credits are held${
-                formatDate(latest.heldUntil) ? ` until ${formatDate(latest.heldUntil)}` : " for 14 days"
-              }, then added to your balance.`
+            ? t("return.held", { isDate: (formatDate(latest.heldUntil)) ? "yes" : "no", date: formatDate(latest.heldUntil) ?? "" })
             : latest.status === "needs_review"
-              ? "Payment received. We are reviewing it before adding the credits."
-              : "Payment confirmed. Your credits are in your balance.",
+              ? t("return.review")
+              : t("return.done"),
         );
         return;
       }
       if (tries < CONFIRM_POLL_TRIES) {
         pollRef.current = setTimeout(poll, CONFIRM_POLL_MS);
       } else {
-        setReturnNotice("Stripe has not confirmed your payment yet. Refresh in a minute to see your credits.");
+        setReturnNotice(t("return.notYet"));
       }
     };
     void poll();
@@ -460,7 +460,7 @@ export function BuyCreditsSection({
       if (pollRef.current) clearTimeout(pollRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read the return once per token.
-  }, [token]);
+  }, [token, t]);
 
   const currency = resolveBillingCurrency(state?.currencies ?? ["usd"], preference);
 
@@ -483,15 +483,15 @@ export function BuyCreditsSection({
       const code = errorCode(err);
       const message =
         code === "contact_email_required"
-          ? "Confirm a contact email in Settings → Email first."
+          ? t("error.email")
           : code === "consent_text_outdated"
-            ? "The delivery terms changed. Read them again and choose."
+            ? t("error.terms")
             : code === "billing_unavailable"
-              ? "Buying credits is not available on this server yet."
+              ? t("error.unavailable")
               : code === "currency_unavailable"
-                ? "Prices in this currency are not available yet. Reload and try again."
-                : "Could not open the checkout. Please try again.";
-      addToast({ type: "error", title: "Checkout not started", message });
+                ? t("error.currency")
+                : t("error.checkout");
+      addToast({ type: "error", title: t("checkout.notStarted"), message });
       setConsent(INITIAL_DELIVERY_CONSENT);
       void load();
     }
@@ -509,20 +509,20 @@ export function BuyCreditsSection({
       setReleaseId(null);
       setReleaseAcknowledged(false);
       onCreditsChanged?.();
-      addToast({ type: "success", title: "Credits added", message: "Your held credits are in your balance now." });
+      addToast({ type: "success", title: t("held.added.title"), message: t("held.added.message") });
     } catch (err) {
       const code = errorCode(err);
       addToast({
         type: "error",
-        title: "Credits not added",
+        title: t("held.failed.title"),
         message:
           code === "consent_text_outdated"
-            ? "The delivery terms changed. Read them again and confirm."
+            ? t("held.failed.terms")
             : code === "credit_purchase_not_held"
-              ? "These credits are not on hold any more."
+              ? t("held.failed.notHeld")
               : code === "credit_purchase_disputed"
-                ? "This payment is disputed with your bank, so its credits stay on hold until the dispute is closed."
-              : "Could not add the credits. Nothing changed; try again.",
+                ? t("held.failed.disputed")
+              : t("held.failed.message"),
       });
       setReleaseAcknowledged(false);
       void load();

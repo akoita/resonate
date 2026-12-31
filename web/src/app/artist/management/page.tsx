@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import { useToast } from "../../../components/ui/Toast";
@@ -23,15 +24,17 @@ import {
   type MyManagement,
   type ResourceManagementAccess,
 } from "../../../lib/api";
+import type { Translator } from "../../../i18n/translator";
+import { useKnownText } from "../../../i18n/CatalogProvider";
 
 type OwnedResource = { kind: "artist" | "release"; id: string; name: string };
 
-const RELEASE_SCOPES: { value: ManagementScope; label: string }[] = [
-  { value: "CATALOG_READ", label: "View managed release" },
-  { value: "CATALOG_METADATA", label: "Edit release title" },
-  { value: "CATALOG_MEDIA", label: "Replace release artwork" },
-  { value: "TRACK_METADATA", label: "Edit track titles and explicit labels" },
-  { value: "TRACK_AUDIO", label: "Replace track audio" },
+const RELEASE_SCOPES: { value: ManagementScope; labelKey: Parameters<Translator<"ArtistAccess">>[0] }[] = [
+  { value: "CATALOG_READ", labelKey: "scope.viewManaged" },
+  { value: "CATALOG_METADATA", labelKey: "scope.editTitle" },
+  { value: "CATALOG_MEDIA", labelKey: "scope.replaceReleaseArtwork" },
+  { value: "TRACK_METADATA", labelKey: "scope.editTracks" },
+  { value: "TRACK_AUDIO", labelKey: "scope.replaceAudio" },
 ];
 
 type ManagementFormState = {
@@ -57,6 +60,11 @@ const EMPTY_MANAGEMENT_FORM: ManagementFormState = {
 };
 
 export default function ArtistManagementPage() {
+  const t = useTranslations("ArtistAccess");
+  const locale = useLocale();
+  const say = useKnownText();
+  const tArtistClaim = useTranslations("ArtistClaim");
+  const tCommon = useTranslations("Common");
   const { token, userId } = useAuth();
   const sessionScope = useMemo(() => token ? Symbol(userId ?? "management-session") : null, [token, userId]);
   const currentScopeRef = useRef(sessionScope);
@@ -189,11 +197,11 @@ export default function ArtistManagementPage() {
           scope: requestScope,
           transfers: previous.scope === requestScope ? previous.transfers : [],
           loading: false,
-          error: reason instanceof Error ? reason.message : "Unable to load accepted transfers.",
+          error: reason instanceof Error ? reason.message : t("error.transfers"),
         }));
       }
     }
-  }, [sessionScope, token]);
+  }, [sessionScope, token, t]);
 
   const refresh = useCallback(async () => {
     if (!token || !sessionScope || currentScopeRef.current !== sessionScope) return;
@@ -216,13 +224,13 @@ export default function ArtistManagementPage() {
           scope: requestScope,
           data: previous.scope === requestScope ? previous.data : null,
           loading: false,
-          error: reason instanceof Error ? reason.message : "Unable to load management access.",
+          error: reason instanceof Error ? reason.message : t("error.access"),
         }));
       }
       throw reason;
     }
     await refreshRecoveryTransfers();
-  }, [refreshRecoveryTransfers, sessionScope, token]);
+  }, [refreshRecoveryTransfers, sessionScope, token, t]);
 
   useEffect(() => {
     if (!token || !sessionScope) {
@@ -283,8 +291,8 @@ export default function ArtistManagementPage() {
       if (currentScopeRef.current !== requestScope) return;
       addToast({
         type: "error",
-        title: "Management request failed",
-        message: reason instanceof Error ? reason.message : "Please try again.",
+        title: t("error.request"),
+        message: reason instanceof Error ? reason.message : t("error.tryAgain"),
       });
     } finally {
       if (currentScopeRef.current === requestScope) setBusy(false);
@@ -301,7 +309,7 @@ export default function ArtistManagementPage() {
       ...(selected.kind === "artist" ? { artistId: selected.id } : { releaseId: selected.id }),
       scopes: chosenScopes,
       ...(inviteExpiresAt ? { expiresAt: new Date(inviteExpiresAt).toISOString() } : {}),
-    }), "Invitation sent");
+    }), t("done.invited"));
   };
 
   const editGrant = (grant: ResourceManagementAccess["grants"][number]) => {
@@ -318,13 +326,13 @@ export default function ArtistManagementPage() {
     const expiryChanged = editedExpiresAt !== (grant.expiresAt ? toLocalDateTime(grant.expiresAt) : "");
     if (!scopeChanged && !expiryChanged) return;
     if (expiryChanged && !editedExpiresAt) {
-      addToast({ type: "error", title: "Choose an expiry", message: "Access can only be shortened here." });
+      addToast({ type: "error", title: t("chooseExpiry"), message: t("onlyShorten") });
       return;
     }
     void run(() => narrowManagementGrant(token, grant.id, {
       ...(scopeChanged ? { scopes: editedScopes } : {}),
       ...(expiryChanged ? { expiresAt: new Date(editedExpiresAt).toISOString() } : {}),
-    }), "Access updated");
+    }), t("done.updated"));
   };
 
   const transfer = () => {
@@ -334,7 +342,7 @@ export default function ArtistManagementPage() {
       ...(selected.kind === "artist"
         ? { artistId: selected.id }
         : allReleases ? { allManagedReleases: true } : { releaseIds: [selected.id] }),
-    }), "Transfer invitation sent");
+    }), t("done.transferSent"));
   };
 
   const submitRecoveryRequest = (event: React.FormEvent, transfer: ManagementTransferRecovery) => {
@@ -348,7 +356,7 @@ export default function ArtistManagementPage() {
     if (trimmedEvidence.length < 20 || trimmedEvidence.length > 4000) {
       setRecoveryRequestErrors((previous) => ({
         ...previous,
-        [transfer.id]: "Evidence must be between 20 and 4,000 characters.",
+        [transfer.id]: tArtistClaim("error.length"),
       }));
       return;
     }
@@ -364,14 +372,14 @@ export default function ArtistManagementPage() {
         setRecoveryEvidence((previous) => ({ ...previous, [transfer.id]: "" }));
         addToast({
           type: "success",
-          title: "Review requested",
-          message: "An operator will review the evidence. Management will not change automatically.",
+          title: t("done.review"),
+          message: t("done.reviewBody"),
         });
       } catch (reason) {
         if (currentScopeRef.current !== requestScope) return;
-        const message = reason instanceof Error ? reason.message : "Unable to request a recovery review.";
+        const message = reason instanceof Error ? reason.message : t("error.recovery");
         setRecoveryRequestErrors((previous) => ({ ...previous, [transfer.id]: message }));
-        addToast({ type: "error", title: "Recovery request failed", message });
+        addToast({ type: "error", title: t("error.recoveryTitle"), message });
       } finally {
         if (currentScopeRef.current === requestScope) setSubmittingRecoverySnapshot({ scope: requestScope, transferId: null });
       }
@@ -379,76 +387,76 @@ export default function ArtistManagementPage() {
   };
 
   return (
-    <AuthGate title="Sign in to manage artist access.">
+    <AuthGate title={t("signIn")}>
       <main className="analytics-container" style={{ padding: "12px 0 64px" }}>
         <header className="analytics-header-section">
-          <p className="artist-analytics-eyebrow">Artist management</p>
-          <h1>Profiles and releases</h1>
-          <p className="analytics-muted">Request access to a credited artist profile, or invite someone to manage a profile or release you control. Access requires review or acceptance. Credits, rights, and payouts stay separate.</p>
+          <p className="artist-analytics-eyebrow">{t("kicker")}</p>
+          <h1>{t("title")}</h1>
+          <p className="analytics-muted">{t("lead")}</p>
         </header>
 
         {token && <ArtistClaimCenter key={token} token={token} />}
 
-        {loading && <p role="status">Loading management access…</p>}
-        {error && <p role="alert">{error} <button type="button" onClick={() => void refresh()}>Try again</button></p>}
+        {loading && <p role="status">{t("loading")}</p>}
+        {error && <p role="alert">{say(error)} <button type="button" onClick={() => void refresh()}>{t("tryAgain")}</button></p>}
         {!loading && data && <>
           <section className="glass-panel" style={{ padding: 24, marginBottom: 24 }} aria-labelledby="pending-heading">
-            <h2 id="pending-heading">Requests for you</h2>
-            {data.pendingGrants.length === 0 && data.pendingTransfers.length === 0 && <p className="analytics-muted">No invitations waiting for you.</p>}
+            <h2 id="pending-heading">{t("requests")}</h2>
+            {data.pendingGrants.length === 0 && data.pendingTransfers.length === 0 && <p className="analytics-muted">{t("noRequests")}</p>}
             {data.pendingGrants.map((grant) => <div key={grant.id} className="artist-management-row">
-              <div><strong>{grant.resourceName ?? "Management invitation"}</strong><p className="analytics-muted">{grant.scopes.map(scopeLabel).join(", ")}</p></div>
+              <div><strong>{grant.resourceName ?? t("invitation")}</strong><p className="analytics-muted">{grant.scopes.map((scope) => scopeLabel(scope, t)).join(", ")}</p></div>
               <div className="artist-management-actions">
-                <button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementGrant(token, grant.id, "accept"), "Access accepted")}>Accept</button>
-                <button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementGrant(token, grant.id, "decline"), "Invitation declined")}>Decline</button>
+                <button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementGrant(token, grant.id, "accept"), t("done.accepted"))}>{t("accept")}</button>
+                <button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementGrant(token, grant.id, "decline"), t("done.declined"))}>{t("decline")}</button>
               </div>
             </div>)}
             {data.pendingTransfers.map((transfer) => <div key={transfer.id} className="artist-management-row">
-              <div><strong>{transfer.resourceType === "artist_profile" ? "Profile" : "Release"} management transfer</strong>
+              <div><strong>{t("transferOf", { isResourceType: (transfer.resourceType === "artist_profile") ? "yes" : "no" })}</strong>
                 <ul className="artist-management-resource-list">{transfer.resources?.map((resource) => <li key={resource.id}>{resource.name}</li>)}</ul>
-                <p className="analytics-muted">{transfer.resourceIds.length} {transfer.resourceIds.length === 1 ? "resource" : "resources"} · existing manager invitations end · rights and payouts stay separate</p>
+                <p className="analytics-muted">{t("transferMeta", { count: transfer.resourceIds.length })}</p>
               </div>
               <div className="artist-management-actions">
-                <button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementTransfer(token, transfer.id, "accept"), "Transfer accepted")}>Accept</button>
-                <button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementTransfer(token, transfer.id, "decline"), "Transfer declined")}>Decline</button>
+                <button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementTransfer(token, transfer.id, "accept"), t("done.transferAccepted"))}>{t("accept")}</button>
+                <button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementTransfer(token, transfer.id, "decline"), t("done.transferDeclined"))}>{t("decline")}</button>
               </div>
             </div>)}
           </section>
 
           <section className="glass-panel" style={{ padding: 24, marginBottom: 24 }} aria-labelledby="accepted-transfers-heading">
-            <h2 id="accepted-transfers-heading">Accepted management transfers</h2>
+            <h2 id="accepted-transfers-heading">{t("acceptedTransfers")}</h2>
             <p className="analytics-muted">
-              You can request an operator review for an eligible transfer you proposed. Submitting evidence does not automatically reverse management access. Credits, rights, and payouts do not move through this process.
+              {t("acceptedLead")}
             </p>
-            {recoveryLoading && <p role="status">Loading accepted transfers…</p>}
-            {recoveryError && <p role="alert">{recoveryError} <button type="button" onClick={() => void refreshRecoveryTransfers()}>Try again</button></p>}
-            {!recoveryLoading && !recoveryError && recoveryTransfers.length === 0 && <p className="analytics-muted">No accepted transfers are available for review.</p>}
+            {recoveryLoading && <p role="status">{t("loadingTransfers")}</p>}
+            {recoveryError && <p role="alert">{recoveryError} <button type="button" onClick={() => void refreshRecoveryTransfers()}>{t("tryAgain")}</button></p>}
+            {!recoveryLoading && !recoveryError && recoveryTransfers.length === 0 && <p className="analytics-muted">{t("noTransfers")}</p>}
             {!recoveryLoading && !recoveryError && recoveryTransfers.map((acceptedTransfer) => {
               const resourceNames = acceptedTransfer.resources.map((resource) => resource.name);
               const status = acceptedTransfer.recovery?.status;
               const canRequest = canRequestManagementTransferRecovery(acceptedTransfer);
               const statusMessage = status === "pending"
-                ? "A recovery request is pending operator review."
+                ? t("recovery.pending")
                 : status === "approved"
-                  ? "An operator approved the recovery request."
+                  ? t("recovery.approved")
                   : status === "rejected"
-                    ? "An operator rejected the recovery request."
+                    ? t("recovery.rejected")
                     : null;
               return (
                 <div key={acceptedTransfer.id} className="artist-management-row accepted-transfer-recovery">
                   <div>
-                    <strong>{acceptedTransfer.resourceType === "artist_profile" ? "Profile" : "Release"} management transfer</strong>
+                    <strong>{t("transferOf", { isResourceType: (acceptedTransfer.resourceType === "artist_profile") ? "yes" : "no" })}</strong>
                     <ul className="artist-management-resource-list">
                       {resourceNames.map((name, index) => <li key={`${acceptedTransfer.resourceIds[index] ?? name}-${index}`}>{name}</li>)}
                     </ul>
                     <p className="analytics-muted">{acceptedTransfer.acceptedAt
-                      ? `Accepted ${new Date(acceptedTransfer.acceptedAt).toLocaleString()}`
-                      : "Acceptance time unavailable"}</p>
+                      ? t("acceptedOn", { value: new Date(acceptedTransfer.acceptedAt).toLocaleString(locale) })
+                      : t("acceptedUnknown")}</p>
                     {statusMessage && <p className="analytics-muted" role="status">
-                      {statusMessage}{acceptedTransfer.recovery?.reviewedAt ? ` Reviewed ${new Date(acceptedTransfer.recovery.reviewedAt).toLocaleString()}.` : ""}
+                      {statusMessage}{acceptedTransfer.recovery?.reviewedAt ? t("reviewedOn", { value: new Date(acceptedTransfer.recovery.reviewedAt).toLocaleString(locale) }) : ""}
                     </p>}
                     {canRequest ? <form className="artist-management-form" onSubmit={(event) => submitRecoveryRequest(event, acceptedTransfer)}>
-                      {status === "rejected" && <p className="analytics-muted">You may submit new evidence while this transfer remains eligible.</p>}
-                      <label className="artist-management-field">Evidence for operator review
+                      {status === "rejected" && <p className="analytics-muted">{t("newEvidence")}</p>}
+                      <label className="artist-management-field">{t("evidence")}
                         <textarea
                           required
                           minLength={20}
@@ -459,12 +467,12 @@ export default function ArtistManagementPage() {
                           aria-describedby={`recovery-evidence-hint-${acceptedTransfer.id}`}
                         />
                       </label>
-                      <p id={`recovery-evidence-hint-${acceptedTransfer.id}`} className="analytics-muted">Provide 20 to 4,000 characters. An operator reviews the request; this is not an automatic reversion.</p>
+                      <p id={`recovery-evidence-hint-${acceptedTransfer.id}`} className="analytics-muted">{t("evidenceHint")}</p>
                       {recoveryRequestErrors[acceptedTransfer.id] && <p role="alert">{recoveryRequestErrors[acceptedTransfer.id]}</p>}
                       <button type="submit" disabled={submittingRecoveryTransferId === acceptedTransfer.id}>
-                        {submittingRecoveryTransferId === acceptedTransfer.id ? "Sending request…" : "Request operator review"}
+                        {submittingRecoveryTransferId === acceptedTransfer.id ? t("sending") : t("requestReview")}
                       </button>
-                    </form> : (!statusMessage || status === "rejected") && <p className="analytics-muted">This transfer is not currently eligible for another operator review request.</p>}
+                    </form> : (!statusMessage || status === "rejected") && <p className="analytics-muted">{t("notEligible")}</p>}
                   </div>
                 </div>
               );
@@ -472,84 +480,84 @@ export default function ArtistManagementPage() {
           </section>
 
           <section className="glass-panel" style={{ padding: 24, marginBottom: 24 }} aria-labelledby="owned-heading">
-            <h2 id="owned-heading">What you manage</h2>
-            {resources.length === 0 && <p className="analytics-muted">You do not currently own management of a profile or release.</p>}
-            {resources.length > 0 && <label className="artist-management-field">Choose a resource
+            <h2 id="owned-heading">{t("yours")}</h2>
+            {resources.length === 0 && <p className="analytics-muted">{t("none")}</p>}
+            {resources.length > 0 && <label className="artist-management-field">{t("choose")}
               <select value={selectedKey} onChange={(event) => { setSelectedKey(event.target.value); setAccess(null); setAllReleases(false); }}>
-                <option value="">Select a profile or release</option>
+                <option value="">{t("select")}</option>
                 {resources.map((resource) => <option key={`${resource.kind}:${resource.id}`} value={`${resource.kind}:${resource.id}`}>
-                  {resource.kind === "artist" ? "Profile" : "Release"}: {resource.name}
+                  {resource.kind === "artist" ? t("profile") : t("release")}: {resource.name}
                 </option>)}
               </select>
             </label>}
 
             {selected && <>
-              <p className="analytics-muted">Invitations grant only the selected permissions. A release invitation does not grant access to other releases by the same artist.</p>
+              <p className="analytics-muted">{t("invitationScope")}</p>
               <form onSubmit={invite} className="artist-management-form">
-                <label className="artist-management-field">Recipient account email
-                  <input type="email" required value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} placeholder="manager@example.com" />
+                <label className="artist-management-field">{t("email")}
+                  <input type="email" required value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} placeholder={t("emailPlaceholder")} />
                 </label>
-                {selected.kind === "artist" ? <p>Profile details only</p> : <fieldset>
-                  <legend>Release permissions</legend>
+                {selected.kind === "artist" ? <p>{t("profileOnly")}</p> : <fieldset>
+                  <legend>{t("permissions")}</legend>
                   {RELEASE_SCOPES.map((scope) => <label key={scope.value} className="artist-management-checkbox">
                     <input type="checkbox" checked={scopes.includes(scope.value)} onChange={(event) => setScopes((previous) => event.target.checked ? [...previous, scope.value] : previous.filter((item) => item !== scope.value))} />
-                    {scope.label}
+                    {t(scope.labelKey)}
                   </label>)}
                 </fieldset>}
-                <label className="artist-management-field">Access expires (optional)
+                <label className="artist-management-field">{t("expires")}
                   <input type="datetime-local" value={inviteExpiresAt} onChange={(event) => setInviteExpiresAt(event.target.value)} min={toLocalDateTime(new Date().toISOString())} />
                 </label>
-                <button type="submit" disabled={busy || (selected.kind === "release" && scopes.length === 0)}>Send invitation</button>
+                <button type="submit" disabled={busy || (selected.kind === "release" && scopes.length === 0)}>{t("send")}</button>
               </form>
 
               <div className="artist-management-transfer">
-                <h3>Transfer management</h3>
-                <p className="analytics-muted">The recipient must accept. Your management access and existing manager invitations for that resource end then. This does not move rights or payouts.</p>
+                <h3>{t("transfer")}</h3>
+                <p className="analytics-muted">{t("transferBody")}</p>
                 {selected.kind === "release" && <label className="artist-management-checkbox">
                   <input type="checkbox" checked={allReleases} onChange={(event) => setAllReleases(event.target.checked)} />
-                  Transfer all releases I currently manage
+                  {t("transferAll")}
                 </label>}
-                <button type="button" disabled={busy || !recipientEmail.trim()} onClick={transfer}>Invite transfer</button>
+                <button type="button" disabled={busy || !recipientEmail.trim()} onClick={transfer}>{t("transferSend")}</button>
               </div>
 
               {access?.currentUserAccess.isOwner && <div className="artist-management-grants">
-                <h3>Access history for {selected.name}</h3>
-                {access.grants.length === 0 && <p className="analytics-muted">No invitations yet.</p>}
+                <h3>{t("history", { name: selected.name })}</h3>
+                {access.grants.length === 0 && <p className="analytics-muted">{t("noInvitations")}</p>}
                 {access.grants.map((grant) => {
                   const expired = !!grant.expiresAt && new Date(grant.expiresAt).getTime() <= Date.now();
                   return <div key={grant.id} className="artist-management-row">
-                  <div><strong>{grant.granteeEmail ?? "Invited account"}</strong><p className="analytics-muted">{expired && grant.status === "active" ? "expired" : grant.status} · {grant.scopes.map(scopeLabel).join(", ")}{grant.expiresAt ? ` · Expires ${new Date(grant.expiresAt).toLocaleString()}` : " · No expiry"}</p>
+                  <div><strong>{grant.granteeEmail ?? t("invitedAccount")}</strong><p className="analytics-muted">{expired && grant.status === "active" ? t("status.expired") : grantStatus(grant.status, t)} · {grant.scopes.map((scope) => scopeLabel(scope, t)).join(", ")}{grant.expiresAt ? t("expiresOn", { value: new Date(grant.expiresAt).toLocaleString(locale) }) : t("noExpiry")}</p>
                     {editingGrantId === grant.id && <form className="artist-management-form" onSubmit={(event) => saveGrant(event, grant)}>
-                      <fieldset><legend>Keep permissions</legend>
-                        {(selected.kind === "artist" ? [{ value: "PROFILE_EDIT" as ManagementScope, label: "Profile details" }] : RELEASE_SCOPES)
+                      <fieldset><legend>{t("keep")}</legend>
+                        {(selected.kind === "artist" ? [{ value: "PROFILE_EDIT" as ManagementScope, labelKey: "scope.profile" as const }] : RELEASE_SCOPES)
                           .filter((scope) => grant.scopes.includes(scope.value))
-                          .map((scope) => <label key={scope.value} className="artist-management-checkbox"><input type="checkbox" checked={editedScopes.includes(scope.value)} onChange={(event) => setEditedScopes((previous) => event.target.checked ? [...previous, scope.value] : previous.filter((item) => item !== scope.value))} />{scope.label}</label>)}
+                          .map((scope) => <label key={scope.value} className="artist-management-checkbox"><input type="checkbox" checked={editedScopes.includes(scope.value)} onChange={(event) => setEditedScopes((previous) => event.target.checked ? [...previous, scope.value] : previous.filter((item) => item !== scope.value))} />{t(scope.labelKey)}</label>)}
                       </fieldset>
-                      <label className="artist-management-field">End access on or before current expiry
+                      <label className="artist-management-field">{t("endBy")}
                         <input type="datetime-local" value={editedExpiresAt} onChange={(event) => setEditedExpiresAt(event.target.value)} min={toLocalDateTime(new Date().toISOString())} max={grant.expiresAt ? toLocalDateTime(grant.expiresAt) : undefined} />
                       </label>
-                      <p className="analytics-muted">Pending invitations for this manager and resource will end. To add permissions or extend access, send a new invitation. To remove all access, revoke it.</p>
-                      <div className="artist-management-actions"><button type="submit" disabled={busy || editedScopes.length === 0}>Save access</button><button type="button" onClick={() => setEditingGrantId(null)}>Cancel</button></div>
+                      <p className="analytics-muted">{t("editNote")}</p>
+                      <div className="artist-management-actions"><button type="submit" disabled={busy || editedScopes.length === 0}>{t("save")}</button><button type="button" onClick={() => setEditingGrantId(null)}>{tCommon("cancel")}</button></div>
                     </form>}
                   </div>
-                  {(grant.status === "pending" || grant.status === "active") && <div className="artist-management-actions">{grant.status === "active" && !expired && <button type="button" disabled={busy} onClick={() => editGrant(grant)}>Edit access</button>}<button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementGrant(token, grant.id, "revoke"), "Access revoked")}>Revoke</button></div>}
+                  {(grant.status === "pending" || grant.status === "active") && <div className="artist-management-actions">{grant.status === "active" && !expired && <button type="button" disabled={busy} onClick={() => editGrant(grant)}>{t("edit")}</button>}<button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementGrant(token, grant.id, "revoke"), t("done.revoked"))}>{t("revoke")}</button></div>}
                 </div>;})}
               </div>}
             </>}
           </section>
 
-          {data.outgoingTransfers.length > 0 && <section className="glass-panel" style={{ padding: 24, marginBottom: 24 }} aria-label="Transfers you sent">
-            <h2>Transfers you sent</h2>
+          {data.outgoingTransfers.length > 0 && <section className="glass-panel" style={{ padding: 24, marginBottom: 24 }} aria-label={t("sent")}>
+            <h2>{t("sent")}</h2>
             {data.outgoingTransfers.map((transfer) => <div key={transfer.id} className="artist-management-row">
-              <div><strong>{transfer.recipientEmail ?? "Recipient"}</strong><p className="analytics-muted">{transfer.resources?.map((resource) => resource.name).join(", ") || `${transfer.resourceIds.length} resources`} pending</p></div>
-              <button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementTransfer(token, transfer.id, "cancel"), "Transfer cancelled")}>Cancel</button>
+              <div><strong>{transfer.recipientEmail ?? t("recipient")}</strong><p className="analytics-muted">{t("pendingTransfer", { map: transfer.resources?.map((resource) => resource.name).join(", ") || t("resourceCount", { count: transfer.resourceIds.length }) })}</p></div>
+              <button type="button" disabled={busy} onClick={() => token && void run(() => respondToManagementTransfer(token, transfer.id, "cancel"), t("done.cancelled"))}>{tCommon("cancel")}</button>
             </div>)}
           </section>}
 
-          {(data.managedArtists.length > 0 || data.managedReleases.length > 0) && <section className="glass-panel" style={{ padding: 24 }} aria-label="Delegated access">
-            <h2>Access delegated to you</h2>
-            {data.managedArtists.map((artist) => <p key={artist.id}><Link href={`/artist/${encodeURIComponent(artist.id)}`}>{artist.name}</Link> <span className="analytics-muted">· profile edit{artist.source === "approved_claim" ? " · approved claim" : ""}</span></p>)}
-            {data.managedReleases.map((release) => <p key={release.id}><Link href={`/release/${encodeURIComponent(release.id)}`}>{release.title}</Link> <span className="analytics-muted">· {release.scopes?.map(scopeLabel).join(", ")}</span></p>)}
+          {(data.managedArtists.length > 0 || data.managedReleases.length > 0) && <section className="glass-panel" style={{ padding: 24 }} aria-label={t("delegatedLabel")}>
+            <h2>{t("delegated")}</h2>
+            {data.managedArtists.map((artist) => <p key={artist.id}><Link href={`/artist/${encodeURIComponent(artist.id)}`}>{artist.name}</Link> <span className="analytics-muted">{t("profileEdit", { isSource: (artist.source === "approved_claim") ? "yes" : "no" })}</span></p>)}
+            {data.managedReleases.map((release) => <p key={release.id}><Link href={`/release/${encodeURIComponent(release.id)}`}>{release.title}</Link> <span className="analytics-muted">· {release.scopes?.map((scope) => scopeLabel(scope, t)).join(", ")}</span></p>)}
           </section>}
         </>}
         <style jsx>{`
@@ -560,13 +568,13 @@ export default function ArtistManagementPage() {
           .artist-management-actions { display: flex; gap: 8px; }
           .artist-management-form { display: grid; gap: 16px; max-width: 560px; margin: 18px 0; }
           .artist-management-field { display: grid; gap: 8px; max-width: 560px; }
-          .artist-management-field input, .artist-management-field select, .artist-management-field textarea { width: 100%; min-height: 44px; border-radius: 10px; padding: 10px; color: var(--r-on-surface); background: var(--r-surface-container, #252430); border: 1px solid rgba(255,255,255,.2); font: inherit; }
+          .artist-management-field input, .artist-management-field select, .artist-management-field textarea { width: 100%; min-height: 44px; border-radius: 10px; padding: 10px; color: var(--r-on-surface); background: var(--r-surface-container, #2B2B2B); border: 1px solid rgba(255,255,255,.2); font: inherit; }
           .artist-management-form fieldset { display: grid; gap: 3px; border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: 8px 14px 12px; margin: 0; }
           .artist-management-form legend { color: var(--r-on-surface); padding: 0 5px; font-weight: 600; }
           .artist-management-checkbox { display: flex; align-items: center; gap: 10px; min-height: 42px; }
           .artist-management-checkbox input { width: 18px; height: 18px; }
           .artist-management-transfer, .artist-management-grants { border-top: 1px solid rgba(255,255,255,.1); margin-top: 24px; padding-top: 18px; }
-          button { min-height: 44px; padding: 9px 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); color: var(--r-on-surface); background: var(--r-surface-container, #252430); cursor: pointer; }
+          button { min-height: 44px; padding: 9px 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); color: var(--r-on-surface); background: var(--r-surface-container, #2B2B2B); cursor: pointer; }
           button:disabled { opacity: .5; cursor: not-allowed; }
           @media (max-width: 640px) { .artist-management-row { align-items: stretch; flex-direction: column; } .artist-management-actions { flex-wrap: wrap; } }
         `}</style>
@@ -575,14 +583,28 @@ export default function ArtistManagementPage() {
   );
 }
 
-function scopeLabel(scope: ManagementScope) {
+function grantStatus(status: string, t: Translator<"ArtistAccess">) {
+  switch (status) {
+    case "pending":
+    case "active":
+    case "expired":
+    case "declined":
+    case "revoked":
+    case "superseded":
+      return t(`status.${status}`);
+    default:
+      return status;
+  }
+}
+
+function scopeLabel(scope: ManagementScope, t: Translator<"ArtistAccess">) {
   return {
-    PROFILE_EDIT: "Profile details",
-    CATALOG_READ: "View release",
-    CATALOG_METADATA: "Edit release title",
-    CATALOG_MEDIA: "Replace artwork",
-    TRACK_METADATA: "Edit track details",
-    TRACK_AUDIO: "Replace track audio",
+    PROFILE_EDIT: t("scope.profile"),
+    CATALOG_READ: t("scope.view"),
+    CATALOG_METADATA: t("scope.editTitle"),
+    CATALOG_MEDIA: t("scope.replaceArtwork"),
+    TRACK_METADATA: t("scope.editTrackDetails"),
+    TRACK_AUDIO: t("scope.replaceAudio"),
   }[scope];
 }
 

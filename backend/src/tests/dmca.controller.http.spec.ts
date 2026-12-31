@@ -11,7 +11,7 @@ import request from "supertest";
 import {
   BadRequestException,
   ForbiddenException,
-  INestApplication,
+  type INestApplication,
   NotFoundException,
 } from "@nestjs/common";
 import { DmcaController } from "../modules/dmca/dmca.controller";

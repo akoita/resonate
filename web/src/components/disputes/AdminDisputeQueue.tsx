@@ -7,6 +7,9 @@ import { formatStakeAmount } from "../../lib/stakeConstants";
 import { useAuth } from "../auth/AuthProvider";
 import { useWebSockets, type ReleaseRightsRequestUpdate } from "../../hooks/useWebSockets";
 import {
+  listPendingDisputes,
+  markDisputeUnderReview,
+  resolveDispute,
   listPendingTrustedSourceLinkRequests,
   listPendingReleaseRightsUpgradeRequests,
   reviewTrustedSourceLinkRequest,
@@ -16,6 +19,7 @@ import {
   type TrustedSourceLinkRequestRecord,
   type TrustedSourceTrustLevel,
 } from "../../lib/api";
+import { AdminStepUpCancelledError, withAdminStepUp } from "../../lib/adminStepUp";
 import {
   RIGHTS_VERIFICATION_COPY,
   normalizeRightsVerificationState,
@@ -26,6 +30,7 @@ import {
   formatRightsEvidenceVerificationStatusLabel,
   getRightsEvidenceVerificationTone,
 } from "../../lib/rightsEvidence";
+import { activeLocale } from "../../i18n/format";
 
 interface Dispute {
   id: string;
@@ -121,7 +126,7 @@ function PriorityBadge({ createdAt }: { createdAt: string }) {
 const statusColorMap: Record<string, string> = {
   filed: "#f59e0b",
   evidence: "#3b82f6",
-  review: "#8b5cf6",
+  review: "#D4D4D4",
   appealed: "#f97316",
 };
 
@@ -207,12 +212,13 @@ function compactUrlLabel(value?: string | null) {
 }
 
 export default function AdminDisputeQueue() {
-  const { token } = useAuth();
+  const { token, role, signMessage } = useAuth();
   const { addToast } = useToast();
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [rightsRequests, setRightsRequests] = useState<ReleaseRightsUpgradeRequestRecord[]>([]);
   const [trustedSourceRequests, setTrustedSourceRequests] = useState<TrustedSourceLinkRequestRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [expandedEvidence, setExpandedEvidence] = useState<Set<string>>(new Set());
   const [confirmAction, setConfirmAction] = useState<{ id: string; outcome: string } | null>(null);
@@ -222,15 +228,18 @@ export default function AdminDisputeQueue() {
       setLoading(true);
     }
     try {
-      const [disputeRes, pendingRights, pendingTrustedSources] = await Promise.all([
-        fetch("/api/metadata/disputes/pending?limit=50"),
+      const [pendingDisputes, pendingRights, pendingTrustedSources] = await Promise.all([
+        token ? listPendingDisputes<Dispute>(token) : [],
         token ? listPendingReleaseRightsUpgradeRequests(token, 50) : Promise.resolve([]),
         token ? listPendingTrustedSourceLinkRequests(token, 50) : Promise.resolve([]),
       ]);
 
-      if (disputeRes.ok) setDisputes(await disputeRes.json());
+      setDisputes(pendingDisputes);
       setRightsRequests(pendingRights);
       setTrustedSourceRequests(pendingTrustedSources);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       if (!options?.silent) {
         setLoading(false);
@@ -334,29 +343,31 @@ export default function AdminDisputeQueue() {
     }
   };
 
-  const markUnderReview = async (id: string) => {
+  const updateDispute = async (id: string, update: (token: string) => Promise<unknown>) => {
+    if (!token) return;
     setActionLoading(id);
     try {
-      await fetch(`/api/metadata/disputes/${id}/review`, { method: "PATCH" });
-      await fetchPending();
-    } finally {
+      await update(token);
+    } catch (error) {
       setActionLoading(null);
+      if (error instanceof AdminStepUpCancelledError) return;
+      addToast({
+        type: "error",
+        title: "Nothing changed",
+        message: error instanceof Error ? error.message : "The dispute could not be updated. Please try again.",
+      });
+      return;
     }
+    // A failed refresh shows its own message; the update itself is saved.
+    await fetchPending({ silent: true });
+    setActionLoading(null);
   };
 
-  const resolve = async (id: string, outcome: string) => {
-    setActionLoading(id);
-    try {
-      await fetch(`/api/metadata/disputes/${id}/resolve`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ outcome }),
-      });
-      await fetchPending();
-    } finally {
-      setActionLoading(null);
-    }
-  };
+  const markUnderReview = (id: string) => updateDispute(id, (session) => markDisputeUnderReview(session, id));
+  const resolve = (id: string, outcome: string) =>
+    updateDispute(id, (session) =>
+      withAdminStepUp({ token: session, signMessage }, (proof) => resolveDispute(session, id, outcome, proof)),
+    );
 
   const handleConfirm = async () => {
     if (!confirmAction) return;
@@ -374,6 +385,15 @@ export default function AdminDisputeQueue() {
       return next;
     });
   };
+
+  // Operators reach the address, but everything here answers admins only.
+  if (role && role !== "admin") {
+    return (
+      <div style={containerStyle}>
+        <p>This page is for admins.</p>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -426,7 +446,7 @@ export default function AdminDisputeQueue() {
       <div style={headerStyle}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-            <div style={{ color: "#7c5cff" }}><IconTool /></div>
+            <div style={{ color: "var(--r-on-surface-variant)" }}><IconTool /></div>
             <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>
               Admin Dispute Queue
             </h1>
@@ -434,18 +454,27 @@ export default function AdminDisputeQueue() {
               {disputes.length + rightsRequests.length + trustedSourceRequests.length} pending
             </span>
           </div>
-          <p style={{ margin: 0, fontSize: "13px", color: "rgba(255,255,255,0.4)" }}>
+          <p style={{ margin: 0, fontSize: "13px", color: "var(--r-on-surface-muted)" }}>
             Review pending content disputes, release-rights upgrades, and trusted-source links
           </p>
         </div>
       </div>
+
+      {loadFailed && (
+        <p role="alert" style={{ margin: "0 0 20px", color: "var(--r-on-surface)" }}>
+          The queue could not be loaded, so it may be out of date.{" "}
+          <button type="button" className="adq-action-btn" style={actionBtnStyle} onClick={() => void fetchPending()}>
+            Try again
+          </button>
+        </p>
+      )}
 
       {trustedSourceRequests.length > 0 && (
         <section style={{ marginBottom: "26px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", gap: "12px" }}>
             <div>
               <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 700 }}>Trusted Source Requests</h2>
-              <p style={{ margin: "4px 0 0", fontSize: "12px", color: "rgba(255,255,255,0.42)" }}>
+              <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--r-on-surface-muted)" }}>
                 Proof-of-control requests that can upgrade an artist into the trusted-source account path.
               </p>
             </div>
@@ -478,7 +507,7 @@ export default function AdminDisputeQueue() {
                     </div>
                   </div>
                   <span style={{ fontSize: "12px", opacity: 0.35, whiteSpace: "nowrap" }}>
-                    {new Date(request.createdAt).toLocaleDateString()}
+                    {new Date(request.createdAt).toLocaleDateString(activeLocale())}
                   </span>
                 </div>
 
@@ -488,7 +517,7 @@ export default function AdminDisputeQueue() {
                     <span style={{ fontSize: "13px", fontWeight: 700, color: "rgba(255,255,255,0.84)" }}>
                       {request.sourceName}
                     </span>
-                    <span style={{ fontSize: "11px", fontFamily: "monospace", color: "rgba(255,255,255,0.42)" }}>
+                    <span style={{ fontSize: "11px", fontFamily: "monospace", color: "var(--r-on-surface-muted)" }}>
                       {request.sourceKey}
                     </span>
                     {request.trustedSource?.domain && (
@@ -520,7 +549,7 @@ export default function AdminDisputeQueue() {
                   <div style={{ marginTop: "14px", display: "flex", flexDirection: "column", gap: "10px" }}>
                     <div>
                       <div style={sectionLabelStyle}>Evidence packet</div>
-                      <div style={{ marginTop: "4px", fontSize: "12px", lineHeight: 1.45, color: "rgba(255,255,255,0.45)" }}>
+                      <div style={{ marginTop: "4px", fontSize: "12px", lineHeight: 1.45, color: "var(--r-on-surface-muted)" }}>
                         {SUBMITTED_RIGHTS_EVIDENCE_COPY}
                       </div>
                     </div>
@@ -531,12 +560,12 @@ export default function AdminDisputeQueue() {
                             <span style={{ ...badgeStyle, borderColor: "rgba(56,189,248,0.25)", color: "#38bdf8", background: "rgba(56,189,248,0.06)" }}>
                               {bundle.purpose.replaceAll("_", " ")}
                             </span>
-                            <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.42)" }}>
+                            <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
                               Submitted by {bundle.submittedByRole}
                             </span>
                           </div>
-                          <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.32)" }}>
-                            {new Date(bundle.createdAt).toLocaleString()}
+                          <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
+                            {new Date(bundle.createdAt).toLocaleString(activeLocale())}
                           </span>
                         </div>
 
@@ -597,7 +626,7 @@ export default function AdminDisputeQueue() {
                         className="adq-action-btn"
                         onClick={() => reviewTrustedSourceRequest(request.id, "under_review", "Trusted-source proof is under operator review.")}
                         disabled={actionLoading === request.id}
-                        style={{ ...actionBtnStyle, borderColor: "rgba(139,92,246,0.3)", color: "#8b5cf6", background: "rgba(139,92,246,0.06)" }}
+                        style={{ ...actionBtnStyle, borderColor: "rgba(255, 255, 255, 0.15)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}
                       >
                         {actionLoading === request.id ? "..." : "Under Review"}
                       </button>
@@ -650,25 +679,25 @@ export default function AdminDisputeQueue() {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
             <div>
               <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 700 }}>Release Rights Requests</h2>
-              <p style={{ margin: "4px 0 0", fontSize: "12px", color: "rgba(255,255,255,0.42)" }}>
+              <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--r-on-surface-muted)" }}>
                 Creator submissions requesting marketplace access for restricted releases.
               </p>
             </div>
-            <span style={{ ...pendingBadgeStyle, background: "rgba(124,92,255,0.12)", color: "#a78bfa" }}>
+            <span style={{ ...pendingBadgeStyle, background: "rgba(255, 255, 255, 0.06)", color: "var(--r-primary-soft)" }}>
               {rightsRequests.length} requests
             </span>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
             {rightsRequests.map((request) => (
-              <div key={request.id} className="adq-card" style={{ ...cardStyle, borderLeftColor: "#a78bfa" }}>
+              <div key={request.id} className="adq-card" style={{ ...cardStyle, borderLeftColor: "rgba(255, 255, 255, 0.55)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "6px" }}>
                       <span style={{ fontWeight: 700, fontSize: "14px" }}>
                         {request.release?.title || request.releaseId}
                       </span>
-                      <span style={{ ...badgeStyle, borderColor: "#a78bfa", color: "#a78bfa" }}>
+                      <span style={{ ...badgeStyle, borderColor: "rgba(255, 255, 255, 0.55)", color: "var(--r-primary-soft)" }}>
                         {formatRightsUpgradeStatusLabel(request.status)}
                       </span>
                     </div>
@@ -677,7 +706,7 @@ export default function AdminDisputeQueue() {
                         {request.currentRouteAtSubmission?.replaceAll("_", " ") || "unknown"}
                       </span>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
-                      <span style={{ ...routeChipStyle, borderColor: "rgba(124,92,255,0.25)", color: "#a78bfa" }}>
+                      <span style={{ ...routeChipStyle, borderColor: "rgba(255, 255, 255, 0.13)", color: "var(--r-primary-soft)" }}>
                         {request.requestedRoute.replaceAll("_", " ")}
                       </span>
                       {shouldShowDerivedRightsState(request.derivedRightsReviewState || request.derivedRightsVerificationStatus) && (() => {
@@ -700,7 +729,7 @@ export default function AdminDisputeQueue() {
                     </div>
                   </div>
                   <span style={{ fontSize: "12px", opacity: 0.35, whiteSpace: "nowrap" }}>
-                    {new Date(request.createdAt).toLocaleDateString()}
+                    {new Date(request.createdAt).toLocaleDateString(activeLocale())}
                   </span>
                 </div>
 
@@ -726,7 +755,7 @@ export default function AdminDisputeQueue() {
                   <div style={{ marginTop: "14px", display: "flex", flexDirection: "column", gap: "10px" }}>
                     <div>
                       <div style={sectionLabelStyle}>Evidence packet</div>
-                      <div style={{ marginTop: "4px", fontSize: "12px", lineHeight: 1.45, color: "rgba(255,255,255,0.45)" }}>
+                      <div style={{ marginTop: "4px", fontSize: "12px", lineHeight: 1.45, color: "var(--r-on-surface-muted)" }}>
                         {SUBMITTED_RIGHTS_EVIDENCE_COPY}
                       </div>
                     </div>
@@ -734,16 +763,16 @@ export default function AdminDisputeQueue() {
                       <div key={bundle.id} style={evidenceBundleStyle}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                            <span style={{ ...badgeStyle, borderColor: "rgba(167,139,250,0.25)", color: "#a78bfa", background: "rgba(167,139,250,0.06)" }}>
+                            <span style={{ ...badgeStyle, borderColor: "rgba(255, 255, 255, 0.13)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}>
                               {bundle.purpose.replaceAll("_", " ")}
                             </span>
-                            <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.42)" }}>
+                            <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
                               Submitted by {bundle.submittedByRole}
                               {bundle.submittedByAddress ? ` ${bundle.submittedByAddress.slice(0, 6)}...${bundle.submittedByAddress.slice(-4)}` : ""}
                             </span>
                           </div>
-                          <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.32)" }}>
-                            {new Date(bundle.createdAt).toLocaleString()}
+                          <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
+                            {new Date(bundle.createdAt).toLocaleString(activeLocale())}
                           </span>
                         </div>
 
@@ -764,7 +793,7 @@ export default function AdminDisputeQueue() {
                               >
                                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                                   <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                                    <span style={{ ...badgeStyle, borderColor: "rgba(167,139,250,0.25)", color: "#a78bfa", background: "rgba(167,139,250,0.06)" }}>
+                                    <span style={{ ...badgeStyle, borderColor: "rgba(255, 255, 255, 0.13)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}>
                                       {formatRightsEvidenceKindLabel(evidence.kind)}
                                     </span>
                                     <span style={{ ...badgeStyle, ...verificationTone }}>
@@ -817,7 +846,7 @@ export default function AdminDisputeQueue() {
                                     <div style={evidenceMetaItemStyle}>
                                       <span style={evidenceMetaLabelStyle}>Published</span>
                                       <span style={evidenceMetaValueStyle}>
-                                        {new Date(evidence.publicationDate).toLocaleDateString()}
+                                        {new Date(evidence.publicationDate).toLocaleDateString(activeLocale())}
                                       </span>
                                     </div>
                                   )}
@@ -881,7 +910,7 @@ export default function AdminDisputeQueue() {
                         className="adq-action-btn"
                         onClick={() => reviewRightsRequest(request.id, "under_review")}
                         disabled={actionLoading === request.id}
-                        style={{ ...actionBtnStyle, borderColor: "rgba(139,92,246,0.3)", color: "#8b5cf6", background: "rgba(139,92,246,0.06)" }}
+                        style={{ ...actionBtnStyle, borderColor: "rgba(255, 255, 255, 0.15)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}
                       >
                         {actionLoading === request.id ? "..." : "Under Review"}
                       </button>
@@ -973,8 +1002,8 @@ export default function AdminDisputeQueue() {
           }}>
             <IconCheckCircle />
           </div>
-          <div style={{ fontSize: "16px", fontWeight: 600, color: "rgba(255,255,255,0.5)" }}>Queue cleared</div>
-          <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.3)" }}>No disputes or rights reviews require attention right now</div>
+          <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--r-on-surface-muted)" }}>Queue cleared</div>
+          <div style={{ fontSize: "13px", color: "var(--r-on-surface-muted)" }}>No disputes or rights reviews require attention right now</div>
         </div>
       ) : disputes.length > 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
@@ -1000,7 +1029,7 @@ export default function AdminDisputeQueue() {
                     <PriorityBadge createdAt={d.createdAt} />
                   </div>
                   <span style={{ fontSize: "12px", opacity: 0.35, whiteSpace: "nowrap" }}>
-                    {new Date(d.createdAt).toLocaleDateString()}
+                    {new Date(d.createdAt).toLocaleDateString(activeLocale())}
                   </span>
                 </div>
 
@@ -1094,7 +1123,7 @@ export default function AdminDisputeQueue() {
                         className="adq-action-btn"
                         onClick={() => markUnderReview(d.id)}
                         disabled={actionLoading === d.id}
-                        style={{ ...actionBtnStyle, borderColor: "rgba(139,92,246,0.3)", color: "#8b5cf6", background: "rgba(139,92,246,0.06)" }}
+                        style={{ ...actionBtnStyle, borderColor: "rgba(255, 255, 255, 0.15)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}
                       >
                         {actionLoading === d.id ? "..." : "Mark Under Review"}
                       </button>
@@ -1189,7 +1218,7 @@ const sectionLabelStyle: React.CSSProperties = {
   fontSize: "11px",
   textTransform: "uppercase",
   letterSpacing: "0.08em",
-  color: "rgba(255,255,255,0.42)",
+  color: "var(--r-on-surface-muted)",
   fontWeight: 600,
 };
 
@@ -1248,7 +1277,7 @@ const evidenceMetaLabelStyle: React.CSSProperties = {
   fontSize: "10px",
   textTransform: "uppercase",
   letterSpacing: "0.06em",
-  color: "rgba(255,255,255,0.36)",
+  color: "var(--r-on-surface-muted)",
 };
 
 const evidenceMetaValueStyle: React.CSSProperties = {
@@ -1296,7 +1325,7 @@ const expandBtnStyle: React.CSSProperties = {
   borderRadius: "6px",
   padding: "2px 10px",
   fontSize: "11px",
-  color: "rgba(255,255,255,0.5)",
+  color: "var(--r-on-surface-muted)",
   cursor: "pointer",
   transition: "all 0.15s",
 };
@@ -1345,7 +1374,7 @@ const actionGroupLabelStyle: React.CSSProperties = {
   fontWeight: 700,
   textTransform: "uppercase",
   letterSpacing: "0.1em",
-  color: "rgba(255,255,255,0.28)",
+  color: "var(--r-on-surface-muted)",
 };
 
 const actionBtnStyle: React.CSSProperties = {

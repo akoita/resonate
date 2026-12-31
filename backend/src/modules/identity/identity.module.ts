@@ -1,9 +1,7 @@
-import { Module, forwardRef } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Erc4337Client } from "./erc4337/erc4337_client";
 import { KernelAccountService } from "./kernel_account.service";
-import { SessionKeyService } from "./session_key.service";
-import { ZeroDevSessionKeyService } from "./zerodev_session_key.service";
 import { PaymasterService } from "./paymaster.service";
 import { PersonalDataResolverService } from "./personal_data_resolver.service";
 import { WalletController } from "./wallet.controller";
@@ -13,15 +11,12 @@ import { LocalWalletProvider } from "./wallet_providers/local_wallet_provider";
 import { WalletProviderRegistry } from "./wallet_provider_registry";
 import { AuthModule } from "../auth/auth.module";
 import { SharedModule } from "../shared/shared.module";
-import { AgentsModule } from "../agents/agents.module";
 
 @Module({
-  imports: [SharedModule, forwardRef(() => AgentsModule)],
+  imports: [SharedModule],
   controllers: [WalletController],
   providers: [
     WalletService,
-    SessionKeyService,
-    ZeroDevSessionKeyService,
     LocalWalletProvider,
     Erc4337WalletProvider,
     WalletProviderRegistry,
@@ -42,8 +37,6 @@ import { AgentsModule } from "../agents/agents.module";
   ],
   exports: [
     WalletService,
-    SessionKeyService,
-    ZeroDevSessionKeyService,
     WalletProviderRegistry,
     PaymasterService,
     Erc4337Client,

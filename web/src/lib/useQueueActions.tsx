@@ -9,6 +9,7 @@ import type { LocalTrack } from "./localLibrary";
 import type { ContextMenuItem } from "../components/ui/ContextMenu";
 import type { ActionMenuItem } from "../components/ui/TrackActionMenu";
 import { AddToQueueIcon, PlayNextIcon, RepeatIcon } from "../components/ui/MenuIcons";
+import { useTranslations } from "next-intl";
 
 /**
  * Queueing, in one place, for every surface that lists a track.
@@ -19,6 +20,7 @@ import { AddToQueueIcon, PlayNextIcon, RepeatIcon } from "../components/ui/MenuI
  * they are looking at it, and be told the same thing each time.
  */
 export function useQueueActions() {
+  const t = useTranslations("Queue");
   const { addTracksToQueue, playTracksNext } = usePlayer();
   const { addToast } = useToast();
   const setTrackForRepeats = useUIStore((state) => state.setTrackForRepeats);
@@ -37,22 +39,22 @@ export function useQueueActions() {
   /** Right-click / long-press menu entries. */
   const contextMenuItems = useCallback(
     (tracks: LocalTrack | LocalTrack[]): ContextMenuItem[] => [
-      { label: "Play Next", icon: <PlayNextIcon />, onClick: () => queue(tracks, "next") },
-      { label: "Add to Queue", icon: <AddToQueueIcon />, onClick: () => queue(tracks, "queue") },
+      { label: t("playNextMenu"), icon: <PlayNextIcon />, onClick: () => queue(tracks, "next") },
+      { label: t("addMenu"), icon: <AddToQueueIcon />, onClick: () => queue(tracks, "queue") },
       // Repeats are per track, so the entry only appears for a single track.
-      ...(Array.isArray(tracks) ? [] : [{ label: "Set Repeats…", icon: <RepeatIcon />, onClick: () => setTrackForRepeats(tracks) }]),
+      ...(Array.isArray(tracks) ? [] : [{ label: t("setRepeatsMenu"), icon: <RepeatIcon />, onClick: () => setTrackForRepeats(tracks) }]),
     ],
-    [queue, setTrackForRepeats],
+    [queue, setTrackForRepeats, t],
   );
 
   /** Entries for the ⋮ overflow menu used on release and browse rows. */
   const actionMenuItems = useCallback(
     (tracks: LocalTrack | LocalTrack[]): ActionMenuItem[] => [
-      { label: "Play next", icon: <PlayNextIcon />, onClick: () => queue(tracks, "next") },
-      { label: "Add to queue", icon: <AddToQueueIcon />, onClick: () => queue(tracks, "queue") },
-      ...(Array.isArray(tracks) ? [] : [{ label: "Set repeats…", icon: <RepeatIcon />, onClick: () => setTrackForRepeats(tracks) }]),
+      { label: t("playNext"), icon: <PlayNextIcon />, onClick: () => queue(tracks, "next") },
+      { label: t("add"), icon: <AddToQueueIcon />, onClick: () => queue(tracks, "queue") },
+      ...(Array.isArray(tracks) ? [] : [{ label: t("setRepeats"), icon: <RepeatIcon />, onClick: () => setTrackForRepeats(tracks) }]),
     ],
-    [queue, setTrackForRepeats],
+    [queue, setTrackForRepeats, t],
   );
 
   return useMemo(

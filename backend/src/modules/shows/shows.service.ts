@@ -1,3 +1,4 @@
+import { ARTIST_ACCOUNT_WHERE } from "../artist/creator-profile";
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import { createHash, randomUUID } from "crypto";
 import { createPublicClient, http, parseAbi, type Address } from "viem";
@@ -15,7 +16,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { auditRef } from "../admin_audit/admin_audit.interceptor";
-import { AnalyticsGeoDimension } from "../analytics/analytics_event";
+import { type AnalyticsGeoDimension } from "../analytics/analytics_event";
 import { pseudonymousAnalyticsActorId } from "../analytics/analytics_identity";
 import { AnalyticsInstrumentationService } from "../analytics/analytics_instrumentation.service";
 import { ANALYTICS_CONSENT_POLICY_VERSION } from "../analytics/analytics_consent.service";
@@ -3496,7 +3497,7 @@ export class ShowsService {
   }
 
   private async resolveActorArtistProfile(actor: Actor) {
-    const artist = await prisma.artist.findUnique({ where: { userId: actor.userId } });
+    const artist = await prisma.artist.findFirst({ where: { userId: actor.userId, ...ARTIST_ACCOUNT_WHERE } });
     if (!artist) {
       throw new ForbiddenException("Artist profile or operator role is required");
     }

@@ -750,6 +750,40 @@ export function requiresSeedEvidence(scope: AgentRequestScope | undefined | null
   return scope?.seeded === true && !constrainsCatalog(withoutSeedEvidence(scope));
 }
 
+/** The 0..1 energy each requested band aims at when nothing in the catalog has it. */
+export const ENERGY_TARGET: Record<AgentSessionEnergy, number> = { low: 0, medium: 0.5, high: 1 };
+
+/** The bands one step from the requested energy; never the opposite one. */
+export function neighbouringEnergies(energy: AgentSessionEnergy): AgentSessionEnergy[] {
+  return energy === "medium" ? ["low", "high"] : ["medium"];
+}
+
+/**
+ * True when tracks near the requested energy may stand in for it: the request
+ * sets an energy with no genre, seed or tempo. A tempo is a precise ask, so
+ * nothing stands in for it.
+ */
+export function allowsNearestEnergy(scope: AgentRequestScope | undefined): boolean {
+  return !!scope && scope.softGated && scope.request.energy !== null && !hasTempo(scope.request.bpm);
+}
+
+/**
+ * How far a tier C pick is from the requested energy, when it is a fair
+ * stand-in: its MEASURED energy is one band away. Undefined when it is not. A
+ * stand-in stays tier C, so it is still marked and still counts as unmet
+ * demand (ADR-TE-4).
+ */
+export function nearestEnergyDistance(
+  scope: AgentRequestScope,
+  pick: AgentRequestCoveragePick,
+  measuredEnergy: number | undefined,
+): number | undefined {
+  const requested = scope.request.energy;
+  if (!allowsNearestEnergy(scope) || requested === null || measuredEnergy === undefined) return undefined;
+  if (!isEnergy(pick.energyBand) || !neighbouringEnergies(requested).includes(pick.energyBand)) return undefined;
+  return Math.abs(measuredEnergy - ENERGY_TARGET[requested]);
+}
+
 /** Whether a pick belongs to the request: any tier but C. This is what the player's "Outside your request" mark reads. */
 export function tierMatchesRequest(tier: RequestTier): boolean {
   return tier !== "C";

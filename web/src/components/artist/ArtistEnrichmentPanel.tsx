@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   getArtistEnrichmentCandidates,
   getArtistEnrichmentSuggestions,
@@ -16,24 +17,20 @@ import {
   type ArtistProfileFormState,
 } from "../../lib/artistProfileForm";
 import { Button } from "../ui/Button";
+import type { Translator } from "../../i18n/translator";
 
-const FIELD_LABELS: Record<ArtistEnrichmentField, string> = {
-  imageUrl: "Image URL",
-  summary: "Bio",
-  website: "Website",
-  ...ARTIST_SOCIAL_LINK_LABELS,
-};
+type EnrichmentText = Translator<"ArtistEnrichment">;
 
-const CONFIDENCE_LABELS: Record<ArtistEnrichmentSuggestion["confidence"], string> = {
-  high: "High confidence",
-  medium: "Medium confidence",
-  low: "Low confidence",
-};
+/** Our own fields are worded per language; the social networks keep their names. */
+function fieldLabel(field: ArtistEnrichmentField, t: EnrichmentText): string {
+  if (field === "imageUrl" || field === "summary" || field === "website") return t(`field.${field}`);
+  return ARTIST_SOCIAL_LINK_LABELS[field];
+}
 
 const SUMMARY_MAX = 2000;
 const CURRENT_SUMMARY_PREVIEW = 120;
 
-const STEPS = ["Choose artist", "Review fields", "Save profile"] as const;
+const STEPS = ["step.choose", "step.review", "step.save"] as const;
 
 type Props = {
   artistId: string;
@@ -74,8 +71,8 @@ function currentPreview(field: ArtistEnrichmentField, value: string): string {
   return `${trimmed.slice(0, CURRENT_SUMMARY_PREVIEW).trimEnd()}…`;
 }
 
-function joinLabels(fields: readonly ArtistEnrichmentField[]): string {
-  return fields.map((field) => FIELD_LABELS[field]).join(", ");
+function joinLabels(fields: readonly ArtistEnrichmentField[], t: EnrichmentText): string {
+  return fields.map((field) => fieldLabel(field, t)).join(", ");
 }
 
 function SparkleIcon() {
@@ -107,6 +104,7 @@ function StatusIcon({ kind }: { kind: "error" | "warning" | "success" }) {
 }
 
 function SourceLink({ href, label }: { href: string; label: string }) {
+  const t = useTranslations("ArtistEnrichment");
   return (
     <a
       className="artist-enrichment-source"
@@ -117,12 +115,14 @@ function SourceLink({ href, label }: { href: string; label: string }) {
     >
       {label}
       <ExternalIcon />
-      <span className="visually-hidden"> (opens in a new tab)</span>
+      <span className="visually-hidden">{" "}{t("newTab")}</span>
     </a>
   );
 }
 
 export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props) {
+  const t = useTranslations("ArtistEnrichment");
+  const tErrorDetails = useTranslations("ErrorDetails");
   const idPrefix = useId();
   const requestRef = useRef(0);
   const [open, setOpen] = useState(false);
@@ -162,7 +162,7 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
     } catch (cause) {
       if (request !== requestRef.current) return;
       setError({
-        message: cause instanceof Error ? cause.message : "Could not search public artist profiles. Try again.",
+        message: cause instanceof Error ? cause.message : t("error.search"),
         retry: "search",
       });
     } finally {
@@ -189,7 +189,7 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
     } catch (cause) {
       if (request !== requestRef.current) return;
       setError({
-        message: cause instanceof Error ? cause.message : "Could not prepare suggestions. Try again.",
+        message: cause instanceof Error ? cause.message : t("error.prepare"),
         retry: "prepare",
       });
     } finally {
@@ -259,15 +259,15 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
       const invalid = skipped.filter((field) => !needsConfirmation.includes(field));
       const parts: string[] = [];
       if (needsConfirmation.length === 1) {
-        const label = FIELD_LABELS[needsConfirmation[0]];
-        parts.push(`${label} already has a value. Tick “Replace my existing ${label.toLowerCase()}” to overwrite it, or unselect ${label}.`);
+        const label = fieldLabel(needsConfirmation[0], t);
+        parts.push(t("hasValue", { label, label2: label.toLowerCase() }));
       } else if (needsConfirmation.length > 1) {
-        parts.push(`${joinLabels(needsConfirmation)} already have values. Tick their “Replace my existing” boxes to overwrite them, or unselect them.`);
+        parts.push(t("haveValues", { joinLabels: joinLabels(needsConfirmation, t) }));
       }
       if (invalid.length) {
-        parts.push(`Check ${joinLabels(invalid)}: the value is empty or is not a valid address for that field.`);
+        parts.push(t("checkValues", { joinLabels: joinLabels(invalid, t) }));
       }
-      setError({ message: `Nothing was added yet. ${parts.join(" ")}` });
+      setError({ message: t("nothingAdded", { parts: parts.join(" ") }) });
       return;
     }
     setError(null);
@@ -283,12 +283,12 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
         <div className="artist-enrichment-invite-main">
           <span className="artist-enrichment-invite-icon"><SparkleIcon /></span>
           <div className="artist-enrichment-invite-text">
-            <strong>Fill in your profile from public sources</strong>
-            <p>Find links, a reusable photo, and an AI-drafted bio from MusicBrainz and Wikidata. You review everything before saving.</p>
+            <strong>{t("title")}</strong>
+            <p>{t("lead")}</p>
           </div>
         </div>
         <Button type="button" variant="ghost" className="artist-enrichment-invite-btn" onClick={start}>
-          Find suggestions
+          {t("find")}
         </Button>
       </div>
     );
@@ -301,24 +301,24 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
   const selectedCount = result ? result.suggestions.filter((item) => selected.has(item.field)).length : 0;
   const allSelected = result ? result.suggestions.length > 0 && selectedCount === result.suggestions.length : false;
   const statusText = operation === "search"
-    ? "Searching public music databases…"
-    : operation === "prepare" ? "Preparing suggestions…" : "";
+    ? t("searching")
+    : operation === "prepare" ? t("preparing") : "";
 
   return (
     <section className="artist-enrichment" aria-labelledby={headingId}>
       <div className="artist-enrichment-header">
         <h2 id={headingId} className="artist-enrichment-title">
           <SparkleIcon />
-          Profile suggestions
+          {t("suggestions")}
         </h2>
-        <button type="button" className="artist-enrichment-close" aria-label="Close suggestions" onClick={close}>
+        <button type="button" className="artist-enrichment-close" aria-label={t("close")} onClick={close}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
             <path fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
       </div>
 
-      <ol className="artist-enrichment-steps" aria-label="Progress">
+      <ol className="artist-enrichment-steps" aria-label={t("progress")}>
         {STEPS.map((label, index) => {
           const number = index + 1;
           const state = number < step ? "is-done" : number === step ? "is-current" : "is-upcoming";
@@ -331,14 +331,14 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
                   </svg>
                 ) : number}
               </span>
-              <span className="artist-enrichment-step-label">{label}</span>
+              <span className="artist-enrichment-step-label">{t(label)}</span>
             </li>
           );
         })}
       </ol>
 
       {step === 1 && !showEmptyState && (
-        <p className="artist-enrichment-hint">Artists can share a name — check the details before choosing.</p>
+        <p className="artist-enrichment-hint">{t("sameName")}</p>
       )}
 
       <p className="artist-enrichment-live" role="status" aria-live="polite">{statusText}</p>
@@ -348,7 +348,7 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
           <StatusIcon kind="error" />
           <p className="artist-enrichment-error">{error.message}</p>
           <Button type="button" variant="ghost" className="artist-enrichment-compact-btn" onClick={retry} disabled={busy}>
-            Try again
+            {t("tryAgain")}
           </Button>
         </div>
       )}
@@ -367,22 +367,22 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
 
       {showEmptyState && (
         <div className="artist-enrichment-empty">
-          <strong className="artist-enrichment-empty-title">{dismissed ? "No match selected" : "No matches found"}</strong>
+          <strong className="artist-enrichment-empty-title">{dismissed ? t("noneSelected") : t("noneFound")}</strong>
           <p>
             {dismissed
-              ? "You can keep editing your profile by hand. Nothing has changed."
-              : "No public profiles matched this artist name. You can keep editing by hand."}
+              ? t("keepEditing")
+              : t("noMatch")}
           </p>
           <div className="artist-enrichment-actions">
-            <Button type="button" onClick={() => void search()}>Search again</Button>
-            <Button type="button" variant="ghost" onClick={close}>Close</Button>
+            <Button type="button" onClick={() => void search()}>{t("searchAgain")}</Button>
+            <Button type="button" variant="ghost" onClick={close}>{tErrorDetails("close")}</Button>
           </div>
         </div>
       )}
 
       {showCandidates && candidates && (
         <div className="artist-enrichment-candidates">
-          <div className="artist-enrichment-candidate-list" role="radiogroup" aria-label="Matching public artists">
+          <div className="artist-enrichment-candidate-list" role="radiogroup" aria-label={t("matching")}>
             {candidates.map((candidate) => {
               const meta = candidateMeta(candidate);
               const source = safeSourceUrl(candidate.sourceUrl);
@@ -399,7 +399,7 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
                     <span className="artist-enrichment-candidate-top">
                       <strong className="artist-enrichment-name">{candidate.name}</strong>
                       {typeof candidate.score === "number" && (
-                        <span className="artist-enrichment-pill is-match">{Math.round(candidate.score)}% match</span>
+                        <span className="artist-enrichment-pill is-match">{t("score", { score: Math.round(candidate.score) })}</span>
                       )}
                     </span>
                     {meta && <span className="artist-enrichment-meta">{meta}</span>}
@@ -410,8 +410,8 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
             })}
           </div>
           <div className="artist-enrichment-actions">
-            <Button type="button" onClick={() => void prepare()} disabled={!candidateId || busy}>Review suggestions</Button>
-            <Button type="button" variant="ghost" onClick={() => setDismissed(true)} disabled={busy}>None of these match</Button>
+            <Button type="button" onClick={() => void prepare()} disabled={!candidateId || busy}>{t("review")}</Button>
+            <Button type="button" variant="ghost" onClick={() => setDismissed(true)} disabled={busy}>{t("noneMatch")}</Button>
           </div>
         </div>
       )}
@@ -421,13 +421,13 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
           <StatusIcon kind="success" />
           <div className="artist-enrichment-success-text" role="status">
             <strong>
-              Added {appliedFields.length} {appliedFields.length === 1 ? "field" : "fields"} to your form: {joinLabels(appliedFields)}.
+              {t("added", { count: appliedFields.length, joinLabels: joinLabels(appliedFields, t) })}
             </strong>
-            <p>Review them below, then choose Save changes to publish.</p>
+            <p>{t("reviewBelow")}</p>
           </div>
           <div className="artist-enrichment-actions">
-            <Button type="button" onClick={close}>Done</Button>
-            <Button type="button" variant="ghost" onClick={() => setAppliedFields(null)}>Back to suggestions</Button>
+            <Button type="button" onClick={close}>{t("done")}</Button>
+            <Button type="button" variant="ghost" onClick={() => setAppliedFields(null)}>{t("back")}</Button>
           </div>
         </div>
       )}
@@ -436,7 +436,7 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
         <div className="artist-enrichment-review">
           <div className="artist-enrichment-selected">
             <div className="artist-enrichment-selected-text">
-              <span className="artist-enrichment-eyebrow">Selected artist</span>
+              <span className="artist-enrichment-eyebrow">{t("selected")}</span>
               <strong className="artist-enrichment-name">{result.candidate.name}</strong>
               {candidateMeta(result.candidate) && <span className="artist-enrichment-meta">{candidateMeta(result.candidate)}</span>}
               {safeSourceUrl(result.candidate.sourceUrl) && (
@@ -444,7 +444,7 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
               )}
             </div>
             <Button type="button" variant="ghost" className="artist-enrichment-compact-btn" onClick={changeArtist}>
-              Change artist
+              {t("change")}
             </Button>
           </div>
 
@@ -461,21 +461,21 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
 
           {result.suggestions.length === 0 ? (
             <div className="artist-enrichment-empty">
-              <strong className="artist-enrichment-empty-title">No usable suggestions</strong>
-              <p>We couldn’t find fields to suggest for this artist. Your profile is unchanged.</p>
+              <strong className="artist-enrichment-empty-title">{t("noUsable")}</strong>
+              <p>{t("noUsableBody")}</p>
             </div>
           ) : (
             <>
               <div className="artist-enrichment-toolbar">
                 <span className="artist-enrichment-count">
-                  {result.suggestions.length} {result.suggestions.length === 1 ? "suggestion" : "suggestions"}
+                  {result.suggestions.length} {result.suggestions.length === 1 ? t("suggestionOne") : t("suggestionMany")}
                 </span>
                 <button
                   type="button"
                   className="artist-enrichment-text-btn"
                   onClick={() => setSelected(allSelected ? new Set() : new Set(result.suggestions.map((item) => item.field)))}
                 >
-                  {allSelected ? "Clear selection" : "Select all"}
+                  {allSelected ? t("clear") : t("selectAll")}
                 </button>
               </div>
 
@@ -493,9 +493,9 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
                     <li className={`artist-enrichment-suggestion${isSelected ? " is-selected" : ""}`} key={field}>
                       <label className="artist-enrichment-select">
                         <input type="checkbox" checked={isSelected} onChange={() => toggle(field, selected, setSelected)} />
-                        <strong className="artist-enrichment-field-name">{FIELD_LABELS[field]}</strong>
-                        {field === "summary" && <span className="artist-enrichment-pill is-ai">AI draft</span>}
-                        <span className={`artist-enrichment-pill is-${item.confidence}`}>{CONFIDENCE_LABELS[item.confidence]}</span>
+                        <strong className="artist-enrichment-field-name">{fieldLabel(field, t)}</strong>
+                        {field === "summary" && <span className="artist-enrichment-pill is-ai">{t("aiDraft")}</span>}
+                        <span className={`artist-enrichment-pill is-${item.confidence}`}>{t(`confidence.${item.confidence}`)}</span>
                       </label>
 
                       <div className={`artist-enrichment-value${field === "imageUrl" ? " has-thumb" : ""}`}>
@@ -514,7 +514,7 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
                           <div className="artist-enrichment-textarea-wrap">
                             <textarea
                               id={inputId}
-                              aria-label={`Suggested ${FIELD_LABELS[field]}`}
+                              aria-label={t("suggested", { label: fieldLabel(field, t) })}
                               aria-describedby={`${inputId}-count`}
                               className="ui-input artist-profile-edit-textarea"
                               value={value}
@@ -529,7 +529,7 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
                         ) : (
                           <input
                             id={inputId}
-                            aria-label={`Suggested ${FIELD_LABELS[field]}`}
+                            aria-label={t("suggested", { label: fieldLabel(field, t) })}
                             className="ui-input"
                             value={value}
                             maxLength={2048}
@@ -540,27 +540,27 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
 
                       {current && (
                         <p className="artist-enrichment-current" title={field === "summary" ? undefined : current}>
-                          Current: {currentPreview(field, current)}
+                          {t("current", { currentPreview: currentPreview(field, current) })}
                         </p>
                       )}
 
                       {current && isSelected && (
                         <label className="artist-enrichment-replace">
                           <input type="checkbox" checked={replacements.has(field)} onChange={() => toggle(field, replacements, setReplacements)} />
-                          Replace my existing {FIELD_LABELS[field].toLowerCase()}
+                          {t("replace", { label: fieldLabel(field, t).toLowerCase() })}
                         </label>
                       )}
 
                       {(source || item.rights) && (
                         <div className="artist-enrichment-footnotes">
-                          {source && <span>Source: <SourceLink href={source} label={item.sourceLabel} /></span>}
+                          {source && <span>{t("source")}{" "}<SourceLink href={source} label={item.sourceLabel} /></span>}
                           {item.rights && (
                             <span>
-                              Image license: {item.rights.license}.{" "}
-                              {rightsUrl && <SourceLink href={rightsUrl} label="Check file information before use" />}
+                              {t("license", { license: item.rights.license })}{" "}
+                              {rightsUrl && <SourceLink href={rightsUrl} label={t("checkFile")} />}
                             </span>
                           )}
-                          {item.rights?.attribution && <span>Image credit: {item.rights.attribution}</span>}
+                          {item.rights?.attribution && <span>{t("credit", { attribution: item.rights.attribution })}</span>}
                         </div>
                       )}
                     </li>
@@ -579,15 +579,15 @@ export function ArtistEnrichmentPanel({ artistId, token, form, onApply }: Props)
               {needsReapply && (
                 <div className="artist-enrichment-notice" role="status">
                   <StatusIcon kind="warning" />
-                  <p>Your latest suggestion edits are not in the form yet. Add them to the form again to include them.</p>
+                  <p>{t("notInForm")}</p>
                 </div>
               )}
 
               <div className="artist-enrichment-actions artist-enrichment-apply-bar">
                 <Button type="button" onClick={apply} disabled={busy || selectedCount === 0}>
                   {selectedCount === 0
-                    ? "Select fields to add"
-                    : `Add ${selectedCount} ${selectedCount === 1 ? "field" : "fields"} to form`}
+                    ? t("selectFields")
+                    : t("addFields", { selectedCount })}
                 </Button>
               </div>
             </>

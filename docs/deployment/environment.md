@@ -32,6 +32,10 @@ When adding a new environment variable:
 | `PUNCHLINE_FULL_MIX_CLIP_MAX_MS` | Backend | Optional maximum length (ms) of a full-mix moment (#1476). Defaults to `10000`; never above `PUNCHLINE_CLIP_MAX_MS` (default `15000`) and ignored if at or below `PUNCHLINE_CLIP_MIN_MS`. |
 | `PUBLISH_DEPOSIT_MODE` | Backend | Optional (#2659). `none` makes every trust tier publish with no Content Protection deposit: the stake requirement reads zero and the upload page attests without staking. Anything else, or unset, keeps the deposit (`required`). Existing stakes are untouched. See [Publishing Without a Deposit, With Upload Limits](../features/publish_deposit_and_upload_limits.md). |
 | `UPLOAD_LIMIT_RELEASES_PER_DAY` / `UPLOAD_LIMIT_TRACKS_PER_DAY` | Backend | Optional (#2659). Releases (default `5`) and tracks (default `50`) an account that is not yet verified may upload in a rolling 24 hours. `unlimited`, `off` or `0` turns a limit off; an unreadable value keeps the default. Verified artists and accounts an admin lifted are not limited. |
+| `PUBLIC_STREAMING_REQUIRES_CHECK` | Backend | Optional (#3011). Default on: a release from an uploader who is not verified (no platform trust, no trusted source) stays out of public listening (`QUARANTINED_REVIEW` with the `AWAITING_AUDIO_CHECK` flag) until every track's audio check passed, then follows the limited route; a reviewer's route decision also ends the wait. `false` or `off` publishes such releases on the limited route at once (local development). |
+| `FINGERPRINT_REQUIRED` | Demucs worker | Optional (#3010). Default `true`: when the audio fingerprint cannot be made, or the backend cannot record it, the job fails instead of separating and publishing unchecked audio. `false` keeps the old behaviour for local development without `fpcalc`. |
+| `COMPOSITION_CLEARANCE_MODE` | Backend | Optional (#3009). `required` refuses new sales of reuse rights (stem pricing, marketplace mint authorization, assistant stem purchases) unless the track's composition details say everyone who owns the song agrees to reuse and it is neither a cover nor contains samples; a published remix is checked through its sources. Default off. Always required when `BILLING_LIVE_MODE=true`. |
+| `PLAY_COUNT_DAILY_REPEAT_CAP` | Backend | Optional (#3012). Counted plays per listener and track in a rolling 24 hours (default `10`); further plays are recorded as not counted (`repeat_cap`). A positive whole number; anything else keeps the default. |
 | `UPLOAD_LIMIT_RELEASES_TOTAL` / `UPLOAD_LIMIT_TRACKS_TOTAL` | Backend | Optional (#2659). Releases (default `50`) and tracks (default `500`) in total for an account that is not yet verified. Same values as the daily limits. |
 | `REGISTRATION_MODE` | Backend | Optional (#2662). `invite` makes a new account need a valid invitation code; signing in to an existing account is unaffected. Anything else, or unset, keeps registration open (`open`). See [Invitation-Only Sign-Up](../features/invitation_only_signup.md). |
 | `FOUNDING_ARTIST_CAP` | Backend | Optional (#2662). The number of founding-artist invitations that can be redeemed. Unset, `0` or not a whole number means no cap. When it is reached, artist codes are refused with a plain message and the waiting list is offered. |
@@ -59,13 +63,16 @@ When adding a new environment variable:
 | `NEXT_PUBLIC_AA_KERNEL` | Frontend | Kernel implementation behind `NEXT_PUBLIC_AA_FACTORY`; generated from the same `DeployLocalAA` broadcast as the factory. |
 | `NEXT_PUBLIC_AA_KERNEL_VERSION` | Frontend | Must be `0.3.1` for the current app SDK boundary. The app fails fast instead of constructing calldata for another Kernel surface. |
 | `NEXT_PUBLIC_AA_USE_META_FACTORY` | Frontend | `false` for repository-owned Anvil/custom-chain deployments; `true` for canonical public ZeroDev deployments such as the Sepolia fork. |
-| `NEXT_PUBLIC_AA_PAYMASTER_ENABLED` | Frontend | Optional flag (`true` / `1` / `yes`) to attach a ZeroDev paymaster client to browser UserOps. Leave unset when wallet gas sponsorship is not configured so transactions self-pay from the smart account ETH balance |
+| `NEXT_PUBLIC_AA_PAYMASTER_ENABLED` | Frontend build-time | Optional flag (`true` / `1` / `yes`), read when the app is built: a release build takes it from the GitHub Actions environment variable of the same name. When on, the browser asks the paymaster to sponsor the network fee of the named actions only (buy, pledge, claim a refund, anchor a release, change a sign-in method); every other action, and a named one that is not given sponsoring, self-pays from the smart account ETH balance. Turn it on only with the provider's policy webhook pointed at this backend (`FEE_SPONSORSHIP_WEBHOOK_TOKEN`): without it nothing limits what is sponsored. Needs `AA_PAYMASTER` on the frontend server. See [Sponsored Network Fees](../features/fee_sponsorship.md) |
+| `FEE_SPONSORSHIP_WEBHOOK_TOKEN` | Backend (secret) | Optional. The secret last segment of the paymaster provider's policy webhook, `POST /fee-sponsorship/policy/<token>`. At least 32 characters; no default. Unset or shorter, the route answers 404 and the backend approves nothing. Keep it in the secret manager and give the provider the full address |
+| `FEE_SPONSORSHIP_DAILY_LIMIT` | Backend | Optional. Sponsored operations one account may have in a UTC day, per chain. Default `20`, capped at `1000`. Counted in the platform Redis when `REDIS_HOST` is set (see `RATE_LIMIT_STORE`), otherwise per process |
 | `NEXT_PUBLIC_PIMLICO_API_KEY` | Frontend | Optional public Pimlico key. Leave unset when using server-side bundler config via `/api/bundler` |
 | `NEXT_PUBLIC_ZERODEV_PROJECT_ID` | Frontend | Optional ZeroDev project ID. When set, passkey login uses the hosted ZeroDev passkey server instead of the self-hosted backend passkey store |
 | `NEXT_PUBLIC_PASSKEY_SERVER_URL` | Frontend server runtime | Optional hosted passkey server URL. If it ends with a ZeroDev project UUID, the frontend derives `NEXT_PUBLIC_ZERODEV_PROJECT_ID` from it for backward-compatible passkey login |
 | `NEXT_PUBLIC_PASSKEY_RP_ID` | Frontend | Optional WebAuthn relying-party ID override. Leave unset for normal hostname-based passkeys; set only to recover or intentionally share passkeys across subdomains |
 | `NEXT_PUBLIC_EMAIL_SIGN_IN` | Frontend (build time) | Optional. Email-first sign-in is on wherever `NEXT_PUBLIC_ZERODEV_PROJECT_ID` is set, with the hosted wallet enabled for the app origin and network in that project. `false` turns it off (passkey-only buttons); `true` forces it on. A browser can override with `?preview=email-sign-in` or `?preview=off` |
-| `ZERODEV_PROJECT_ID` | Backend | Optional. The same project id as `NEXT_PUBLIC_ZERODEV_PROJECT_ID`. Lets the backend ask the sign-in provider which email address a session belongs to, so an account opened with an emailed code gets that address as its notice address (#2920). Falls back to the id that ends `PASSKEY_SERVER_URL`. Unset: `POST /me/contact-email/from-sign-in` answers `503 not_configured` and the person is invited to add an address as before. Needs `FRONTEND_URL`, whose first entry must be an origin the provider project allows |
+| `NEXT_PUBLIC_GOOGLE_SIGN_IN` | Frontend (build time) | Optional, off by default. `true` shows "Continue with Google" in the sign-in window. Needs `NEXT_PUBLIC_ZERODEV_PROJECT_ID` and `<app origin>/oauth-return.html` allowed as the Google redirect URL in that provider project. A browser can override with `?preview=google-sign-in` or `?preview=google-off` |
+| `ZERODEV_PROJECT_ID` | Backend | Optional. The same project id as `NEXT_PUBLIC_ZERODEV_PROJECT_ID`. Lets the backend ask the sign-in provider which email address a session belongs to, so an account opened with an emailed code gets that address as its notice address (#2920). Falls back to the id that ends `PASSKEY_SERVER_URL`. Unset: `POST /me/contact-email/from-sign-in` answers `503 not_configured` and the person is invited to add an address as before. Needs `FRONTEND_URL`, whose first entry must be an origin the provider project allows. When set, the fee sponsoring webhook also refuses operations from any other provider project |
 | `RPC_URL` | Backend | RPC endpoint used by contract-aware backend flows |
 | `ADMIN_ADDRESSES` | Backend | Optional comma-separated wallet addresses that are promoted to `admin` when authenticated through wallet auth or dev login. Store deployment-specific values in environment configuration, not source. |
 | `ADMIN_STEP_UP_TTL_SECONDS` | Backend | Optional lifetime in seconds of the admin step-up proof required for suspend, close and broadcast (#2173). Default `300`; values are clamped to 30-300, so a deployment can shorten the window but never exceed five minutes. The proof is signed with a key derived from `JWT_SECRET`. |
@@ -138,6 +145,11 @@ When adding a new environment variable:
 | `APP_VERSION` | Backend | Deployed build version surfaced by `GET /health` for client version-skew detection (#1199). Falls back to the backend package version |
 | `DEMUCS_WORKER_URL` | Backend | Demucs worker base URL for separation requests and the HTTP transport of the stem feature backfill (`POST /admin/stems/backfill-audio-features` → worker `/analyze`). Separation defaults to `http://localhost:8000`. When it is unset, the backfill dispatches through Pub/Sub (job mode, #2013) or reports `worker_unavailable`; it never falls back to `localhost` |
 | `WORKER_MAX_UPLOAD_BYTES` | Demucs worker | Optional upload ceiling for the worker's `/separate` and `/analyze` endpoints (default `209715200` = 200 MiB). Oversized uploads are refused with HTTP 413 before touching disk-backed processing (#1184) |
+| `STEM_OUTPUT_FORMAT` | Demucs worker | Optional. Format separated stems are stored and delivered in: `mp3` (320 kbps, default) or `flac` (lossless, 16-bit; on test songs 2% to 20% larger than the MP3 files). Applies to tracks separated from then on. Deploy a backend that reads FLAC stems before setting `flac` |
+| `SEPARATION_MODEL` | Demucs worker | Optional. Model that separates tracks: `htdemucs_6s` (default; vocals, drums, bass, other, piano, guitar) or `scnet_large` (vocals, drums, bass, other; no piano or guitar stem). `scnet_large` needs a GPU and never falls back to CPU, where it takes about six times the length of the track; without a GPU the track fails, unless `DEMUCS_DEVICE=cpu` asks for CPU. Applies to tracks separated from then on |
+| `SCNET_CHECKPOINT` | Demucs worker | Optional. Path of the SCNet-large checkpoint file. Default: the torch hub cache, filled at image build with `--build-arg CACHE_SCNET=1`, or downloaded on first use. The file is used only if its SHA-256 matches the pinned one |
+| `DEMUCS_SHIFTS` | Demucs worker | Optional. Prediction passes averaged per track, whole number 1 to 5 (default `1`); `htdemucs_6s` only. Separation time grows in proportion, and the limits around the worker do not: the HTTP transport gives a track 10 minutes, and a job has its own task timeout. Check both before raising it, above all on CPU |
+| `DEMUCS_OVERLAP` | Demucs worker | Optional. Overlap between the windows Demucs works on, 0 to 0.9 (default `0.25`); `htdemucs_6s` only. A higher value is slower |
 | `DEMUCS_CLOUD_RUN_JOB_NAME` | Backend | Cloud Run Job name to execute after publishing each `stem-separate` message |
 | `GCP_BILLING_QUOTA_PROJECT` | Release image publisher | Optional quota/billing project for Cloud Build submission; release publication defaults it to `GCP_PROJECT_ID` |
 | `GCP_CLOUD_BUILD_SOURCE_STAGING_DIR` | Release image publisher | Optional Cloud Storage prefix for `gcloud builds submit` source archives; release publication defaults it from `GCP_PROJECT_ID` |
@@ -146,15 +158,14 @@ When adding a new environment variable:
 | `ANALYTICS_DATAFLOW_TEMPLATE_BUCKET` | Analytics Dataflow publication | Optional GCS bucket for analytics Dataflow template, staging, and temp artifacts. Defaults to `<GCP_PROJECT_ID>-analytics-dataflow` |
 | `ANALYTICS_DATAFLOW_TEMPLATE_PREFIX` | Analytics Dataflow publication | Optional GCS prefix for analytics Dataflow `template.json`. Defaults to `templates/<environment>/analytics-dataflow` |
 | `ANALYTICS_DATAFLOW_TEMPLATE_GCS_PATH` | Analytics Dataflow publication | Optional full `gs://.../template.json` override for the analytics Dataflow Flex Template publish workflow |
-| `STORAGE_PROVIDER`, `LIGHTHOUSE_API_KEY` | Backend storage | `STORAGE_PROVIDER` selects where uploads go: `local` (default), `gcs`, or `ipfs` / `filecoin` (Lighthouse). The Lighthouse provider requires `LIGHTHOUSE_API_KEY` (a secret): without it every upload fails with an error instead of recording a file that was never stored. Its delete is a no-op by design, because public IPFS content cannot be recalled. |
+| `STORAGE_PROVIDER` | Backend storage | Selects where uploads go: `local` (default) or `gcs`. The former `ipfs` and `filecoin` values were removed in December 2026, because audio stored there could not be deleted; the backend refuses to start on them rather than fall back to local disk. Audio that an older configuration stored under `ipfs://` or Lighthouse gateway URIs is no longer readable: copy it to `gcs` and update the stored URIs before upgrading. |
 | `AA_BUNDLER` | Backend / frontend server runtime | Server-side bundler URL used by account-abstraction flows and the `/api/bundler` proxy |
+| `AA_PAYMASTER` | Frontend server runtime | Address of the paymaster provider's RPC, used by the `/api/paymaster` proxy for sponsoring requests only. It is not the bundler: sponsoring has its own address. `https` only (plain `http` on localhost). Unset: the proxy answers 503 and every action pays its own fee. See [Sponsored Network Fees](../features/fee_sponsorship.md) |
 | `AA_ENTRY_POINT` | Backend | EntryPoint v0.7 address used by AA services and exposed runtime configuration. |
 | `AA_FACTORY` | Backend | Kernel v3.1 factory address paired with `AA_ENTRY_POINT`. |
 | `AA_KERNEL` | Backend | Kernel v3.1 implementation address produced by the local/custom deployment. |
-| `AA_KERNEL_VERSION` | Backend | Must be `0.3.1`; backend session-key flows reject a different configured account surface. |
+| `AA_KERNEL_VERSION` | Backend | Must be `0.3.1`; the backend refuses to start with a different configured account surface. |
 | `AA_CHAIN_ID` | Backend | Positive execution-chain ID used by AA clients. Custom devnet IDs are preserved rather than mapped to Sepolia. |
-| `AA_FUNDER_KEY` | Backend secret | Optional explicit 32-byte key for local/custom-chain account funding. The well-known Anvil key is used automatically only on chain `31337`; every other chain requires this explicit value or external funding. |
-| `AA_STRICT_MODE` | Backend | When `true`, disables all automatic local account funding so tests exercise production-style gas ownership. |
 | `PIMLICO_API_KEY` | Frontend server runtime | Optional server-side Pimlico key used by `/api/bundler` without exposing it to the browser |
 | `FRONTEND_URL` | Backend | Public frontend origin used for generated metadata links, self-hosted WebAuthn fallback, CORS allowlisting and (first entry) the Stripe Checkout and Customer Portal return pages (#2407; required for billing in production, `http://localhost:3001` in development) |
 | `PUBLIC_API_URL` | Backend / email job | Public base URL of this API, used for absolute links that must reach the API directly (the RFC 8058 one-click unsubscribe URL in notice emails). Required when `EMAIL_TRANSPORT=smtp`; the development `log` transport falls back to `http://localhost:3000` |
@@ -164,6 +175,8 @@ When adding a new environment variable:
 | `ASSISTANT_OAUTH_SIGNING_JWKS` | Backend secret | JSON Web Key Set holding the private ES256 (P-256) key that signs assistant access tokens; several keys allow rotation (the first signs). Required in a deployed environment; locally a key is generated at start-up and tokens end at restart |
 | `ASSISTANT_OAUTH_COOKIE_KEYS` | Backend secret | Comma-separated keys (32+ characters each) that sign the sign-in flow's cookies; the first signs, all verify. Required in a deployed environment |
 | `ASSISTANT_OAUTH_ENABLED` | Backend | `false` turns assistant sign-in off. Otherwise it is on whenever its keys are set (or always, locally) |
+| `CLAUDE_SIGN_IN_CLIENT_ID` | Backend | Client ID of that OAuth app (public). Its redirect URI must be `<PUBLIC_API_URL origin>/assistant-auth/claude/callback` (#3004) |
+| `CLAUDE_SIGN_IN_CLIENT_SECRET` | Backend secret | Client secret of Resonate's "Sign in with Claude" OAuth app (Claude Console). With `CLAUDE_SIGN_IN_CLIENT_ID`, turns on "Continue with Claude" for assistant sign-in (#3004); without both it is off and `idp_hint=claude` is ignored |
 | `EMAIL_TRANSPORT` | Backend / email job | `log` or `smtp`. Unset means `log` outside production and email **disabled** in production; `log` is refused in production. `log` sends nothing (it logs only that a message was accepted). The API's `available` flag and the job both follow this setting (#2169) |
 | `EMAIL_FROM` | Backend / email job | Sender address and display name for notice emails, e.g. `Name <address@domain>`. Required for `smtp` |
 | `EMAIL_SMTP_URL` | Backend / email job secret | SMTP connection URL including credentials. Required for `smtp`; never logged |
@@ -255,11 +268,15 @@ When adding a new environment variable:
 | `TRUST_STAKE_USD_ESTABLISHED` | Backend | Optional canonical USD stake requirement for established creators; quoted into the selected stake asset |
 | `TRUST_STAKE_USD_TRUSTED` | Backend | Optional canonical USD stake requirement for trusted creators; quoted into the selected stake asset |
 | `TRUST_STAKE_USD_MIN` | Backend | Optional protocol minimum canonical USD stake requirement per release track. Defaults to `5`, keeping USDC upload staking at 5 USDC per release track |
-| `AGENT_KEY_ENCRYPTION_KEY` | Backend | Generate with `./backend/scripts/generate-agent-encryption-key.sh` for local KMS mode |
 | `STREAM_RENDITION_SWEEP_INTERVAL_MS` | Backend | Interval of the streaming rendition sweep (#2661), which makes the listener copy of new uploads and backfills the catalog. Default `30000`. Runs in `combined` and `worker` modes only |
 | `STREAM_RENDITION_SWEEP_BATCH` | Backend | Stems transcoded per sweep pass (#2661). Default `4` |
 | `REMIX_GENERATION_ENABLED` | Backend | Optional opt-in flag (`true`) for AI remix draft generation through the `RemixGenerationProvider` boundary. Default off: `POST /remix/projects/:id/generate` returns a normalized `provider_disabled` error until a real provider rollout enables it |
 | `PROMPT_MODERATION_ENABLED` | Backend | Prompt-safety moderation for the self-hosted generation path (#1343). **Default `true` (on)** — the self-hosted Stable Audio worker has no vendor filter, so `PromptModerationService` screens generation prompts for PUP categories 2–4 (illegal/malicious incl. safety-bypass, deceptive voice-impersonation, sexually explicit, and zero-tolerance minor-sexualization) before dispatch; violations return HTTP 422 `prompt_rejected` and emit `remix.policy_rejected`. Set to `false` only to disable (not recommended in production) |
+| `REMIX_DESCRIBE_STRATEGY` | Backend | Optional reader for Remix Studio's "Describe it" box (#3148, #1907). Defaults to `deterministic` in every environment: the studio's on-device parser reads the words and nothing is sent. Set `model-assisted` to let the configured Google AI model read a sentence the device left partly unread into moves of the existing controls; every item is re-validated on the server and in the studio, and a missing key, timeout, budget limit or invalid output leaves the on-device result. Model-assisted mode sends the bounded sentence (max 200 characters) to the model provider, needs `GOOGLE_AI_API_KEY`, and makes the studio tell the listener that unread words are sent. |
+| `REMIX_DESCRIBE_MODEL` | Backend | Optional model id for model-assisted "Describe it" reading. Falls back to `VERTEX_AI_MODEL`, then `gemini-3-flash-preview`. |
+| `REMIX_DESCRIBE_TIMEOUT_MS` | Backend | Optional timeout for one "Describe it" model reading. Defaults to `4000`, clamps to `1000..15000`; the request is aborted and the on-device result is used. |
+| `REMIX_DESCRIBE_USER_DAILY_LIMIT` | Backend | Optional "Describe it" model readings per listener per UTC day. Defaults to `40`. Over the limit the on-device result is used silently. Counted per server instance. |
+| `REMIX_DESCRIBE_GLOBAL_DAILY_LIMIT` | Backend | Optional global daily circuit breaker on "Describe it" model readings. Defaults to `5000`. Counted per server instance. |
 | `REMIX_GENERATION_PROVIDER_KIND` | Backend | Selects the remix generation implementation: `stub` (default), `lyria` (#1162 — reuses the catalog Lyria stack: `GOOGLE_AI_API_KEY` or `LYRIA_PROJECT_ID`/`LYRIA_LOCATION`, plus the storage provider for draft output), or `audio-conditioned` (#1182 slice 4 — sends the mixed unmuted stems to the self-hosted Stable Audio 3 worker for a true audio-conditioned draft). `REMIX_GENERATION_ENABLED` remains the master gate regardless of kind, together with `AI_GENERATION_ENABLED` (see Product Surface Switches) |
 | `REMIX_AUDIO_WORKER_URL` | Backend | Base URL of the Stable Audio 3 worker for `audio-conditioned` generation (`POST /generate`). Defaults to `http://localhost:8000` |
 | `REMIX_AUDIO_CFG_SCALE` | Backend | Prompt strength sent to the audio worker (default `7`, the #1193 spike sweet spot — higher steers harder but degrades the source) |
@@ -295,15 +312,13 @@ When adding a new environment variable:
 | `X402_NETWORK` | Backend | CAIP-2 network id for x402 (`eip155:84532` Base Sepolia or `eip155:8453` Base mainnet) |
 | `X402_RPC_URL` | Backend | Optional RPC used to verify in-app smart-account x402 payments; falls back to the configured Base/Base Sepolia/local RPC |
 | `X402_FACILITATOR_URL` | Backend | x402 verify/settle endpoint; set explicitly for Base mainnet |
-| `X402_CONTRACT_SETTLEMENT_ENABLED` | Backend | Optional opt-in flag for listed-stem x402 redemptions to execute marketplace contract settlement before download |
-| `X402_SETTLEMENT_PRIVATE_KEY` | Backend secret | Required only when `X402_CONTRACT_SETTLEMENT_ENABLED=true`; private key for the payout/settlement wallet. Store in secret manager/GitHub environment secrets, never source |
-| `X402_PERSONAL_PRICE_USD` / `X402_REMIX_LICENSE_USD` / `X402_COMMERCIAL_LICENSE_USD` | Backend | Optional x402 license price overrides. Defaults follow the canonical Layer 3 table in `docs/rfc/business-model.md`: personal `$0.05`, remix `$5`, commercial `$25` |
-| `X402_PERSONAL_FEE_BPS` / `X402_REMIX_FEE_BPS` / `X402_COMMERCIAL_FEE_BPS` | Backend | Optional x402 take-rate overrides in basis points. Defaults follow the canonical Layer 3 table: personal `1500`, remix `1000`, commercial `1000`. Facilitator-mode settlements account for this off-chain; contract-settlement mode uses the marketplace contract split |
+| `X402_PERSONAL_PRICE_USD` / `X402_REMIX_LICENSE_USD` / `X402_COMMERCIAL_LICENSE_USD` | Backend | Optional x402 license price overrides. Defaults follow the canonical Layer 3 table in `docs/rfc/business-model.md`: personal `$0.05`, remix `$5`, commercial `$25`. Since #3133 business use is by request and no sale reads `X402_COMMERCIAL_LICENSE_USD`; it is kept so existing configuration still loads |
+| `X402_PERSONAL_FEE_BPS` / `X402_REMIX_FEE_BPS` / `X402_COMMERCIAL_FEE_BPS` | Backend | Optional x402 take-rate overrides in basis points. Defaults follow the canonical Layer 3 table: personal `1500`, remix `1000`, commercial `1000` (`X402_COMMERCIAL_FEE_BPS` is unused since #3133). Facilitator-mode settlements account for this off-chain; contract-settlement mode uses the marketplace contract split |
 | `X402_LOCAL_MODE` | Backend | Local-only x402 behavior: `local_facilitator`, `mock_facilitator`, or `quote_only`. Generated by `make payments-dev-up` for local Anvil |
 | `PROTOCOL_FEE_BPS` | Contracts / deployment handoff | Marketplace protocol fee basis points promoted from deployment outputs for app/deploy consumers. App UI should prefer live `protocolFeeBps` / quote fields and must not hardcode this value |
 | `FEE_RECIPIENT` | Contracts / deployment handoff | Marketplace protocol fee recipient promoted from deployment outputs. Use deployment/secret-manager handoffs for shared environments rather than source defaults |
-| `PAYMENT_ASSETS_JSON` | Backend | JSON array of chain-scoped payment assets. Local Anvil values are generated from `contracts/deployments/local-payments.json` |
-| `PAYMENT_DEFAULT_ASSET` | Backend | Default app payment asset id for the active chain, such as `local:usdc` |
+| `PAYMENT_ASSETS_JSON` | Backend | JSON array of chain-scoped payment assets. Local Anvil values are generated from `contracts/deployments/local-payments.json`. An asset whose `kind` is not `stablecoin` is never accepted as a price on the `marketplace`, `x402` or `revenue_escrow` surfaces, whatever its `settlement` list says; the native asset stays listed for fee funding |
+| `PAYMENT_DEFAULT_ASSET` | Backend | Default app payment asset id for the active chain, such as `local:usdc`. Prices are in stablecoins only: a native or wrapped-native id here is ignored |
 | `PAYMENT_ORACLE_MODE` | Backend | Payment quote oracle mode. Local Anvil uses `fixed_test_price`; deployed environments should use configured feeds or explicit testnet mocks |
 | `PAYMENT_ASSET_PRICES_JSON` | Backend | Optional USD quote inputs keyed by asset id, symbol, or `SYMBOL/USD`. Values may be a decimal price or `{ "priceUsd": "3000", "updatedAt": "...", "maxAgeSeconds": 3600 }`; used for fixed local prices and Chainlink-compatible quote snapshots |
 | `PAYMENT_QUOTE_TTL_SECONDS` | Backend | Optional lifetime for backend payment quotes returned by `/payments/quote`. Defaults to `60` |
@@ -358,7 +373,7 @@ When adding a new environment variable:
 | `WORLD_ID_APP_ID` | Backend | World ID app identifier for verify calls |
 | `WORLD_ID_ACTION` | Backend | World ID action string used by the verification payload |
 | `WORLD_ID_API_URL` | Backend | Optional override for the World ID verification base URL |
-| `WORLD_ID_VERIFICATION_LEVEL` | Backend | Optional verification level such as `orb` |
+| `WORLD_ID_VERIFICATION_LEVEL` | Backend | Lowest accepted World ID level: `device`, `document`, `secure_document` or `orb` (default `orb`). Weaker proofs are refused. |
 | `INTERNAL_SERVICE_KEY` | Backend + internal workers | Shared secret for backend-originated privileged requests and Demucs callback authentication; required in production for internal worker callbacks |
 | `STEM_WATCHDOG_TIMEOUT_MS` | Backend | Optional timeout before active stem-processing tracks are failed as stale; defaults to `900000` locally |
 | `STEM_WATCHDOG_INTERVAL_MS` | Backend | Optional watchdog sweep interval for stale stem-processing tracks; defaults to `60000` locally |
@@ -449,15 +464,6 @@ When adding a new environment variable:
 | `SOFTWARE_RELEASE_TOKEN` | GitHub Actions secret in the protected `software-release` environment | Separate release-publisher credential used only after environment approval to create the immutable software tag and draft release. It must not be exposed to the automatic Release Please job |
 | `RELEASE_TAG_RULESET_ID` | GitHub Actions variable in the protected `software-release` environment | Positive numeric ID of the active tag ruleset that includes `refs/tags/v*`, protects creation/deletion/non-fast-forward updates, and has an always-enabled bypass actor. The publish workflow fetches and validates it before creating a tag |
 | `MILESTONE_TAG_RULESET_ID` | GitHub Actions variable in the protected `software-release` environment | Positive numeric ID of the active tag ruleset that includes `refs/tags/milestone-*`, protects creation/deletion/non-fast-forward updates, and has an always-enabled bypass actor. The publish workflow fetches and validates it before creating a tag |
-| `ERC8004_ENABLED` | Backend | Enables ERC-8004 identity registration and reputation metadata writes. Defaults to disabled |
-| `ERC8004_IDENTITY_REGISTRY_ADDRESS` | Backend | Optional ERC-8004 Identity Registry override. When omitted, the backend selects the official mainnet or testnet registry for supported chain IDs |
-| `ERC8004_CHAIN_ID` | Backend | Optional ERC-8004 chain override; falls back to `AA_CHAIN_ID`, then `CHAIN_ID`, then local Anvil |
-| `ERC8004_RPC_URL` | Backend | Optional RPC override for ERC-8004 receipt reads; falls back to `RPC_URL` / `LOCAL_RPC_URL` |
-| `ERC8004_PUBLIC_BASE_URL` | Backend | Optional public base URL included in the ERC-8004 registration file service endpoints |
-| `ERC8004_REPUTATION_SCHEDULER_ENABLED` | Backend | Enables periodic reputation attestation refreshes for active minted agents. Defaults to `false` and also requires `ERC8004_ENABLED=true` |
-| `ERC8004_REPUTATION_SCHEDULER_INTERVAL_MS` | Backend | Optional scheduler interval; defaults to `21600000` (6 hours) when the scheduler is enabled |
-| `ERC8004_REPUTATION_FRESHNESS_MS` | Backend | Optional freshness window before an agent is eligible for another reputation attestation; defaults to `86400000` (24 hours) |
-| `ERC8004_REPUTATION_SCHEDULER_BATCH_SIZE` | Backend | Optional maximum active minted agents refreshed per scheduler sweep; defaults to `25` |
 
 The CI-built standalone frontend bundle includes glibc-linked Sharp binaries, so
 the runtime defined by `web/Dockerfile.runtime` must provide the matching glibc
@@ -498,9 +504,9 @@ It exits `1` and lists the problems, or exits `0`.
 | `HUMAN_VERIFICATION_PROVIDER` | `passport` or `worldcoin`. Unset means `mock`, which passes everyone. |
 | `ENCRYPTION_SECRET` | Set, and different from `JWT_SECRET`, while content encryption is on with the AES provider (the default). Unset, the content key is derived from `JWT_SECRET`. |
 | `MINT_AUTHORIZER_PRIVATE_KEY` | Set, and different from the deployer key `PRIVATE_KEY`. Unset, mint and attestation vouchers fall back to the deployer key. |
-| `KMS_PROVIDER`, `GCP_KMS_KEY_NAME` | `gcp-kms` with a key name. `local` (the default) wraps agent keys with a key held in the environment. |
-| `STORAGE_PROVIDER` | `gcs`. `local` (the default) keeps audio on the instance disk; `ipfs` and `filecoin` cannot delete audio after a takedown, a withdrawal or an erasure. |
-| `AUTH_DEV_LOGIN_ENABLED`, `ENABLE_DEV_WIPE`, `SIGNUP_FAUCET_ENABLED`, `SIGNUP_SEPOLIA_FAUCET_ENABLED`, `NEXT_PUBLIC_MOCK_AUTH`, `ALLOW_PLAINTEXT_AGENT_KEYS` | Unset or `false`. |
+| `STORAGE_PROVIDER` | `gcs`. `local` (the default) keeps audio on the instance disk; the removed `ipfs` and `filecoin` values are refused. |
+| `X402_SETTLEMENT_PRIVATE_KEY` | Unset. Nothing reads it since December 2026; a value left behind is a payout-wallet key held for no reason. |
+| `AUTH_DEV_LOGIN_ENABLED`, `ENABLE_DEV_WIPE`, `SIGNUP_FAUCET_ENABLED`, `SIGNUP_SEPOLIA_FAUCET_ENABLED`, `NEXT_PUBLIC_MOCK_AUTH` | Unset or `false`. |
 
 The web build refuses `NEXT_PUBLIC_MOCK_AUTH=true` when `NEXT_PUBLIC_ENV` is
 `production` or `prod`, so a production web build must set `NEXT_PUBLIC_ENV`.
@@ -533,8 +539,10 @@ signal (every image sets it to `production`). Accepted values: `true`/`false`
 | `PAID_COLLECTS_ENABLED` | Paid Punchline collects. Free collects stay available | `GET /punchline/moments/:id/collect/quote` |
 | `STEM_PURCHASES_ENABLED` | Stem and licence buying, the Crate quote and purchase path | `GET /api/stems/:id/x402`, `POST /crates/:id/quote`, `POST /purchase-consents`; MCP `stem.quote`/`stem.download` answer `X402_DISABLED` |
 | `WALLET_ENABLED` | The Wallet page, self-custody and budget-cap panels | `POST /wallet/fund`, `POST /wallet/budget`, `POST /wallet/provider` |
-| `AGENT_PAYMENTS_ENABLED` | Agent payments and the agent storefront purchase tools | `POST /wallet/agent/enable`, `POST /wallet/agent/session-key/activate`, `POST /wallet/agent/purchase`; MCP `stem.quote`/`stem.download` answer `X402_DISABLED` |
+| `AGENT_PAYMENTS_ENABLED` | The agent storefront purchase tools | MCP `stem.quote`/`stem.download` answer `X402_DISABLED` |
 | `AI_GENERATION_ENABLED` | AI generation and prompted remix drafts. Stem-mix renders (no AI) stay available | `POST /generation/create`, `/generation/complementary`, `/generation/artwork`; prompted remix drafts and AI parts answer `provider_disabled` (also requires `REMIX_GENERATION_ENABLED=true`) |
+| `FEEDBACK_ENABLED` | "Tell us" feedback from signed-in people (#3034) | `POST /support/feedback` |
+| `PERSONAL_UPLOADS_ENABLED` | Uploading your own music (#3081). Copies already online still play and can be removed | `POST /library/uploads` |
 | `DISPUTES_ENABLED` | Navigation only (#2663): the Disputes item in the artist group | None; the page stays reachable by link |
 | `COMMUNITY_ENABLED` | Navigation only (#2663): the artist Community tab and the Settings card | None |
 | `SCENE_SCOUT_ENABLED` | Navigation only (#2663): Scene Scout cards in artist analytics | None |
@@ -544,6 +552,34 @@ signal (every image sets it to `production`). Accepted values: `true`/`false`
 Routes that complete something already paid (pledge confirm and refund, paid
 collect and x402 smart-account settlement, crate quote settle) stay open so an
 in-flight payment is never stranded when a switch is turned off.
+
+## Listeners' Own Music
+
+Limits of [personal uploads](../features/personal_uploads.md) (#3081). Counted
+in hours of music; about 86 MB of storage per hour at the streaming quality.
+Lowering a value never deletes anything: listeners above it keep what they have
+and cannot add more.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PERSONAL_UPLOAD_HOURS` | `10` | Hours of their own music one listener can keep online |
+| `PERSONAL_UPLOAD_TOTAL_HOURS` | `500` | Hours kept online for all listeners together; above it new uploads answer `503 service_full` |
+
+Finding the artist's release of a listener's song
+([#3180](https://github.com/akoita/resonate/issues/3180)) needs no setting. The
+backend image's `ffmpeg` must include Chromaprint for matching by sound; without
+it the backend logs one warning and matches by recording code and names only.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LIBRARY_MATCH_STRATEGY` | `deterministic` | `model-assisted` lets the configured Google AI model read the doubtful pairs of names only. It can raise a doubt or drop it, never create a match. Sends the two titles, artists and albums (cut to 120 characters), never the account or the audio. Needs `GOOGLE_AI_API_KEY`; a missing key, timeout, budget limit or invalid answer leaves the doubt as it is |
+| `LIBRARY_MATCH_MODEL` | `VERTEX_AI_MODEL`, then the built-in default | Model id for that reading |
+| `LIBRARY_MATCH_TIMEOUT_MS` | `6000` | Timeout of one reading, clamped to `1000..15000` |
+| `LIBRARY_MATCH_USER_DAILY_LIMIT` | `10` | Readings per listener per UTC day, counted per server instance |
+| `LIBRARY_MATCH_GLOBAL_DAILY_LIMIT` | `2000` | Readings per UTC day for everyone, counted per server instance |
+
+The files live in the stems bucket under the `personal/` prefix, which must
+stay private like the rest of that bucket.
 
 ## Release-Gated Deployment Workflows
 
@@ -618,9 +654,6 @@ X402_ENABLED=true
 X402_NETWORK=eip155:84532
 X402_FACILITATOR_URL=https://x402.org/facilitator
 X402_PAYOUT_ADDRESS=<base-sepolia-wallet>
-# Optional, listed-stem ownership settlement:
-X402_CONTRACT_SETTLEMENT_ENABLED=true
-X402_SETTLEMENT_PRIVATE_KEY=<base-sepolia-payout-wallet-private-key>
 ```
 
 For deployed staging, keep the protocol chain and x402 chain aligned on Base
@@ -803,6 +836,9 @@ If a provider is shown as unavailable:
 - World ID requires both `WORLD_ID_APP_ID` and `WORLD_ID_ACTION`
 - `HUMAN_VERIFICATION_PROVIDER` only sets the preferred default; it does not
   force-enable an unconfigured provider
+- the mock provider is available only while `HUMAN_VERIFICATION_PROVIDER` is
+  `mock` or unset; any other value turns it off, and wallets verified with the mock stop
+  counting as verified (they verify again with the real provider)
 - restart the backend after changing env vars
 - if upstream requests hang, check `HUMAN_VERIFICATION_TIMEOUT_MS`
 

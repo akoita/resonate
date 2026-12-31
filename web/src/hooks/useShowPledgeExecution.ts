@@ -176,6 +176,7 @@ export function useShowPledgeExecution() {
           calls,
           payer,
           kernelAccount,
+          { sponsoredAction: "pledge" },
         );
         setTxHash(transactionHash);
 
@@ -291,6 +292,7 @@ export function useShowRefundExecution() {
           ],
           payer,
           kernelAccount,
+          { sponsoredAction: "claim_refund" },
         );
         setTxHash(transactionHash);
 

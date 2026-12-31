@@ -1,9 +1,9 @@
-import { CallHandler, ExecutionContext, NestInterceptor, UseInterceptors } from "@nestjs/common";
+import { type CallHandler, type ExecutionContext, type NestInterceptor, UseInterceptors } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { Observable } from "rxjs";
 import { mergeMap } from "rxjs/operators";
 import { writeStructuredLog } from "../shared/structured_logging";
-import { AdminAuditAction, writeAdminAuditEvent } from "./admin_audit_event";
+import { type AdminAuditAction, writeAdminAuditEvent } from "./admin_audit_event";
 
 /** What a describer reads: the verified caller and the request, plus what the handler returned. */
 export interface AdminAuditContext {

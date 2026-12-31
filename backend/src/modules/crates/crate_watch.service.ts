@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit, Optional } from "@nestjs/common";
 import type { Subscription } from "rxjs";
 import { prisma } from "../../db/prisma";
 import type { CatalogReleaseReadyEvent } from "../../events/event_types";

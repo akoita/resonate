@@ -35,7 +35,7 @@ import {
 /**
  * Paid Punchline moment collects on the x402 personal rail (#1462).
  *
- * A priced moment ($0.50–$9.99 per edition, canonical band) is settled with the
+ * A priced moment ($3.00–$9.99 per edition, canonical band; older moments may be lower) is settled with the
  * same x402 machinery as stems: the fan's Resonate passkey wallet transfers
  * USDC to the single payout address, the backend verifies the on-chain Transfer,
  * and then grants the edition + records the settlement in ONE transaction. The

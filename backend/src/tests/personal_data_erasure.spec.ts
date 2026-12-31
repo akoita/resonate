@@ -19,9 +19,9 @@ import {
 } from "../modules/privacy/personal_data_erasure.service";
 import {
   ERASURE_RULES,
-  ErasureRule,
+  type ErasureRule,
 } from "../modules/privacy/personal_data_erasure_manifest";
-import { ResolvedPersonalIdentifiers } from "../modules/identity/personal_data_resolver.service";
+import { type ResolvedPersonalIdentifiers } from "../modules/identity/personal_data_resolver.service";
 
 const rulesWith = (disposition: ErasureRule["disposition"]) =>
   ERASURE_RULES.filter((rule) => rule.disposition === disposition);

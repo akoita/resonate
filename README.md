@@ -70,7 +70,8 @@ Resonate deploys as a full-stack music and agent-commerce system: Cloud Run serv
 
 | Tool | Install |
 | --- | --- |
-| **Node.js** 22.12+ | [nodejs.org](https://nodejs.org/) or `nvm install 22` |
+| **Bun** 1.5+ _(backend runtime, default)_ | [bun.com/docs/installation](https://bun.com/docs/installation) (Windows: inside WSL) |
+| **Node.js** 22.12+ _(npm, web app, backend fallback)_ | [nodejs.org](https://nodejs.org/) or `nvm install 22` |
 | **Docker** | [docker.com/get-started](https://www.docker.com/get-started/) |
 | **Make** | Pre-installed on macOS/Linux; Windows: use WSL |
 | **Foundry** _(contracts)_ | [getfoundry.sh](https://getfoundry.sh/) |
@@ -94,7 +95,7 @@ make local-aa-fork
 make deploy-contracts
 
 # Start services (separate terminals)
-make backend-dev     # NestJS API on port 3000
+make backend-dev     # NestJS API on port 3000, on Bun (Node fallback: make backend-dev-node)
 make web-dev-fork    # Next.js on port 3001 (chain 11155111, local RPC)
 ```
 

@@ -16,7 +16,7 @@ import {
 } from "../recommendations/taste_edit_vocabulary";
 import { genreFamilyById, primaryGenreFamily } from "../recommendations/genre_families";
 import type { TasteMemoryPolicy, TasteSignalType } from "../recommendations/taste_memory.service";
-import { AgentTasteSignalInput, computeAgentTasteProfileFromSignals } from "./agent_learning.service";
+import { type AgentTasteSignalInput, computeAgentTasteProfileFromSignals } from "./agent_learning.service";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const GENRE_SIMILARITY_SHARE = 0.75;

@@ -6,6 +6,7 @@ import {
   stemSourceTitle,
   type StemSource,
 } from "../../lib/stemSource";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 interface StemSourceBadgeProps {
   source: StemSource | null | undefined;
@@ -18,14 +19,15 @@ interface StemSourceBadgeProps {
  * wherever it is sold (#1976). Renders nothing for a full-mix row.
  */
 export function StemSourceBadge({ source, separationModel, className }: StemSourceBadgeProps) {
+  const say = useKnownText();
   if (!source) return null;
   return (
     <span
       className={`stem-source-badge stem-source-badge--${source}${className ? ` ${className}` : ""}`}
       data-source={source}
-      title={stemSourceTitle(source, separationModel)}
+      title={say(stemSourceTitle(source, separationModel))}
     >
-      {STEM_SOURCE_LABELS[source]}
+      {say(STEM_SOURCE_LABELS[source])}
     </span>
   );
 }

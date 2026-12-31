@@ -1,6 +1,6 @@
 import { measuredTrackFeatures } from "../agents/measured_track_features";
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
-import { resolveStemSource } from "../shared/stem-source";
+import { isSeparatedStem, resolveStemSource } from "../shared/stem-source";
 import type { CrateCandidateFacts, CrateLicenseType } from "./crate.types";
 
 /**
@@ -118,9 +118,12 @@ export function candidateFactsFromRow(
   };
   for (const stem of currentStems) {
     if (stem.type.toLowerCase() === "original" || !stem.pricing) continue;
-    consider("personal", finitePrice(stem.pricing.basePlayPriceUsd));
+    // A separated part is not sold for personal use (ADR-LD-11 §2, #3134):
+    // only an official stem gives the track a Personal price.
+    if (!isSeparatedStem(stem)) consider("personal", finitePrice(stem.pricing.basePlayPriceUsd));
     consider("remix", finitePrice(stem.pricing.remixLicenseUsd));
-    consider("commercial", finitePrice(stem.pricing.commercialLicenseUsd));
+    // No indicative price for business use: it is a request to the artist,
+    // never a fixed price (ADR-LD-12 §5, #3133).
   }
 
   return {

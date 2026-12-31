@@ -10,7 +10,7 @@
  */
 
 import request from "supertest";
-import { ForbiddenException, INestApplication } from "@nestjs/common";
+import { ForbiddenException, type INestApplication } from "@nestjs/common";
 import { AttestationVoucherController } from "../modules/contracts/attestation-voucher.controller";
 import { AttestationVoucherService } from "../modules/contracts/attestation-voucher.service";
 import { authToken, createControllerTestApp } from "./e2e-helpers";

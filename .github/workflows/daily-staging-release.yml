@@ -1,0 +1,146 @@
+name: Daily Staging Release
+
+# Batches staging releases: instead of one Release Deployment per merge, this
+# workflow dispatches at most one per day for the current `main` head, and only
+# when `main` moved past the last staging deploy with changes that can affect
+# a deployable image. It never publishes or deploys anything itself; it only
+# dispatches the existing Release Deployment workflow with the same inputs an
+# operator would use (mode=publish, environment=staging, services=auto,
+# deploy=true), so every release gate still applies.
+#
+# Runs at 03:30 UTC, after Nightly Full Validation (01:00 UTC) and before the
+# daily Staging Lifecycle Smoke (05:00 UTC). Dispatch it by hand to release an
+# urgent fix now; `force=true` releases even when the last deploy is current
+# or only docs changed. Set the repository variable DAILY_STAGING_RELEASE to
+# `off` to pause the schedule (manual dispatch still works).
+#
+# Runbook: docs/operations/release_process.md ("Daily Staging Release").
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Release main even if staging already runs it or only docs changed.
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: daily-staging-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    name: Dispatch Staging Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Release main to staging when it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE: ${{ inputs.force || false }}
+          SCHEDULE_SWITCH: ${{ vars.DAILY_STAGING_RELEASE }}
+        run: |
+          set -euo pipefail
+
+          summary() { printf '%s\n' "$*" | tee -a "${GITHUB_STEP_SUMMARY}"; }
+
+          if [[ "${EVENT_NAME}" == "schedule" && "${SCHEDULE_SWITCH}" == "off" ]]; then
+            summary "Paused: repository variable DAILY_STAGING_RELEASE is \`off\`."
+            exit 0
+          fi
+
+          main_sha="$(gh api "repos/${REPO}/commits/main" --jq .sha)"
+          summary "main is at \`${main_sha}\`."
+
+          # Release Deployment runs carry their inputs in the run name:
+          # "Release Deployment (<mode>, <environment>, deploy=<bool>, <sha>)".
+          # Count successful and still-running staging publishes as deployed.
+          last_sha="$(
+            gh api "repos/${REPO}/actions/workflows/release-deployment.yml/runs?branch=main&per_page=50" \
+              --jq '[.workflow_runs[]
+                | select(.conclusion == "success" or .status != "completed")
+                | .display_title
+                | capture("\\(publish, staging, deploy=true, (?<sha>[0-9a-f]{40})\\)")
+                | .sha] | first // ""'
+          )"
+
+          if [[ "${FORCE}" != "true" ]]; then
+            if [[ "${last_sha}" == "${main_sha}" ]]; then
+              summary "Skipped: staging already has (or is getting) this commit."
+              exit 0
+            fi
+
+            if [[ -n "${last_sha}" ]]; then
+              # Skip when every changed file is outside the image build inputs.
+              # The compare API lists at most 300 files; a longer list always
+              # releases.
+              compare="$(gh api "repos/${REPO}/compare/${last_sha}...${main_sha}")"
+              file_count="$(jq '.files | length' <<< "${compare}")"
+              relevant="$(
+                jq -r '.files[].filename' <<< "${compare}" \
+                  | grep -cEv '^(docs/|\.agents/|\.claude/)|^[^/]+\.md$' || true
+              )"
+              if [[ "${file_count}" -lt 300 && "${relevant}" == "0" ]]; then
+                summary "Skipped: changes since \`${last_sha}\` touch only docs and agent notes."
+                exit 0
+              fi
+              summary "Last staging release: \`${last_sha}\`."
+            else
+              summary "No recent staging release found by run name; releasing."
+            fi
+          fi
+
+          # Release Deployment needs a successful CI push run for this exact
+          # SHA. A late merge can still be in CI, so wait for it (up to ~45 min).
+          ci_run_id=""
+          for attempt in $(seq 1 45); do
+            run="$(
+              gh api "repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${main_sha}&event=push&per_page=5" \
+                --jq '.workflow_runs[0] // empty | [.id, .status, (.conclusion // "")] | @tsv'
+            )"
+            if [[ -n "${run}" ]]; then
+              IFS=$'\t' read -r id status conclusion <<< "${run}"
+              if [[ "${status}" == "completed" ]]; then
+                if [[ "${conclusion}" == "success" ]]; then
+                  ci_run_id="${id}"
+                  break
+                fi
+                summary "CI run ${id} for \`${main_sha}\` ended with \`${conclusion}\`; not releasing."
+                exit 1
+              fi
+            fi
+            sleep 60
+          done
+          if [[ -z "${ci_run_id}" ]]; then
+            summary "No finished CI push run for \`${main_sha}\` after waiting; not releasing."
+            exit 1
+          fi
+
+          # Release Deployment requires source_sha to equal the dispatched
+          # revision, so stop if main moved while waiting for CI.
+          if [[ "$(gh api "repos/${REPO}/commits/main" --jq .sha)" != "${main_sha}" ]]; then
+            summary "main moved while waiting for CI; the next run will release the new head."
+            exit 1
+          fi
+
+          gh api -X POST "repos/${REPO}/actions/workflows/release-deployment.yml/dispatches" \
+            -f ref=main \
+            -f "inputs[mode]=publish" \
+            -f "inputs[release_kind]=planned" \
+            -f "inputs[source_sha]=${main_sha}" \
+            -f "inputs[ci_run_id]=${ci_run_id}" \
+            -f "inputs[environment]=staging" \
+            -f "inputs[services]=auto" \
+            -f "inputs[deploy]=true"
+          summary "Dispatched Release Deployment for \`${main_sha}\` (CI run ${ci_run_id})."

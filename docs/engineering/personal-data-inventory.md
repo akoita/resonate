@@ -346,13 +346,28 @@ Full list: `GenerationCreditAccount`, `GenerationCreditTransaction`,
 `CommunityMembership`, `CommunityMessage`, `CommunityModerationReport`,
 `PasskeyIdentity`, `Artist`, `ArtistClaimRequest`, `ArtistClaimDecisionEvent`,
 `StemQualityRating`, `RemixProject`, `RemixPartTake`, `Session`,
-`AgentSignal`, `AgentPickNote`, `FirstListenerExposure`, `ListenerTasteMemorySettings`, `ListenerTasteSignalControl`,
+`AgentSignal`, `AgentPickNote`, `FirstListenerExposure`, `ListenerTasteMemorySettings`,
+`ListenerRecentPages`, `ListenerTasteSignalControl`,
 `Playlist`, `SavedPlaylist`, `Folder`, `AgentConfig`,
-`AgentReputationFeedback`, `SessionKey`, `LibraryTrack`, `ShowCampaignDispute`,
+`AgentReputationFeedback`, `LibraryTrack`, `PersonalUpload`, `LibraryArtistPicture`, `ShowCampaignDispute`,
 `ShowPledge`, `ShowPledgeDemandContext`, `ArtistFollow`, `ShowCampaignEvent`, `PunchlineCollectible`,
 `RecommendationProfile`, `PunchlineUnlockGrant`, `PurchaseConsent`, `Crate`, `CrateItem`,
 `CrateRequest`, `DemandObservation`, `CrateQuote`, `CrateQuoteLine`,
 `CrateWatchMatch`, `EntitlementGrant`, `Subscription`, `CreditTopUp`.
+
+A listener's own music kept online (#3081) adds `PersonalUpload`: the length
+and size of each file, when the listener confirmed they may keep a copy, and
+where the streaming copy and its cover are stored. The copy carries no tags or
+pictures from the original file, its stored name is random, and the original is
+not kept. Exported without the storage locations. On erasure the files are
+**deleted** with their rows; if storage refuses, the detached row is kept until
+the sweep has deleted the file. `User.personalUploadsBlockedAt` is the date an
+operator stopped the account from adding more; it is cleared on erasure.
+
+`LibraryArtistPicture` (#3081) is a picture a listener chose for an artist of
+their own music: the artist's name as their tracks spell it, lower-cased, and
+where the picture is stored. Only they see it. Exported without the storage
+location; deleted, row and file, on erasure.
 
 Immediate-delivery consent (#1776) adds `PurchaseConsent`: for each consumer
 digital purchase, the buyer's recorded choice made before paying (asked for
@@ -397,6 +412,16 @@ names, sent back by the browser for the session and kept in the same in-memory
 preferences; they are not written to `Session.filters`. It is excluded from the
 `session.started` and `agent.track_selected` events, analytics, and
 `sessionStorage`. Nothing about it needs export or erasure handling.
+
+The Remix Studio "Describe it" sentence (#3148) is never persisted either. It
+is read in the browser. Only when `REMIX_DESCRIBE_STRATEGY=model-assisted` (off
+by default, every environment) and only for a sentence the browser could not
+fully read, the bounded sentence (200 characters at most) is sent to the backend
+and on to the configured model provider (Google AI) to be read into control
+moves, with no listener identifier in the payload. The backend does not store or
+log it; its in-memory answer cache is keyed by a hash and holds, for up to an hour,
+the control moves and the few words each one was read from. The studio tells the listener which of the two applies before they type.
+Nothing about it needs export or erasure handling.
 
 Analytics bridge of AI DJ events (#2337): `agent.decision_made` records only the
 keys of `unmetIntent` (which filters went unfilled, such as `["genres","mood"]`),

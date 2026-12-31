@@ -20,10 +20,12 @@ import {ICurationRewards} from "../interfaces/ICurationRewards.sol";
  *   - Multiple flags on same tokenId consolidated into one dispute
  *   - On upheld: creator's stake slashed via ContentProtection, bounty to reporter
  *   - On rejected: counter-stake sent to creator as compensation
+ *   - Counter-stake payouts wait until DisputeResolution.isFinal (appeal window
+ *     closed, appeals used up, or Inconclusive); each is paid at most once
  *   - Bounty split: 60% reporter, 30% treasury, 10% burned
  *     (matches ContentProtection.slash() distribution)
  *
- * @custom:version 2.0.0
+ * @custom:version 2.2.0
  */
 contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
     using SafeERC20 for IERC20;
@@ -57,6 +59,11 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
 
     /// @notice disputeId → appealer address
     mapping(uint256 => address) public appealers;
+
+    /// @notice disputeId → counter-stake already paid out (to either party)
+    /// @dev Kept separate from `bountyClaimed`, which an appeal resets so the new
+    ///      outcome can be processed. The counter-stake itself is paid at most once.
+    mapping(uint256 => bool) public counterStakeSettled;
 
     /// @notice reporter → reputation score
     mapping(address => int256) public reputationScores;
@@ -170,11 +177,12 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
             revert DisputeNotResolved();
         }
         if (d.outcome != IDisputeResolutionEvents.Outcome.Upheld) revert NotUpheld();
+        _requireFinal(disputeId);
 
         bountyClaimed[disputeId] = true;
 
         // Refund counter-stake to reporter
-        uint256 counterStake = counterStakes[disputeId];
+        uint256 counterStake = _settleCounterStake(disputeId);
         address token = counterStakeTokens[disputeId];
 
         // Update reputation: +10 for successful report
@@ -205,11 +213,12 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
         if (d.outcome != IDisputeResolutionEvents.Outcome.Rejected) {
             revert NotUpheld();
         }
+        _requireFinal(disputeId);
         if (bountyClaimed[disputeId]) revert AlreadyClaimed();
 
         bountyClaimed[disputeId] = true; // prevent double-processing
 
-        uint256 counterStake = counterStakes[disputeId];
+        uint256 counterStake = _settleCounterStake(disputeId);
         address token = counterStakeTokens[disputeId];
         address reporter = reporters[disputeId];
 
@@ -240,11 +249,12 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
         if (d.outcome != IDisputeResolutionEvents.Outcome.Inconclusive) {
             revert NotUpheld();
         }
+        _requireFinal(disputeId);
         if (bountyClaimed[disputeId]) revert AlreadyClaimed();
 
         bountyClaimed[disputeId] = true;
 
-        uint256 counterStake = counterStakes[disputeId];
+        uint256 counterStake = _settleCounterStake(disputeId);
         address token = counterStakeTokens[disputeId];
         address reporter = reporters[disputeId];
 
@@ -289,8 +299,12 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
         uint256 requiredAppealStake = counterStakes[disputeId] * 2;
         if (amount < requiredAppealStake) revert InsufficientAppealStake();
 
+        // Settle a previous appeal's stake against the outcome it produced, so each
+        // appeal stake is attributed to the party that deposited it.
+        _settleAppealStake(disputeId, d);
+
         // Store appeal stake
-        appealStakes[disputeId] += amount;
+        appealStakes[disputeId] = amount;
         appealStakeTokens[disputeId] = token;
         appealers[disputeId] = msg.sender;
 
@@ -315,6 +329,26 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
             revert DisputeNotResolved();
         }
 
+        _settleAppealStake(disputeId, d);
+    }
+
+    // ============ Internal ============
+
+    /// @dev Counter-stake payouts wait until the ruling can no longer be appealed.
+    function _requireFinal(uint256 disputeId) internal view {
+        if (!disputeResolution.isFinal(disputeId)) revert AppealWindowOpen(disputeId);
+    }
+
+    /// @dev Returns the counter-stake still owed for `disputeId` and marks it paid.
+    ///      Returns zero once the counter-stake has been paid on an earlier outcome.
+    function _settleCounterStake(uint256 disputeId) internal returns (uint256 amount) {
+        if (counterStakeSettled[disputeId]) return 0;
+        counterStakeSettled[disputeId] = true;
+        return counterStakes[disputeId];
+    }
+
+    /// @dev Pays out the pending appeal stake against the current (resolved) outcome.
+    function _settleAppealStake(uint256 disputeId, IDisputeResolution.Dispute memory d) internal {
         uint256 stake = appealStakes[disputeId];
         if (stake == 0) return; // No appeal stake to process
 
@@ -348,8 +382,6 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
             emit AppealStakeSlashedWithAsset(disputeId, appealer, winner, token, stake);
         }
     }
-
-    // ============ Internal ============
 
     function _getCounterStakeBpsForScore(int256 score) internal view returns (uint256) {
         if (score >= 50) return 1000;

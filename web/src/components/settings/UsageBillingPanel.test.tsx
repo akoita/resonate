@@ -9,6 +9,9 @@ import {
   describePlan,
   formatLedgerAmount,
 } from "./UsageBillingPanel";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("Billing");
 
 const NOW = Date.parse("2026-07-10T12:00:00.000Z");
 
@@ -128,7 +131,7 @@ const LIVE_ALLOWANCE = {
 
 describe("describeAllowance (#2408)", () => {
   it("reads what is left of this month's Pro allowance and when it resets", () => {
-    expect(describeAllowance(LIVE_ALLOWANCE, 300)).toEqual({
+    expect(describeAllowance(LIVE_ALLOWANCE, 300, t)).toEqual({
       headline: "$2.40 of $3.00 Pro allowance left · resets Nov 19, 2026",
       percentLeft: 80,
       note: null,
@@ -138,32 +141,32 @@ describe("describeAllowance (#2408)", () => {
   it("mentions what lapsed when the previous month ended", () => {
     const copy = describeAllowance(
       { ...LIVE_ALLOWANCE, previousExpiredCents: 60, previousEndedAt: "2026-10-19T14:00:00.000Z" },
-      300,
+      300, t,
     );
     expect(copy?.note).toBe("$0.60 left unused expired on Oct 19, 2026.");
   });
 
   it("says when the next allowance arrives for a subscriber with no live month", () => {
     const ended = { ...LIVE_ALLOWANCE, remainingCents: 0, grantedCents: 0, spentCents: 0, periodStart: null, expiresAt: null };
-    expect(describeAllowance(ended, 300)?.headline).toBe(
+    expect(describeAllowance(ended, 300, t)?.headline).toBe(
       "$3.00 Pro allowance a month · arrives when your next month is paid",
     );
-    expect(describeAllowance(null, 300)?.percentLeft).toBe(0);
+    expect(describeAllowance(null, 300, t)?.percentLeft).toBe(0);
   });
 
   it("is absent without an allowance", () => {
-    expect(describeAllowance(null, null)).toBeNull();
-    expect(describeAllowance(undefined, null)).toBeNull();
+    expect(describeAllowance(null, null, t)).toBeNull();
+    expect(describeAllowance(undefined, null, t)).toBeNull();
   });
 });
 
 describe("describeLedgerReason (#2408)", () => {
   it("marks the part of a charge the Pro allowance paid", () => {
-    expect(describeLedgerReason({ reason: "lyria_generation", allowanceCents: 10 })).toBe(
+    expect(describeLedgerReason({ reason: "lyria_generation", allowanceCents: 10 }, t)).toBe(
       "lyria_generation · 10¢ from Pro allowance",
     );
-    expect(describeLedgerReason({ reason: "lyria_generation", allowanceCents: 0 })).toBe("lyria_generation");
-    expect(describeLedgerReason({ reason: "", allowanceCents: undefined })).toBe("—");
+    expect(describeLedgerReason({ reason: "lyria_generation", allowanceCents: 0 }, t)).toBe("lyria_generation");
+    expect(describeLedgerReason({ reason: "", allowanceCents: undefined }, t)).toBe("—");
   });
 });
 
@@ -229,17 +232,17 @@ describe("UsageBillingView", () => {
   });
 
   it("describes plans: free, granted with an end, open-ended promo, subscription", () => {
-    expect(describePlan({ tier: "free", monthlyAllowanceCents: null })).toEqual({
+    expect(describePlan({ tier: "free", monthlyAllowanceCents: null }, t)).toEqual({
       label: "Free",
       note: "Uploading, selling and payouts are always free.",
     });
-    expect(describePlan({ tier: "pro", monthlyAllowanceCents: null, source: "promo" })).toEqual({
+    expect(describePlan({ tier: "pro", monthlyAllowanceCents: null, source: "promo" }, t)).toEqual({
       label: "Pro (granted)",
       note: "No end date. Pro tools are free for everyone for now.",
     });
-    expect(describePlan({ tier: "pro", monthlyAllowanceCents: null, source: "stripe_subscription" }).label).toBe("Pro");
+    expect(describePlan({ tier: "pro", monthlyAllowanceCents: null, source: "stripe_subscription" }, t).label).toBe("Pro");
     expect(
-      describePlan({ tier: "pro", monthlyAllowanceCents: null, source: "stripe_subscription", validUntil: "2026-11-25T00:00:00.000Z" }),
+      describePlan({ tier: "pro", monthlyAllowanceCents: null, source: "stripe_subscription", validUntil: "2026-11-25T00:00:00.000Z" }, t),
     ).toEqual({
       label: "Pro",
       note: "Artist Pro subscription, paid through Nov 25, 2026. Pro tools are free for everyone for now.",
@@ -297,10 +300,10 @@ describe("UsageBillingView", () => {
   it("signs a reversal negative and labels the credit pack reasons (#1422)", () => {
     expect(formatLedgerAmount("reversal", 300)).toBe("−300¢");
     expect(formatLedgerAmount("grant", 1000)).toBe("+1000¢");
-    expect(describeLedgerReason({ reason: "top_up", allowanceCents: 0 })).toBe("Credit pack");
-    expect(describeLedgerReason({ reason: "top_up_refund" })).toBe("Credit pack refund");
-    expect(describeLedgerReason({ reason: "Signup starter" })).toBe("Signup starter");
-    expect(describeLedgerReason({ reason: "" })).toBe("—");
+    expect(describeLedgerReason({ reason: "top_up", allowanceCents: 0 }, t)).toBe("Credit pack");
+    expect(describeLedgerReason({ reason: "top_up_refund" }, t)).toBe("Credit pack refund");
+    expect(describeLedgerReason({ reason: "Signup starter" }, t)).toBe("Signup starter");
+    expect(describeLedgerReason({ reason: "" }, t)).toBe("—");
   });
 
   it("renders an empty history state when there are no transactions", () => {

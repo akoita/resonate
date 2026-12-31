@@ -19,7 +19,7 @@ describe("LanguageSettingsPanel (#2935)", () => {
     expect(html).toContain('lang="fr"');
     expect(html).toMatch(/checked="" value="en"/);
     expect(html).not.toMatch(/checked="" value="fr"/);
-    expect(html).toContain("Preview: some screens are still in English.");
+    expect(html).toContain("The User Guide and the legal texts are still in English.");
   });
 
   it("saves the choice for a year, secure on https", () => {
