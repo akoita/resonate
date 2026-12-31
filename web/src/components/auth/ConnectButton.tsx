@@ -34,7 +34,7 @@ export default function ConnectButton() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   // Whether a code typed in the invitation dialog creates a passkey account.
-  // Only the explicit "create an account with a passkey" choice does; every
+  // Only Create account where email sign-in is off does; every
   // other way into that dialog (waiting list, "enter an invitation code")
   // belongs to the email-first path where it is on.
   const [inviteMakesPasskey, setInviteMakesPasskey] = useState(false);
@@ -122,8 +122,9 @@ export default function ConnectButton() {
     return () => window.removeEventListener(OPEN_CREATE_ACCOUNT_EVENT, create);
   }, []);
 
-  const usePasskey = (intent: SignInIntent, options?: { another?: boolean }) => {
-    if (intent === "create") return void startSignup();
+  // The window offers a passkey only to sign in: where email sign-in is on,
+  // every new account starts with an email address.
+  const usePasskey = (options?: { another?: boolean }) => {
     // "Another passkey": show the device's whole list, not the remembered one.
     if (options?.another) skipPasskeyHintOnce();
     void loginWithPasskey();
@@ -223,7 +224,7 @@ export default function ConnectButton() {
           {errorCode?.startsWith("invite_") ? (
             <>
               {" "}
-              <button type="button" className="wallet-error-action" onClick={() => openInvite(true)}>
+              <button type="button" className="wallet-error-action" onClick={() => openInvite(!emailEnabled)}>
                 {t("enterInviteCode")}
               </button>
             </>
@@ -239,6 +240,7 @@ export default function ConnectButton() {
         google={googleEnabled}
         onPasskey={usePasskey}
         onWaitlist={registrationMode === "invite" ? () => openInvite(false) : undefined}
+        onIntent={setSignInIntent}
         onClose={() => setEmailOpen(false)}
       />
     ) : null}
