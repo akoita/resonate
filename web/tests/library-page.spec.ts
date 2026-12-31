@@ -60,5 +60,7 @@ test("an album opens on its own songs", async ({ authenticatedPage: page }) => {
 test("an empty tab says what it is for", async ({ authenticatedPage: page }) => {
   await openLibrary(page, "?tab=stems");
   await expect(page.locator(".library-empty__title")).toBeVisible();
-  await expect(page.locator(".library-empty__actions").getByRole("link").first()).toHaveAttribute("href", "/catalog");
+  // Where to find stems depends on whether this environment sells them.
+  await expect(page.locator(".library-empty__actions").getByRole("link").first())
+    .toHaveAttribute("href", /^\/(crates\?tab=stems|catalog)$/);
 });
