@@ -77,7 +77,6 @@ backend/parse-*.js
 
 # Frontend debug scripts & build artifacts
 web/check-*.cjs
-web/lint_output.txt
 
 # Desktop build artifacts
 desktop/dist/

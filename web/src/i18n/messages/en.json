@@ -3196,29 +3196,10 @@
     "localNote": "Tracks from your device that aren’t in the catalog can’t be played by others."
   },
   "Playlists": {
-    "newFolder": "New Folder",
-    "newPlaylist": "New Playlist",
-    "folderCreated": "Folder Created",
-    "folderCreatedBody": "Folder \"{name}\" created",
-    "created": "Playlist Created",
-    "createdBody": "Playlist \"{name}\" created",
-    "folderRenamed": "Folder Renamed",
-    "folderRenamedBody": "Folder renamed to \"{name}\"",
-    "renamed": "Playlist Renamed",
-    "renamedBody": "Playlist renamed to \"{name}\"",
     "error": "Error",
-    "actionFailed": "Action failed",
-    "renameFolder": "Rename Folder",
-    "deleteFolder": "Delete folder \"{name}\"? Playlists will be moved to the root level.",
-    "renamePlaylist": "Rename Playlist",
-    "deletePlaylist": "Delete playlist \"{name}\"?",
-    "tracksAdded": "Tracks Added",
-    "tracksAddedBody": "Added to {name}",
     "yours": "Your Playlists",
-    "none": "No playlists",
     "rename": "Rename",
     "delete": "Delete",
-    "enterName": "Enter name…",
     "removed": "Removed",
     "removedBody": "Removed from your library.",
     "removeFailed": "Couldn't remove",
@@ -6518,12 +6499,10 @@
       "claim": "Claim"
     },
     "account": {
-      "details": "Account Details",
       "smartAccount": "Smart Account",
       "entryPoint": "Entry Point",
       "factory": "Factory",
       "paymaster": "Paymaster",
-      "sponsored": "Pimlico (Sponsored)",
       "selfFunded": "Self-funded",
       "bundler": "Bundler",
       "pimlico": "Pimlico"
@@ -6593,36 +6572,9 @@
       "step3": "<strong>If the show doesn't happen, you get it back.</strong> Nothing is ever taken for good.",
       "adding": "Adding…",
       "get": "Get my test money"
-    },
-    "card": {
-      "title": "Wallet",
-      "none": "No wallet data yet.",
-      "address": "Address",
-      "provider": "Provider",
-      "local": "local",
-      "balance": "Balance (USD)",
-      "cap": "Monthly cap",
-      "spent": "Spent",
-      "aa": "AA account",
-      "entryPoint": "Entry point",
-      "factory": "Factory",
-      "paymaster": "Paymaster",
-      "bundler": "Bundler"
     }
   },
   "ShowsList": {
-    "hero": {
-      "sample": "Sample campaign concept",
-      "featured": "Featured Show",
-      "signalAria": "Send your signal — open the campaign",
-      "signal": "Send Your Signal →",
-      "contractAria": "View the verified escrow contract on the block explorer",
-      "contract": "View verified contract ↗",
-      "sampleNote": "Fictional fan-created sample — no artist endorsement, venue hold, or live escrow is implied.",
-      "refundNote": "If the show doesn't reach its goal, every backer can claim their money back. Pledges are held in a public smart contract, not a company bank account.",
-      "notYet": "This campaign isn't taking pledges yet.",
-      "route": "Fan-funded route"
-    },
     "filter": {
       "default": "Default",
       "all": "All",
@@ -8250,21 +8202,7 @@
       "favors": "Favors {favoredGenres}."
     },
     "cancel": "Cancel",
-    "saving": "Saving...",
-    "modal": {
-      "aria": "Edit Monthly Budget",
-      "title": "Monthly Budget",
-      "lead": "Set a spending limit for your AI DJ",
-      "close": "Close",
-      "perMonth": "/mo",
-      "spent": "Spent this month",
-      "remaining": "Remaining",
-      "approaching": "⚠️ Approaching budget limit ({pct}% used)",
-      "almost": "🚨 Almost at budget limit ({pct}% used)",
-      "exceeded": "🛑 Budget exceeded — agent purchases will be blocked",
-      "update": "Update to ${budget}/mo",
-      "noChange": "No Change"
-    }
+    "saving": "Saving..."
   },
   "RemixCta": {
     "remix": "Remix",

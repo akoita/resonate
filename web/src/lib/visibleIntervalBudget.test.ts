@@ -20,7 +20,6 @@ const ALLOWED_BARE_INTERVALS = new Set<string>([
   "components/agent/AgentSessionPrompt.tsx", // live agent session
   "components/player/PlaybackIntentBridge.tsx", // device heartbeat: backend drops a device unseen for 45 s
   "components/remix/RemixStudioEditor.tsx", // active remix render
-  "hooks/useComplementaryGeneration.ts", // generation job the user started
   "hooks/useGeneration.ts", // generation job the user started
   "hooks/useManagementInvitations.ts", // skips hidden ticks itself
   "hooks/useUpdateAvailable.ts", // skips hidden ticks itself
