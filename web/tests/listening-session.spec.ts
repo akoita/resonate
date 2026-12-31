@@ -71,7 +71,9 @@ async function seedPlayer(page: Page, source = false, local = false) {
   });
   await page.route('**/playlists/folders', route => route.fulfill({ json: [] }));
   await page.goto('/player');
-  await expect(page.locator("#player-console .studio-label").getByText("Up next", { exact: true })).toBeVisible();
+  // While the page streams in, a hidden second copy of the console sits outside
+  // <main> until React moves it into place; look at the visible one.
+  await expect(page.locator("#player-console .studio-label").getByText("Up next", { exact: true }).filter({ visible: true })).toBeVisible();
   await injectQueueStorage(page);
   // The page is server-rendered inline (#2290), so the "Queue" label is visible
   // before the player has hydrated. The player writes its (empty) state once it

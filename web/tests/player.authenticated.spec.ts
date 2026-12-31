@@ -27,7 +27,7 @@ test.describe("Authenticated Player", () => {
         await authenticatedPage.goto("/player");
 
         // "Now playing" label should be visible
-        await expect(authenticatedPage.locator("#player-console .studio-label").getByText("Now playing", { exact: true })).toBeVisible();
+        await expect(authenticatedPage.locator("#player-console .studio-label").getByText("Now playing", { exact: true }).filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-AUTH-03: Player with mock trackId shows track title", async ({ authenticatedPage }) => {
@@ -36,7 +36,7 @@ test.describe("Authenticated Player", () => {
 
         // Since it's a mock ID that won't exist in actual DB, it might show "No track selected" 
         // or just the generic player UI. We check for a common element.
-        await expect(authenticatedPage.locator("#player-console .studio-label").getByText("Up next", { exact: true })).toBeVisible();
+        await expect(authenticatedPage.locator("#player-console .studio-label").getByText("Up next", { exact: true }).filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-AUTH-04: Volume slider is interactive", async ({ authenticatedPage }) => {
@@ -55,7 +55,7 @@ test.describe("Authenticated Player", () => {
         await authenticatedPage.goto("/player");
 
         // Volume label should be visible
-        await expect(authenticatedPage.locator("#player-console .studio-label").getByText("Volume", { exact: true })).toBeVisible();
+        await expect(authenticatedPage.locator("#player-console .studio-label").getByText("Volume", { exact: true }).filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-AUTH-06: mute restores the prior slider value", async ({ authenticatedPage }) => {
