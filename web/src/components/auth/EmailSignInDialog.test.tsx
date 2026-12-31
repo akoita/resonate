@@ -37,6 +37,18 @@ function render(props: Partial<EmailSignInViewProps>) {
 }
 
 describe("EmailSignInView", () => {
+  it("offers newcomers the way to create an account from the sign-in window, and back", () => {
+    const onIntent = vi.fn();
+    const signIn = render({ step: "email", intent: "sign-in", onIntent });
+    expect(signIn).toContain("New to Resonate?");
+    expect(signIn).toContain(">Create account</button>");
+    const create = render({ step: "email", intent: "create", onIntent });
+    expect(create).toContain("Already have an account?");
+    expect(create).toContain(">Sign in</button>");
+    expect(render({ step: "email" })).not.toContain("New to Resonate?");
+    expect(render({ step: "code", onIntent })).not.toContain("New to Resonate?");
+  });
+
   it("asks for the email address first, with the legal note next to the button", () => {
     const html = render({ step: "email", email: "ada@example.com" });
     expect(html).toContain("Email address");
@@ -90,10 +102,10 @@ describe("EmailSignInView passkey choice", () => {
     expect(render({ step: "email" })).not.toContain("passkey");
   });
 
-  it("words the passkey choice for a new account", () => {
+  it("offers no passkey for a new account: email comes first", () => {
     const html = render({ step: "email", intent: "create", onPasskey: vi.fn() });
-    expect(html).toContain("Create an account with a passkey");
-    expect(html).not.toContain("Lost your passkey");
+    expect(html).not.toContain("passkey");
+    expect(html).toContain("Email address");
   });
 
   it("drops the passkey choice once the code is on its way", () => {

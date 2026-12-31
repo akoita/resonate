@@ -47,6 +47,20 @@ that has signed in with a passkey before goes straight to that passkey; any
 other browser gets the window. The window also says what to do about a lost
 passkey, and leads a person without an invitation code to the waiting list.
 
+Right under the title, the window says "New to Resonate? Create account" when
+it was opened to sign in, and "Already have an account? Sign in" when it was
+opened to create one. The link switches the wording, the passkey choice and
+the waiting-list line without closing the window (`onIntent`), so a newcomer
+who pressed Sign in does not have to go back and find the other button.
+
+A new account always starts with an email address (or Google where it is on).
+The window offers a passkey only to sign in to an account that already has
+one: a passkey alone depends on the device's own passkey service, which some
+devices lack, and cannot be replaced once every device holding it is gone.
+Where email sign-in is not available at all (no wallet provider configured, or
+`NEXT_PUBLIC_EMAIL_SIGN_IN=false`), Create account still makes a passkey
+account, since it is then the only way in.
+
 ## The sign-in address is the notice address
 
 An account opened with an emailed code uses that address for required notices
