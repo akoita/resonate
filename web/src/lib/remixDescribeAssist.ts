@@ -20,9 +20,6 @@ import {
   type RemixIntentPlan,
 } from "./remixDescribe";
 
-/** Who reads the words: the device only, or the device then the model. */
-export type RemixDescribeReader = "device" | "assisted";
-
 /** Directives read from one answer, at most. */
 export const REMIX_DESCRIBE_ASSIST_MAX = 8;
 

@@ -14,5 +14,3 @@ export interface WalletAccount {
 export interface WalletProvider {
   getAccount(userId: string): WalletAccount;
 }
-
-export const WALLET_PROVIDER = Symbol("WALLET_PROVIDER");

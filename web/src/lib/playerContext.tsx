@@ -92,7 +92,6 @@ function playbackProblemMessage(title: string, problem: TrackPlayback["problem"]
     }
 }
 
-export type RepeatMode = "none" | "one" | "all";
 import { useAuth } from "../components/auth/AuthProvider";
 import { useToast } from "../components/ui/Toast";
 
@@ -725,7 +724,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         if (audio && (audio.currentTime < loop.start || audio.currentTime >= loop.end)) audio.currentTime = loop.start;
         return true;
     }, [reportControl]);
-
 
     useEffect(() => {
         authTokenRef.current = token;

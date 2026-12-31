@@ -707,5 +707,3 @@ export function PunchlineDropBuilder({
     </div>
   );
 }
-
-export default PunchlineDropBuilder;

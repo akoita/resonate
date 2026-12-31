@@ -112,9 +112,3 @@ export async function installToHomeScreen(): Promise<boolean> {
   changed();
   return outcome === "accepted";
 }
-
-/** Test seam: forget everything this module remembers. */
-export function resetAppOfferForTests() {
-  question = null;
-  snapshot = undefined;
-}

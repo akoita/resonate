@@ -10,7 +10,6 @@ import {
 } from "../rights/upload-rights-policy";
 import {
   evaluatePayoutEligibility,
-  type PayoutEligibilityReason,
   type PayoutEligibilityReasonCode,
   type PayoutEligibilityResult,
 } from "../rights/payout-eligibility.policy";
@@ -292,5 +291,3 @@ export class PayoutEligibilityService {
     return value.filter((entry): entry is string => typeof entry === "string");
   }
 }
-
-export type { PayoutEligibilityReason };

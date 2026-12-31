@@ -1076,5 +1076,3 @@ export function PunchlineBonusReveal({
     </div>
   );
 }
-
-export default PunchlineCollectModule;

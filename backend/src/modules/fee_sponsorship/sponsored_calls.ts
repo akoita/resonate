@@ -26,14 +26,6 @@ import {
  */
 export type SponsoredAction = "anchor_release" | "buy" | "pledge" | "claim_refund" | "sign_in_method";
 
-export const SPONSORED_ACTIONS: readonly SponsoredAction[] = [
-  "anchor_release",
-  "buy",
-  "pledge",
-  "claim_refund",
-  "sign_in_method",
-];
-
 export interface AccountCall {
   to: Address;
   value: bigint;

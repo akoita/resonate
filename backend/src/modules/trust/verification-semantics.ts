@@ -20,8 +20,6 @@ export const RIGHTS_VERIFICATION_STATES = [
   "disputed",
 ] as const;
 
-export const RIGHTS_REVIEW_STATES = RIGHTS_VERIFICATION_STATES;
-
 export const RELEASE_RIGHTS_UPGRADE_REQUEST_STATUSES = [
   "submitted",
   "under_review",

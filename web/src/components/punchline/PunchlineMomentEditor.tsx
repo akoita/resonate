@@ -414,5 +414,3 @@ export function SuggestedRanges({
     </div>
   );
 }
-
-export default PunchlineMomentEditor;

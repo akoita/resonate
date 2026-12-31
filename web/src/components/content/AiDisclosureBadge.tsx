@@ -115,5 +115,3 @@ export function AiDisclosureBadge({
     </span>
   );
 }
-
-export default AiDisclosureBadge;

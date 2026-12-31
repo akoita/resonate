@@ -179,5 +179,3 @@ export function PunchlinePublishReviewDialog({
 
   return createPortal(dialog, document.body);
 }
-
-export default PunchlinePublishReviewDialog;

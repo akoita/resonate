@@ -19,8 +19,6 @@ import { NoticeService } from "../notifications/notice.service";
 import { AccountClosureService } from "../privacy/account_closure.service";
 import { AccountStandingService, type EffectiveAccountStatus } from "./account_standing.service";
 import { type AdminAuditAction, writeAdminAuditEvent } from "../admin_audit/admin_audit_event";
-
-export { ACCOUNT_STATUS_CACHE_TTL_MS } from "./account_standing.service";
 export type { EffectiveAccountStatus } from "./account_standing.service";
 
 export const ACCOUNT_STATUS_REASONS = [

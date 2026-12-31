@@ -9,8 +9,6 @@ export const APP_TAGLINE =
 
 export const REPO_URL = "https://github.com/akoita/resonate";
 export const ISSUES_URL = `${REPO_URL}/issues`;
-export const BUILDER_HANDLE = "akoita";
-export const BUILDER_URL = "https://github.com/akoita";
 
 export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "";
 export const COMMIT_SHA = process.env.NEXT_PUBLIC_COMMIT_SHA ?? "";
@@ -42,11 +40,6 @@ export function getEnvironment(): AppEnvironment {
 
 export function isProduction(): boolean {
   return getEnvironment() === "production";
-}
-
-export function getCommitUrl(): string | null {
-  if (!COMMIT_SHA) return null;
-  return `${REPO_URL}/commit/${COMMIT_SHA}`;
 }
 
 /**

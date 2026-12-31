@@ -216,5 +216,3 @@ export function PunchlineSetBonusEditor({
     </div>
   );
 }
-
-export default PunchlineSetBonusEditor;

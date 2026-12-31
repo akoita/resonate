@@ -335,8 +335,6 @@ export function PunchlineInventory({
   );
 }
 
-export default PunchlineInventory;
-
 /** Tailored share copy for an owned edition (#1917): edition number, paid vs free. */
 export function inventoryShareInput(item: PunchlineCollectibleItem): CollectedMomentShareInput {
   return {

@@ -170,5 +170,3 @@ export function PunchlineCollectibleCard({
     </div>
   );
 }
-
-export default PunchlineCollectibleCard;

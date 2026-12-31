@@ -97,5 +97,3 @@ export function UsageLimitMeter({
     </div>
   );
 }
-
-export default UsageLimitMeter;

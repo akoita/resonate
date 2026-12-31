@@ -21,7 +21,6 @@ export interface SidebarLayout {
 export const SIDEBAR_LAYOUT_KEY = "resonate.sidebar.v1";
 export const SIDEBAR_MIN_WIDTH = 200;
 export const SIDEBAR_MAX_WIDTH = 340;
-export const SIDEBAR_RAIL_WIDTH = 72;
 /** Dragging the edge narrower than this folds the sidebar to icons. */
 export const SIDEBAR_FOLD_BELOW = 150;
 /** One arrow-key step on the resize handle. */

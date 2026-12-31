@@ -13,7 +13,6 @@ import {
   TASTE_EDIT_HIGH_ENERGY_WORDS,
   TASTE_EDIT_LOW_ENERGY_WORDS,
   TASTE_EDIT_MEDIUM_ENERGY_WORDS,
-  TASTE_EDIT_MOODS,
 } from "../recommendations/taste_edit_vocabulary";
 import { PLACE_LEXICON } from "../descriptors/place_lexicon";
 
@@ -1029,8 +1028,3 @@ export function readListenerWords(parsed: CrateParseResult, text = ""): CratePar
     unparsed: unparsed.slice(0, CRATE_MAX_UNPARSED),
   };
 }
-
-/** Every mood this layer can emit is a catalog mood. Exposed so a spec can assert it. */
-export const LISTENER_MOODS: readonly string[] = Object.keys(LISTENER_MOOD_WORDS).filter((mood) =>
-  TASTE_EDIT_MOODS.includes(mood),
-);

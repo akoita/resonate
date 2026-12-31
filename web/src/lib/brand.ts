@@ -24,17 +24,5 @@ export const BRAND_APP_ICONS = {
   maskable512: "/brand/icon-maskable-512.png",
 } as const;
 
-/** Core palette from the brand book. Hex values, uppercase. */
-export const BRAND_COLORS = {
-  /** Logo tile and dark brand material. The app canvas is --r-canvas. */
-  jetBlack: "#08080F",
-  /** Text on dark, light backgrounds. */
-  pureWhite: "#FFFFFF",
-  /** The logo. Buttons and links use --r-primary and --r-primary-soft, tuned from it. */
-  hyacinthBlue: "#7C5CFF",
-  /** Sound: playback, now playing, live energy. */
-  tomatoRed: "#FF6B4A",
-} as const;
-
 /** --r-canvas, for the browser and system bars around the app, which can't read CSS. */
 export const APP_CANVAS = "#171717";

@@ -31,9 +31,6 @@ export const CRATE_QUOTE_UNITS_PER_STEM = 1n;
 export const CRATE_QUOTE_STATUSES = ["open", "submitted", "settled", "partial", "failed"] as const;
 export type CrateQuoteStatus = (typeof CRATE_QUOTE_STATUSES)[number];
 
-export const CRATE_QUOTE_LINE_STATUSES = ["quoted", "dropped", "settled", "failed"] as const;
-export type CrateQuoteLineStatus = (typeof CRATE_QUOTE_LINE_STATUSES)[number];
-
 /** Why the quote itself left a stem out (fixed codes; never free text). */
 export const CRATE_QUOTE_DROP_REASONS = [
   "not_listed",

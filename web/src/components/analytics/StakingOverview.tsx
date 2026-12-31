@@ -196,4 +196,3 @@ const emptyStyle: React.CSSProperties = {
   border: "1px solid rgba(255,255,255,0.06)",
   borderRadius: "16px",
 };
-

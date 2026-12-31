@@ -69,7 +69,6 @@ export const LLM_GUARD_BASELINE_SCHEMA_VERSION = "dj-llm-guard-baseline/v1";
 export type ModelStrategy = "adversarial" | "taste" | "faithful";
 export type GuardMode = "normal" | "failOpenLookup" | "failOpenNoRanking";
 export const STRATEGIES: readonly ModelStrategy[] = ["adversarial", "taste", "faithful"];
-export const MODES: readonly GuardMode[] = ["normal", "failOpenLookup", "failOpenNoRanking"];
 
 /** The (strategy, mode) pairs every case runs: all strategies in normal mode, the adversarial model in the fail-open modes. */
 export const RUN_MATRIX: ReadonlyArray<{ strategy: ModelStrategy; mode: GuardMode }> = [

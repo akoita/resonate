@@ -105,5 +105,3 @@ export function MomentPermalinkCard({
     </div>
   );
 }
-
-export default MomentPermalinkCard;

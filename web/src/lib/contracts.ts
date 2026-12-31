@@ -3,7 +3,6 @@
  */
 import {
   type PublicClient,
-  getContract,
   type Address,
   type Hex,
   formatEther,
@@ -12,13 +11,12 @@ import {
 import {
   StemNFTABI,
   StemMarketplaceABI,
-  TransferValidatorABI,
   getAddresses,
   type ContractAddresses,
 } from '../contracts_abi/index';
 
 // Re-export ABIs for convenience
-export { StemNFTABI, StemMarketplaceABI, TransferValidatorABI };
+export { StemNFTABI, StemMarketplaceABI };
 
 // ============ Types ============
 
@@ -87,30 +85,6 @@ export function getContractAddresses(chainId: number): ContractAddresses {
 
 // ============ Contract Instances ============
 
-export function getStemNFTContract(
-  publicClient: PublicClient,
-  chainId: number
-) {
-  const addresses = getContractAddresses(chainId);
-  return getContract({
-    address: addresses.stemNFT,
-    abi: StemNFTABI,
-    client: publicClient,
-  });
-}
-
-export function getMarketplaceContract(
-  publicClient: PublicClient,
-  chainId: number
-) {
-  const addresses = getContractAddresses(chainId);
-  return getContract({
-    address: addresses.marketplace,
-    abi: StemMarketplaceABI,
-    client: publicClient,
-  });
-}
-
 // ============ Read Functions ============
 
 export async function getStemData(
@@ -162,26 +136,6 @@ export async function getBalance(
     functionName: 'balanceOf',
     args: [account, tokenId],
   });
-}
-
-export async function getRoyaltyInfo(
-  publicClient: PublicClient,
-  chainId: number,
-  tokenId: bigint,
-  salePrice: bigint
-): Promise<{ receiver: Address; amount: bigint }> {
-  const addresses = getContractAddresses(chainId);
-  const result = await publicClient.readContract({
-    address: addresses.stemNFT,
-    abi: StemNFTABI,
-    functionName: 'royaltyInfo',
-    args: [tokenId, salePrice],
-  });
-
-  return {
-    receiver: result[0],
-    amount: result[1],
-  };
 }
 
 export async function getParentIds(

@@ -264,6 +264,3 @@ export function configuredChainId(value = process.env.NEXT_PUBLIC_CHAIN_ID): num
 
 // Descriptive aliases keep call sites readable and make the policy primitives
 // discoverable for future metadata routes.
-export const buildCanonicalUrl = canonicalUrl;
-export const buildPublicMetadata = publicMetadata;
-export const buildPrivateMetadata = privateMetadata;

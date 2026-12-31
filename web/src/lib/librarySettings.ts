@@ -162,34 +162,6 @@ export async function clearLibrarySourceHandles(): Promise<void> {
 }
 
 /**
- * Get the first library source handle (for backward compatibility)
- * @deprecated Prefer getLibrarySourceHandles() for multi-source support
- */
-export async function getLibrarySourceHandle(): Promise<FileSystemDirectoryHandle | null> {
-    const handles = await getLibrarySourceHandles();
-    return handles[0] ?? null;
-}
-
-/**
- * Store a single library source (replaces list with one entry – for backward compat)
- * @deprecated Prefer addLibrarySourceHandle() for multi-source support
- */
-export async function setLibrarySourceHandle(
-    handle: FileSystemDirectoryHandle
-): Promise<void> {
-    await settingsStore.setItem(SOURCE_HANDLES_KEY, [handle]);
-    await updateSettings({ sourceFolderNames: [handle.name] });
-}
-
-/**
- * Clear the single library source (legacy)
- * @deprecated Prefer clearLibrarySourceHandles()
- */
-export async function clearLibrarySourceHandle(): Promise<void> {
-    await clearLibrarySourceHandles();
-}
-
-/**
  * Get library settings
  */
 export async function getSettings(): Promise<LibrarySettings> {

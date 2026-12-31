@@ -289,11 +289,3 @@ export const FOCUS_END_OUTPUT = {
   session: focusSession,
   playlist: z.object({ id: z.string(), name: z.string(), trackCount: z.number().int() }).nullable(),
 };
-
-/** The shape of every tool error, on both endpoints. */
-export const MCP_TOOL_ERROR_OUTPUT = z.object({
-  code: z.string(),
-  message: z.string(),
-  recovery: z.string(),
-  context: z.record(z.string(), z.unknown()).optional(),
-});

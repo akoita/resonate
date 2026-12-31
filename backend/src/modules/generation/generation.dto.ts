@@ -162,7 +162,6 @@ export interface GenerationMetadata {
  * Extended set includes piano and guitar (6-stem htdemucs_6s model).
  */
 export const ALL_STEM_TYPES = ['vocals', 'drums', 'bass', 'piano', 'guitar', 'other'] as const;
-export type StemType = typeof ALL_STEM_TYPES[number];
 
 export class CreateComplementaryDto {
   @IsString()

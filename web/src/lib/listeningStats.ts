@@ -176,7 +176,3 @@ export function headlineInsight(stats: ListeningStats): string | null {
   const sentence = parts.join(", and ");
   return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.`;
 }
-
-export function pluralize(count: number, one: string, many = `${one}s`): string {
-  return `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
-}

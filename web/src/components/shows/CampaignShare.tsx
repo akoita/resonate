@@ -130,5 +130,3 @@ export function CampaignShare({ campaign, trigger, label, className }: Props) {
     </div>
   );
 }
-
-export default CampaignShare;

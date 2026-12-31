@@ -9,7 +9,6 @@ import { showcaseSiteUrl } from "./showcase";
 import type { Translator } from "../i18n/translator";
 
 export const RESONANCE_HREF = "/resonance";
-export const RESONANCE_ARTIST_HREF = "/resonance/artist";
 
 /**
  * The season Resonance is promoted in (Home banner, sidebar entry): 1 December

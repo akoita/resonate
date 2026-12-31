@@ -317,13 +317,6 @@ function remixGroundingDisclosure(grounding: string): {
   }
 }
 
-export type Lyria4PilotDisclosureScenario =
-  | "reference_only"
-  | "isolated_ai_part"
-  | "retained_human_layers"
-  | "muted_token_layer"
-  | "disputed_origin";
-
 export type Lyria4PilotDisclosureInput = {
   /** Whether human source audio was uploaded/referenced for generation. */
   uploadedReferenceAudio: boolean;

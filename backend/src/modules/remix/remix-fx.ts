@@ -121,7 +121,6 @@ export const REMIX_FX_PRO_STEM_KEYS = [
   "pan",
   "punch",
 ] as const;
-export type RemixFxProStemKey = (typeof REMIX_FX_PRO_STEM_KEYS)[number];
 
 export type RemixFxRecipe = {
   /** Normalized recipes are always v4; v1–v3 literals type stored shapes. */

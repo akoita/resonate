@@ -159,5 +159,3 @@ export function MomentShareButton({
     </>
   );
 }
-
-export default MomentShareButton;

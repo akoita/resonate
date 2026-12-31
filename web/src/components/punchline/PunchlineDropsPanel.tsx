@@ -28,11 +28,6 @@ import {
 } from "./punchlineSourceHelpers";
 import "../../styles/punchline.css";
 
-/**
- * Tracks with a pickable source (any stem or the full mix, #1476) are the only
- * ones a drop can be built from.
- */
-export const tracksWithSourceForMoments = tracksWithMomentSource;
 /** @deprecated Pre-#1476 name; any source layer now qualifies. */
 export const tracksWithVocalsStem = tracksWithMomentSource;
 
@@ -366,5 +361,3 @@ export function PunchlineDropsPanel({
     </section>
   );
 }
-
-export default PunchlineDropsPanel;

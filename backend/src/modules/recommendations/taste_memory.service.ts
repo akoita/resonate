@@ -76,8 +76,6 @@ export interface TasteMemorySettingsDto {
   resetAt: string | null;
 }
 
-export type { TasteDrift } from "./taste_drift";
-
 export interface TasteSignalControlDto {
   id: string;
   signalType: TasteSignalType;
@@ -112,7 +110,6 @@ export interface DeclaredTastePreferences {
 }
 
 export type TasteEditPreview = ParsedTasteEdits;
-
 
 type SafeSignalMetadata = Record<string, unknown>;
 

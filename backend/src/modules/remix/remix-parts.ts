@@ -76,14 +76,6 @@ const PART_TAKE_ID_MAX_CHARS = 64;
 /** Grounding of every take: prompt conditioned on measured tempo/key, then conformed. */
 export const PART_TAKE_GROUNDING = "feature_conditioned";
 
-export const PART_TAKE_STATUSES = [
-  "pending",
-  "processing",
-  "completed",
-  "failed",
-] as const;
-export type PartTakeStatus = (typeof PART_TAKE_STATUSES)[number];
-
 /** Safe failure codes stored on a take (never provider or internal text). */
 export const PART_TAKE_ERROR_CODES = [
   "provider_disabled",

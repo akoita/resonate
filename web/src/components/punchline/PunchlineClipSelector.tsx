@@ -498,5 +498,3 @@ export function PunchlineClipSelector({
     </div>
   );
 }
-
-export default PunchlineClipSelector;
