@@ -148,10 +148,10 @@ export const GENERATED_AUDIO_OUTPUT_PATHS: readonly GeneratedAudioOutputPath[] =
     id: "standalone-generation",
     what: "Track generated outside the remix studio",
     source: "generation/generation.service.ts",
-    uploads: 1,
+    uploads: 2,
     routes: [],
     marking: "provider_mark",
-    how: "The provider embeds its own mark; a WAV also carries the AI tags in its INFO comment, and the track records `synthIdPresent` and its AI disclosure.",
+    how: "The provider embeds its own mark; a WAV also carries the AI tags in its INFO comment, and the track records `synthIdPresent` and its AI disclosure. The second storage write is the provider's continuation signature for later edits: it is not audio, is kept beside the track, and its location is stripped from what clients receive.",
   },
   {
     id: "stream-rendition",

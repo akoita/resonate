@@ -26,6 +26,13 @@ Under `evaluateLyria4PilotGate` (`backend/src/modules/remix/lyria4-pilot-evaluat
 
 Until every prerequisite above is signed off and live responses exist, **no customer recruitment, rollout, or expansion is permitted**.
 
+### Update 2026-12-16
+
+- The owner approved provider clearance (published paid-tier terms), the fixture set and the `$4.80` spend. Per-call pricing was reconfirmed at `$0.10`, blocked requests unbilled.
+- Fixtures are redefined in [§3a of the eligibility record](lyria-4-private-trial-eligibility.md): CC0-dedicated instrumental recordings plus locally rendered pieces, reported as two groups.
+- **Still blocked on one item:** the benchmark needs paid-tier provider access. A first request was refused with a quota error before any audio was sent back; nothing was billed and no render exists yet.
+- Finding from that refusal: the live transport reports a quota refusal as `timeout_uncertain`, although it is a definite, unbilled refusal (#3003).
+
 ## 2. Safeguards & Protection Verification (#2977–#2981 Baseline)
 
 Before any live spend occurs, all automated structural, privacy, disclosure, sample-preservation, and billing gates have been verified locally under simulated responses:

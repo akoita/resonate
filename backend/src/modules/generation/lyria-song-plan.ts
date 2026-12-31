@@ -207,11 +207,47 @@ export function parseLyriaSongPlan(
  */
 export function sanitizeGenerationMetadataForClient<
   T extends Record<string, unknown>,
->(meta: T): Omit<T, "continuationSignature" | "providerInteractionId"> {
+>(
+  meta: T,
+): Omit<
+  T,
+  "continuationSignature" | "continuationSignatureUri" | "providerInteractionId"
+> {
   const {
     continuationSignature: _sig,
+    continuationSignatureUri: _sigUri,
     providerInteractionId: _interaction,
     ...safe
   } = meta;
   return safe;
+}
+
+/**
+ * `M:SS-M:SS` span of the section an edit targets, looked up in the parent
+ * version's plan. Sections named on the client are matched by id or label.
+ * Returns undefined when the plan has no timing for it, so the edit prompt
+ * falls back to the section name alone.
+ */
+export function resolveTargetSectionTimeSpan(
+  plan: LyriaSongPlan | undefined,
+  targetSection: string | undefined,
+): string | undefined {
+  const wanted = targetSection?.trim().toLowerCase();
+  if (!wanted || !plan?.sections?.length) return undefined;
+  // The Create page already sends "Label (M:SS-M:SS)"; don't repeat the span.
+  if (/\d:\d{2}/.test(wanted)) return undefined;
+  const section = plan.sections.find(
+    (candidate) =>
+      candidate.id.toLowerCase() === wanted ||
+      candidate.label.trim().toLowerCase() === wanted,
+  );
+  if (
+    !section ||
+    section.startSeconds === null ||
+    section.endSeconds === null ||
+    section.endSeconds <= section.startSeconds
+  ) {
+    return undefined;
+  }
+  return `${formatSecondsTimestamp(section.startSeconds)}-${formatSecondsTimestamp(section.endSeconds)}`;
 }

@@ -1,6 +1,7 @@
 import {
   parseLyriaSongPlan,
   sanitizeGenerationMetadataForClient,
+  resolveTargetSectionTimeSpan,
 } from '../modules/generation/lyria-song-plan';
 
 describe('lyria-song-plan (#2990)', () => {
@@ -59,6 +60,7 @@ describe('lyria-song-plan (#2990)', () => {
       prompt: 'afrobeat groove',
       versionNumber: 2,
       continuationSignature: 'opaque-sig-secret',
+      continuationSignatureUri: 'gs://private/generated-job.continuation',
       providerInteractionId: 'ix-secret-123',
     });
 
@@ -69,5 +71,19 @@ describe('lyria-song-plan (#2990)', () => {
     });
     expect('continuationSignature' in cleaned).toBe(false);
     expect('providerInteractionId' in cleaned).toBe(false);
+    expect('continuationSignatureUri' in cleaned).toBe(false);
+  });
+
+  it('resolves the time span of a section named by label or id', () => {
+    const plan = parseLyriaSongPlan(
+      ['[Intro] (0:00-0:15)\nWarm pads\n[Chorus] (0:15-0:45)\nDriving bass'],
+      60,
+    );
+    expect(resolveTargetSectionTimeSpan(plan, 'chorus')).toBe('0:15-0:45');
+    expect(resolveTargetSectionTimeSpan(plan, plan.sections[0].id)).toBe('0:00-0:15');
+    // Already carries its span, unknown section, or no plan: nothing to add.
+    expect(resolveTargetSectionTimeSpan(plan, 'Chorus (0:15-0:45)')).toBeUndefined();
+    expect(resolveTargetSectionTimeSpan(plan, 'Bridge')).toBeUndefined();
+    expect(resolveTargetSectionTimeSpan(undefined, 'Chorus')).toBeUndefined();
   });
 });

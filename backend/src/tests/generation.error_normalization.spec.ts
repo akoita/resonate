@@ -68,6 +68,15 @@ describe('normalizeGenerationErrorMessage', () => {
     );
   });
 
+  it('hides the provider reason code on content blocks', () => {
+    expect(normalizeGenerationErrorMessage(new Error('Lyria prompt was blocked: PROHIBITED_CONTENT'))).toBe(
+      'The prompt was rejected by the generation provider. Try rephrasing it.',
+    );
+    const output = normalizeGenerationErrorMessage(new Error('Lyria output was blocked: RECITATION'));
+    expect(output).toContain('provider withheld this result');
+    expect(output).not.toContain('RECITATION');
+  });
+
   it('accepts plain strings', () => {
     expect(normalizeGenerationErrorMessage('something went wrong')).toBe('something went wrong');
   });

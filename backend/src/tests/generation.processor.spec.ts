@@ -1,4 +1,5 @@
 import { GenerationProcessor } from '../modules/generation/generation.processor';
+import { LyriaBlockedError } from '../modules/generation/lyria.client';
 
 describe('GenerationProcessor', () => {
   it('returns generated track identifiers as the BullMQ job result', async () => {
@@ -66,6 +67,25 @@ describe('GenerationProcessor', () => {
       expect(service.refundFailedGenerationJob).toHaveBeenCalledWith(data, 3, expect.any(Error));
       expect(service.refundFailedGenerationJob).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('refunds a provider content block on the first attempt and stops retrying', async () => {
+    const generationService = {
+      markGenerationAttemptStarted: jest.fn().mockResolvedValue(undefined),
+      processGenerationJob: jest.fn().mockRejectedValue(new LyriaBlockedError('output', 'RECITATION')),
+      refundFailedGenerationJob: jest.fn().mockResolvedValue(undefined),
+    };
+    const processor = new GenerationProcessor(generationService as any);
+
+    await expect(
+      processor.process({
+        id: 'job-1',
+        data: { jobId: 'job-1', userId: 'user-1', durationSeconds: 60 },
+        attemptsMade: 0,
+        opts: { attempts: 3 },
+      } as any),
+    ).rejects.toMatchObject({ name: 'UnrecoverableError' });
+    expect(generationService.refundFailedGenerationJob).toHaveBeenCalledTimes(1);
   });
 
   it('refunds immediately when the job is configured for a single attempt', async () => {
