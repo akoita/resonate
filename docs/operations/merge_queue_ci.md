@@ -51,6 +51,8 @@ Enable these settings in the `main` branch protection/ruleset:
    Analytics Dataflow publication, or Software Release jobs merge gates.
 
 The exact check names are the validation jobs currently emitted by `CI`.
+`Backend Integration Tests` reports the two `Backend Integration Shard` jobs that
+run the suite in parallel; require the former, not the shards.
 Release-only jobs require their own exact-SHA and environment protections and
 must never be satisfied by an ordinary PR, merge-queue, or branch-push event.
 

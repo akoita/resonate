@@ -93,3 +93,13 @@ test("Share opens beside its button and closes on Escape", async ({ page }) => {
   await expect(panel).toBeHidden();
   await expect(share).toBeFocused();
 });
+
+test("a song in the list plays from there, with the rest of the release after it", async ({ page }) => {
+  await mockRelease(page);
+  await page.goto("/release/rel-3029");
+  await page.locator(".track-row").filter({ hasText: "Return" }).getByText("Return", { exact: true }).first().click();
+  const bar = page.locator(".app-player");
+  await expect(bar.getByText("Return", { exact: true }).first()).toBeVisible();
+  await expect(bar.getByText("Lune Mercier").first()).toBeVisible();
+  await expect(bar.getByRole("button", { name: /track 2 of 2/ })).toBeVisible();
+});

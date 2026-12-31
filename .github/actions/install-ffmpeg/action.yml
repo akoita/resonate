@@ -1,0 +1,46 @@
+name: Install ffmpeg (best effort)
+description: >-
+  Install ffmpeg and ffprobe from cached packages. An outage leaves a warning
+  instead of failing the job; specs that need ffmpeg then skip or fail.
+runs:
+  using: composite
+  steps:
+    # The Ubuntu mirror has stalled for 10+ minutes on several runs (2026-10-23,
+    # 2026-11-26), so: the downloaded .debs are cached per runner image and
+    # installed offline on a hit; on a miss apt is bounded and retried, then
+    # retried against the main Ubuntu archive instead of the runner's mirror.
+    # ImageOS/ImageVersion are runner shell variables, not part of the `env`
+    # context, so read them in a step to key the cache per image.
+    - name: Compute ffmpeg cache key
+      id: ffmpeg-key
+      shell: bash
+      run: echo "key=ffmpeg-debs-v1-${RUNNER_OS}-${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+    - name: Restore cached ffmpeg packages
+      id: ffmpeg-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/ffmpeg-debs
+        key: ${{ steps.ffmpeg-key.outputs.key }}
+
+    # Composite steps take no `timeout-minutes`, so the script bounds itself.
+    - name: Install ffmpeg
+      id: ffmpeg
+      continue-on-error: true
+      shell: bash
+      run: timeout 480 bash "${GITHUB_ACTION_PATH}/install.sh"
+
+    - name: Save ffmpeg packages for later runs
+      if: steps.ffmpeg.outcome == 'success' && steps.ffmpeg.outputs.fetched == 'true' && steps.ffmpeg-cache.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/ffmpeg-debs
+        key: ${{ steps.ffmpeg-key.outputs.key }}
+
+    - name: Warn when ffmpeg is unavailable
+      if: steps.ffmpeg.outcome != 'success'
+      shell: bash
+      run: |
+        echo "::warning title=ffmpeg unavailable::Both apt mirrors failed or timed out; ffmpeg render cases skip and official-stem specs that need ffmpeg fail on this run."
+        echo "### ⚠️ ffmpeg unavailable — render cases skipped" >> "$GITHUB_STEP_SUMMARY"
