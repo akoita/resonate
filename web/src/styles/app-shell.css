@@ -1,0 +1,604 @@
+/* Sidebar, top bar, page column and shared cards.
+ * Part of globals.css, which sets the order. */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+  background: var(--r-canvas);
+}
+
+.app-sidebar {
+  background: var(--studio-surface);
+  backdrop-filter: var(--glass-blur);
+  border: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  /* Scroll the nav when it's taller than the viewport (#1428): the full menu
+     (primary + secondary nav + account footer) exceeds a short/mobile viewport,
+     and `overflow: hidden` clipped everything below the fold with no way to
+     reach Settings / About / the account chip. `auto` only scrolls when needed,
+     so tall desktops are unaffected. */
+  overflow: hidden auto;
+  position: relative;
+  z-index: 5000;
+  transition:
+    width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.3s ease,
+    background 0.3s ease,
+    box-shadow 0.22s ease;
+}
+
+/* The menu's bar shows only while the menu is in use. */
+.app-sidebar:not(:hover, :focus-within)::-webkit-scrollbar-thumb {
+  background-color: transparent;
+}
+
+.app-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.app-sidebar:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-right-color: rgba(255, 107, 74, 0.15);
+}
+
+.sidebar-logo {
+  padding: var(--space-6) var(--space-6) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.env-badge {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 183, 130, 0.12);
+  color: var(--ds-tertiary, #ffb782);
+  border: 1px solid rgba(255, 183, 130, 0.30);
+  font-family: var(--ds-font-display, "Space Grotesk", system-ui, sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.env-badge:hover {
+  background: rgba(255, 183, 130, 0.20);
+  border-color: rgba(255, 183, 130, 0.45);
+  transform: translateY(-1px);
+}
+
+.sidebar-link--button {
+  width: 100%;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+/* Brand lockup (BrandLogo): mark + wordmark, per docs/brand/README.md.
+ * The wordmark is solid white Be Vietnam Pro SemiBold, matching the
+ * outlined lockup SVGs in public/brand/. */
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  /* The mark SVG carries its own side bearing, so the gap stays small. */
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.brand-logo__mark {
+  display: block;
+  flex: none;
+}
+
+.logo-text {
+  margin: 0;
+  font-family: var(--brand-font);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--brand-pure-white);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-3);
+  gap: 4px;
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  text-decoration: none;
+  border: 1px solid transparent;
+  position: relative;
+  cursor: pointer;
+}
+
+.sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+}
+
+.sidebar-link.active {
+  background: rgba(255, 107, 74, 0.10);
+  color: #fff;
+  border: 1px solid rgba(255, 107, 74, 0.15);
+  box-shadow: none;
+}
+
+.sidebar-link.active .link-icon {
+  color: var(--r-primary-soft);
+  filter: none;
+}
+
+.link-icon {
+  font-size: 18px;
+  opacity: 0.8;
+}
+
+.active-pill {
+  position: absolute;
+  left: calc(var(--space-3) * -1);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 20px;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  border-radius: 0 4px 4px 0;
+  box-shadow: none;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: var(--space-5);
+  border-top: 1px solid var(--color-border);
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px;
+  color: inherit;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+button.user-profile {
+  width: 100%;
+  font: inherit;
+  text-align: start;
+}
+
+.user-profile[aria-expanded="true"] {
+  border-color: rgba(255, 255, 255, 0.23);
+}
+
+.user-profile:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  transform: translateY(-2px);
+}
+
+.user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--r-surface-highest);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--r-on-surface);
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.user-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Secondary line — shown only when the chip is displaying a display
+ * name (so power users can still see the underlying address). */
+.user-subtext {
+  font-size: 11px;
+  color: var(--color-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.user-status {
+  font-size: 11px;
+  color: var(--color-muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  background: #10b981;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #10b981;
+}
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--studio-surface);
+  /* No backdrop-filter here (#2534). The only thing behind the main column
+   * is the shell's static aurora gradient (and, back then, a 2.5% grain), so a 32px blur
+   * of it looks the same as no blur (frozen-frame diff: at most 6/255, mean
+   * under 0.3). But the blur made the whole main column one full-viewport blurred
+   * surface, and every frame of any running loop inside it recomputed that
+   * blur: about half the compositor time per frame on Home, Player and Shows
+   * (docs/engineering/idle-cost-harness.md). Don't add it back. */
+  border: none;
+  border-radius: 0;
+  position: relative;
+}
+
+.app-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-12);
+  /* Tighter, more modern header */
+  background: rgba(24, 24, 24, 0.45);
+  backdrop-filter: blur(40px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  position: sticky;
+  top: 0;
+  z-index: 500;
+}
+
+.topbar-leading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.topbar-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.hamburger-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--color-text);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  padding: 8px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.hamburger-btn:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.app-topbar .studio-label {
+  margin-bottom: 0;
+  /* Center vertically in the header */
+  font-size: 10px;
+  /* Slightly easier to read in HUD context */
+}
+
+.app-content {
+  padding: var(--space-6) var(--space-10);
+  padding-bottom: 120px;
+  scroll-padding-bottom: 120px;
+  /* Ensure content clears the floating bottom bar */
+  flex: 1;
+  /* Two rows, the page and the legal footer: on a short page the page row
+   * takes the spare height, so the footer sits at the bottom instead of
+   * directly under the content. The page row is a plain block (`.app-page`),
+   * so every page lays out exactly as it would without the grid. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  overflow-y: auto;
+  position: relative;
+  /* Added for absolute child containment */
+}
+
+/* The page column is a size container: pages lay out by the room they
+ * actually get beside the sidebar and the Session Dock (`@container page`),
+ * not by the window width, which counts both. */
+.app-page {
+  container: page / inline-size;
+  min-width: 0;
+}
+
+/* Library page: fill content area, minimal outer gap. The bottom keeps the
+ * shared space, so the footer clears the player bar. */
+.app-content:has(.library-page-main) {
+  padding-top: var(--space-4);
+  padding-inline: var(--space-4);
+}
+
+.app-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.app-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-content::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.app-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.home-hero {
+  display: grid;
+  gap: var(--space-6);
+  /* Increased interior gap */
+  margin-bottom: var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  /* Aligned horizontal padding */
+  background: none;
+  border-radius: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.home-title {
+  font-size: 64px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: var(--r-on-surface);
+  margin-bottom: var(--space-1);
+}
+
+.home-subtitle {
+  font-size: 18px;
+  color: var(--color-muted);
+  max-width: 900px;
+  /* Expanded for better canvas utilization */
+  line-height: 1.6;
+}
+
+.home-actions {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.home-chip {
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--color-muted);
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.home-chip:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.home-section {
+  margin-top: var(--space-6);
+}
+
+.home-section-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: var(--space-3);
+}
+
+/* Badges — design.md §Shapes "Interactive badges: 4px radius rectangles"
+ * and §Typography kicker (Space Grotesk, 0.15em tracking, uppercase).
+ * Status colors stay mapped to semantic tones (success green, warn amber,
+ * neutral grey) but the shape + type treatment is unified. */
+.status-badge {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status-ready {
+  background: rgba(74, 222, 128, 0.12);
+  color: #4ade80;
+}
+
+.status-processing,
+.status-draft {
+  background: rgba(255, 183, 130, 0.14);
+  color: var(--ds-tertiary);
+}
+
+.track-card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.track-badge {
+  font-family: var(--font-display);
+  font-size: 10px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--r-on-surface-variant);
+  white-space: nowrap;
+}
+
+.track-card-date {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-10);
+  max-width: 100%;
+  padding-bottom: var(--space-12);
+}
+
+.ui-card {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
+  padding: 0;
+  /* Reset padding to allow full-width images */
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  height: 100%;
+  overflow: hidden;
+  /* Clip image corners */
+}
+
+.ui-card:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-6px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+
+.ui-card-image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.ui-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.ui-card:hover .ui-card-image img {
+  transform: scale(1.05);
+}
+
+.ui-card-body {
+  padding: var(--space-6);
+}
+
+.ui-card-title {
+  padding: var(--space-6) var(--space-6) 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: var(--space-2);
+}
+
+/* Release / listing cards on phone: the default 1:1 artwork and
+ * 32px body/title padding make each card very tall (#603: "release
+ * images are too big, text part is too big relative to content").
+ * Compact proportions on phone — shorter artwork, tighter text,
+ * so more of the release list is visible above the fold. */
+@media (max-width: 767px) {
+  .ui-card-image {
+    aspect-ratio: 4 / 3 !important;
+  }
+
+  .ui-card-title {
+    padding: var(--space-4) var(--space-4) 0;
+    font-size: 15px;
+  }
+
+  .ui-card-body {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}
+
+.player-master-stage {
+  position: absolute;
+  /* Changed to absolute to fill the app-content precisely */
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #131313;
+  z-index: 10;
+}

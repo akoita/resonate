@@ -1,0 +1,509 @@
+/* Phone and tablet layouts of the app shell and several pages.
+ * Part of globals.css, which sets the order. */
+
+/* ------------------------------------------------------------------
+ * Responsive app shell (#557)
+ * Tablet (<=1279px): collapse sidebar to a 72px icon-only rail.
+ * Phone (<=767px): sidebar becomes a slide-in drawer; hamburger appears
+ * in the topbar; player bar goes compact; playlist panel becomes a sheet.
+ * ------------------------------------------------------------------ */
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+  /* Above the sidebar's base z-index (5000) minus one, yet still below the
+   * drawer itself when the phone media query elevates both. */
+  z-index: 4500;
+  animation: fade-in 0.2s ease-out;
+}
+
+/* Resize safety: if the viewport grows past the phone range while the
+ * drawer is open, the sidebar returns to the grid via the phone media
+ * query below — but the backdrop is position:fixed and media-agnostic.
+ * Hide it at tablet+ so it can't hover over desktop content. */
+@media (min-width: 768px) {
+  .sidebar-backdrop {
+    display: none;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Tablet: icon-only rail */
+@media (max-width: 1279px) and (min-width: 768px) {
+  .app-shell {
+    grid-template-columns: 72px 1fr;
+  }
+
+  .app-sidebar .link-text,
+  .app-sidebar .logo-text {
+    display: none;
+  }
+
+  /* Tablet rail keeps the account chip, but collapses to an avatar
+   * puck — hide the text info so the 36px avatar fits the 72px rail
+   * and identity stays visible even when labels don't (#549). */
+  .app-sidebar .sidebar-footer {
+    padding: var(--space-3) 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app-sidebar .sidebar-footer .user-profile {
+    padding: 4px;
+    background: transparent;
+    border: none;
+  }
+
+  .app-sidebar .sidebar-footer .user-info {
+    display: none;
+  }
+
+  .sidebar-logo {
+    padding: var(--space-5) var(--space-3) var(--space-3);
+    justify-content: center;
+  }
+
+  .sidebar-link {
+    justify-content: center;
+    padding: 10px 0;
+  }
+
+  .app-topbar {
+    padding: var(--space-3) var(--space-6);
+  }
+
+  .app-content {
+    padding: var(--space-5) var(--space-6);
+    padding-bottom: 120px;
+  }
+}
+
+/* Phone: slide-in drawer */
+@media (max-width: 767px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .hamburger-btn {
+    display: inline-flex;
+  }
+
+  /* Mobile topbar de-crowding (#1427). On touch, every topbar button is forced
+   * to a 44px min tap target; packed into a phone-width bar alongside the wide
+   * wallet chip, they overflowed. Worse, `.topbar-leading` (flex:1, min-width:0)
+   * collapsed to width 0 while its hamburger kept its 44px min-width and
+   * `overflow: visible`, so the hamburger rendered ON TOP of the first action
+   * button — clicking the menu hit the playlist button and vice versa. Fix:
+   *   1. keep the leading sized to its content so the hamburger can't overflow;
+   *   2. drop the redundant route title (its max-content was inflating leading);
+   *   3. hide the playlist + help toggles — both reachable from the sidebar nav
+   *      (Playlists, User Guide), same "power-user surface off mobile" pattern
+   *      as the hidden mixer popover above. */
+  .topbar-leading {
+    flex: 0 0 auto;
+    min-width: max-content;
+  }
+
+  .app-topbar .topbar-title {
+    display: none;
+  }
+
+  .topbar-playlist-btn,
+  .topbar-help-btn {
+    display: none;
+  }
+
+  /* Drawer above any in-app modal (playlist-modal-overlay z=2000,
+   * player-bar-mixer-popover z=2000). Backdrop sits just below it. */
+  .sidebar-backdrop {
+    z-index: 8999;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(84vw, 320px);
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    z-index: 9000;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .app-sidebar.open {
+    transform: translateX(0);
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.5);
+  }
+
+  .app-topbar {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .app-content {
+    padding: var(--space-4);
+    padding-bottom: 140px;
+    scroll-padding-bottom: 140px;
+  }
+
+  /* Global playlist panel becomes a full-screen sheet on phone.
+   * The 1-line `margin-right: 320px` sidebar shift (line ~5761) also
+   * has to be neutralised here — otherwise main content gets pushed
+   * 320px off-screen while the panel sits on top, leaving a visible
+   * content strip bleeding through on the left (#603). */
+  .global-playlist-panel {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    right: 0;
+    left: 0;
+  }
+
+  .app-shell.has-sidebar .app-main {
+    margin-right: 0 !important;
+  }
+
+  /* Mixer popover is 400px wide at `right: 20px` — doesn't fit a
+   * phone viewport and renders as a clipped tab floating over content
+   * (#603). The mixer is a power-user desktop surface; on phone
+   * users can still reach it via /player. Hide both the popover and
+   * its artwork-embedded toggle on narrow viewports. */
+  .player-bar-mixer-popover,
+  .artwork-mixer-toggle {
+    display: none !important;
+  }
+
+  /* /player page: the floating Player console was pinned
+   * to the right edge at `width: clamp(320px, 30vw, 500px)`, covering
+   * most of a 412px phone viewport and crushing the hero artwork /
+   * title into the remaining ~90px. Reflow the whole stage to a
+   * vertical stack on phone so both surfaces have full width (#603
+   * follow-up). */
+  .player-master-stage {
+    position: relative;
+    inset: auto;
+    overflow: visible;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: calc(100vh - 160px);
+  }
+
+  .player-floating-console {
+    position: static;
+    width: 100%;
+    bottom: auto;
+    top: auto;
+    right: auto;
+    border-radius: 20px;
+    margin-top: var(--space-4);
+    padding: var(--space-3);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  }
+
+  .player-hero-stage {
+    padding: var(--space-3);
+  }
+
+  .player-action-panel {
+    width: 100%;
+    margin: var(--space-3) 0;
+  }
+
+  .player-action-primary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .player-action-unavailable-item {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  /* Compact player bar: shrink insets and allow wrapping so controls
+   * don't overflow the narrow viewport. */
+  .app-player {
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: var(--space-3);
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
+    height: auto;
+    min-height: 68px;
+    border-radius: 16px;
+  }
+
+  /* Hide volume slider on phone — the OS slider is always reachable */
+  .app-player .player-volume {
+    display: none;
+  }
+
+  /* Soft-shrink the track info column so the transport controls still fit */
+  .app-player .player-track-info {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+}
+
+@media (max-width: 479px) {
+  /* Tighten the playlist-modal padding on phone so the modal content gets
+   * the full usable width — inline style set it to 32px. */
+  .playlist-modal.redesigned {
+    padding: 20px !important;
+    border-radius: 20px !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+ * /library responsive overrides (#563)
+ * Fixes three phone/tablet problems: (1) 6-tab bar overflow, (2) header
+ * row doesn't stack, (3) 7-col track-row grid unreadable below ~900px.
+ * ------------------------------------------------------------------ */
+
+/* Tab bar: horizontal scroll with edge fade mask below 1024px. Keeps all
+ * tabs reachable without a two-tap dropdown. Active tab auto-scrolls into
+ * view (JS in library/page.tsx). */
+@media (max-width: 1023px) {
+  .library-tabs-container {
+    /* Inline style on the page gives it justify-content:space-between, but
+     * on narrower screens the filter toggle needs to sit *below* the tabs,
+     * not next to them. Override to wrap. */
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .library-page-main .library-tabs,
+  .library-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    /* Edge fade so users see there's more to scroll. */
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black 12px,
+      black calc(100% - 12px),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black 12px,
+      black calc(100% - 12px),
+      transparent 100%
+    );
+    padding-left: 12px;
+    padding-right: 12px;
+    max-width: 100%;
+  }
+
+  .library-tabs::-webkit-scrollbar,
+  .library-page-main .library-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .library-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+/* Library header + track rows — real phone-tier changes apply below 768px. */
+@media (max-width: 767px) {
+  /* Header: stack title above actions, actions span full width. */
+  .library-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding: var(--space-4) 0 var(--space-3);
+  }
+
+  .library-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .library-search {
+    flex: 1;
+    max-width: none;
+  }
+
+  /* "Library Settings" button is redundant on phone — the global drawer's
+   * secondary nav already contains a Settings link. Hide to free space. */
+  .library-header-actions > a[href="/settings"] {
+    display: none;
+  }
+
+  .library-title {
+    font-size: 20px;
+  }
+
+  /* Track row: 3-col mobile layout [48px art] [title+artist stacked] [⋯].
+   * Drop the checkbox (column 1), album (5), and duration (6). */
+  .library-page-main .library-content .library-item,
+  .library-item {
+    grid-template-columns: 48px 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 2px var(--space-3);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .library-item-select {
+    display: none;
+  }
+
+  .library-item-artwork {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .library-item-title {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .library-item-artist {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 12px;
+    color: var(--color-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .library-item-album,
+  .library-item-duration {
+    display: none;
+  }
+
+  .library-item-actions {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  /* The header row ("Title" / "Artist" / "Album" / "Dur") adds no value
+   * in the 3-col mobile layout — hide it. */
+  .library-item.library-item-header {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+ * /artist/upload responsive overrides (#567)
+ * - Desktop grid is `1fr 500px` with a fixed `calc(100vh - 100px)` — on
+ *   anything narrower than ~1100px the right column crushes the left
+ *   and the whole page can't scroll naturally.
+ * - Tablet shrinks the right column to 420px.
+ * - Phone stacks into a single column, drops the viewport-locked height
+ *   so the page can scroll, tightens FileDropZone, and compacts the
+ *   upload item rows.
+ * ------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+
+  /* Let each Card render its own natural height instead of flex-capping
+   * to the grid row — allows the page to scroll the settings panel. */
+
+  .file-drop-zone {
+    padding: var(--space-4);
+    min-height: 110px;
+    gap: var(--space-2);
+  }
+
+  .file-drop-zone-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Put the remove / action buttons on their own row beneath the title
+   * + progress so the wrap layout doesn't squeeze the filename. */
+}
+
+/* ------------------------------------------------------------------
+ * /agent dashboard responsive overrides (#569)
+ * Complements the existing `@media (max-width: 900px)` rule (line 6744)
+ * that collapses the outer dashboard grid. Below 768px the internal
+ * taste-card split, hero title, and discovery banner all need phone
+ * adjustments.
+ * ------------------------------------------------------------------ */
+@media (max-width: 767px) {
+  .agent-dashboard-title {
+    font-size: 28px;
+    letter-spacing: -0.03em;
+  }
+
+  .agent-card {
+    padding: var(--space-4);
+    border-radius: 16px;
+  }
+}
+
+/* ------------------------------------------------------------------
+ * /artist/analytics responsive overrides (#570)
+ * - KPI row has a 4-up auto-fit grid that already collapses to 1 col
+ *   at phone width. Bump it to 2 cols (tighter minmax) so two small
+ *   KPIs fit side-by-side on phone instead of stacking tall.
+ * - Placeholder chart card: shrink fixed height + scale the CSS grid
+ *   background so the 40px ruler doesn't look oversized on phone.
+ * - Table padding tightens.
+ * ------------------------------------------------------------------ */
+@media (max-width: 767px) {
+  .artist-analytics-header,
+  .artist-catalog-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .artist-catalog-actions,
+  .artist-catalog-controls,
+  .artist-catalog-search {
+    width: 100%;
+  }
+
+  .analytics-kpi-grid,
+  .artist-catalog-summary,
+  .analytics-protection-grid,
+  .analytics-skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .kpi {
+    gap: var(--space-2);
+  }
+
+  .analytics-chart-grid {
+    height: 160px;
+    background-size: 24px 24px, 24px 24px;
+  }
+}
+/* Upload form helper copy for managed artist profile vs public credits. */
+.studio-field-help {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.studio-field-help {
+  color: var(--color-muted);
+}

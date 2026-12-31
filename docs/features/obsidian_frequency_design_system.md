@@ -75,7 +75,8 @@ type and voice are defined in the [brand guide](../brand/README.md).
 | `web/src/styles/quietDark.test.ts` | Guard: violet only through its tokens, readable text and labels |
 | `web/src/styles/identity-refresh.css` | Polish layer — chrome, per-page refinements; loaded last in `layout.tsx` |
 | `web/src/components/shows/CampaignGallery.tsx` | Immersive gallery lightbox (slideshow + filmstrip) |
-| `web/src/app/globals.css` | Base styles: sidebar, buttons, app shell |
+| `web/src/app/globals.css` | The list of shared style files, in order; add styles to the file of their page |
+| `web/src/styles/base.css`, `app-shell.css` | Reset and buttons; sidebar, top bar and page column |
 | `web/src/app/layout.tsx` | JetBrains Mono font import and `--font-mono` variable injection |
 | `web/src/styles/home-nextgen.css` | Home page components (hero, catalog snapshot, studio panels; shared with `/catalog`) |
 | `web/src/styles/home-v3.css` | Home v3 shelf system — `HomeShelf`, `HomeTile`, Tuner, Stem Lab, ticket cards, studio desk (scoped under `.home-ng`, new class names only) |

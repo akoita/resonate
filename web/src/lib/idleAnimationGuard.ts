@@ -6,7 +6,7 @@
  * element is scrolled out of view, or when the tab is in the background. The
  * guard finds every element that runs an infinite animation and marks it with
  * `data-idle-paused` while it is off-screen or the tab is hidden. A rule in
- * `globals.css` turns that attribute into `animation-play-state: paused` for
+ * `app-notices.css` turns that attribute into `animation-play-state: paused` for
  * the element and its `::before`/`::after`.
  *
  * It also holds them once nobody has touched the page for `idleAfterMs`

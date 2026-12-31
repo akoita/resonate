@@ -1,0 +1,878 @@
+/* Library lists, track rows, action menus and card buttons.
+ * Part of globals.css, which sets the order. */
+
+/* Track card and info styles */
+.track-card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.track-card-status {
+  text-transform: capitalize;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+}
+
+.track-info {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.track-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.track-info-row:last-child {
+  border-bottom: none;
+}
+
+.track-info-label {
+  color: var(--color-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* .status-badge override used in release-view track rows — matches the
+ * generic badge spec (4px radius rectangle + kicker typography) rather
+ * than the old capsule look, so badges look the same everywhere. */
+.status-badge.status-draft {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--ds-on-surface-variant);
+}
+
+.status-badge.status-processing {
+  background: rgba(255, 183, 130, 0.14);
+  color: var(--ds-tertiary);
+}
+
+.status-badge.status-ready {
+  background: rgba(74, 222, 128, 0.14);
+  color: #4ade80;
+}
+
+/* Library page styles */
+/* Scroll containment: only the track list scrolls; header, tabs, and playlist sidebar stay fixed */
+.library-page-main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+}
+
+.library-page-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.library-page-card .ui-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.library-page-main .library-header {
+  flex-shrink: 0;
+  margin-top: 0;
+  padding: var(--space-4) 0 var(--space-3);
+  margin-bottom: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.library-page-main .library-tabs {
+  flex-shrink: 0;
+  margin-bottom: var(--space-4);
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* Spotify-style: main = fixed header/tabs + scrollable content */
+.library-page-main .library-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+  --library-header-row-height: 40px;
+  /* Align "YOUR PLAYLISTS" and TITLE sublines; snug to content */
+}
+
+/* Spotify-style: left sidebar = fixed header + scrollable list */
+.library-page-main .playlist-sidebar {
+  position: relative;
+  top: auto;
+  align-self: stretch;
+  max-height: none;
+  min-height: 0;
+  overflow: hidden;
+  width: 260px;
+  padding: var(--space-4);
+  border-radius: 0;
+  border: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  gap: 0;
+}
+
+.library-page-main .library-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.library-page-main .library-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.library-page-main .library-content::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.library-grid {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  margin: 0;
+}
+
+.library-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-6);
+  gap: var(--space-4);
+  background: rgba(28, 28, 28, 0.4);
+  backdrop-filter: blur(20px);
+  padding: var(--space-6) 0 var(--space-4);
+  z-index: 110;
+  border-bottom: 1px solid transparent;
+}
+
+.library-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.library-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1.5;
+  max-width: 600px;
+}
+
+.library-search-icon {
+  position: absolute;
+  left: var(--space-4);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: var(--color-muted);
+  pointer-events: none;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+}
+
+.library-search-input {
+  font-family: inherit;
+  width: 100%;
+  padding: var(--space-3) var(--space-10) var(--space-3)
+    calc(var(--space-12) + 4px);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 500;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(10px);
+  height: 44px;
+  /* Match standard button height */
+}
+
+.library-search-input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--r-primary-soft);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.2);
+  transform: translateY(-1px);
+}
+
+.library-search-input::placeholder {
+  color: var(--r-on-surface-muted);
+}
+
+.library-search-clear {
+  position: absolute;
+  right: var(--space-4);
+  background: rgba(255, 255, 255, 0.05);
+  border: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: 12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.library-search-clear:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--color-text);
+  transform: scale(1.1);
+}
+
+.library-title {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.library-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.library-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 48px 1.5fr 1fr 1fr 80px 120px;
+  gap: 1.5rem;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  border-radius: 12px;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  border: 1px solid transparent;
+  user-select: none;
+}
+
+.library-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  transform: translateX(4px);
+}
+
+.library-item.selected {
+  background: var(--r-selected);
+  border-color: var(--r-selected-border);
+}
+
+.library-item.playing {
+  background: rgba(255, 255, 255, 0.05);
+  border-left: 4px solid var(--r-play);
+  padding-left: calc(1.5rem - 4px);
+}
+
+.library-item.playing .library-item-title {
+  color: var(--r-play);
+}
+
+.library-item-select {
+  width: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Library checkbox visibility — hidden by default, shown on hover or when selected */
+.library-select-checkbox {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.library-item:hover .library-select-checkbox,
+.library-item.selected .library-select-checkbox {
+  opacity: 1;
+}
+
+/* Show header checkbox when any item is selected */
+.library-list:has(.library-item.selected)
+  .library-item-header
+  input[type="checkbox"] {
+  opacity: 1;
+}
+
+.library-selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+}
+
+.library-selection-bar button {
+  color: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+/* The queue choices sit together; Play now leads. */
+.library-selection-bar__queue {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.library-selection-bar__queue button:first-of-type {
+  color: var(--r-on-primary);
+  background: var(--r-primary);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.library-item-header input[type="checkbox"] {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.library-list:hover .library-item-header input[type="checkbox"] {
+  opacity: 0.5;
+}
+
+@media (hover: none) {
+  .library-select-checkbox,
+  .library-item-header input[type="checkbox"] {
+    opacity: 1;
+  }
+}
+
+/* Playlist rows: layout lives with the shared row in styles/playlists.css. */
+
+.library-item.dragging {
+  opacity: 0.4;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.library-item-drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.2);
+  cursor: grab;
+  padding: 4px;
+  margin-left: -8px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.library-item:hover .library-item-drag-handle {
+  color: var(--r-on-surface-muted);
+}
+
+.library-item-drag-handle:active {
+  cursor: grabbing;
+}
+
+.library-item-header {
+  position: sticky;
+  top: 0;
+  background: rgba(28, 28, 28, 0.4);
+  backdrop-filter: blur(20px);
+  z-index: 100;
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  color: var(--color-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+/* Align tracks column header subline with "YOUR PLAYLISTS" subline */
+.library-page-main .library-content .library-item-header {
+  min-height: var(--library-header-row-height, 40px);
+  height: var(--library-header-row-height, 40px);
+  box-sizing: border-box;
+  padding: 0 1.5rem;
+  align-items: center;
+}
+
+.library-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.library-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.library-item-title {
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+
+.library-item-artist,
+.library-item-album {
+  font-size: 14px;
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.library-item-artist:hover,
+.library-item-album:hover {
+  color: var(--r-primary-soft);
+}
+
+.library-item-duration {
+  color: var(--color-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.library-item-actions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+/* Track Action Menu - Subtle and Beautiful */
+.track-action-menu-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--r-on-surface-muted);
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.library-item:hover .track-action-menu-trigger,
+.track-row:hover .track-action-menu-trigger,
+.track-action-menu-trigger.active {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.track-action-menu-trigger:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.8);
+  transform: scale(1.05);
+}
+
+.track-action-menu-trigger.active {
+  background: var(--r-selected);
+  color: var(--r-primary-soft);
+}
+
+.track-action-menu-dropdown {
+  min-width: 180px;
+  background: rgba(33, 33, 33, 0.95);
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow:
+    0 4px 32px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+  animation: actionMenuFadeIn 0.15s ease-out;
+}
+
+@keyframes actionMenuFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.track-action-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+
+.track-action-menu-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.track-action-menu-item:active {
+  transform: scale(0.98);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.track-action-menu-item.destructive {
+  color: rgba(239, 68, 68, 0.9);
+}
+
+.track-action-menu-item.destructive:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+
+.track-action-menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.track-action-menu-item:focus-visible {
+  outline: 2px solid var(--color-ds-primary, var(--r-focus));
+  outline-offset: -2px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/*
+ * Right-click / long-press menu (ContextMenu.tsx).
+ *
+ * Plain CSS on purpose: the app loads Tailwind utilities without its base
+ * reset, so menu items fell back to the browser's default light-grey button
+ * face. Every property the item depends on is set here explicitly.
+ */
+.context-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px;
+  background: rgba(32, 32, 32, 0.97);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 12px;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(0, 0, 0, 0.4);
+  color: #F5F5F5;
+  animation: actionMenuFadeIn 0.12s ease-out;
+  outline: none;
+}
+
+.context-menu-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #F5F5F5;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.context-menu-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--color-ds-on-surface-variant, var(--r-on-surface-variant));
+  transition: color 0.12s ease;
+}
+
+.context-menu-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-menu-item:hover,
+.context-menu-item:focus-visible {
+  background: rgba(255, 255, 255, 0.11);
+  color: #fff;
+}
+
+.context-menu-item:hover .context-menu-icon,
+.context-menu-item:focus-visible .context-menu-icon {
+  color: #fff;
+}
+
+.context-menu-item:focus {
+  outline: none;
+}
+
+.context-menu-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-ds-primary, rgba(255, 255, 255, 0.55));
+}
+
+.context-menu-item:active {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.context-menu-item--destructive,
+.context-menu-item--destructive .context-menu-icon {
+  color: #fca5a5;
+}
+
+.context-menu-item--destructive:hover,
+.context-menu-item--destructive:focus-visible {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fecaca;
+}
+
+.context-menu-item--destructive:hover .context-menu-icon,
+.context-menu-item--destructive:focus-visible .context-menu-icon {
+  color: #fecaca;
+}
+
+.context-menu-item--destructive:focus-visible {
+  box-shadow: inset 0 0 0 2px #f87171;
+}
+
+.context-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: transparent;
+}
+
+.context-menu-separator {
+  height: 1px;
+  margin: 5px 8px;
+  background: rgba(255, 255, 255, 0.11);
+}
+
+@media (pointer: coarse) {
+  .context-menu-item {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .context-menu {
+    animation: none;
+  }
+}
+
+/*
+ * Queue button on cards (CardQueueButton.tsx): artwork-corner control that
+ * opens the Play Next / Add to Queue menu. Hover-capable pointers reveal it on
+ * hover or focus of the card ([data-card-queue]); touch devices always see it.
+ * Surfaces with their own action row (catalog release cards) pass their own
+ * class instead.
+ */
+.card-queue-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(24, 24, 24, 0.66);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+}
+
+.card-queue-btn:hover:not(:disabled),
+.card-queue-btn[aria-expanded="true"] {
+  background: var(--r-primary-hover);
+  color: var(--r-on-primary);
+}
+
+.card-queue-btn:focus-visible {
+  outline: 2px solid var(--color-ds-primary, var(--r-focus));
+  outline-offset: 2px;
+}
+
+.card-queue-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.card-queue-btn[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+@media (hover: hover) {
+  [data-card-queue] .card-queue-btn {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  [data-card-queue]:hover .card-queue-btn,
+  [data-card-queue]:focus-within .card-queue-btn,
+  [data-card-queue] .card-queue-btn[aria-expanded="true"],
+  [data-card-queue] .card-queue-btn[aria-busy="true"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  [data-card-queue]:hover .card-queue-btn:disabled:not([aria-busy="true"]) {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-queue-btn {
+    transition: none;
+  }
+}
+
+.library-item-artwork {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+}
+
+.library-item-artwork::after {
+  content: "▶";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 14px;
+  opacity: 0;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(2px);
+  z-index: 1;
+}
+
+.library-item:hover .library-item-artwork::after {
+  opacity: 1;
+}
+
+.library-item.playing .library-item-artwork::after {
+  content: "⏸";
+  opacity: 1;
+  background: rgba(var(--r-neutral-rgb), 0.4);
+}
+
+.library-item-artwork img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.library-item-artwork-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: var(--color-muted);
+}
+
+/* Artwork Preview Overlay */
+.artwork-preview-overlay {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.9);
+  border-radius: 16px;
+  padding: var(--space-4);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: artwork-preview-fade-in 0.15s ease-out;
+  pointer-events: none;
+}
+
+@keyframes artwork-preview-fade-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.artwork-preview-image {
+  width: 300px;
+  height: 300px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.artwork-preview-title {
+  margin-top: var(--space-3);
+  text-align: center;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--color-text);
+  max-width: 300px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

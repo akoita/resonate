@@ -843,7 +843,7 @@ home → release → agent → marketplace → library → shows → settings.
 - `web/src/styles/identity-refresh.css` — the duotone polish layer (chrome + per-surface refinements); **loaded last in `layout.tsx`**, so it wins ties. Put cross-surface refinements here.
 - `web/src/styles/home-nextgen.css` — home page component classes (`.ng-*`).
 - `web/src/styles/shows.css` — Shows surface (violet `--color-signal` + coral live energy) and the `CampaignGallery` lightbox.
-- `web/src/app/globals.css` — base typography, `.glass-panel`, persistent chrome.
+- `web/src/app/globals.css` — the ordered list of shared style files. Base typography is in `web/src/styles/base.css`, the persistent chrome in `app-shell.css`.
 - This document is the human-readable specification. If a token value here
   disagrees with the code, **the code wins** and this file must be updated.
 

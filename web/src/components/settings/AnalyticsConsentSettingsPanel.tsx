@@ -109,7 +109,7 @@ export function selectedConsentChoice(consent: AnalyticsConsentState): "granted"
 /**
  * Presentational half of the panel, so every state can be rendered in the
  * node-only unit suite. #2231: the recorded answer is marked on its button
- * (`aria-pressed`, styled in globals.css as a ring plus a check) without
+ * (`aria-pressed`, styled in app-notices.css as a ring plus a check) without
  * promoting it — both buttons keep one class list, size, and colour.
  */
 export function AnalyticsConsentSettingsView({

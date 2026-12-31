@@ -112,7 +112,7 @@ Keep the visuals; pay for them on the compositor.
   fails on a new bare `setInterval`; its allowlist (task-scoped or
   background-critical timers) may only shrink.
 - `prefers-reduced-motion: reduce` is handled globally at the end of
-  `src/app/globals.css`. Add an `animation: none !important` opt-out there only
+  `src/styles/app-notices.css`. Add an `animation: none !important` opt-out there only
   when a loop's final frame is not a sensible resting state.
 
 `src/styles/animationBudget.test.ts` enforces the first rule: it fails on any

@@ -156,7 +156,7 @@ export default function ConnectButton() {
   // chip, so showing it to a returning listener made the top bar shrink, and
   // the whole page jump up 57px and be drawn again, as soon as the session
   // restored. The root layout's inline script marks <html data-session="stored">
-  // before first paint when a session is stored; CSS (globals.css) then shows
+  // before first paint when a session is stored; CSS (wallet-connect.css) then shows
   // this empty chip-sized frame in place of the sign-in block. A signed-out
   // visitor has no mark and sees the sign-in block from the first paint.
   const sessionPending = !hasMounted || !sessionChecked;

@@ -1,0 +1,520 @@
+/* AI DJ page.
+ * Part of globals.css, which sets the order. */
+
+/* ========== AI Agent Dashboard ========== */
+
+.agent-dashboard-title {
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  margin-bottom: var(--space-2);
+}
+
+.agent-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-5);
+}
+
+@media (max-width: 900px) {
+  .agent-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.agent-card {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 20px;
+  padding: var(--space-5);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.agent-card:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.agent-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--space-4);
+}
+
+.agent-card-title svg {
+  color: var(--r-on-surface-variant);
+}
+
+.agent-card-name {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.agent-status-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.agent-status-label.active {
+  color: #10b981;
+}
+
+.vibe-chip {
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.vibe-chip:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+.vibe-chip.selected {
+  background: var(--r-selected);
+  border-color: var(--r-selected-border);
+  color: var(--r-primary-soft);
+  box-shadow: none;
+}
+
+.vibe-chip.small {
+  padding: 4px 12px;
+  font-size: 11px;
+}
+
+.agent-budget-amount {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--r-on-surface);
+}
+
+/* ── Merged Finance Card ── */
+
+.agent-finance-card {
+  grid-column: 1 / -1;
+}
+
+.afc-ring-amount {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--r-on-surface);
+}
+
+/* ── Session Mode Toggle ── */
+
+.agent-mode-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.agent-mode-hint {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+/* ── Status Card Stats ── */
+
+.agent-stat-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+  opacity: 0.6;
+}
+
+.agent-next-pick-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.agent-taste-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--space-2);
+}
+
+.agent-taste-hint {
+  font-size: 11px;
+  color: var(--color-muted);
+  margin-top: var(--space-1);
+  opacity: 0.7;
+}
+
+/* ── Taste Profile Edit Mode ─────────── */
+
+.agent-vibes-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--space-3);
+}
+
+.ui-btn-sm {
+  padding: 6px 14px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.agent-custom-genre-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: var(--space-3);
+}
+
+.agent-custom-genre-input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.agent-custom-genre-input:focus {
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: none;
+}
+
+.agent-custom-genre-input::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.vibe-chip.custom {
+  border-style: dashed;
+}
+
+.agent-wizard-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fade-in-up 0.3s ease-out;
+}
+
+.agent-wizard {
+  background: rgba(31, 31, 31, 0.95);
+  backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 24px;
+  padding: var(--space-8);
+  width: 90%;
+  max-width: 480px;
+  box-shadow:
+    0 40px 80px rgba(0, 0, 0, 0.6);
+}
+
+.agent-wizard-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: var(--space-6);
+}
+
+.agent-wizard-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  transition: all 0.3s ease;
+}
+
+.agent-wizard-dot.active {
+  background: var(--r-primary);
+  box-shadow: none;
+  transform: scale(1.3);
+}
+
+.agent-wizard-dot.done {
+  background: var(--r-primary);
+  opacity: 0.5;
+}
+
+.agent-wizard-step {
+  text-align: center;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.agent-wizard-emoji {
+  font-size: 48px;
+  margin-bottom: var(--space-4);
+}
+
+.agent-wizard-title {
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: var(--space-2);
+  color: var(--r-on-surface);
+}
+
+.agent-wizard-desc {
+  font-size: 14px;
+  color: var(--color-muted);
+  line-height: 1.6;
+  margin-bottom: var(--space-5);
+  max-width: 360px;
+}
+
+.agent-wizard-input {
+  width: 100%;
+  max-width: 300px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.03);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  transition: all 0.3s ease;
+}
+
+.agent-wizard-input:focus {
+  border-color: var(--r-primary-soft);
+  box-shadow: none;
+}
+
+.agent-wizard-input::placeholder {
+  color: rgba(255, 255, 255, 0.2);
+}
+
+.agent-wizard-vibes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 360px;
+}
+
+.agent-wizard-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+/* ── Discovery Banner (link to Sonic Radar) ─────────── */
+
+/* ── Agent Wallet Card ────────────────────────── */
+
+.agent-wallet-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.agent-wallet-empty-text {
+  font-size: 13px;
+  color: var(--color-muted);
+  line-height: 1.5;
+  max-width: 240px;
+  margin: 0;
+}
+
+/* ── Budget Progress ── */
+
+.awc-budget-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+}
+
+.awc-budget-sep {
+  color: var(--color-muted);
+  margin: 0 2px;
+  opacity: 0.5;
+}
+
+/* ── Account Details Grid ── */
+
+.awc-details-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.awc-detail-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+}
+
+/* ── Transaction Section ── */
+
+.awc-tx-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+}
+
+.awc-tx-status {
+  font-size: 12px;
+}
+
+.awc-tx-status.confirmed {
+  color: #4ade80;
+}
+
+.awc-tx-status.pending {
+  color: #facc15;
+}
+
+.awc-tx-status.failed {
+  color: #f87171;
+}
+
+.awc-tx-price {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Actions ── */
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Wizard Wallet Opt-In ────────────────────────── */
+
+.agent-wallet-opt-label {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.agent-wallet-opt-desc {
+  font-size: 11px;
+  opacity: 0.7;
+  line-height: 1.4;
+}
+
+.agent-discovery-text {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.agent-discovery-text strong {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+/* ── Agent History Card ────────────────────────── */
+
+.agent-history-card {
+  margin-top: var(--space-4);
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.agent-history-count {
+  margin-left: auto;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--r-on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.agent-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.agent-history-item {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+/* Artwork thumbnail */
+.agent-history-license-art {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.agent-history-license-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.agent-history-license-artist {
+  font-size: 11px;
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-history-license-price {
+  color: var(--r-on-surface-variant);
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

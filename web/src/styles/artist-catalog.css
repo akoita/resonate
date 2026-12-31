@@ -1,0 +1,279 @@
+/* Artist analytics grid and artist catalog.
+ * Part of globals.css, which sets the order. */
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.kpi {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.analytics-chart-grid {
+  height: 200px;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.05) 0,
+      rgba(255, 255, 255, 0.05) 1px,
+      transparent 1px,
+      transparent 40px
+    ), repeating-linear-gradient(
+      to top,
+      rgba(255, 255, 255, 0.04) 0,
+      rgba(255, 255, 255, 0.04) 1px,
+      transparent 1px,
+      transparent 40px
+    );
+}
+
+.artist-analytics-page {
+  display: grid;
+  gap: 20px;
+}
+
+.artist-analytics-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.artist-analytics-header h1 {
+  margin: 0;
+}
+
+.artist-analytics-eyebrow {
+  margin: 0 0 6px;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.analytics-kpi-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.analytics-kpi-card {
+  min-height: 118px;
+  padding: 16px;
+  display: grid;
+  align-content: space-between;
+}
+
+.analytics-kpi-card.muted {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.analytics-kpi-label,
+.analytics-muted {
+  color: var(--color-muted);
+}
+
+.analytics-kpi-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+.analytics-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.analytics-panel-heading h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.analytics-panel-heading span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.analytics-bar-label {
+  color: var(--color-muted);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.analytics-chart-empty {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  color: var(--color-muted);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.analytics-protection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.analytics-skeleton-title,
+.analytics-skeleton {
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+  background-size: 200% 100%;
+  animation: analytics-loading 1.2s ease-in-out infinite;
+}
+
+.analytics-skeleton-title {
+  width: min(360px, 100%);
+  height: 28px;
+}
+
+.analytics-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.analytics-skeleton {
+  min-height: 92px;
+}
+
+.analytics-content-protection-note {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.artist-catalog-page {
+  display: grid;
+  gap: 20px;
+}
+
+.artist-catalog-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.artist-catalog-header h1 {
+  margin: 0;
+}
+
+.artist-catalog-actions,
+.artist-catalog-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.artist-catalog-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.artist-catalog-controls {
+  justify-content: space-between;
+}
+
+.artist-catalog-search {
+  min-width: min(420px, 100%);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.artist-catalog-search .ms-icon {
+  font-family: "Material Symbols Outlined";
+  font-feature-settings: "liga";
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-muted);
+  font-size: 20px;
+}
+
+.artist-catalog-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  color: var(--color-text);
+  background: transparent;
+  font: inherit;
+}
+
+.artist-catalog-search input::placeholder {
+  color: var(--color-muted);
+}
+
+.artist-catalog-title-link {
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.artist-catalog-title-link:hover {
+  color: var(--r-primary-soft);
+}
+
+.artist-catalog-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.artist-catalog-status.ready {
+  color: #071b13;
+  background: #72f0b3;
+}
+
+.artist-catalog-status.pending {
+  color: #241404;
+  background: #f4bd7a;
+}
+
+.artist-catalog-status.blocked {
+  color: #2a0709;
+  background: #ff8f98;
+}
+
+@keyframes analytics-loading {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}

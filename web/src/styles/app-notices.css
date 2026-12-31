@@ -1,0 +1,623 @@
+/* Display text, update prompt, consent strip, email notices, reduced motion.
+ * Part of globals.css, which sets the order. */
+
+/* ============================================================
+   Resonate display language (#1150) — shared editorial tokens
+   ============================================================ */
+
+.rs-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--r-on-surface-variant);
+}
+
+.rs-display {
+  font-size: clamp(38px, 4.4vw, 54px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  color: #fff;
+}
+
+/* ── Update-available prompt ──────────────────────────────────────────────
+   Persistent, non-intrusive "a new version was deployed → refresh" snackbar.
+   Bottom-centre, clear of the bottom-right toasts and the player bar. */
+.update-prompt {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--space-5) + 4.5rem);
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(92vw, 30rem);
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--r-radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised, var(--color-surface));
+  backdrop-filter: blur(var(--glass-blur, 12px)) saturate(1.2);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  color: var(--color-text);
+  animation: update-prompt-in 220ms ease-out;
+}
+@keyframes update-prompt-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.update-prompt__dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--r-primary, var(--color-accent));
+  animation: update-prompt-pulse 1.6s ease-in-out infinite;
+}
+@keyframes update-prompt-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.update-prompt__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.update-prompt__title { font-size: 0.875rem; font-weight: 600; }
+.update-prompt__hint { font-size: 0.78rem; color: var(--color-text-muted); }
+.update-prompt__hint a { color: var(--color-text); text-decoration: underline; }
+.update-prompt__refresh {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.95rem;
+  border: none;
+  border-radius: var(--r-radius-full);
+  background: var(--r-primary, var(--color-accent));
+  color: var(--r-on-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+.update-prompt__refresh:hover { filter: brightness(1.08); }
+.update-prompt__refresh:active { transform: translateY(1px); }
+.update-prompt__dismiss {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.update-prompt__dismiss:hover { background: var(--color-surface-hover); color: var(--color-text); }
+.update-prompt__refresh:focus-visible,
+.update-prompt__dismiss:focus-visible {
+  outline: 2px solid var(--r-primary, var(--color-accent));
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-prompt,
+  .update-prompt__dot { animation: none; }
+}
+
+/* ─────────────── Analytics consent (#1772, #3027) ───────────────
+ * A strip in the page flow under the top bar, NOT a modal and not an overlay:
+ * it takes its own space, so it never covers a page's main action.
+ *
+ * The two actions are styled identically on purpose. Refusing must be exactly
+ * as easy and as visible as accepting, so do not demote either one to a ghost
+ * button, a link, or a smaller size. */
+.analytics-consent-banner {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-6);
+  align-items: center;
+  padding: var(--space-3) var(--space-12);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-raised, var(--color-surface));
+  color: var(--color-text);
+}
+
+.analytics-consent-banner > :not(.analytics-consent-actions) {
+  grid-column: 1;
+}
+
+.analytics-consent-banner > .analytics-consent-actions {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  margin-top: 0;
+}
+
+.analytics-consent-banner .analytics-consent-action {
+  min-width: 190px;
+  white-space: nowrap;
+}
+
+/* The full text opens in place; long text scrolls, the answers stay in view. */
+.analytics-consent-banner > .analytics-consent-body {
+  max-height: 38vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.analytics-consent-details summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  font-size: 0.85rem;
+  color: var(--r-primary-soft, var(--r-primary-soft));
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.analytics-consent-details[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+@media (max-width: 900px) {
+  .analytics-consent-banner {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .analytics-consent-banner > .analytics-consent-actions {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: var(--space-2);
+  }
+
+  .analytics-consent-banner .analytics-consent-action {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 0;
+    padding-inline: var(--space-2);
+    font-size: 0.85rem;
+  }
+}
+
+.analytics-consent-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 var(--space-1);
+}
+
+.analytics-consent-notice {
+  margin: 0 0 var(--space-2);
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.82rem;
+}
+
+.analytics-consent-body p {
+  margin: 0 0 var(--space-1);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.analytics-consent-link {
+  /* --r-primary (var(--r-primary)) is only 4.33:1 on this surface and this text is
+     13.6px, so it fails WCAG AA's 4.5:1 for normal text — caught by the
+     accessibility E2E suite. --r-primary-soft is 6.15:1 and stays in the
+     platform grey family, so the link reads as a link without a new colour. */
+  color: var(--r-primary-soft, var(--r-primary-soft));
+  text-decoration: underline;
+}
+
+.analytics-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.analytics-consent-actions--inline {
+  margin-top: var(--space-3);
+}
+
+.analytics-consent-action {
+  flex: 1 1 180px;
+  min-width: 160px;
+}
+
+.analytics-consent-settings {
+  margin-top: var(--space-3);
+}
+
+.analytics-consent-settings__note {
+  margin-top: var(--space-2);
+  font-size: 13px;
+}
+
+/* #2231: mark the recorded choice, do not promote it. The same rule applies to
+   either button, and the mark is a check plus an inset ring, not colour alone
+   (WCAG 1.4.1); the ring is the text colour on the button, well above 3:1
+   (1.4.11). Size, fill and weight are untouched so refusing stays exactly as
+   prominent as accepting. */
+.analytics-consent-action[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-text);
+}
+
+.analytics-consent-action[aria-pressed="true"]::before {
+  content: "\2713";
+  font-weight: 700;
+}
+
+.analytics-consent-settings__state {
+  margin: 0;
+  font-size: 14px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 520px) {
+  .analytics-consent-actions {
+    flex-direction: column;
+  }
+  .analytics-consent-action {
+    /* In a column the row's 180px basis would become the button's height. */
+    flex: none;
+    width: 100%;
+  }
+}
+
+/* #2169: Settings → Email notices, and the pages a notice email links to. */
+.email-notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 650px;
+}
+
+.email-notices__promise,
+.email-notices__note,
+.email-notices__hint,
+.email-notices__warning,
+.email-notices__error,
+.email-notices__field-error {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.email-notices__promise,
+.email-notices__note {
+  color: var(--color-text);
+}
+
+.email-notices__hint,
+.email-notices__category-copy {
+  color: var(--color-muted);
+}
+
+.email-notices__warning {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: var(--radius-md);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.email-notices__error,
+.email-notices__field-error {
+  color: #fca5a5;
+}
+
+.email-notices__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.email-notices__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.email-notices__actions,
+.email-landing__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.email-notices__address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.sign-in-methods__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.email-notices__address-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.email-notices__chip {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-2);
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.email-notices__address .email-notices__chip {
+  margin-left: 0;
+}
+
+.email-notices__chip[data-tone="good"] {
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+
+.email-notices__chip[data-tone="warning"] {
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #fcd34d;
+}
+
+.email-notices__chip[data-tone="pending"] {
+  border-color: var(--color-signal-border);
+  color: var(--color-signal-mid);
+}
+
+.email-notices__categories {
+  margin: 0;
+  padding: var(--space-4);
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.email-notices__categories legend {
+  padding: 0 var(--space-2);
+  font-weight: 700;
+}
+
+.email-notices__category-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.email-notices__category {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.email-notices__category-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.email-notices__category[data-required="true"] .email-notices__category-toggle {
+  cursor: default;
+}
+
+.email-notices__category-toggle input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--color-accent);
+}
+
+.email-notices__category-name {
+  font-weight: 600;
+}
+
+.email-notices__category-copy {
+  padding-left: calc(18px + var(--space-3));
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.email-landing {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+}
+
+.email-landing__card {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.email-landing__card[data-tone="good"] {
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.email-landing__card[data-tone="warning"] {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.email-landing__card h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.email-landing__card p {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.email-landing__card a:not(.ui-btn) {
+  color: var(--r-primary-soft);
+  text-decoration: underline;
+}
+
+.email-landing__card .ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+@media (max-width: 720px) {
+  .email-notices__actions .ui-btn,
+  .email-landing__actions .ui-btn {
+    flex: 1 1 100%;
+  }
+  .email-landing__card {
+    padding: var(--space-4);
+  }
+}
+
+/* #2182: the optional, dismissible invitation to add an email for platform notices. */
+.email-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.email-prompt__text {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.email-prompt__text strong {
+  display: block;
+  font-size: 14px;
+}
+
+.email-prompt__text p,
+.email-prompt__disclosure,
+.email-prompt__error {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.email-prompt__error {
+  color: #fca5a5;
+}
+
+.email-prompt__form {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 520px;
+}
+
+.email-prompt__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.email-prompt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.email-prompt[data-context="stale_notices"] {
+  margin: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.email-prompt[data-context="onboarding"] {
+  margin: 0 0 var(--space-4);
+}
+
+.home-ng .ng-section--prompt:empty {
+  display: none;
+}
+
+/* ─────────────── Reduced motion kill-switch (#2436) ───────────────
+ * When the listener asks the OS for less motion, every CSS animation plays
+ * once, instantly, and settles on its final frame. That stops every
+ * decorative infinite loop (pulses, pings, shimmers, equalizers, spinners)
+ * without per-component rules, and makes entrance animations instant.
+ * Same approach as the scoped `.shows-surface` rule in styles/shows.css.
+ * A loop whose final frame is not a sensible resting state opts out below
+ * with `animation: none !important` (the more specific rule wins).
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  /* The marquee's last frame is scrolled halfway; rest at the start instead. */
+  .is-scrolling .marquee-content {
+    animation: none !important;
+  }
+}
+
+/* ─────────────── Idle animation guard (#2436) ───────────────
+ * `IdleAnimationGuard` (src/lib/idleAnimationGuard.ts) sets this attribute on
+ * an element that runs an infinite animation while it is off-screen or the
+ * tab is hidden. Nobody can see those frames, so hold them. Removing the
+ * attribute hands play-state back to the component's own CSS.
+ */
+[data-idle-paused],
+[data-idle-paused]::before,
+[data-idle-paused]::after {
+  animation-play-state: paused !important;
+}
+
+/* A section's main action keeps its label on one line. */
+.settings-panel .settings-section-header > button {
+  flex: none;
+  white-space: nowrap;
+}
