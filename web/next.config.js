@@ -3,6 +3,8 @@
 require("./src/lib/build/productionBuildGuard.cjs").assertProductionBuild(process.env);
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- next.config.js is CJS
 const { securityHeaders } = require("./src/lib/build/securityHeaders.cjs");
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- next.config.js is CJS
+const { legalBuildInputs } = require("./src/lib/build/legalBuildInputs.cjs");
 
 /** @type {import('next').NextConfig} */
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
@@ -119,6 +121,8 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: appVersion,
     NEXT_PUBLIC_COMMIT_SHA: commitSha,
+    // Read by src/lib/legalDocuments.ts, on the server only.
+    LEGAL_BUILD_INPUTS: legalBuildInputs(process.env, `${__dirname}/../docs/legal`),
   },
   experimental: {
     cssChunking: 'strict',  // Only load CSS for components actually rendered
