@@ -29,14 +29,26 @@ const REQUIRED_ENV = {
   RESPONSE_WINDOW: "NEXT_PUBLIC_LEGAL_RESPONSE_WINDOW",
 } as const;
 
-function legalDirectory(): string {
-  const candidates = [
-    path.resolve(process.cwd(), "../docs/legal"),
-    path.resolve(process.cwd(), "docs/legal"),
-  ];
-  const found = candidates.find((candidate) => fs.existsSync(candidate));
-  if (!found) throw new Error("Legal templates directory was not found.");
-  return found;
+type LegalBuildInputs = { templates: Record<string, string>; values: Record<string, string> };
+
+// Put into the build by next.config.js (see build/legalBuildInputs.cjs): the
+// running server has no docs/legal and none of the operator values. Empty in
+// unit tests, which read the repository's files and pass their own values.
+const BUILD_INPUTS: LegalBuildInputs | null = process.env.LEGAL_BUILD_INPUTS
+  ? (JSON.parse(process.env.LEGAL_BUILD_INPUTS) as LegalBuildInputs)
+  : null;
+
+const LEGAL_ENV: NodeJS.ProcessEnv = BUILD_INPUTS
+  ? { ...BUILD_INPUTS.values, NODE_ENV: process.env.NODE_ENV }
+  : process.env;
+
+function legalTemplate(slug: LegalDocumentSlug): string {
+  const file = FILES[slug];
+  const built = BUILD_INPUTS?.templates[file];
+  if (built) return built;
+  const source = path.resolve(process.cwd(), "../docs/legal", file);
+  if (!fs.existsSync(source)) throw new Error(`Legal template was not found: ${file}`);
+  return fs.readFileSync(source, "utf8");
 }
 
 function acceptedPaymentAssets(env: NodeJS.ProcessEnv, strict: boolean): string {
@@ -59,12 +71,12 @@ function acceptedPaymentAssets(env: NodeJS.ProcessEnv, strict: boolean): string 
 }
 
 /** The operator's public contact address (#2667), or null when this deployment has not set one. */
-export function operatorContactEmail(env: NodeJS.ProcessEnv = process.env): string | null {
+export function operatorContactEmail(env: NodeJS.ProcessEnv = LEGAL_ENV): string | null {
   const value = env[REQUIRED_ENV.OPERATOR_CONTACT_EMAIL]?.trim();
   return value ? value : null;
 }
 
-export function legalTemplateValues(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
+export function legalTemplateValues(env: NodeJS.ProcessEnv = LEGAL_ENV): Record<string, string> {
   const values: Record<string, string> = {};
   const missing: string[] = [];
   const strict = env.LEGAL_PUBLISH_MODE === "required";
@@ -107,8 +119,8 @@ function rewriteLinks(markdown: string): string {
     .replaceAll("(imprint.md)", "(/imprint)");
 }
 
-export function renderLegalMarkdown(slug: LegalDocumentSlug, env: NodeJS.ProcessEnv = process.env): string {
-  const source = fs.readFileSync(path.join(legalDirectory(), FILES[slug]), "utf8");
+export function renderLegalMarkdown(slug: LegalDocumentSlug, env: NodeJS.ProcessEnv = LEGAL_ENV): string {
+  const source = legalTemplate(slug);
   const values = legalTemplateValues(env);
   const resolved = Object.entries(values).reduce(
     (document, [key, value]) => document.replaceAll(`{{${key}}}`, value),
@@ -119,4 +131,10 @@ export function renderLegalMarkdown(slug: LegalDocumentSlug, env: NodeJS.Process
     throw new Error(`Unresolved legal placeholders in ${FILES[slug]}: ${[...new Set(unresolved)].join(", ")}`);
   }
   return resolved;
+}
+
+// The build loads this module, so a publish build with a missing value or an
+// unresolved placeholder stops there, not when a visitor opens the page.
+if (BUILD_INPUTS && LEGAL_ENV.LEGAL_PUBLISH_MODE === "required") {
+  for (const slug of Object.keys(FILES) as LegalDocumentSlug[]) renderLegalMarkdown(slug);
 }

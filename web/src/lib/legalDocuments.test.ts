@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createRequire } from "node:module";
+import path from "node:path";
 import { legalTemplateValues, renderLegalMarkdown } from "./legalDocuments";
+
+const require = createRequire(import.meta.url);
+const { legalBuildInputs } = require("./build/legalBuildInputs.cjs") as {
+  legalBuildInputs: (env: Record<string, string | undefined>, directory: string) => string;
+};
 
 const configuredEnv: NodeJS.ProcessEnv = {
   NODE_ENV: "test",
@@ -60,5 +67,40 @@ describe("operatorContactEmail (#2667)", () => {
     expect(operatorContactEmail({ NEXT_PUBLIC_OPERATOR_CONTACT_EMAIL: " help@example.org " } as unknown as NodeJS.ProcessEnv)).toBe("help@example.org");
     expect(operatorContactEmail({ NEXT_PUBLIC_OPERATOR_CONTACT_EMAIL: "  " } as unknown as NodeJS.ProcessEnv)).toBeNull();
     expect(operatorContactEmail({} as NodeJS.ProcessEnv)).toBeNull();
+  });
+});
+
+describe("legal pages on the running server", () => {
+  const templates = path.resolve(process.cwd(), "../docs/legal");
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  it("show the built text and values when the server has neither the files nor the variables", async () => {
+    vi.stubEnv("LEGAL_BUILD_INPUTS", legalBuildInputs(configuredEnv, templates));
+    vi.spyOn(process, "cwd").mockReturnValue("/nowhere/app");
+    vi.resetModules();
+    const built = await import("./legalDocuments");
+    for (const slug of ["terms", "privacy", "refunds", "imprint"] as const) {
+      expect(built.renderLegalMarkdown(slug)).toMatch(/^# /m);
+    }
+    expect(built.renderLegalMarkdown("imprint")).toContain("Example Music SAS");
+    expect(built.operatorContactEmail()).toBe("legal@example.test");
+  });
+
+  it("stop a publish build when a value or the templates are missing", async () => {
+    vi.stubEnv("LEGAL_BUILD_INPUTS", legalBuildInputs({ LEGAL_PUBLISH_MODE: "required" }, templates));
+    vi.resetModules();
+    await expect(import("./legalDocuments")).rejects.toThrow(/Missing required legal build variables/);
+    expect(() => legalBuildInputs({ LEGAL_PUBLISH_MODE: "required" }, "/nowhere")).toThrow(/was not found/);
+    expect(legalBuildInputs({}, "/nowhere")).toBe("");
+  });
+
+  it("carry only the values the legal pages use", () => {
+    const { values } = JSON.parse(legalBuildInputs({ ...configuredEnv, SOME_TOKEN: "x" }, templates));
+    expect(values).not.toHaveProperty("SOME_TOKEN");
   });
 });

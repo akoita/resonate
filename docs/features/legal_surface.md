@@ -28,9 +28,17 @@ open-source adopter can work on the UI without impersonating an operator. A
 deployable build sets `LEGAL_PUBLISH_MODE=required`; any missing value, invalid
 payment-asset configuration or unresolved placeholder fails the build.
 
+The templates and operator values exist only where the site is built, while
+pages render per request in the reader's language. `next.config.js` therefore
+puts both into the build (`web/src/lib/build/legalBuildInputs.cjs`), and the
+running server needs neither `docs/legal/` nor the variables. CI starts the
+built server without them and opens each page
+(`web/scripts/check-legal-pages.mjs`). After editing a template in local
+development, restart `npm run dev`.
+
 ## User surfaces
 
-- `/terms`, `/privacy`, `/refunds` and `/imprint` are public static pages.
+- `/terms`, `/privacy`, `/refunds` and `/imprint` are public pages, readable signed out.
 - `/report` is the public notice channel for takedown requests that the Terms
   name (section 10, #2664). It is linked from the global footer and the legal
   pages' navigation. See
