@@ -212,7 +212,6 @@ describe("data export panel (#1771)", () => {
     );
 
     expect(html).toContain("what Resonate keeps about you in our own systems");
-    expect(html).toContain("IPFS");
     expect(html).toContain("blockchain");
   });
 

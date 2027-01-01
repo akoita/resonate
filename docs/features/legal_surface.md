@@ -7,9 +7,11 @@ issue: 1769
 
 # Legal Surface
 
-Resonate provides public, signed-out Terms, Privacy, Refund and Imprint routes.
+Resonate provides public, signed-out Terms, Privacy, Refund and Legal notice (`/imprint`) routes.
 The pages are generated from the reviewed templates in `docs/legal/`; the web
-application does not carry a second copy of their text.
+application does not carry a second copy of their text. It leaves out what speaks
+to the operator: the template note, the **⚖** notes and the closing questions for
+legal review.
 
 ## Deployment boundary
 
@@ -44,11 +46,15 @@ development, restart `npm run dev`.
   pages' navigation. See
   [Rights Verification Workflow](rights_verification_workflow.md#report-form-and-counter-notices-2664).
 - The global footer links all four pages for signed-in and signed-out visitors.
+  `/imprint` is labelled "Legal notice", so it is not confused with "Contact
+  support" next to it.
   When `NEXT_PUBLIC_SHOWCASE_URL` is set, it also links "About Resonate" (the
   public showcase site) and "What's new" (its features page), opening in a new tab.
 - The sign-up surface links Terms, Privacy and Refunds before account creation.
 - Privacy states the analytics envelope, consent gate, retention periods,
-  export and erasure controls, and the permanent blockchain/IPFS limits.
+  export and erasure controls, and the permanent blockchain limit.
+  It describes the email address as the usual way to sign up, and what else the
+  address is used for.
 - Refunds record the existing escrow behavior, including full refunds before
   any release, proportional refunds after a deposit release, fee-free refund
   amounts, and conditional gas sponsorship.

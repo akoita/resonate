@@ -349,9 +349,8 @@ export const accountArticles: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Files stored on IPFS — such as published audio and artwork — stay where they are. IPFS is a public network that is not ours, and we cannot pull other people's copies of a file back in.",
               "Entries written to the blockchain — purchases, listings, payouts recorded on-chain — are public records that also live outside Resonate.",
-              "Where we hold our own copy of one of those, or our own record of it, that copy and that record are in your file.",
+              "Where we hold our own record of one of those, that record is in your file.",
             ],
           },
           {
@@ -476,7 +475,6 @@ export const accountArticles: HelpArticle[] = [
             items: [
               "Records we are legally obliged to keep — for example what the law requires us to hold about a sale or a payment. We keep only what we must, and only for as long as we must.",
               "Entries written to the blockchain — purchases, listings, payouts recorded on-chain — are public records that live outside Resonate. They are permanent by design and nobody can remove them.",
-              "Files stored on IPFS, such as published audio and artwork, stay where they are. IPFS is a public network that is not ours, and we cannot pull other people's copies of a file back in.",
             ],
           },
         ],

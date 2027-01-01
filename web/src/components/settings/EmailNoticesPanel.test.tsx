@@ -85,7 +85,7 @@ describe("none", () => {
   it("shows the promise, an address field and the confirm button", () => {
     const html = render({ contact: contact({ address: null, status: "none", categories: [] }) });
     expect(html).toContain('data-state="none"');
-    expect(html).toContain("Used only for platform notices. Never for marketing.");
+    expect(html).toContain("For notices, receipts and support. Never for marketing.");
     expect(html).toContain('type="email"');
     expect(html).toContain("Send confirmation");
     expect(html).toContain("Nothing is sent to an address you have not confirmed");

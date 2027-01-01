@@ -64,9 +64,9 @@ Refunds return the asset you pledged, to the wallet you pledged from.
 resolved. Claiming is an on-chain action.
 
 **Network costs.** On-chain actions cost gas. Resonate may sponsor that cost
-through its account-abstraction paymaster, up to a per-user sponsorship limit;
-beyond that limit, or where sponsorship is not configured, the cost is paid
-from your wallet. **We never take a fee out of a refund** — what the table
+for some actions, including claiming a refund, up to a daily number of actions
+per account. Beyond that, or where we do not offer it, the cost is paid from
+your wallet. **We never take a fee out of a refund** — what the table
 above says you are owed is what you receive.
 
 **If something goes wrong.** Contact us at {{OPERATOR_CONTACT_EMAIL}} and we
@@ -103,7 +103,7 @@ purchase within 14 days.** For digital content that right ends only if you
 expressly ask for delivery to begin during the 14 days **and** acknowledge that
 you lose the right by doing so, and the seller confirms that agreement to you
 on a durable medium. Resonate's checkout asks for exactly that, before you pay,
-for every stem, licence and collectible bought in the app:
+for every stem, licence and paid collectible bought in the app:
 
 - **Deliver now.** You ask for delivery as soon as your payment is confirmed
   and tick a box saying you understand you lose your right to withdraw from
@@ -128,7 +128,7 @@ purchase.
 cannot be refused by us, so the point of control is the delivery of the
 content: a download or licence is released only against a recorded Deliver-now
 choice or after the 14 days have passed. A purchase with no recorded choice at
-all (made outside the app, or by an AI agent's session key on your behalf) is treated as Wait 14 days.
+all (for example one made outside the app) is treated as Wait 14 days.
 
 **Not covered by this checkout.** Purchases made by software agents on their own
 account over the machine-to-machine payment interface are sales to the agent's
@@ -137,21 +137,15 @@ pledges are not digital content and are governed by the section above.
 
 Purchases made before this checkout step existed are delivered as before and are not held; this policy does not change what you could already download or use.
 
-**How to withdraw.** To withdraw within the 14 days (having chosen Wait, or
-having never asked for delivery), use **Withdraw from contract** on the
-purchase, at any time during the 14 days. We confirm your withdrawal straight
-away in your notices, and by email if you have confirmed a contact address. You
-can also write to {{OPERATOR_CONTACT_EMAIL}}.
+**How to withdraw.** You can withdraw at any time during the 14 days if you
+chose Wait, or never asked for delivery.
 
-> **Built for Artist Pro and credit packs**
-> ([#2594](https://github.com/akoita/resonate/issues/2594)): **Withdraw from
-> contract** in Usage & Billing takes a short statement, then a separate
-> confirmation, records the withdrawal, confirms it with the statement and the
-> time in UTC, and starts the refund. **Not built yet for held stems, licences
-> and collectibles** ([#2642](https://github.com/akoita/resonate/issues/2642)), which are paid on-chain: for those, writing to
-> {{OPERATOR_CONTACT_EMAIL}} is the route until the button reaches them. EU
-> law has required an online withdrawal function since 19 June 2026, so this
-> must be complete before live charging.
+- **Stems, licences and collectibles:** write to {{OPERATOR_CONTACT_EMAIL}} and
+  name the purchase. There is no button for these yet.
+- **Credit packs and Artist Pro:** use **Withdraw from contract** in Usage &
+  Billing. You make a short statement and confirm it. We confirm the withdrawal,
+  with the time, in your notices and by email if you have a confirmed address,
+  and start the refund. You can also write to us.
 
 Beyond that period, these purchases are not refundable, with two exceptions:
 
@@ -165,20 +159,14 @@ which can result in a refund where a claim is upheld.
 
 ## Generation credits
 
-Generation credits are prepaid and consumed when a generation **succeeds**. A
-generation that fails should not cost you anything: where credits were already
-debited, they are returned to your balance.
+Generation credits are prepaid. They are taken from your balance when a
+generation starts and **returned if it fails**. If credits for a failed
+generation do not come back, write to us and we will check and correct it.
 
-Terminal outcomes are recorded durably and refunds are idempotent. A failed
-refund emits an alertable event and remains eligible for the reconciliation
-job, which derives eligibility from durable outcomes rather than expiring job
-state. Operators run reconciliation in dry-run mode first and review the
-candidate set before applying corrections.
-
-Unused credits are not exchangeable for money. If we discontinue the feature we
-will say what happens to unused balances before the change takes effect —
-subject to the same missing notice workflow the terms of service records in
-section 11.
+Unused credits are not exchangeable for money, except when you withdraw from the
+purchase of a credit pack as described above, or when we close your account as
+described below. If we discontinue the feature, we will tell you what happens to
+unused balances before the change takes effect.
 
 ## Artist Pro subscription
 
@@ -207,10 +195,6 @@ generation allowance you have used. We never deduct the payment provider's fees
 from a withdrawal refund.
 
 ## Artist Pro subscription: closing, erasing or suspending an account
-
-> **Wording for legal review before production** ([#2430](https://github.com/akoita/resonate/issues/2430)).
-> The rules below are what the system does; the wording has not been reviewed
-> by anyone qualified in the operator's jurisdiction.
 
 - **You ask to close your account.** Renewal stops straight away, so you are
   not charged again while the 30-day closure window runs. Your plan stays on
@@ -246,13 +230,12 @@ may pause the plan or the credits it paid for while the dispute is open. If the
 bank refunds you, we remove what that payment bought. Please write to us first;
 a refund through us is faster for you.
 
-> **Built** ([#2596](https://github.com/akoita/resonate/issues/2596)): the
-> unused credits of a disputed credit pack are paused while the dispute is
-> open, removed if the bank refunds the payment and given back if it does not.
-> For Artist Pro, the period the disputed payment paid for does not include
-> Pro while the dispute is open, stays without Pro if the bank refunds you,
-> and gets Pro back if it does not. Your subscription is not cancelled by a
-> dispute: cancel it in Manage billing if you no longer want it.
+In practice, the unused credits of a disputed credit pack are paused while the
+dispute is open, removed if the bank refunds the payment and given back if it
+does not. For Artist Pro, the period the disputed payment paid for does not
+include Pro while the dispute is open, stays without Pro if the bank refunds
+you, and gets Pro back if it does not. A dispute does not cancel your
+subscription: cancel it in Manage billing if you no longer want it.
 
 ## What we cannot reverse
 
@@ -268,6 +251,12 @@ purchase. We will answer within {{RESPONSE_WINDOW}}.
 ---
 
 ## Questions for legal review
+
+Before live charging, two points still need work: the closure, erasure and
+suspension wording (#2430) has not been reviewed, and the online withdrawal
+function, which EU law has required since 19 June 2026, does not yet cover held
+stems, licences and collectibles
+([#2642](https://github.com/akoita/resonate/issues/2642)).
 
 1. **Immediate-delivery consent and the withdrawal right** ([#1776](https://github.com/akoita/resonate/issues/1776)).
    The checkout now collects prior express consent and the acknowledgement

@@ -45,17 +45,23 @@ that any feature will remain available.
 You must be at least {{MINIMUM_AGE}} years old to hold an account. If you use
 paid features you confirm you have the legal capacity to enter into contracts.
 
-Accounts are created and secured with a **passkey** — a credential stored on
-your device and protected by your device's own unlock method. No email address
-is needed. We never receive or store your biometric data; we store only the
-public credential your device gives us. You can optionally add an email address
-in Settings to also receive platform notices by email (see the Privacy Policy);
-it is never used to sign in or to recover your account.
+**Creating an account.** You create an account with your email address: we have
+a 6-digit code sent to it, and there is no password. Where we offer it, you can
+use a Google account instead. Accounts created with a **passkey** (a credential
+on your device, protected by your device's own unlock method) keep working, and
+where email sign-in is not available a passkey is how you create one. The
+address you sign in with also receives the notices we must send you; the
+[privacy policy](privacy-policy.md) explains how we use it.
 
-Your account is linked to a **smart account wallet** used for on-chain actions.
-You are responsible for keeping access to your device and passkey. Losing them
-may mean losing access to funds or assets held in that wallet. We cannot
-recover them for you.
+**Your wallet.** Your account is linked to a **smart account wallet** used for
+on-chain actions. We do not hold its keys: a passkey stays on your device, and
+the key of an email account is held by our wallet provider and used only for
+someone who has proved the address.
+
+**Keeping access.** Protect your mailbox, your device and your passkey, because
+whoever controls them can open your account and use its wallet. Where the app
+offers it, add a second way to sign in. If you lose your only way in, you may
+lose the account and what its wallet holds, and we cannot recover them for you.
 
 You are responsible for activity under your account.
 
@@ -63,27 +69,30 @@ You are responsible for activity under your account.
 
 On-chain payments — pledges, marketplace purchases and settlements — are made
 in the payment assets Resonate accepts for that transaction, shown to you
-before you commit. In production these are {{ACCEPTED_PAYMENT_ASSETS}} on the
-{{CHAIN_NAME}} network. Generation credits are a separate, off-chain balance
-denominated in {{CREDIT_CURRENCY}}.
+before you commit. Prices are in {{ACCEPTED_PAYMENT_ASSETS}} on the
+{{CHAIN_NAME}} network. Tokens on a test network have no monetary value.
+Generation credits are a separate, off-chain balance denominated in {{CREDIT_CURRENCY}}.
 
 Where you pay with a crypto-asset, risks apply that we do not control:
 network failures, a stablecoin losing its peg, and the irreversibility of
 confirmed transactions. **A transaction confirmed on-chain cannot be undone by
 us.**
 
-The fees below are the complete set. They are shown to you before you commit to
-any transaction.
+These are all the fees we take. They are shown to you before you commit to any
+transaction. The network may charge its own fee for an on-chain action, which we
+sometimes pay for you.
 
 | What you do | What we take | What the artist receives |
 | --- | --- | --- |
 | Pledge to a show campaign | 6%, **only if the campaign funds successfully**, deducted when funds are released | at least 85% |
-| Buy a stem licence, download, or collectible on the marketplace | 10% | at least 85% |
-| Make a personal micro-purchase | 15% | at least 85% |
+| Buy a stem licence or a download on the marketplace | 10% | at least 85% |
+| Collect a paid moment, or buy a personal licence by direct payment instead of through a marketplace listing | 15% | at least 85% |
 | Generate with AI | prepaid generation credits, priced at cost plus a margin | not applicable |
+| Subscribe to Artist Pro, where offered | the price shown at checkout | not applicable |
 
 **Artists receive at least 85% of every transaction.** There is no recoupment
-against that share, and no minimum threshold before an artist can be paid.
+against that share, and no minimum threshold before an artist can be paid. We may
+ask an artist to pass an identity check with our payment provider before selling.
 
 **What we do not offer.** Resonate does not offer royalty-yield products,
 income-share products, or any instrument whose return depends on someone else's
@@ -130,13 +139,16 @@ You grant us a non-exclusive, worldwide licence to host, store, reproduce,
 stream and display your content for the purpose of operating the service, and
 to make the parts you have published available to other users in the ways the
 product offers — playback, discovery surfaces, previews, and the licence tiers
-you enable.
+you enable. Operating the service includes converting your recordings, analysing
+them, and separating them into parts for the player and the studio. Artists also
+accept the artist participation agreement before they upload.
 
 **You warrant that you have the rights.** When you upload, you confirm you own
 or control the necessary rights, including those of any featured performers and
 rights-holders. Uploads pass through rights verification before they can be
-distributed, and content may be staked and challenged under the platform's
-content-protection process. That process is a private mechanism between users
+distributed. We may limit how much a new account can upload or ask for a
+deposit, and content can be challenged under the platform's content-protection
+process. That process is a private mechanism between users
 of the platform; it does not determine legal ownership and does not replace a
 court.
 
@@ -146,13 +158,29 @@ these terms. Music declared or recorded as fully AI-generated may be published a
 shared with its label, but it cannot be sold, licensed for a fee or earn any
 payout on the platform; AI-assisted work is not affected.
 
+**Music you own, for your own listening.** You can also put music files you
+already have online, to play them on your own devices. Only add files you are
+allowed to keep a personal copy of. They stay private to you: they are not
+published, shared, sold or counted as plays. We store them only to play them
+back to you and to tell you when the artist has released the same recording
+here. Limits apply, and we can block uploads or remove copies in case of misuse.
+Keep your originals, because this is not a backup.
+
 ## 7. Licensing stems
 
-Stems are licensed on published tiers — personal, remix, commercial, sample,
-sync, broadcast — each with its own terms shown at the point of purchase. The
-licence you receive is the one displayed for that tier. Buying a stem does not
-transfer ownership of the underlying work, and does not grant rights beyond the
-tier you bought.
+Stems are sold under two licences, **personal** and **remix**, each with its own
+terms shown at the point of purchase. The licence you receive is the one shown
+there. Buying a stem does not transfer ownership of the underlying work, and
+does not grant rights beyond the licence you bought.
+
+**Official stems and separated parts.** Official stems are files the artist
+supplied. Parts that we separated from a recording by machine are not sold as
+downloads: a remix licence for one lets you use it in Remix Studio and comes
+with no file.
+
+**Other uses are by request.** Adverts, films, brands and other business uses,
+and releasing a remix outside Resonate, have no price here. You can send the
+artist a request. Their answer opens a conversation; it is not a licence.
 
 **Delivery and your right to withdraw.** If you are a consumer you may
 withdraw from a distance purchase of digital content within 14 days, unless you
@@ -165,26 +193,30 @@ blockchain, only *Deliver now* is offered. We confirm your choice to you in your
 notices (and by email if you have confirmed an address). The
 [refund policy](refund-policy.md) sets out the details. This checkout step does
 not apply to payments software agents make on their own account.
-*(Wording for legal review before production.)*
 
-Remixes carry attribution to the source work. Where a remix is itself licensed,
-the originating artists retain their share under the same 85% floor.
+Remixes carry attribution to the source work. Today the source artist is paid
+when you buy a licence for their stems, and a later sale of the remix pays the
+remixer. We plan to add a share for the source artist on those later sales; it
+is not in place yet.
 
-## 8. AI features
+## 8. AI features and assistants
 
 Resonate offers AI-assisted generation and AI-assisted discovery.
 
 - Generated output is produced by third-party models. We do not guarantee it is
   original, and we do not guarantee it is free of resemblance to existing
   works. You are responsible for what you publish.
-- Generation is metered with prepaid credits. Credits are consumed when a
-  generation succeeds; a failed generation should not cost you credits. See the
-  refund policy for the limits of that promise.
+- Generation is metered with prepaid credits. They are taken when a generation
+  starts and returned if it fails. See the [refund policy](refund-policy.md).
 - Provenance and declared-AI markers travel with generated material. Removing
   or falsifying them is a breach of these terms.
 - Recommendations are automated. They shape what you are shown; they do not
   produce legal or similarly significant effects for you. Taste memory controls
   are partly available today; see the privacy policy for what is live.
+- You can allow an outside AI assistant to act on your account, for example to
+  search, play or save music. It can do only what you allowed, it can never buy,
+  pay, sign or move money, and you can disconnect it in Settings. We do not
+  control the assistant itself. Our [agent rules](/agent-rules) apply.
 
 ## 9. Acceptable use
 
@@ -210,9 +242,9 @@ see the reporter's identity, contact details or explanation. They may answer
 with a counter-notice from their notices page.
 
 Other content disputes — ownership challenges, protection challenges — run
-through the platform's dispute process, described in the product. Decisions made there bind what happens on Resonate. They do not decide
-who owns anything as a matter of law, and nothing in that process prevents you
-from going to court.
+through the platform's dispute process, described in the product. Decisions made
+there bind what happens on Resonate. They do not decide who owns anything as a
+matter of law, and nothing in that process prevents you from going to court.
 
 ## 11. Availability and changes
 
@@ -220,9 +252,9 @@ We do not promise uninterrupted availability. We may suspend the service for
 maintenance, security, or because a third party we depend on has failed.
 
 We may change these terms. Changes are posted here with a new effective date
-and never apply retroactively to a transaction already completed. An operator
-must not make a change that legally requires direct notice until it has a
-channel capable of delivering that notice.
+and never apply retroactively to a transaction already completed. When a change
+matters to you, we also tell you in your notices in the app, and by email if you
+have a confirmed address.
 
 ## 12. Liability
 
@@ -237,15 +269,14 @@ as a consumer.
 
 ## 13. Ending the relationship
 
-You can ask us to close your account at any time by writing to
-{{OPERATOR_CONTACT_EMAIL}}. Closure is followed by deletion as described in the
+You can close your account at any time in Settings under Privacy, or by writing
+to {{OPERATOR_CONTACT_EMAIL}}. Nothing is deleted for 30 days, and signing in
+during that time cancels the request. Deletion then follows as described in the
 [privacy policy](privacy-policy.md), subject to the records we must keep and to
 what cannot technically be erased — your on-chain activity stays where it is.
 
 We may stop providing the service to you for material breach, or if we stop
-operating the service, with notice where we can give it. The notice limitation
-in section 11 still applies: there is no general contractual- or policy-change
-notice workflow today.
+operating the service, with notice where we can give it.
 
 **Suspension and closure of an account.** An operator can suspend an account,
 for a set period or until lifted, or close it, for a stated reason category:
@@ -273,8 +304,8 @@ These terms are governed by the law of {{GOVERNING_LAW}}, and disputes go to
 the courts of {{JURISDICTION}}.
 
 If you are a consumer, you keep the protections of the law where you live, and
-you may use the mediation and online dispute-resolution routes available to
-you. Details are published alongside these terms.
+you may use the consumer mediation available to you. Write to us and we will
+tell you which mediator to contact.
 
 ## 15. Contact
 
@@ -296,7 +327,9 @@ rather than guessing:
    side. A single age is simpler to enforce.
 3. **Consumer mediation.** In the operator's jurisdiction, B2C sellers may be
    required to name a consumer mediator. That is an obligation with a cost, and
-   section 14 currently gestures at it rather than naming one.
+   section 14 asks the person to write in rather than naming one. The EU's
+   online dispute resolution platform closed on 20 July 2025, so the terms no
+   longer mention it.
 4. **Language.** Whether a translation is mandatory for consumers in the
    operator's jurisdiction, or whether English suffices for the first cohort.
 
@@ -318,3 +351,8 @@ rather than guessing:
 7. **Sanctions and restricted jurisdictions.** Section 9 forbids sanctions
    evasion but the service does not currently restrict any jurisdiction. Whether
    it must is unanswered.
+8. **Processing of uploaded recordings.** Section 6 now says that operating the
+   service includes analysing recordings and separating them into parts. Confirm
+   it agrees with the artist participation agreement.
+9. **Listeners' own files.** Section 6 covers private copies of music a person
+   already has. Confirm the wording and the private-copy position.

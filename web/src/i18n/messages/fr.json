@@ -810,7 +810,7 @@
     "terms": "Conditions",
     "privacy": "Confidentialité",
     "refunds": "Remboursements",
-    "contact": "Contact",
+    "legalNotice": "Mentions légales",
     "contactSupport": "Contacter l’assistance",
     "report": "Signaler un contenu"
   },
@@ -1824,7 +1824,7 @@
   },
   "InviteSignup": {
     "codeCheckFailed": "Le code n’a pas pu être vérifié. Réessayez.",
-    "lead": "Pendant l’aperçu, Resonate est ouvert sur invitation. Votre compte est protégé par une clé d’accès sur cet appareil : pas de mot de passe, rien à installer.",
+    "lead": "Pendant l’aperçu, Resonate est ouvert sur invitation. Pas de mot de passe à retenir, rien à installer.",
     "checkCode": "Vérifier le code",
     "legal": "En créant un compte, vous acceptez les <link>Conditions</link> et prenez connaissance de la <link2>Politique de confidentialité</link2> et de la <link3>Politique de remboursement</link3>.",
     "onList": "Vous êtes sur la liste d’attente",
@@ -5080,7 +5080,7 @@
       "emailNotices": {
         "label": "Avis par e-mail",
         "eyebrow": "Avis de la plateforme",
-        "description": "Une adresse facultative pour les avis de Resonate. Jamais de publicité."
+        "description": "L’adresse qui reçoit les avis de Resonate. Jamais de publicité."
       },
       "language": {
         "label": "Langue",
@@ -5178,7 +5178,7 @@
     "getPaidLead": "Avant que quelqu’un puisse gagner de l’argent sur Resonate, notre prestataire de paiement vérifie son identité. Si vous venez seulement écouter, vous n’en avez jamais besoin.",
     "notificationsLead": "Choisissez les litiges et les événements de la marketplace dont vous voulez être informé.",
     "signInLead": "Ce qui permet de se connecter à ce compte, la date d’ajout et la dernière utilisation.",
-    "emailLead": "Recevez aussi par e-mail les avis importants de Resonate : changements de conditions, incidents et décisions sur votre compte. C’est entièrement facultatif.",
+    "emailLead": "Recevez aussi par e-mail les avis importants de Resonate : changements de conditions, incidents et décisions sur votre compte. Vous pouvez changer ou retirer l’adresse à tout moment.",
     "helpLead": "Les astuces sont retenues dans ce navigateur seulement ; Resonate n’enregistre jamais celles que vous avez vues. Le guide complet est toujours dans Aide.",
     "troubleshooting": {
       "lead": "Si la connexion ou les données semblent incorrectes après une mise à jour, réinitialisez la session enregistrée dans ce navigateur. Seules les données locales de cet appareil sont effacées : votre clé d’accès n’est jamais supprimée et contrôle toujours les comptes qu’elle a créés, et rien ne change sur la blockchain.",
@@ -5200,9 +5200,9 @@
       "title": "Supprimer votre compte et vos données ?",
       "permanent": "C’est définitif. Une fois la suppression faite, elle ne peut pas être annulée et nous ne pouvons pas récupérer votre compte ni vos données.",
       "wait": "Rien ne se passe pendant 30 jours. Se connecter à tout moment avant cette date annule la suppression : c’est ainsi que vous l’arrêtez si vous changez d’avis, ou si vous ne l’avez pas demandée.",
-      "stays": "Certaines choses restent. Nous gardons les documents que la loi nous oblige à conserver. Les écritures sur la blockchain et les fichiers stockés sur IPFS sont en dehors de Resonate, publics par nature, et restent où ils sont.",
+      "stays": "Certaines choses restent. Nous gardons les documents que la loi nous oblige à conserver. Les écritures sur la blockchain sont en dehors de Resonate, publiques par nature, et restent où elles sont.",
       "music": "Si vous avez publié de la musique, elle ne sera plus diffusée sur Resonate. Les personnes qui vous ont acheté quelque chose le gardent.",
-      "passkey": "Ensuite, votre clé d’accès vous demandera de signer : c’est ainsi que nous savons que c’est bien vous."
+      "passkey": "Ensuite, votre compte signe la demande : c’est ainsi que nous savons que c’est bien vous. Si vous utilisez une clé d’accès, votre appareil vous la demande."
     },
     "notScheduled": "Suppression non programmée",
     "failedStart": "Un problème est survenu de notre côté avant de commencer. Rien n’a changé. Réessayez dans un instant.",
@@ -5239,7 +5239,7 @@
     "waitingPasskey": "En attente de votre clé d’accès…",
     "delete": "Supprimer mon compte",
     "deleteWait": "Ce n’est pas immédiat. Nous attendons <strong>30 jours</strong>, puis nous supprimons. <strong2>Se connecter à tout moment avant cette date annule la suppression</strong2> : changer d’avis, ou arrêter une demande que vous n’avez pas faite, ne demande rien de plus. Ensuite, c’est définitif.",
-    "deleteScope": "La suppression retire ce que Resonate garde sur vous dans ses propres systèmes, sauf les documents que la loi nous oblige à conserver. Elle ne concerne pas les fichiers stockés sur IPFS ni les écritures sur la blockchain : ils sont en dehors de Resonate, publics par nature, et restent où ils sont.",
+    "deleteScope": "La suppression retire ce que Resonate garde sur vous dans ses propres systèmes, sauf les documents que la loi nous oblige à conserver. Elle ne concerne pas les écritures sur la blockchain : elles sont en dehors de Resonate, publiques par nature, et restent où elles sont.",
     "deleteMusic": "Si vous avez publié de la musique, elle ne sera plus diffusée sur Resonate. Les personnes qui vous ont acheté quelque chose le gardent : un achat appartient à la personne qui l’a fait, et supprimer votre compte ne le lui retire pas.",
     "soon": "bientôt",
     "today": "aujourd’hui",
@@ -5805,7 +5805,7 @@
     "download": "Télécharger mes données",
     "wait": "Cela peut prendre une minute si votre historique est long. Le téléchargement commence tout seul quand le fichier est prêt.",
     "yours": "Vous pouvez garder ce fichier, le lire ou l’emporter ailleurs. C’est un fichier .json, qu’un éditeur de texte peut ouvrir.",
-    "scope": "Le fichier contient ce que Resonate garde sur vous dans ses propres systèmes. Il ne contient pas les fichiers stockés sur IPFS ni les écritures sur la blockchain : ils sont en dehors de Resonate, publics par nature, et restent où ils sont. Quand nous en gardons une copie ou une trace, elle est dans votre fichier."
+    "scope": "Le fichier contient ce que Resonate garde sur vous dans ses propres systèmes. Il ne contient pas les écritures sur la blockchain : elles sont en dehors de Resonate, publiques par nature, et restent où elles sont. Quand nous en gardons une trace, elle est dans votre fichier."
   },
   "EmailNotices": {
     "stopped": {
@@ -5826,7 +5826,7 @@
     },
     "removing": "Retrait…",
     "remove": "Retirer l’adresse",
-    "lead": "<strong>{CONTACT_EMAIL_PROMISE}</strong> Chaque avis reste aussi dans l’application, avec ou sans adresse. Votre compte n’en a pas besoin : l’ajouter relie l’adresse à votre compte, et donc à votre portefeuille, dans nos registres seulement. Elle n’est jamais affichée publiquement ni écrite sur la blockchain, et la retirer la supprime.",
+    "lead": "<strong>{CONTACT_EMAIL_PROMISE}</strong> Chaque avis reste aussi dans l’application, avec ou sans adresse. Si vous vous connectez avec un code reçu par e-mail, nous ajoutons cette adresse ici. Elle est reliée à votre compte, et donc à votre portefeuille, dans nos registres seulement : jamais publique, jamais sur la blockchain. La retirer ici ne change pas votre façon de vous connecter, et une nouvelle connexion par code l’ajoute à nouveau.",
     "sendConfirmation": "Envoyer la confirmation",
     "confirmHint": "Nous enverrons un lien pour la confirmer. Rien n’est envoyé à une adresse non confirmée.",
     "stoppedLine": "{reason} Les avis vous parviennent toujours dans l’application.",
@@ -6466,7 +6466,7 @@
     },
     "technical": {
       "title": "Détails techniques",
-      "body": "Votre portefeuille s’ouvre avec votre clé d’accès : il n’y a ni mot de passe ni phrase secrète à conserver. Vous n’avez jamais besoin de ces détails pour utiliser Resonate."
+      "body": "Votre portefeuille s’ouvre quand vous vous connectez : il n’y a ni mot de passe ni phrase secrète à conserver. Vous n’avez jamais besoin de ces détails pour utiliser Resonate."
     },
     "faucet": {
       "copyFailed": "Copie impossible",
@@ -9093,7 +9093,7 @@
     "terms": "Conditions",
     "privacy": "Confidentialité",
     "refunds": "Remboursements",
-    "imprint": "Mentions légales et contact",
+    "imprint": "Mentions légales",
     "report": "Signaler un contenu"
   },
   "Flow": {

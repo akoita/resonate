@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isStablecoinAsset, type PaymentAsset } from "./payments";
 import { chainName } from "./shows";
 import { configuredChainId } from "./seo";
 
@@ -58,12 +59,13 @@ function acceptedPaymentAssets(env: NodeJS.ProcessEnv, strict: boolean): string 
     return "[accepted payment assets]";
   }
   try {
-    const assets = JSON.parse(raw) as Array<{ symbol?: unknown; enabled?: unknown }>;
+    const assets = JSON.parse(raw) as Array<Partial<PaymentAsset>>;
+    // Prices are in stablecoins only; the native token is fee money.
     const symbols = [...new Set(assets
-      .filter((asset) => asset.enabled !== false && typeof asset.symbol === "string")
+      .filter((asset) => asset.enabled !== false && typeof asset.symbol === "string" && isStablecoinAsset(asset))
       .map((asset) => String(asset.symbol).trim())
       .filter(Boolean))];
-    if (symbols.length === 0) throw new Error("no enabled asset symbols");
+    if (symbols.length === 0) throw new Error("no enabled stablecoin symbols");
     return symbols.join(", ");
   } catch (error) {
     throw new Error(`Invalid NEXT_PUBLIC_PAYMENT_ASSETS_JSON for legal pages: ${String(error)}`);
@@ -107,6 +109,8 @@ function stripFrontmatter(markdown: string): string {
 function stripTemplateNotes(markdown: string): string {
   return markdown
     .replace(/\n\*\*Template[\s\S]*?\[README\]\(README\.md\)\.\n\n/, "\n")
+    // ⚖ notes speak to the operator who adapts the template, not to its users.
+    .replace(/^> ⚖[^\n]*\n(?:>[^\n]*\n)*\n?/gm, "")
     .replace(/\n---\n\n## Questions for legal review[\s\S]*$/, "")
     .trim();
 }

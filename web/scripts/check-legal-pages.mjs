@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PAGES = { "/terms": "Terms", "/privacy": "Privacy", "/refunds": "Refund", "/imprint": "Imprint", "/support": "support" };
+const PAGES = { "/terms": "Terms", "/privacy": "Privacy", "/refunds": "Refund", "/imprint": "Legal notice", "/support": "support" };
 const port = process.env.LEGAL_CHECK_PORT ?? "3900";
 const origin = `http://127.0.0.1:${port}`;
 const web = join(dirname(fileURLToPath(import.meta.url)), "..");

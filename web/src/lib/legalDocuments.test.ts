@@ -13,7 +13,10 @@ const configuredEnv: NodeJS.ProcessEnv = {
   LEGAL_PUBLISH_MODE: "required",
   NEXT_PUBLIC_SITE_URL: "https://music.example",
   NEXT_PUBLIC_CHAIN_ID: "84532",
-  NEXT_PUBLIC_PAYMENT_ASSETS_JSON: JSON.stringify([{ symbol: "USDC", enabled: true }]),
+  NEXT_PUBLIC_PAYMENT_ASSETS_JSON: JSON.stringify([
+    { symbol: "ETH", kind: "native", enabled: true },
+    { symbol: "USDC", kind: "stablecoin", enabled: true },
+  ]),
   NEXT_PUBLIC_OPERATOR_LEGAL_NAME: "Example Music SAS",
   NEXT_PUBLIC_OPERATOR_LEGAL_FORM: "SAS",
   NEXT_PUBLIC_OPERATOR_SHARE_CAPITAL: "1,000 EUR",
@@ -49,6 +52,28 @@ describe("legal documents", () => {
     const markdown = renderLegalMarkdown("terms", configuredEnv);
     expect(markdown).toMatch(/use of this Resonate\s+service/);
     expect(markdown).not.toContain(configuredEnv.NEXT_PUBLIC_SITE_URL);
+  });
+
+  it("leaves out what speaks to the operator, and keeps the text around it", () => {
+    for (const slug of ["terms", "privacy", "refunds", "imprint"] as const) {
+      const markdown = renderLegalMarkdown(slug, configuredEnv);
+      expect(markdown).not.toContain("⚖");
+      expect(markdown).not.toContain("legal review");
+      expect(markdown).not.toContain("github.com");
+      expect(markdown).not.toMatch(/^>/m);
+    }
+    const terms = renderLegalMarkdown("terms", configuredEnv);
+    expect(terms).toContain("## 1. Who you are contracting with\n\nResonate is operated by Example Music SAS");
+    expect(terms).toContain("## 14. Law and disputes\n\nThese terms are governed by");
+  });
+
+  it("states how accounts start and what the email address is for", () => {
+    const terms = renderLegalMarkdown("terms", configuredEnv);
+    const privacy = renderLegalMarkdown("privacy", configuredEnv);
+    expect(terms).toContain("You create an account with your email address");
+    expect(terms).not.toContain("No email address");
+    expect(privacy).toContain("**Your email address.**");
+    expect(privacy).not.toContain("IPFS");
   });
 
   it("derives chain, asset, and credit values from canonical configuration", () => {

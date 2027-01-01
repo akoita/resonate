@@ -20,7 +20,7 @@ published text belongs in this repository.
 | Terms of Service | [terms-of-service.md](terms-of-service.md) | Template |
 | Privacy Policy | [privacy-policy.md](privacy-policy.md) | Template; several sections blocked on software capabilities — #1770, #1771, #1772 |
 | Refund policy | [refund-policy.md](refund-policy.md) | Template; withdrawal-right checkout (#1776) is described, wording for legal review; #1778 changes it when it lands |
-| Imprint / operator identity | [imprint.md](imprint.md) | Template; requirements are jurisdiction-specific |
+| Legal notice / operator identity (`/imprint`) | [imprint.md](imprint.md) | Template; requirements are jurisdiction-specific |
 
 ## What lives where
 
@@ -47,7 +47,11 @@ generation-credit refund reconciliation have shipped; the templates now state
 those behaviours plainly. Open legal or product gaps remain explicit, notably
 the escrow-classification review (#1774), the legal review of the
 digital-content withdrawal flow (#1776; the checkout step is built, its wording
-is a draft) and the missing material-policy-change notice workflow.
+is a draft). Put such gaps in a document's closing *Questions for legal review*,
+which the published page leaves out, and not in the text a user reads.
+
+Notes that start with **⚖** speak to the operator. The published page leaves
+them out too.
 
 Those are **facts about this software**, true for every deployment, and they
 belong in the open where a prospective operator can read them before adopting

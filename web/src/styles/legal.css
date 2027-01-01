@@ -47,6 +47,7 @@
 
 /* Legal texts: space between paragraphs and list items, and a compact page list on phones. */
 .legal-page p { margin: 0 0 14px; }
+.legal-page ul, .legal-page ol { margin: 0 0 14px; padding-left: 22px; }
 .legal-page li + li { margin-top: 8px; }
 @media (max-width: 600px) {
   .legal-page__nav { gap: 0 20px; margin-bottom: 24px; }

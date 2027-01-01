@@ -305,7 +305,6 @@ describe("account deletion panel (#1771)", () => {
     expect(html).toContain("30 days");
     expect(html).toContain("Signing in at any point before then cancels it");
     expect(html).toContain("permanent and cannot be undone");
-    expect(html).toContain("IPFS");
     expect(html).toContain("blockchain");
     expect(html).toContain("legally obliged to keep");
     expect(html).toContain("stops streaming on Resonate");
@@ -385,7 +384,6 @@ describe("account deletion copy and helpers (#1771)", () => {
     expect(message).toContain("Signing in at any point before then cancels the deletion");
     expect(message).toContain("law obliges us to keep");
     expect(message).toContain("blockchain");
-    expect(message).toContain("IPFS");
     expect(message).toContain("stops streaming on Resonate");
     expect(message).toContain("People who bought something from you keep it");
   });
