@@ -1,6 +1,6 @@
 "use client";
 import { getDjSet } from "./agentDjSet";
-import { getAddress } from "viem";
+import { loadWalletTools } from "./walletOnDemand";
 import { sanitizeStemUrl } from "./urlUtils";
 
 // AuthSig type definition
@@ -27,7 +27,7 @@ const devLog = (...args: unknown[]) => {
  * Prevents multiple signatures from being requested simultaneously.
  */
 const getAuthSig = async (signMessage: (msg: string) => Promise<string>, address: string) => {
-    const checksumAddress = getAddress(address);
+    const checksumAddress = (await loadWalletTools()).getAddress(address);
     if (cachedAuthSig && lastAuthSigAddress === checksumAddress) {
         return cachedAuthSig;
     }

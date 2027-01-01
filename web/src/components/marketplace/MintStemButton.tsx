@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
-import { useZeroDev } from "../auth/ZeroDevProviderClient";
+import { useWalletClient } from "../../hooks/useWalletClient";
 import type { Address } from "viem";
 import {
     useListStemTiers,
@@ -131,7 +131,7 @@ export function MintStemButton({
 }: MintStemButtonProps) {
     const t = useTranslations("Listing");
     const { address, status, smartAccountAddress, token } = useAuth();
-    const { chainId, publicClient } = useZeroDev();
+    const { chainId, publicClient } = useWalletClient();
     const {
         assets: paymentAssets,
         defaultAsset,

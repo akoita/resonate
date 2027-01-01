@@ -72,9 +72,49 @@ Covers also answer with a content tag now. The browser still asks each time
 (`no-cache`), so a replaced or withdrawn cover is never shown from a stale
 copy, but an unchanged one costs a short 304 instead of a full download.
 
+## The Player page's graphics work
+
+The cover breathes (2% over 12 seconds) and the console's light pulses. Each is
+tiny, but either one alone made the browser redraw the blurred console and
+player bar 60 times a second. Both now move in small steps instead. A step of
+the cover is about a tenth of a pixel, so it looks the same. With software
+drawing, the GPU process went from 98% to 44% of a core.
+
+Next to a blurred surface, give a slow decorative loop `steps()` timing. A loop
+people watch move, such as the rings on Home, stays smooth.
+
+## The wallet library
+
+It was about 93 KB of compressed JavaScript on every page, because the sign-in
+code and the player each used a few of its functions. Measured on the
+production build:
+
+| Page | JavaScript, compressed |
+| --- | --- |
+| Home | 498 → 404 KB |
+| Library | 515 → 422 KB |
+| Catalog | 465 → 372 KB |
+| Player | 484 → 391 KB |
+| AI DJ | 463 → 370 KB |
+
+(Includes 39 KB of old-browser support that current browsers skip.)
+
+- Code every page loads gets it through `web/src/lib/walletOnDemand.ts`.
+- A screen that reads the chain uses `useWalletClient()`. `useZeroDev()` gives
+  the chain id alone and stays light.
+- `walletOnDemand.test.ts` fails when a main page imports it again.
+
+Sign-in downloads the same code as before, but when someone signs in, and
+before the first device prompt: a download between two prompts could outlast the
+click that allows them. Someone signed in by email gets it once the
+page has settled. On a fast computer with a warm cache, opening a page costs
+about the same CPU as before: the gain is on first visits, after a release, and
+on slow connections.
+
 ## Still open
 
-- The Player page's decorative motion keeps the GPU process as busy as before.
-- The wallet library (about 100 KB compressed) is part of every page's
-  JavaScript. Loading it on demand touches sign-in, so it needs its own change.
+- The rings on Home's first card cost about a quarter of a core of GPU process
+  time while the page is in use.
+- Pages that sell or manage stems (release, wallet, settings) still load the
+  wallet library when they open.
 - The shared stylesheet is about 83 KB compressed on every page.

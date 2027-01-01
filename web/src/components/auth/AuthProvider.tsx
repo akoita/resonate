@@ -8,6 +8,8 @@ import { fetchNonce, fetchWallet, lookupEmailSigner, lookupPasskeySigner, saveSi
 import { clearEmbeddedAccount } from "../../lib/embedded_wallet";
 import { syncPlaylists } from "../../lib/playlistStore";
 import { useZeroDev } from "./ZeroDevProviderClient";
+import { whenPageSettled } from "../../lib/pageSettle";
+import { loadPublicClient, loadWalletTools } from "../../lib/walletOnDemand";
 import { welcomeMoneyMessage } from "../../lib/walletPlainWords";
 import { markFundingAnnouncementSeen } from "../../lib/fundingAnnouncement";
 import { getPasskeyRpId, getPasskeyServerUrl } from "../../lib/passkeyConfig";
@@ -287,7 +289,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const [wallet, setWallet] = useState<WalletRecord | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
   const [errorCode, setErrorCode] = useState<string | undefined>(undefined);
-  const { projectId, publicClient, chainId } = useZeroDev();
+  const { projectId, chainId } = useZeroDev();
 
   // Keep track of the active account in memory if possible (for mock mode especially)
   const [activeAccount, setActiveAccount] = useState<unknown>(null);
@@ -333,7 +335,11 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     if (status !== "authenticated" || activeAccount || !signedInWithEmail()) return;
     let cancelled = false;
-    void restoreHostedKernelAccount(publicClient, chainId)
+    // After the page has settled: the wallet code is large, and an action that
+    // needs the account sooner restores it itself.
+    void whenPageSettled()
+      .then(() => (cancelled ? null : loadPublicClient()))
+      .then((publicClient) => publicClient && restoreHostedKernelAccount(publicClient, chainId))
       .then((account) => {
         if (!cancelled && account) setActiveAccount(account);
       })
@@ -341,7 +347,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     return () => {
       cancelled = true;
     };
-  }, [status, activeAccount, publicClient, chainId]);
+  }, [status, activeAccount, chainId]);
 
   useEffect(() => {
     const handleInvalidated = () => {
@@ -392,13 +398,20 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     // #2876: a signed-in email account is rebuilt from the provider session
     // this browser still holds, never from a passkey prompt.
     if (signedInWithEmail() && localStorage.getItem(TOKEN_KEY)) {
-      const restored = await restoreHostedKernelAccount(publicClient, chainId);
+      const restored = await restoreHostedKernelAccount(await loadPublicClient(), chainId);
       if (!restored) throw new Error(EMAIL_SESSION_EXPIRED_MESSAGE);
       setActiveAccount(restored);
       return { account: restored, webAuthnKey: undefined };
     }
 
-    const passkey = await import("@zerodev/passkey-validator");
+    // All of it before the first device prompt: a download between two prompts
+    // could outlast the click that allows them, or fail with the passkey made.
+    const [passkey, publicClient] = await Promise.all([
+      import("@zerodev/passkey-validator"),
+      loadPublicClient(),
+      loadWalletTools(),
+      import("@zerodev/sdk"),
+    ]);
     const { toWebAuthnKey } = passkey;
 
     // Always use real passkeys (either self-hosted or ZeroDev)
@@ -478,7 +491,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     setStoredWebAuthnKey(result.webAuthnKey);
     return result;
 
-  }, [projectId, publicClient, chainId, activeAccount]);
+  }, [projectId, chainId, activeAccount]);
 
 
   const authenticate = useCallback(async (
@@ -699,9 +712,9 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     // other address opens (or creates) the account it is the main key of.
     const target = parseEmailSignerTarget(await lookupEmailSigner(signer.address));
     pendingEmailTarget.current = target;
-    pendingEmailAccount.current = await buildHostedKernelAccount(publicClient, chainId, signer, target);
+    pendingEmailAccount.current = await buildHostedKernelAccount(await loadPublicClient(), chainId, signer, target);
     return emailFinish(inviteCode);
-  }, [publicClient, chainId, emailFinish]);
+  }, [chainId, emailFinish]);
 
   // #2876: Google proves the person to the provider instead of an emailed
   // code; from the signer on, it is the same account path as email.
@@ -709,7 +722,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     clearSignInError();
     const signer = await signInWithGoogle(popup, { signal: options.signal });
     const target = parseEmailSignerTarget(await lookupEmailSigner(signer.address));
-    const account = await buildHostedKernelAccount(publicClient, chainId, signer, target);
+    const account = await buildHostedKernelAccount(await loadPublicClient(), chainId, signer, target);
     // Cancelled while the account was being prepared: sign in to nothing.
     if (options.signal?.aborted) {
       void signOutHostedWallet();
@@ -719,7 +732,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     pendingEmailTarget.current = target;
     pendingEmailAccount.current = account;
     return emailFinish(options.inviteCode);
-  }, [publicClient, chainId, emailFinish, clearSignInError]);
+  }, [chainId, emailFinish, clearSignInError]);
 
   const signMessage = useCallback(async (message: string) => {
     // Default to Login mode for signing (as we assume user is registered)
@@ -780,7 +793,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       // The account this signer opens, not the one remembered on this browser:
       // that one has the signed-in address whoever just proved their email.
       const target = parseEmailSignerTarget(await lookupEmailSigner(signer.address));
-      account = await buildHostedKernelAccount(publicClient, chainId, signer, target);
+      account = await buildHostedKernelAccount(await loadPublicClient(), chainId, signer, target);
       signedInAccount(account, smartAccountAddress);
     } catch (error) {
       // Never leave this browser able to sign for an account it is not signed in to.
@@ -788,7 +801,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       throw error;
     }
     endConfirmation(account);
-  }, [publicClient, chainId, smartAccountAddress, endConfirmation]);
+  }, [chainId, smartAccountAddress, endConfirmation]);
   // Signed out meanwhile, in this tab or by the server: nothing left to confirm.
   useEffect(() => {
     if (confirming && status !== "authenticated") endConfirmation();
@@ -800,7 +813,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     try {
       if (signedInWithEmail()) {
         // Not the account in memory: its provider session may have ended since.
-        const held = (await restoreHostedKernelAccount(publicClient, chainId)) as { address: string } | null;
+        const held = (await restoreHostedKernelAccount(await loadPublicClient(), chainId)) as { address: string } | null;
         const isMine = held && (!smartAccountAddress || held.address.toLowerCase() === smartAccountAddress.toLowerCase());
         if (!isMine && quiet) return null;
         const opened = signedInAccount(isMine ? held : await askToConfirm(), smartAccountAddress);
@@ -820,7 +833,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       }
       throw error;
     }
-  }, [status, token, userId, smartAccountAddress, storedWebAuthnKey, publicClient, chainId, getOrConnectAccount, askToConfirm, login]);
+  }, [status, token, userId, smartAccountAddress, storedWebAuthnKey, chainId, getOrConnectAccount, askToConfirm, login]);
 
   const signup = useCallback(async (inviteCode?: string) => {
     const { WebAuthnMode } = await import("@zerodev/passkey-validator");

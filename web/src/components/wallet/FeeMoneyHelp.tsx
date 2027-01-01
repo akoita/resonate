@@ -9,7 +9,7 @@ import { getFeeMoney } from "../../lib/feeMoney";
 import type { FeeMoneyGap } from "../../lib/feeMoneyError";
 import { isTestMoneyChain, testDollarFaucet } from "../../lib/walletPlainWords";
 import { useAuth } from "../auth/AuthProvider";
-import { useZeroDev } from "../auth/ZeroDevProviderClient";
+import { useWalletClient } from "../../hooks/useWalletClient";
 import { Button } from "../ui/Button";
 import styles from "./feeMoneyHelp.module.css";
 
@@ -82,7 +82,7 @@ export function FeeMoneyHelpView({ gap, address, testMoney, faucet, canClaim, bu
  */
 export function FeeMoneyHelp({ gap = "missing", onWallet = false, onReady }: { gap?: FeeMoneyGap; onWallet?: boolean; onReady?: () => void }) {
   const { token, address, smartAccountAddress } = useAuth();
-  const { chainId, publicClient } = useZeroDev();
+  const { chainId, publicClient } = useWalletClient();
   const wallet = smartAccountAddress ?? address;
   const testMoney = isTestMoneyChain(chainId);
   const [canClaim, setCanClaim] = useState<boolean | null>(null);

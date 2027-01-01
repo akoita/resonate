@@ -7,12 +7,12 @@ import {
   addedPasskeyRecord,
   installedPasskey,
   parseAddedPasskeyTarget,
-  passkeyRemoveData,
   rememberAddedPasskeyTarget,
   rememberedAddedPasskeyTarget,
   signedInWithAddedPasskey,
   waitForPasskey,
 } from "./addedPasskey";
+import { passkeyRemoveData } from "./validatorRemoval";
 
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
 const OWNER = "0x2222222222222222222222222222222222222222";

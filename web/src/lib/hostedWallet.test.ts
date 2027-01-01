@@ -174,12 +174,12 @@ describe("Google sign-in through the hosted signer (#2876)", () => {
   const nonce = sha256(stringToBytes("02abcdef")).slice(2);
   const LOGIN = `https://accounts.google.com/o/oauth2/v2/auth?client_id=x&nonce=${nonce}`;
 
-  it("accepts only Google's page carrying this browser's key fingerprint", () => {
-    expect(checkGoogleLoginUrl(LOGIN, `0x${KEY}`)).toBe(LOGIN);
-    expect(() => checkGoogleLoginUrl(LOGIN.replace("accounts.google.com", "accounts.evil.test"), KEY)).toThrow();
-    expect(() => checkGoogleLoginUrl(LOGIN.replace(nonce, "0".repeat(64)), KEY)).toThrow();
-    expect(() => checkGoogleLoginUrl("https://accounts.google.com/o/oauth2/v2/auth", KEY)).toThrow();
-    expect(() => checkGoogleLoginUrl("not a url", KEY)).toThrow();
+  it("accepts only Google's page carrying this browser's key fingerprint", async () => {
+    await expect(checkGoogleLoginUrl(LOGIN, `0x${KEY}`)).resolves.toBe(LOGIN);
+    await expect(checkGoogleLoginUrl(LOGIN.replace("accounts.google.com", "accounts.evil.test"), KEY)).rejects.toThrow();
+    await expect(checkGoogleLoginUrl(LOGIN.replace(nonce, "0".repeat(64)), KEY)).rejects.toThrow();
+    await expect(checkGoogleLoginUrl("https://accounts.google.com/o/oauth2/v2/auth", KEY)).rejects.toThrow();
+    await expect(checkGoogleLoginUrl("not a url", KEY)).rejects.toThrow();
   });
 
   it("reads this attempt's return page and nothing else", () => {

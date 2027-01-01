@@ -9,7 +9,7 @@ import AuthProvider, {
 import { ADDRESS_KEY, SA_ADDRESS_KEY, TOKEN_KEY } from "../../lib/authSession";
 
 vi.mock("./ZeroDevProviderClient", () => ({
-  useZeroDev: () => ({ projectId: "", publicClient: {}, chainId: 31337 }),
+  useZeroDev: () => ({ projectId: "", chainId: 31337 }),
 }));
 vi.mock("../ui/Toast", () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 

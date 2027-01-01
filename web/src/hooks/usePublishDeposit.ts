@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Address } from "viem";
-import { useZeroDev } from "../components/auth/ZeroDevProviderClient";
+import { useWalletClient } from "./useWalletClient";
 import { ContentProtectionABI, getAddresses } from "../contracts_abi";
 import { formatPaymentAmountWithSymbol, paymentAssetSupportsSurface } from "../lib/payments";
 import { usePaymentAssets, usePaymentQuote } from "./usePaymentAssets";
@@ -36,7 +36,7 @@ function multiplyDecimalString(value: string | null | undefined, multiplier: num
  * release: confirming the deposit of one never confirms another.
  */
 export function usePublishDeposit(trackCount: number, uploadId: string) {
-  const { chainId, publicClient } = useZeroDev();
+  const { chainId, publicClient } = useWalletClient();
   const { trustTier, loading: trustLoading } = useTrustTier();
   const [stableStakeAmountUnits, setStableStakeAmountUnits] = useState<bigint | null | undefined>(undefined);
   const { assets: paymentAssets } = usePaymentAssets(chainId);

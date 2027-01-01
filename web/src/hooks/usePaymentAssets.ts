@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type Address } from "viem";
-import { useZeroDev } from "../components/auth/ZeroDevProviderClient";
+import { useWalletClient } from "./useWalletClient";
 import {
   getFundingOptions,
   getPaymentAssets,
@@ -218,7 +218,7 @@ export function usePaymentAssetBalances(input: {
   assets: PaymentAsset[];
   refreshKey?: number;
 }) {
-  const { publicClient } = useZeroDev();
+  const { publicClient } = useWalletClient();
   const wallet = input.wallet ?? null;
   const assetKey = input.assets
     .map((asset) => `${asset.chainId}:${asset.assetId}:${asset.tokenAddress}`)

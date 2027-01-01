@@ -12,7 +12,7 @@ import { WalletRecord } from "../../lib/api";
 import { getKernelAccountConfig } from "../../lib/accountAbstraction";
 import { normalizeContractWriteError } from "../../lib/contractErrors";
 import { getExplorerAddressUrl, getExplorerTxUrl } from "../../lib/explorer";
-import { useZeroDev } from "../auth/ZeroDevProviderClient";
+import { useWalletClient } from "../../hooks/useWalletClient";
 import { useFundingOptions, usePaymentAssetBalances, usePaymentAssets } from "../../hooks/usePaymentAssets";
 import { FundingActions } from "../payments/FundingActions";
 import {
@@ -103,7 +103,7 @@ function AddressValue({ value, href, badge }: {
 export default function VaultSmartAccountCard({ wallet, address, isDeployed, recheck }: Props) {
     const t = useTranslations("Wallet");
     const { token, refreshWallet, webAuthnKey, kernelAccount } = useAuth();
-    const { publicClient, chainId } = useZeroDev();
+    const { publicClient, chainId } = useWalletClient();
     const { assets: paymentAssets, loading: paymentAssetsLoading } = usePaymentAssets(chainId);
     const { options: fundingOptions } = useFundingOptions({ chainId, wallet: address });
     const [status, setStatus] = useState<string | null>(null);

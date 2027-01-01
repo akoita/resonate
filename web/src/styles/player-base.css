@@ -31,7 +31,10 @@
     0 12px 32px rgba(0, 0, 0, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.1);
   margin-bottom: var(--space-6);
-  animation: player-pulse 12s ease-in-out infinite;
+  /* Steps of a fifth of a second, each about a tenth of a pixel: it looks the
+     same as a smooth change, but the blurred console and player bar next to it
+     are redrawn 5 times a second instead of 60. The console's light does the same. */
+  animation: player-pulse 12s steps(30) infinite;
 }
 
 @keyframes player-pulse {

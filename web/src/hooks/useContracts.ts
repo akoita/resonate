@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { BaseError, decodeEventLog, type Address, encodeFunctionData, ExecutionRevertedError, formatEther, formatUnits, type Hex, http, parseAbi, type PublicClient, RawContractError } from "viem";
 import { useZeroDev } from "../components/auth/ZeroDevProviderClient";
+import { useWalletClient } from "./useWalletClient";
 import { useAuth } from "../components/auth/AuthProvider";
 import {
   getStemData,
@@ -439,7 +440,7 @@ export async function sendContractTransaction(
  * Hook to read stem data from the StemNFT contract
  */
 export function useStemData(tokenId: bigint | undefined) {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [data, setData] = useState<StemData | null>(null);
   const [loading, setLoading] = useState(tokenId !== undefined);
   const [error, setError] = useState<Error | null>(null);
@@ -480,7 +481,7 @@ export function useStemData(tokenId: bigint | undefined) {
  * Hook to get token URI
  */
 export function useTokenURI(tokenId: bigint | undefined) {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [uri, setUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(tokenId !== undefined);
   const [error, setError] = useState<Error | null>(null);
@@ -520,7 +521,7 @@ export function useTokenURI(tokenId: bigint | undefined) {
  * Hook to get user's balance of a token
  */
 export function useStemBalance(tokenId: bigint | undefined, account?: Address) {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address: authAddress, smartAccountAddress } = useAuth();
   // Use the smart account address (on-chain identity) for balance queries
   const targetAccount = account || (smartAccountAddress as Address | undefined) || (authAddress as Address | undefined);
@@ -560,7 +561,7 @@ export function useStemBalance(tokenId: bigint | undefined, account?: Address) {
  * Hook to get parent stem IDs (for remixes)
  */
 export function useParentStems(tokenId: bigint | undefined) {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [parentIds, setParentIds] = useState<readonly bigint[]>([]);
   const [isRemixResult, setIsRemix] = useState(false);
   const [loading, setLoading] = useState(tokenId !== undefined);
@@ -606,7 +607,7 @@ export function useParentStems(tokenId: bigint | undefined) {
  * Hook to get total number of stems minted
  */
 export function useTotalStems() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [total, setTotal] = useState<bigint>(0n);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -645,7 +646,7 @@ export function useTotalStems() {
  * Hook to read a listing
  */
 export function useListing(listingId: bigint | undefined) {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(listingId !== undefined);
   const [error, setError] = useState<Error | null>(null);
@@ -689,7 +690,7 @@ export function useListing(listingId: bigint | undefined) {
  * Hook to quote a buy order
  */
 export function useBuyQuote(listingId: bigint | undefined, amount: bigint) {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [quote, setQuote] = useState<BuyQuote | null>(null);
   const [loading, setLoading] = useState(listingId !== undefined && amount !== 0n);
   const [error, setError] = useState<Error | null>(null);
@@ -733,7 +734,7 @@ export function useBuyQuote(listingId: bigint | undefined, amount: bigint) {
  * Hook to get protocol fee
  */
 export function useProtocolFee() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [feeBps, setFeeBps] = useState<bigint>(0n);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -795,7 +796,7 @@ export function useContractAddresses() {
  * Both calls are sent as one batch UserOp — if either fails, nothing happens.
  */
 export function useAttestAndStake() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, status, token, kernelAccount, smartAccountAddress } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -1103,7 +1104,7 @@ export interface StakeInfoData {
  * Returns raw on-chain data plus derived status and escrow info.
  */
 export function useStakeInfo(tokenId: bigint | undefined) {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [data, setData] = useState<StakeInfoData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -1212,7 +1213,7 @@ export interface AttestationInfoData {
  * Hook to read attestation info for a token from ContentProtection.attestations(tokenId).
  */
 export function useAttestationInfo(tokenId: bigint | undefined) {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [data, setData] = useState<AttestationInfoData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -1279,7 +1280,7 @@ export function useAttestationInfo(tokenId: bigint | undefined) {
  * deliberately not exposed to the wallet.
  */
 export function useStakeClaim() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, status, kernelAccount } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -1351,7 +1352,7 @@ export interface ReportContentResult {
  * current counter-stake returned by the contract.
  */
 export function useReportContent() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, status, kernelAccount, smartAccountAddress } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -1610,7 +1611,7 @@ export function useReportContent() {
  * Hook to atomically mint and list a stem in a single UserOperation
  */
 export function useMintAndListStem() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, status, token, kernelAccount, smartAccountAddress } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -1797,7 +1798,7 @@ export interface BatchStemResult {
  * prompt total.
  */
 export function useBatchMintAndList() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, status, token, kernelAccount, smartAccountAddress } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -2148,7 +2149,7 @@ export async function sendBatchContractTransactions(
  * then one list() per tier, following a plan from planTierListings().
  */
 export function useListStemTiers() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, status, kernelAccount } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -2288,7 +2289,7 @@ async function marketplaceNeedsApproval(
  * the new listing ids per token from its receipt.
  */
 export function useRelistMany() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, status, kernelAccount, smartAccountAddress } = useAuth();
   const [pending, setPending] = useState(false);
   const owner = (smartAccountAddress || address || null) as Address | null;
@@ -2357,7 +2358,7 @@ export function useRelistMany() {
  * before the seller signs; cancel() does not affect it (listings are not escrowed).
  */
 export function useEditListing() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, status, kernelAccount, smartAccountAddress } = useAuth();
   const [pending, setPending] = useState(false);
   const owner = (smartAccountAddress || address || null) as Address | null;
@@ -2418,7 +2419,7 @@ export function useEditListing() {
  * Hook to buy a stem from the marketplace
  */
 export function useBuyStem() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, status, kernelAccount } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -2490,7 +2491,7 @@ export function useBuyStem() {
  * Hook to cancel a listing
  */
 export function useCancelListing() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, status, kernelAccount } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);

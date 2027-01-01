@@ -134,6 +134,8 @@ hours. Measure with `npm run perf:playing` (see
   keep the page drawing frames.
 - A cover in a list or a grid uses `CoverThumb` (`src/components/ui/`), which
   downloads it at the size it is shown.
+- A slow decorative loop next to a blurred surface uses `steps()` timing: each
+  frame it draws makes the blur redraw.
 - State that follows the pointer over a long list (a hover preview) lives in
   its own component, as `CoverPreview` does, so the list does not re-render.
 
@@ -150,6 +152,9 @@ measure with `npm run perf:load` (see `docs/engineering/load-cost-harness.md`).
   after the session is restored. The root layout marks
   `<html data-session="stored">` before first paint; style the pending state
   from it, as `ConnectButton` does, so signed-in opens do not shift the page.
+- The wallet library (`viem`, `@zerodev/*`) stays out of what every page loads.
+  Use `src/lib/walletOnDemand.ts` there, and `useWalletClient()` only on screens
+  that read or write the chain; `useZeroDev()` is enough for the chain id.
 - Data effects that depend on the session wait for `sessionChecked` instead
   of running once signed out and again signed in.
 

@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { encodeFunctionData, formatUnits, type Address, type Hex } from "viem";
 import { useAuth } from "../components/auth/AuthProvider";
-import { useZeroDev } from "../components/auth/ZeroDevProviderClient";
+import { useWalletClient } from "./useWalletClient";
 import {
   confirmPledge,
   confirmPledgeRefund,
@@ -65,7 +65,7 @@ export type ShowPledgeExecutionResult = {
 async function buildPledgeCalls(input: {
   intent: ShowPledgeIntent;
   payer: Address;
-  publicClient: ReturnType<typeof useZeroDev>["publicClient"];
+  publicClient: ReturnType<typeof useWalletClient>["publicClient"];
 }): Promise<PledgeCall[]> {
   const { contractCall } = input.intent;
   if (!contractCall) {
@@ -139,7 +139,7 @@ async function buildPledgeCalls(input: {
 }
 
 export function useShowPledgeExecution() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, smartAccountAddress, status, token, kernelAccount } = useAuth();
   const [phase, setPhase] = useState<ShowPledgeExecutionPhase>("idle");
   const [error, setError] = useState<Error | null>(null);
@@ -229,7 +229,7 @@ export function useShowPledgeExecution() {
 }
 
 export function useShowRefundExecution() {
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const { address, smartAccountAddress, status, token, kernelAccount } = useAuth();
   const [phase, setPhase] = useState<ShowPledgeExecutionPhase>("idle");
   const [error, setError] = useState<Error | null>(null);

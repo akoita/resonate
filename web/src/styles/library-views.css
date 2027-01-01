@@ -420,7 +420,8 @@
   inset: -2px;
   border-radius: 50%;
   border: 1px solid rgba(16, 185, 129, 0.3);
-  animation: led-pulse 2s ease-in-out infinite;
+  /* Few steps, for the same reason as player-pulse in player-base.css. */
+  animation: led-pulse 2s steps(10) infinite;
 }
 
 @keyframes led-pulse {
