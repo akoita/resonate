@@ -270,6 +270,14 @@
   user-select: none;
 }
 
+/* A long library is laid out and painted only near the screen. This clips each
+ * row to its box, so playlist rows, whose drop line and blend note sit in the
+ * gap between rows, are left out. */
+.library-list > .library-item:not(.library-item-header, .pl-track) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 74px;
+}
+
 .library-item:hover {
   background: rgba(255, 255, 255, 0.05);
   transform: translateX(4px);

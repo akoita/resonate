@@ -92,7 +92,6 @@ import { TrackActionMenu } from "../../components/ui/TrackActionMenu";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { ReleaseHeldDeliveryDialog } from "../../components/consent/ReleaseHeldDeliveryDialog";
 import { formatHoldDate } from "../../components/consent/deliveryConsent";
-import { MarqueeText } from "../../components/ui/MarqueeText";
 import { FeatureTip } from "../../components/ui/FeatureTip";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import Link from "next/link";
@@ -112,6 +111,8 @@ import { FULLY_AI_GENERATED } from "../../lib/fullyAiNotForSale";
 import type { Translator } from "../../i18n/translator";
 import { useKnownText } from "../../i18n/CatalogProvider";
 import { activeLocale } from "../../i18n/format";
+import { CoverThumb } from "../../components/ui/CoverThumb";
+import { CoverPreview, type CoverPreviewHandle } from "../../components/library/CoverPreview";
 
 type ViewTab = "tracks" | "artists" | "albums" | "playlists" | "stems" | "ai_creations" | "moments";
 
@@ -201,7 +202,7 @@ function LibraryPageContent() {
                 : []),
         ]
         : [];
-    const [hoveredArtwork, setHoveredArtwork] = useState<{ url: string; title: string } | null>(null);
+    const coverPreviewRef = useRef<CoverPreviewHandle>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [activeTab, setActiveTab] = useState<ViewTab>("tracks");
     const tabsRef = useRef<HTMLDivElement | null>(null);
@@ -947,12 +948,11 @@ function LibraryPageContent() {
                         </div>
                         <div
                             className="library-item-artwork"
-                            onMouseEnter={() => artUrl && setHoveredArtwork({ url: artUrl, title: track.title })}
-                            onMouseLeave={() => setHoveredArtwork(null)}
+                            onMouseEnter={() => artUrl && coverPreviewRef.current?.show({ url: artUrl, title: track.title })}
+                            onMouseLeave={() => coverPreviewRef.current?.hide()}
                         >
                             {artUrl ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img src={artUrl} alt={track.title} />
+                                <CoverThumb src={artUrl} alt={track.title} size={48} />
                             ) : (
                                 <div className="library-item-artwork-placeholder">🎵</div>
                             )}
@@ -1166,8 +1166,7 @@ function LibraryPageContent() {
                         }}
                     >
                         {artUrl ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img src={artUrl} alt={artist.name} className="library-card-artwork" />
+                            <CoverThumb size={256} src={artUrl} alt={artist.name} className="library-card-artwork" />
                         ) : (
                             <div className="library-card-icon"><span className="ms-icon" aria-hidden="true">mic</span></div>
                         )}
@@ -1227,8 +1226,7 @@ function LibraryPageContent() {
                         }}
                     >
                         {artUrl ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img src={artUrl} alt={album.name} className="library-card-artwork" />
+                            <CoverThumb size={256} src={artUrl} alt={album.name} className="library-card-artwork" />
                         ) : (
                             <div className="library-card-icon"><span className="ms-icon" aria-hidden="true">album</span></div>
                         )}
@@ -1859,18 +1857,7 @@ function LibraryPageContent() {
                     />
                 )}
 
-                {/* Artwork Preview Modal */}
-                {hoveredArtwork && (
-                    <div className="artwork-preview-overlay">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={hoveredArtwork.url}
-                            alt={hoveredArtwork.title}
-                            className="artwork-preview-image"
-                        />
-                        <MarqueeText text={hoveredArtwork.title} className="artwork-preview-title" />
-                    </div>
-                )}
+                <CoverPreview ref={coverPreviewRef} />
             </main>
         </AuthGate>
     );

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { FlowSeam } from "./FlowSeam";
 import { usePlayer } from "../../lib/playerContext";
+import { usePlayerPosition } from "../../lib/playerPosition";
 import { formatDuration } from "../../lib/metadataExtractor";
 import { canQueueDrag, draggedQueueRowIndex, startQueueRowDrag } from "../../lib/queueDrag";
 import { useUIStore } from "../../lib/uiStore";
@@ -152,7 +153,8 @@ export function SessionQueueList({ onPlayed }: { onPlayed?: () => void }) {
 }
 
 function NowPlaying({ compact = false }: { compact?: boolean }) {
-  const { currentTrack, artworkUrl, progress } = usePlayer();
+  const { currentTrack, artworkUrl } = usePlayer();
+  const { progress } = usePlayerPosition();
   const t = useTranslations("Dock");
   if (!currentTrack) return null;
   return (

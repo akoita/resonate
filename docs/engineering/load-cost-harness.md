@@ -13,6 +13,7 @@ machine stutter for a few seconds.
 | [`perf:home`](home-performance-harness.md) | How fast does Home paint? (LCP, CLS, bytes) |
 | [`perf:idle`](idle-cost-harness.md) | What does an open tab cost while nothing happens? |
 | `perf:load` | How much CPU does the browser burn, in every process, while the page arrives? |
+| [`perf:playing`](playing-cost-harness.md) | What does the app cost while a song plays? |
 
 ## Running it
 

@@ -779,8 +779,9 @@
   height: 2px;
   background: var(--r-play);
   box-shadow: none;
+  /* No transition on width: it moves four times a second, and easing each step
+   * kept the page drawing frames for as long as music played. */
   transition:
-    width 0.1s linear,
     height 0.2s ease,
     top 0.2s ease;
 }

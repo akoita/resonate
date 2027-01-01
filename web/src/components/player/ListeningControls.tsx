@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePlayer } from "../../lib/playerContext";
+import { usePlayerPositionStore } from "../../lib/playerPosition";
 import { stepRepeatCount } from "../../lib/listeningSession";
 import { FeatureTip } from "../ui/FeatureTip";
 
@@ -26,8 +27,9 @@ function readout(value: string, knownDuration: boolean, duration: number) {
  */
 export function ListeningControls({ variant = "panel" }: { variant?: "panel" | "bar" } = {}) {
   const t = useTranslations("Repeats");
-  const { currentTrack, currentTime, duration, segmentLoop, setSegmentLoop, clearSegmentLoop,
+  const { currentTrack, duration, segmentLoop, setSegmentLoop, clearSegmentLoop,
     finiteRepeat, setFiniteRepeat, clearFiniteRepeat } = usePlayer();
+  const position = usePlayerPositionStore();
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [target, setTarget] = useState<"track" | "queue">("track");
@@ -96,7 +98,7 @@ export function ListeningControls({ variant = "panel" }: { variant?: "panel" | "
             <input id={`${ids}-a`} type="number" min="0" max={knownDuration ? duration : undefined} step="0.1" value={start} onChange={e => setStart(e.target.value)} />
             <span className="lc-unit" aria-hidden="true">s</span>
           </span>
-          <button type="button" className="lc-chip" disabled={!knownDuration} onClick={() => setStart(currentTime.toFixed(1))}>{t("setA")}</button>
+          <button type="button" className="lc-chip" disabled={!knownDuration} onClick={() => setStart(position.get().currentTime.toFixed(1))}>{t("setA")}</button>
           <span className="lc-readout" aria-hidden="true">{readout(start, knownDuration, duration)}</span>
         </div>
         <div className="lc-rack">
@@ -105,7 +107,7 @@ export function ListeningControls({ variant = "panel" }: { variant?: "panel" | "
             <input id={`${ids}-b`} type="number" min="0" max={knownDuration ? duration : undefined} step="0.1" value={end} onChange={e => setEnd(e.target.value)} />
             <span className="lc-unit" aria-hidden="true">s</span>
           </span>
-          <button type="button" className="lc-chip" disabled={!knownDuration} onClick={() => setEnd(currentTime.toFixed(1))}>{t("setB")}</button>
+          <button type="button" className="lc-chip" disabled={!knownDuration} onClick={() => setEnd(position.get().currentTime.toFixed(1))}>{t("setB")}</button>
           <span className="lc-readout" aria-hidden="true">{readout(end, knownDuration, duration)}</span>
         </div>
         <div className="lc-row">
