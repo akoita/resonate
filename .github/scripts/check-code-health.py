@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Keep the code base from filling up again.
 
-Two checks on web/src and backend/src:
+Three checks on web/src and backend/src:
 
 * every source file is imported by another one (a test counts), or is an entry
   point;
 * no source file grows past its size limit. The limit is MAX_LINES; the files
-  that were already longer have their own limit below, which only goes down.
+  that were already longer have their own limit below, which only goes down;
+* no files import each other in a loop, because what such a file gets depends on
+  which one loads first. Type-only imports are gone at run time and do not count.
 
 Unused variables and imports are caught by `noUnusedLocals` in the tsconfigs.
 """
@@ -58,6 +60,11 @@ ENTRY_POINTS = [
 ]
 TEST = re.compile(r"\.(test|spec)\.tsx?$|\.d\.ts$")
 IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bnew URL\(\s*)["']((?:\.|@/)[^"']*)["']""")
+
+STATEMENT = re.compile(
+    r"""^(?:import\s+(?!type\b)(?:([^;"'()]*?)\s*\bfrom\s*)?|export\s+(?!type\b)(\*[^;"']*?|\{[^}]*\})\s*from\s*)["']((?:\.|@/)[^"']*)["']""",
+    re.MULTILINE,
+)
 
 
 def source_files(root: Path) -> list[str]:
@@ -115,10 +122,47 @@ def size_problems(root: Path, files: list[str], long_files: dict[str, int]) -> l
     return problems
 
 
+def loaded_by(root: Path, name: str, known: set[str]) -> list[str]:
+    """The source files that load when this one does."""
+    loaded = []
+    for imported, exported, target in STATEMENT.findall((root / name).read_text(encoding="utf-8", errors="ignore")):
+        names = re.fullmatch(r"\{(.*)\}", (imported or exported).strip(), re.DOTALL)
+        if names and all(part.strip().startswith("type ") for part in names[1].split(",") if part.strip()):
+            continue
+        hit = resolve(name, target, known)
+        if hit:
+            loaded.append(hit)
+    return loaded
+
+
+def import_loops(root: Path, files: list[str]) -> list[list[str]]:
+    known = {name for name in files if name.endswith((".ts", ".tsx")) and not TEST.search(name)}
+    graph = {name: loaded_by(root, name, known) for name in sorted(known)}
+    loops, done = [], set()
+    for start in graph:
+        path, steps = [], [(start, iter(graph[start]))] if start not in done else []
+        if steps:
+            path.append(start)
+        while steps:
+            name, rest = steps[-1]
+            target = next(rest, None)
+            if target is None:
+                steps.pop()
+                path.pop()
+                done.add(name)
+            elif target in path:
+                loops.append(path[path.index(target):] + [target])
+            elif target not in done:
+                steps.append((target, iter(graph[target])))
+                path.append(target)
+    return loops
+
+
 def main(root: Path = ROOT) -> int:
     files = source_files(root)
     problems = [f"{name} is not imported anywhere. Delete it, or use it." for name in unused_files(root, files)]
     problems += size_problems(root, files, LONG_FILES)
+    problems += [f"Import loop: {' -> '.join(loop)}. Move what they share to its own file." for loop in import_loops(root, files)]
     for problem in problems:
         print(f"::error::{problem}")
     if not problems:
