@@ -40,6 +40,7 @@ describe("stem source (#1976)", () => {
 
   it("states what each license tier allows in plain words", () => {
     expect(Object.keys(LICENSE_PLAIN_TERMS)).toEqual(["personal", "remix", "commercial"]);
-    expect(LICENSE_PLAIN_TERMS.remix).toMatch(/remix, mashup or new composition/);
+    expect(LICENSE_PLAIN_TERMS.remix).toMatch(/remix, mashup or new composition and publish it on Resonate/);
+    expect(Object.values(LICENSE_PLAIN_TERMS).join(" ")).not.toMatch(/royalt/i);
   });
 });

@@ -66,13 +66,13 @@ export function bestStandardLicenseTier(
  * What each standard tier lets the buyer do, in plain words (#1976, ADR-TE-7:
  * a stem purchase sells a license; the audio file is how it is delivered). Shown
  * on the listing, the quote and the receipt next to the license name. These are
- * summaries of the license templates the buyer sees in full; they add no right.
+ * summaries of the licence terms in the buy window; they add no right.
  */
 export const STEM_LICENSE_PLAIN_TERMS: Readonly<Record<StandardLicenseTier, string>> = {
   personal:
     "For your own listening and private use. You may not publish, share or monetize anything made with the stem.",
   remix:
-    "Use the stem in a remix, mashup or new composition and publish it. Credit the original artist; the original is not re-released unmodified, and an ongoing royalty goes to the artist.",
+    "Use the stem in a remix, mashup or new composition and publish it on Resonate, with credit to the original artist. Releasing it elsewhere, selling it and publishing the stem on its own are not included.",
   // Shown to people who hold a Commercial licence bought before 2026-12
   // (#3133). It is no longer sold: business use is a request to the artist.
   commercial:

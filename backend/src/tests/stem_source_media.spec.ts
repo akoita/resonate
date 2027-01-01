@@ -127,6 +127,9 @@ describe("plain license terms", () => {
       expect(plainLicenseTerms(tier)).toBe(STEM_LICENSE_PLAIN_TERMS[tier]);
       expect(STEM_LICENSE_PLAIN_TERMS[tier].length).toBeGreaterThan(40);
     }
+    // A remix licence covers publishing on Resonate only, and no royalty is built (#3133).
+    expect(STEM_LICENSE_PLAIN_TERMS.remix).toMatch(/publish it on Resonate/);
+    expect(STEM_LICENSE_PLAIN_TERMS.remix).not.toMatch(/royalt/i);
     expect(plainLicenseTerms("sync")).toBeNull();
     expect(plainLicenseTerms(undefined)).toBeNull();
   });

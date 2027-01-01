@@ -302,6 +302,15 @@ and Library shows such a holding with a **No file** badge and no download.
 - Agents can license official stems only; the Remix licence of a separated
   stem is sold in the app.
 
+## What the buyer may do
+
+The buy window and the release page show the licence itself, row by row
+(`LicenseTermsPreview`, words in `Licensing.terms` of the message catalogs). The
+Terms of Service make these rows the licence the buyer receives, so they change
+together with the code: Personal is private use with the file; Remix adds private
+drafts and publishing on Resonate; export and sale need the Commercial licence,
+which is no longer sold (#3133). No royalty on later sales is built.
+
 ## Where the source shows
 
 Every surface shows "Official" or "Separated (AI)" next to the license tier, with

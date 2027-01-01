@@ -499,7 +499,7 @@ describe("CrateQuoteService (integration)", () => {
         licenseType: "personal",
         rights: { licenseType: "personal", standardTerms: true },
       });
-      expect(line.rights.grants).toEqual(["Stream & collect — personal listening"]);
+      expect(line.rights.grants).toEqual(["Private listening and practice, with the file"]);
       // The remix-only price of vocals is not used; guitar has no listing at all.
       expect(line.items.map((item) => item.stemType)).toEqual(["bass", "drums", "vocals"]);
       expect(line.items.every((item) => item.status === "quoted" && item.reason === null)).toBe(true);

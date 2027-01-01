@@ -67,7 +67,7 @@ describe("CrateQuoteView", () => {
     const html = render();
     expect(html).toContain("Track t1");
     expect(html).toContain("License for Track t1");
-    expect(html).toContain("Use in derivative works, publish remixes");
+    expect(html).toContain("Make remixes and publish them on Resonate");
     expect(html).toContain("Includes personal rights");
     expect(html).toContain("Stems for Track t1");
     expect(html).toContain("$2.00");

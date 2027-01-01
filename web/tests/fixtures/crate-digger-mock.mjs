@@ -51,8 +51,8 @@ export const CRATE_REQUEST_TEXT =
   "Eight melodic house tracks around 122-128 BPM in 8A or 9A, with vocals stems, under $20 each";
 
 const STANDARD_GRANTS = {
-  personal: ["Stream & collect — personal listening"],
-  remix: ["Use in derivative works, publish remixes", "Includes personal rights"],
+  personal: ["Private listening and practice, with the file"],
+  remix: ["Make remixes and publish them on Resonate", "Includes personal rights"],
   commercial: [
     "Ads, films, products, monetized content",
     "Includes remix and personal rights",

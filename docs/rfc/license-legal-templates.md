@@ -7,7 +7,7 @@ issue: "#310"
 
 # License Legal Template Library
 
-Standard covenant templates for each license type on the Resonate protocol. These templates are stored on IPFS and linked to License NFTs via the `covenants` field in the metadata.
+Standard covenant templates for each license type on the Resonate protocol. The design was to link them to License NFTs via the `covenants` field in the metadata; they are not used in the app.
 
 > **Note:** These are framework outlines, not final legal documents. Each template requires legal review before production use.
 
@@ -17,7 +17,9 @@ Standard covenant templates for each license type on the Resonate protocol. Thes
 > page disagrees with the decisions, the decisions win: a licence is a receipt
 > tied to its buyer (not transferable), a remix pays the source share of
 > ADR-LD-1 (not a fixed 5% royalty), and business use is priced by who uses it
-> or quoted (not one fixed fee). The rewrite is tracked in
+> or quoted (not one fixed fee). The terms a buyer
+> receives today are the ones in the buy window (`Licensing.terms` in the web
+> message catalogs). The rewrite is tracked in
 > [#3139](https://github.com/akoita/resonate/issues/3139).
 
 ---
