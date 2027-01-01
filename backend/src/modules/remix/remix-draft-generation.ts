@@ -72,8 +72,7 @@ import {
 } from "./remix-draft-metadata";
 import { toRemixProjectResponse } from "./remix-project-response";
 import {
-  maxGenerationsPerHour,
-  generationStaleAfterMs,
+  type RemixLimits,
   projectEntitlements,
   enforceRateLimit,
   checkProjectEligibility,
@@ -88,6 +87,7 @@ export class RemixDraftGeneration {
 
   constructor(
     private readonly rateLimits: Map<string, number[]>,
+    private readonly limits: RemixLimits,
     private readonly entitlements: RemixEntitlementsService,
     private readonly eventBus: EventBus,
     private readonly eligibilityService: RemixEligibilityService,
@@ -120,7 +120,7 @@ export class RemixDraftGeneration {
       renderStems?: boolean;
     } = {},
   ) {
-    enforceRateLimit(this.rateLimits, "generate", userId, maxGenerationsPerHour());
+    enforceRateLimit(this.rateLimits, "generate", userId, this.limits.maxGenerationsPerHour);
 
     const project = await loadOwnedProject(userId, projectId);
     const renderStems = options.renderStems === true;
@@ -1033,7 +1033,7 @@ export class RemixDraftGeneration {
                      ("generationMetadata"->>'processingStartedAt')::timestamptz,
                      ("generationMetadata"->>'requestedAt')::timestamptz,
                      '-infinity'::timestamptz
-                   ) <= NOW() - make_interval(secs => ${generationStaleAfterMs() / 1000})
+                   ) <= NOW() - make_interval(secs => ${this.limits.generationStaleAfterMs / 1000})
               )
           `
         : await tx.$executeRaw`
@@ -1225,7 +1225,7 @@ export class RemixDraftGeneration {
     if (!startedRaw) return true;
     const startedAt = Date.parse(startedRaw);
     if (Number.isNaN(startedAt)) return true;
-    return Date.now() - startedAt >= generationStaleAfterMs();
+    return Date.now() - startedAt >= this.limits.generationStaleAfterMs;
   }
 
   private async recordGenerationFailure(input: {

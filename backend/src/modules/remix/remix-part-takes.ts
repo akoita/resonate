@@ -49,8 +49,7 @@ import {
 } from "./remix-project.types";
 import { leadSourceStems, loadProject } from "./remix-project-access";
 import {
-  maxGenerationsPerHour,
-  generationStaleAfterMs,
+  type RemixLimits,
   enforceRateLimit,
   checkProjectEligibility,
   loadOwnedProject,
@@ -67,6 +66,7 @@ export class RemixPartTakes {
     private readonly eligibilityService: RemixEligibilityService,
     private readonly eventBus: EventBus,
     private readonly rateLimits: Map<string, number[]>,
+    private readonly limits: RemixLimits,
     private readonly credits: GenerationCreditsService,
     private readonly generationQueue: Queue<
       RemixGenerationJobData | RemixPartTakeJobData
@@ -167,7 +167,7 @@ export class RemixPartTakes {
       this.rateLimits,
       "generate",
       userId,
-      maxGenerationsPerHour(),
+      this.limits.maxGenerationsPerHour,
       request.takes,
       true,
     );
@@ -178,7 +178,7 @@ export class RemixPartTakes {
     if (spendableCents < quoteCents) {
       throw new InsufficientCreditsException(userId, quoteCents, spendableCents);
     }
-    enforceRateLimit(this.rateLimits, "generate", userId, maxGenerationsPerHour(), request.takes);
+    enforceRateLimit(this.rateLimits, "generate", userId, this.limits.maxGenerationsPerHour, request.takes);
 
     await this.sweepStalePartTakes(project.id);
 
@@ -521,7 +521,7 @@ export class RemixPartTakes {
   hasStalePartTakes(
     takes: Array<{ status: string; createdAt: Date; startedAt: Date | null }>,
   ): boolean {
-    const cutoff = Date.now() - generationStaleAfterMs();
+    const cutoff = Date.now() - this.limits.generationStaleAfterMs;
     return takes.some(
       (take) =>
         (take.status === "pending" && take.createdAt.getTime() <= cutoff) ||
@@ -549,7 +549,7 @@ export class RemixPartTakes {
       const staleClaim =
         take.status === "processing" &&
         (!take.startedAt ||
-          Date.now() - take.startedAt.getTime() >= generationStaleAfterMs());
+          Date.now() - take.startedAt.getTime() >= this.limits.generationStaleAfterMs);
       if (take.status !== "pending" && !staleClaim) return null;
       const startedAt = new Date();
       await tx.remixPartTake.update({
@@ -568,7 +568,7 @@ export class RemixPartTakes {
    * so a live worker's own settle wins any race.
    */
   async sweepStalePartTakes(projectId: string): Promise<void> {
-    const cutoff = new Date(Date.now() - generationStaleAfterMs());
+    const cutoff = new Date(Date.now() - this.limits.generationStaleAfterMs);
     const stale = await prisma.remixPartTake.findMany({
       where: {
         projectId,

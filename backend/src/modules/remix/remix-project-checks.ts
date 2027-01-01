@@ -20,28 +20,28 @@ import { currentDraftVersionKey } from "./remix-draft-metadata";
 
 // Checks every remix project action shares: owner, rights, limits and plan.
 
-// Pre-public-launch abuse limits (#1144), mirroring the catalog
-// generation pattern: per-user sliding window, env-configurable.
-// Generation is stricter than drafting since it will carry real
-// provider cost once backlog D2 ships.
-export function maxProjectsPerHour(): number {
-  return rateLimitFromEnv("REMIX_PROJECT_RATE_LIMIT", 20);
+/** Read once, when the service starts, like the other env settings. */
+export function readRemixLimits() {
+  return {
+    // Pre-public-launch abuse limits (#1144), mirroring the catalog
+    // generation pattern: per-user sliding window, env-configurable.
+    // Generation is stricter than drafting since it will carry real
+    // provider cost once backlog D2 ships.
+    maxProjectsPerHour: rateLimitFromEnv("REMIX_PROJECT_RATE_LIMIT", 20),
+    maxGenerationsPerHour:
+      resolveRateLimit(
+        "remix_draft",
+        process.env[METERED_ACTIONS.remix_draft.rateLimit?.envKey ?? ""],
+      )?.limit ?? DEFAULT_REMIX_GENERATION_RATE_LIMIT,
+    // A pending/processing job whose worker died (deploy, OOM, lost Redis
+    // job) has no in-band path back to a terminal state — the in-process
+    // worker is the only writer. After this window an explicit retry may
+    // reclaim the project instead of hitting the active-job conflict.
+    generationStaleAfterMs: rateLimitFromEnv("REMIX_GENERATION_STALE_AFTER_MS", 15 * 60 * 1000),
+  };
 }
 
-export function maxGenerationsPerHour(): number {
-  return resolveRateLimit(
-    "remix_draft",
-    process.env[METERED_ACTIONS.remix_draft.rateLimit?.envKey ?? ""],
-  )?.limit ?? DEFAULT_REMIX_GENERATION_RATE_LIMIT;
-}
-
-// A pending/processing job whose worker died (deploy, OOM, lost Redis
-// job) has no in-band path back to a terminal state — the in-process
-// worker is the only writer. After this window an explicit retry may
-// reclaim the project instead of hitting the active-job conflict.
-export function generationStaleAfterMs(): number {
-  return rateLimitFromEnv("REMIX_GENERATION_STALE_AFTER_MS", 15 * 60 * 1000);
-}
+export type RemixLimits = ReturnType<typeof readRemixLimits>;
 
 /** The project DTO's entitlements for `userId` (#1903). */
 export function projectEntitlements(

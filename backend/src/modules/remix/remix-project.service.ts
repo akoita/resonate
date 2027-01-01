@@ -93,8 +93,8 @@ import {
 } from "./remix-draft-metadata";
 import { toRemixProjectResponse } from "./remix-project-response";
 import {
-  maxProjectsPerHour,
-  maxGenerationsPerHour, projectEntitlements,
+  readRemixLimits,
+  projectEntitlements,
   enforceRateLimit,
   checkProjectEligibility,
   loadOwnedProject,
@@ -112,6 +112,7 @@ import { RemixDraftOutput } from "./remix-draft-output";
 @Injectable()
 export class RemixProjectService {
   private readonly rateLimits = new Map<string, number[]>();
+  private readonly limits = readRemixLimits();
   private readonly logger = new Logger(RemixProjectService.name);
 
   private readonly partTakes: RemixPartTakes;
@@ -147,6 +148,7 @@ export class RemixProjectService {
       this.eligibilityService,
       this.eventBus,
       this.rateLimits,
+      this.limits,
       this.credits,
       this.generationQueue,
       this.storageProvider,
@@ -154,6 +156,7 @@ export class RemixProjectService {
     );
     this.draftGeneration = new RemixDraftGeneration(
       this.rateLimits,
+      this.limits,
       this.entitlements,
       this.eventBus,
       this.eligibilityService,
@@ -196,8 +199,8 @@ export class RemixProjectService {
         : null;
 
     return {
-      remaining: Math.max(0, maxGenerationsPerHour() - activeTimestamps.length),
-      limit: maxGenerationsPerHour(),
+      remaining: Math.max(0, this.limits.maxGenerationsPerHour - activeTimestamps.length),
+      limit: this.limits.maxGenerationsPerHour,
       windowMs: RATE_LIMIT_WINDOW_MS,
       resetsAt,
     };
@@ -211,7 +214,7 @@ export class RemixProjectService {
     mode?: string;
     prompt?: string | null;
   }) {
-    enforceRateLimit(this.rateLimits, "create", input.userId, maxProjectsPerHour());
+    enforceRateLimit(this.rateLimits, "create", input.userId, this.limits.maxProjectsPerHour);
 
     const title = input.title?.trim();
     if (!title) {
