@@ -17,6 +17,6 @@
     "rehearsal": "node rehearsal.mjs"
   },
   "dependencies": {
-    "viem": "^2.55.18"
+    "viem": "^2.58.19"
   }
 }
