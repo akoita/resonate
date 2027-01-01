@@ -1784,7 +1784,7 @@ describe('CatalogService (integration)', () => {
 
   it('retains contained disk lookup compatibility for legacy bare local filenames', () => {
     expect(
-      (catalog as any).getLocalStemFilename({ id: 'fallback-id', uri: 'legacy-stem.mp3' }),
+      (catalog as any).audio.getLocalStemFilename({ id: 'fallback-id', uri: 'legacy-stem.mp3' }),
     ).toBe('legacy-stem.mp3');
   });
 
