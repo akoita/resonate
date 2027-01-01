@@ -21,6 +21,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // Next compiles this tag away; tests get a plain template instead.
+      'styled-jsx/css': path.resolve(__dirname, './src/testing/styledJsxCss.ts'),
     },
   },
 });
