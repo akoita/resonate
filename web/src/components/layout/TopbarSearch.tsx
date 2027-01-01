@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import type React from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { CoverThumb } from "../ui/CoverThumb";
 import {
   SEARCH_DEBOUNCE_MS,
   capitalizeReleaseType,
@@ -233,8 +234,7 @@ export default function TopbarSearch() {
                     >
                       <span className={`topbar-search-thumb topbar-search-thumb--${option.group}`} aria-hidden="true">
                         {option.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- small remote thumbnails, sized by CSS
-                          <img src={option.imageUrl} alt="" loading="lazy" decoding="async" />
+                          <CoverThumb src={option.imageUrl} alt="" size={48} />
                         ) : (
                           option.label.charAt(0).toUpperCase()
                         )}

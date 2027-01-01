@@ -7,6 +7,7 @@ import { listArtistReleases, type Release } from "../../lib/api";
 import { publicReleaseHref } from "../../lib/artistRoutes";
 import { formatReleaseType, getCatalogReleaseArtworkUrl } from "../../lib/catalogDisplay";
 import styles from "./release.module.css";
+import { CoverThumb } from "../ui/CoverThumb";
 
 const LIMIT = 6;
 
@@ -49,8 +50,7 @@ export function MoreByArtist({ artistId, artistName, releaseId }: MoreByArtistPr
               <Link href={publicReleaseHref(release.id)} prefetch={false} className={styles.moreCard}>
                 <span className={styles.moreCover}>
                   {cover ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover} alt="" loading="lazy" decoding="async" />
+                    <CoverThumb src={cover} alt="" size={256} />
                   ) : (
                     <span aria-hidden="true">{release.title.trim().charAt(0).toUpperCase() || "♪"}</span>
                   )}

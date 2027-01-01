@@ -141,6 +141,7 @@ import { recordProductAnalyticsFromBrowser, type ProductAnalyticsEventName, type
 import { CountedPlayTracker } from "./countedPlay";
 import { usePlayerFlow, type FlowSeam } from "./flow/usePlayerFlow";
 import type { FlowMode } from "./flow/flowMode";
+import { createPlayerPositionStore, PlayerPositionContext } from "./playerPosition";
 
 interface PlayerContextType {
     segmentLoop: SegmentLoop | null;
@@ -160,8 +161,6 @@ interface PlayerContextType {
     queue: LocalTrack[];
     currentIndex: number;
     isPlaying: boolean;
-    progress: number; // 0 to 100
-    currentTime: number;
     duration: number;
     artworkUrl: string | null;
     volume: number;
@@ -219,7 +218,7 @@ interface PlayerContextType {
     warmStems: (types: string[] | null) => void;
     /** Whether the asked part is heard yet: on its way, playing, or not playable right now. */
     soloState: SoloState;
-    /** Where the song is right now, in seconds: finer than `currentTime`, for drawing. */
+    /** Where the song is right now, in seconds: finer than `usePlayerPosition`, for drawing. */
     getPlaybackTime: () => number;
     /** The artist intro playing before the current track in an AI DJ session (#2796), or null. */
     djIntro: { trackId: string; label: string } | null;
@@ -586,8 +585,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const [queue, setQueue] = useState<LocalTrack[]>([]);
     const [currentIndex, setCurrentIndex] = useState(-1);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [progress, setProgress] = useState(0);
-    const [currentTime, setCurrentTime] = useState(0);
+    // Moves about four times a second, so it is not state: see playerPosition.ts.
+    const [positionStore] = useState(createPlayerPositionStore);
     const [duration, setDuration] = useState(0);
     const [loadedArtworkUrl, setArtworkUrl] = useState<string | null>(null);
     const artworkUrl = useWorkingImage(loadedArtworkUrl);
@@ -1386,14 +1385,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             if (loop && !audio.paused && (audio.currentTime >= loop.end || audio.currentTime < loop.start)) {
                 audio.currentTime = loop.start;
                 Object.values(stemAudiosRef.current).forEach(stem => { stem.currentTime = loop.start; });
-                setCurrentTime(loop.start);
-                setProgress(loop.start / audio.duration * 100);
+                positionStore.set({ currentTime: loop.start, progress: loop.start / audio.duration * 100 });
                 return;
             }
 
-            setCurrentTime(audio.currentTime);
             setDuration(audio.duration || 0);
-            setProgress((audio.currentTime / (audio.duration || 1)) * 100);
+            positionStore.set({
+                currentTime: audio.currentTime,
+                progress: (audio.currentTime / (audio.duration || 1)) * 100,
+            });
 
             const activeTrack = queueRef.current[currentIndexRef.current] ?? null;
             const heartbeatBucket = Math.floor(audio.currentTime / PLAYBACK_HEARTBEAT_SECONDS);
@@ -1477,9 +1477,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 const targetTime = pendingSeekTimeRef.current;
             devLog("handleLoadedMetadata: restoring seek position to", targetTime);
                 audioRef.current.currentTime = targetTime;
-                setCurrentTime(targetTime);
+                positionStore.set({ currentTime: targetTime });
                 if (audio.duration) {
-                    setProgress((targetTime / audio.duration) * 100);
+                    positionStore.set({ progress: (targetTime / audio.duration) * 100 });
                 }
             }
         };
@@ -1494,9 +1494,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 console.error("Seeked event fired but currentTime is near 0 - audio was reset! Restoring to", pendingSeekTimeRef.current);
                 // Restore the seek position immediately
                 audioRef.current.currentTime = pendingSeekTimeRef.current;
-                setCurrentTime(pendingSeekTimeRef.current);
+                positionStore.set({ currentTime: pendingSeekTimeRef.current });
                 if (audioRef.current.duration) {
-                    setProgress((pendingSeekTimeRef.current / audioRef.current.duration) * 100);
+                    positionStore.set({ progress: (pendingSeekTimeRef.current / audioRef.current.duration) * 100 });
                 }
                 // Set a flag to prevent clearing on the next seeked event if it fires too quickly
                 setTimeout(() => {
@@ -1512,9 +1512,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             isSeekingRef.current = false;
             pendingSeekTimeRef.current = null;
             if (audioRef.current) {
-                setCurrentTime(audioRef.current.currentTime);
+                positionStore.set({ currentTime: audioRef.current.currentTime });
                 if (audioRef.current.duration) {
-                    setProgress((audioRef.current.currentTime / audioRef.current.duration) * 100);
+                    positionStore.set({ progress: (audioRef.current.currentTime / audioRef.current.duration) * 100 });
                 }
             }
         };
@@ -1781,15 +1781,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
         isSeekingRef.current = true;
         audioRef.current.currentTime = targetTime;
-        setProgress(percent);
-        setCurrentTime(targetTime);
+        positionStore.set({ progress: percent, currentTime: targetTime });
 
         if (mixerMode) {
             Object.values(stemAudiosRef.current).forEach(s => {
                 s.currentTime = targetTime;
             });
         }
-    }, [mixerMode, cancelFlow]);
+    }, [mixerMode, cancelFlow, positionStore]);
     useEffect(() => {
         seekRef.current = seek;
     }, [seek]);
@@ -2149,8 +2148,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         queue,
         currentIndex,
         isPlaying,
-        progress,
-        currentTime,
         duration,
         artworkUrl,
         volume,
@@ -2195,7 +2192,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }), [
         segmentLoop, setSegmentLoop, clearSegmentLoop, finiteRepeat, setFiniteRepeat, clearFiniteRepeat,
         setTrackRepeats, trackRepeatsFor, scheduledRepeats,
-        queueSource, currentTrack, queue, currentIndex, isPlaying, progress, currentTime,
+        queueSource, currentTrack, queue, currentIndex, isPlaying,
         duration, artworkUrl, volume, muted, shuffle, repeatMode, playQueue, nextTrack,
         prevTrack, togglePlay, toggleShuffle, toggleRepeatMode, seek, setVolume, toggleMute,
         stop, addToQueue, playNextInQueue, addTracksToQueue, playTracksNext, removeFromQueue,
@@ -2205,7 +2202,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <PlayerContext.Provider value={contextValue}>
-            {children}
+            <PlayerPositionContext.Provider value={positionStore}>{children}</PlayerPositionContext.Provider>
             {stemsToRender.length > 0 && (
                 <div style={{ display: 'none' }}>
                     {stemsToRender.map(stem => (

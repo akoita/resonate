@@ -15,7 +15,10 @@
  *
  * Plain ESM. `sharp` ships with Next, so there is nothing extra to install.
  */
+import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
+import path from "node:path";
 import sharp from "sharp";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,6 +34,8 @@ function prng(seed) {
 }
 
 const artCache = new Map();
+// Drawing the pictures takes longer than most probes, so they are kept between runs.
+const ART_DIR = path.join(os.tmpdir(), "resonate-perf-art-v1");
 
 /**
  * A photo-like JPEG: a colour gradient, a few large soft discs and film-grain
@@ -40,6 +45,11 @@ const artCache = new Map();
 async function photoJpeg(seed, width, height) {
   const key = `${seed}:${width}x${height}`;
   if (artCache.has(key)) return artCache.get(key);
+  const file = path.join(ART_DIR, `${key.replace(/\W/g, "_")}.jpg`);
+  if (fs.existsSync(file)) {
+    artCache.set(key, fs.readFileSync(file));
+    return artCache.get(key);
+  }
   const rand = prng(seed);
   const hue = Math.round(rand() * 360);
   const discs = Array.from({ length: 7 }, () => {
@@ -65,6 +75,10 @@ async function photoJpeg(seed, width, height) {
     .jpeg({ quality: 86 })
     .toBuffer();
   artCache.set(key, buffer);
+  fs.mkdirSync(ART_DIR, { recursive: true });
+  // Written aside then renamed, so a stopped run never leaves half a picture.
+  fs.writeFileSync(`${file}.${process.pid}`, buffer);
+  fs.renameSync(`${file}.${process.pid}`, file);
   return buffer;
 }
 
@@ -275,6 +289,51 @@ const playlists = () =>
     updatedAt: iso(-index),
   }));
 
+/** A saved library of `size` tracks, cycling through the releases above. */
+const library = (size) =>
+  Array.from({ length: size }, (_, index) => {
+    const release = RELEASES[index % RELEASES.length];
+    const track = release.tracks[0];
+    return {
+      id: `lib_load_${index}`,
+      userId: "test-user",
+      source: "remote",
+      title: `${track.title} ${index + 1}`,
+      artist: release.primaryArtist,
+      album: release.title,
+      genre: release.genre,
+      duration: AUDIO_SECONDS,
+      catalogTrackId: index < RELEASES.length ? track.id : `${track.id}_${index}`,
+      releaseId: release.id,
+      remoteUrl: `/catalog/releases/${release.id}/tracks/${track.id}/stream`,
+      remoteArtworkUrl: `/catalog/releases/${release.id}/artwork/v1`,
+      createdAt: iso(-index),
+      updatedAt: iso(-index),
+    };
+  });
+
+const AUDIO_SECONDS = 600;
+
+/** Silence (8 kHz mono), so a probe can measure the app while music plays. */
+function silentWav() {
+  const rate = 8000;
+  const size = AUDIO_SECONDS * rate;
+  const wav = Buffer.alloc(44 + size, 0x80);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + size, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(size, 40);
+  return wav;
+}
+
 function cors(req, res) {
   // Any origin, no credentials: the app authenticates with a bearer header,
   // and everything served here is made-up data.
@@ -285,9 +344,12 @@ function cors(req, res) {
 
 /**
  * Starts the fake API. `latencyMs` delays every JSON answer so requests settle
- * a little apart, as they do against a real backend.
+ * a little apart, as they do against a real backend. `libraryTracks` fills the
+ * listener's library (empty by default, as `perf:load` measures it).
  */
-export async function startHomeLoadMockApi({ port = 3000, latencyMs = 80 } = {}) {
+export async function startHomeLoadMockApi({ port = 3000, latencyMs = 80, libraryTracks = 0 } = {}) {
+  const savedTracks = library(libraryTracks);
+  const wav = silentWav();
   const campaigns = buildCampaigns();
   // Draw every picture before the first request: generating them on demand is
   // slow enough to time out the image optimizer's upstream fetch.
@@ -323,6 +385,12 @@ export async function startHomeLoadMockApi({ port = 3000, latencyMs = 80 } = {})
       if (artwork) return await image(artwork[1], 1400, 1400);
       const visual = /^\/shows\/campaigns\/([^/]+)\/visuals\/([^/]+)(?:\/v\d+)?$/.exec(pathname);
       if (visual) return await image(`${visual[1]}:${visual[2]}`, 2400, 1600);
+      if (/^\/catalog\/releases\/[^/]+\/tracks\/[^/]+\/stream$/.test(pathname)) {
+        res.writeHead(200, { "Content-Type": "audio/wav", "Content-Length": wav.length });
+        res.end(wav);
+        return;
+      }
+      if (libraryTracks && req.method === "GET" && pathname === "/library/tracks") return json(savedTracks);
       if (pathname === "/shows/campaigns") return json(campaigns);
       if (pathname === "/catalog/published") return json(RELEASES);
       if (pathname === "/catalog/me") return json(RELEASES.slice(0, 4));

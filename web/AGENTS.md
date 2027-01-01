@@ -120,6 +120,23 @@ new infinite animation that animates a paint/layout property. Its allowlist is
 legacy debt and may only shrink. Measure idle cost with `npm run perf:idle`
 (see `docs/engineering/idle-cost-harness.md`).
 
+## While music plays
+
+A playing song is the normal state of the app, so what runs then runs for
+hours. Measure with `npm run perf:playing` (see
+`docs/engineering/playing-cost-harness.md`).
+
+- The song's position changes four times a second and is not in `usePlayer()`.
+  Read it with `usePlayerPosition()` (`src/lib/playerPosition.ts`), in the
+  smallest component that draws it, never in a page, a list or a shared hook.
+  In an event handler, use `usePlayerPositionStore().get()`.
+- Do not put a CSS transition on what follows the position: each step would
+  keep the page drawing frames.
+- A cover in a list or a grid uses `CoverThumb` (`src/components/ui/`), which
+  downloads it at the size it is shown.
+- State that follows the pointer over a long list (a hover preview) lives in
+  its own component, as `CoverPreview` does, so the list does not re-render.
+
 ## Load cost
 
 Opening a page is its busiest moment. Keep work that can wait out of it, and

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { useTranslations } from "next-intl";
 import { loadCoverPalette } from "../../lib/coverColours";
 import { usePlayer } from "../../lib/playerContext";
+import { usePlayerPosition } from "../../lib/playerPosition";
 import { createPlaybackClock, levelAt, type SongParts } from "../../lib/songParts";
 import { drawStage } from "./songStageDraw";
 import styles from "./SongStage.module.css";
@@ -22,7 +23,8 @@ const TAP_MS = 280;
  */
 export function SongStage({ song, artworkUrl }: { song: SongParts; artworkUrl: string | null }) {
   const t = useTranslations("SongStage");
-  const { isPlaying, getPlaybackTime, soloStems, soloState, warmStems, currentTime } = usePlayer();
+  const { isPlaying, getPlaybackTime, soloStems, soloState, warmStems } = usePlayer();
+  const { currentTime } = usePlayerPosition();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [asked, setSolo] = useState<number | null>(null);
   // A part that couldn't be loaded is not heard alone: the whole song is back.

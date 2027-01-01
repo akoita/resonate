@@ -27,6 +27,7 @@ import { EditArtistDialog } from "../../../../components/library/EditArtistDialo
 import { useAuth } from "../../../../components/auth/AuthProvider";
 import { artistPictureKey, useArtistPictures } from "../../../../lib/libraryArtists";
 import { isLocalFileTrack } from "../../../../lib/trackIdentity";
+import { CoverThumb } from "../../../../components/ui/CoverThumb";
 
 const UNKNOWN_ALBUM = "Unknown Album";
 
@@ -243,8 +244,7 @@ export default function LibraryArtistPage() {
                 <div key={album.name} className="library-card library-card--linked">
                   <Link href={albumHref(album)} className="library-card-link">
                     {album.artworkUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={album.artworkUrl} alt={album.name} className="library-card-artwork" />
+                      <CoverThumb size={256} src={album.artworkUrl} alt={album.name} className="library-card-artwork" />
                     ) : (
                       <div className="library-card-icon">💿</div>
                     )}
@@ -304,8 +304,7 @@ export default function LibraryArtistPage() {
                   >
                     <div className="library-item-artwork">
                       {artUrl ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={artUrl} alt={track.title} />
+                        <CoverThumb size={48} src={artUrl} alt={track.title} />
                       ) : (
                         <div className="library-item-artwork-placeholder">🎵</div>
                       )}

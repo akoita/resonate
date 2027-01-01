@@ -30,6 +30,7 @@ import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
 import { HomeShelf } from "./HomeShelf";
+import { CoverThumb } from "../ui/CoverThumb";
 
 /*
  * Home's "Jump back in" (#2735): what the signed-in listener played or opened
@@ -104,15 +105,13 @@ function JumpBackInArt({ item }: { item: JumpBackInItem }) {
     return (
       <span className="ng-jump-card__mosaic">
         {item.covers.slice(0, 4).map((url, index) => (
-          // eslint-disable-next-line @next/next/no-img-element -- catalog covers come from many hosts
-          <img key={`${url}-${index}`} src={url} alt="" loading="lazy" decoding="async" />
+          <CoverThumb key={`${url}-${index}`} src={url} alt="" size={32} />
         ))}
       </span>
     );
   }
   if (item.covers[0]) {
-    // eslint-disable-next-line @next/next/no-img-element -- catalog covers come from many hosts
-    return <img src={item.covers[0]} alt="" loading="lazy" decoding="async" />;
+    return <CoverThumb src={item.covers[0]} alt="" size={64} />;
   }
   return (
     <span className="ng-jump-card__monogram" aria-hidden>

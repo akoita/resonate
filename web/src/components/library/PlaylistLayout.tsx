@@ -3,6 +3,7 @@
 import type { HTMLAttributes, MouseEvent, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { formatDuration } from "../../lib/metadataExtractor";
+import { CoverThumb } from "../ui/CoverThumb";
 
 /**
  * The one look of a playlist page.
@@ -208,8 +209,7 @@ export function PlaylistTrackRow({
             </div>
             <div className="library-item-artwork">
                 {artUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={artUrl} alt="" />
+                    <CoverThumb src={artUrl} alt="" size={48} />
                 ) : (
                     <div className="library-item-artwork-placeholder">🎵</div>
                 )}

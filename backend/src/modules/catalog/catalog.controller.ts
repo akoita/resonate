@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   Body,
   Controller,
@@ -43,6 +44,32 @@ import {
 import { AdminAudit, auditBody, auditRef } from "../admin_audit/admin_audit.interceptor";
 import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
 import type { MaybeSignedInRequest, SignedInRequest } from "../auth/request_user";
+
+/**
+ * A cover, or 304 when the browser already has these exact bytes. "no-cache"
+ * means it asks every time, so a replaced or withdrawn cover is never shown
+ * from a stale copy; the tag spares it downloading an unchanged one again.
+ */
+function sendArtwork(
+  res: Response,
+  artwork: { data: Uint8Array; mimeType: string } | null,
+): StreamableFile | undefined {
+  if (!artwork) {
+    res.status(404).send("Artwork not found");
+    return undefined;
+  }
+  res.set({
+    "Content-Type": artwork.mimeType,
+    "Cache-Control": "no-cache",
+    ETag: `"${createHash("sha256").update(artwork.data).digest("base64url")}"`,
+  });
+  if (res.req.fresh) {
+    // Nest sends the empty answer itself (passthrough), so it isn't ended here.
+    res.status(304);
+    return undefined;
+  }
+  return new StreamableFile(artwork.data);
+}
 
 function parsePopularityWindow(value?: string): PopularityWindow | undefined {
   if (value === undefined || value === "") return undefined;
@@ -169,15 +196,7 @@ export class CatalogController {
   @Get("releases/:releaseId/artwork")
   async getReleaseArtwork(@Param("releaseId") releaseId: string, @Res({ passthrough: true }) res: Response) {
     const artwork = await this.catalogService.getReleaseArtwork(releaseId);
-    if (!artwork) {
-      res.status(404).send("Artwork not found");
-      return;
-    }
-    res.set({
-      "Content-Type": artwork.mimeType,
-      "Cache-Control": "no-cache",
-    });
-    return new StreamableFile(artwork.data);
+    return sendArtwork(res, artwork);
   }
 
   @SkipCatalogScope()
@@ -188,15 +207,7 @@ export class CatalogController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const artwork = await this.catalogService.getReleaseArtwork(releaseId, artworkRevision);
-    if (!artwork) {
-      res.status(404).send("Artwork not found");
-      return;
-    }
-    res.set({
-      "Content-Type": artwork.mimeType,
-      "Cache-Control": "no-cache",
-    });
-    return new StreamableFile(artwork.data);
+    return sendArtwork(res, artwork);
   }
 
   @SkipCatalogScope()
@@ -340,15 +351,7 @@ export class CatalogController {
       releaseId,
       req.user.userId,
     );
-    if (!artwork) {
-      res.status(404).send("Artwork not found");
-      return;
-    }
-    res.set({
-      "Content-Type": artwork.mimeType,
-      "Cache-Control": "no-cache",
-    });
-    return new StreamableFile(artwork.data);
+    return sendArtwork(res, artwork);
   }
 
   @UseGuards(AuthGuard("jwt"))
@@ -364,15 +367,7 @@ export class CatalogController {
       req.user.userId,
       artworkRevision,
     );
-    if (!artwork) {
-      res.status(404).send("Artwork not found");
-      return;
-    }
-    res.set({
-      "Content-Type": artwork.mimeType,
-      "Cache-Control": "no-cache",
-    });
-    return new StreamableFile(artwork.data);
+    return sendArtwork(res, artwork);
   }
 
   @UseGuards(AuthGuard("jwt"))

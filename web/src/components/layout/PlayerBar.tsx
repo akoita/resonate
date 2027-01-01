@@ -4,6 +4,7 @@ import { minutesLeft } from "../player/SessionDock";
 
 import { useRouter, usePathname } from "next/navigation";
 import { usePlayer } from "../../lib/playerContext";
+import { usePlayerPosition } from "../../lib/playerPosition";
 import { MarqueeText } from "../ui/MarqueeText";
 import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { playerArtistHref } from "../../lib/artistRoutes";
@@ -38,6 +39,34 @@ function isWide(): boolean {
   return typeof window === "undefined" || !window.matchMedia || window.matchMedia(WIDE_QUERY).matches;
 }
 
+/** The line along the top of the bar. Its own component: it alone follows the song, four times a second. */
+function PlayerBarProgress() {
+  const t = useTranslations("Player");
+  const { duration, segmentLoop, seek } = usePlayer();
+  const { progress } = usePlayerPosition();
+  return (
+    <div
+      className="player-progress-container"
+      style={{ cursor: 'pointer' }}
+    >
+      {segmentLoop && duration > 0 && <div className="segment-timeline" aria-label={t("passageLoop")}><span style={{ marginLeft: `${segmentLoop.start / duration * 100}%`, width: `${(segmentLoop.end - segmentLoop.start) / duration * 100}%` }} /></div>}
+      <div className="player-progress-bar" style={{ width: `${progress}%` }} />
+      <input
+        type="range"
+        className="player-progress-input"
+        min="0"
+        max="100"
+        step="0.1"
+        value={progress}
+        onChange={(event) => seek(Number(event.currentTarget.value))}
+        onClick={(event) => event.stopPropagation()}
+        aria-label={t("position")}
+        aria-valuetext={t("positionValue", { percent: Math.round(progress) })}
+      />
+    </div>
+  );
+}
+
 export default function PlayerBar() {
   const tPlayerDj = useTranslations("PlayerDj");
   const t = useTranslations("Player");
@@ -45,8 +74,7 @@ export default function PlayerBar() {
   const pathname = usePathname();
   const {
     currentTrack, isPlaying, artworkUrl, togglePlay, nextTrack, prevTrack,
-    progress, duration, queue, currentIndex, seek,
-    segmentLoop, shuffle, repeatMode, toggleShuffle, toggleRepeatMode,
+    queue, currentIndex, shuffle, repeatMode, toggleShuffle, toggleRepeatMode,
     volume, muted, setVolume, toggleMute,
     mixerMode, toggleMixerMode, djIntro, skipDjIntro
   } = usePlayer();
@@ -94,26 +122,7 @@ export default function PlayerBar() {
       title={t("openPlayer")}
     >
       {/* Progress Line */}
-      <div
-        className="player-progress-container"
-        style={{ cursor: 'pointer' }}
-      >
-        {segmentLoop && duration > 0 && <div className="segment-timeline" aria-label={t("passageLoop")}><span style={{ marginLeft: `${segmentLoop.start / duration * 100}%`, width: `${(segmentLoop.end - segmentLoop.start) / duration * 100}%` }} /></div>}
-        <div className="player-progress-bar" style={{ width: `${progress}%` }} />
-        <input
-          type="range"
-          className="player-progress-input"
-          min="0"
-          max="100"
-          step="0.1"
-          value={progress}
-          onChange={(event) => seek(Number(event.currentTarget.value))}
-          onClick={(event) => event.stopPropagation()}
-          aria-label={t("position")}
-          aria-valuetext={t("positionValue", { percent: Math.round(progress) })}
-        />
-
-      </div>
+      <PlayerBarProgress />
 
       <div className="player-track-info" data-taskbar-preview="track">
         {currentTrack ? (

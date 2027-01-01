@@ -14,6 +14,7 @@ import {
   toggleMiniPlayer,
 } from "../../lib/miniPlayer";
 import { usePlayer } from "../../lib/playerContext";
+import { usePlayerPosition } from "../../lib/playerPosition";
 import { MINI_PLAYER_CSS, MINI_PLAYER_TOKENS } from "./miniPlayerStyles";
 import { useSkipAvailability } from "./useSkipAvailability";
 
@@ -50,11 +51,32 @@ export function MiniPlayerButton() {
   );
 }
 
+/** Follows the song, so the rest of the mini player does not have to. */
+function MiniSeek() {
+  const t = useTranslations("Player");
+  const { currentTrack, seek } = usePlayer();
+  const { progress } = usePlayerPosition();
+  return (
+    <input
+      type="range"
+      className="mini__seek"
+      style={{ "--played": `${progress}%` } as React.CSSProperties}
+      min="0"
+      max="100"
+      step="0.1"
+      value={progress}
+      disabled={!currentTrack}
+      onChange={(event) => seek(Number(event.currentTarget.value))}
+      aria-label={t("position")}
+      aria-valuetext={t("positionValue", { percent: Math.round(progress) })}
+    />
+  );
+}
+
 function MiniPlayer() {
   const t = useTranslations("Player");
   const {
     currentTrack, isPlaying, artworkUrl, togglePlay, nextTrack, prevTrack,
-    progress, seek,
   } = usePlayer();
   const { canPrevious, canNext } = useSkipAvailability();
   // A browser's own window already has a back button and a close button.
@@ -105,19 +127,7 @@ function MiniPlayer() {
             </svg>
           </button>
         </div>
-        <input
-          type="range"
-          className="mini__seek"
-          style={{ "--played": `${progress}%` } as React.CSSProperties}
-          min="0"
-          max="100"
-          step="0.1"
-          value={progress}
-          disabled={!currentTrack}
-          onChange={(event) => seek(Number(event.currentTarget.value))}
-          aria-label={t("position")}
-          aria-valuetext={t("positionValue", { percent: Math.round(progress) })}
-        />
+        <MiniSeek />
       </div>
       {inDesktopApp && (
         <div className="mini__window">

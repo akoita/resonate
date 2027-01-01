@@ -9,6 +9,7 @@ import { formatDuration } from "../../lib/metadataExtractor";
 import { usePlayer } from "../../lib/playerContext";
 import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import styles from "./artistTopTracks.module.css";
+import { CoverThumb } from "../ui/CoverThumb";
 
 /** The artist's opening tracks (#3029): one tap plays from that track on. */
 export function ArtistTopTracks({ tracks }: { tracks: LocalTrack[] }) {
@@ -49,8 +50,7 @@ export function ArtistTopTracks({ tracks }: { tracks: LocalTrack[] }) {
             >
               <span className={styles.cover} aria-hidden="true">
                 {track.remoteArtworkUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={track.remoteArtworkUrl} alt="" loading="lazy" decoding="async" />
+                  <CoverThumb src={track.remoteArtworkUrl} alt="" size={48} />
                 ) : null}
                 <svg className={styles.play} width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
               </span>

@@ -483,6 +483,24 @@ describe('CatalogController (e2e)', () => {
     expect(mockCatalogService.getReleaseArtwork).toHaveBeenCalledWith('rel-1', '7');
   });
 
+  it('GET /catalog/releases/:id/artwork → 304 for a cover the browser already has, and the new one once replaced', async () => {
+    mockCatalogService.getReleaseArtwork.mockResolvedValue({ data: Buffer.from('artwork'), mimeType: 'image/png' });
+    const path = '/catalog/releases/rel-1/artwork/v7';
+    const first = await request(app.getHttpServer()).get(path).expect(200);
+    const etag = first.headers['etag'];
+    expect(etag).toBeTruthy();
+
+    const again = await request(app.getHttpServer()).get(path).set('If-None-Match', etag).expect(304);
+    expect(again.headers['cache-control']).toBe('no-cache');
+
+    mockCatalogService.getReleaseArtwork.mockResolvedValue({ data: Buffer.from('replaced'), mimeType: 'image/png' });
+    await request(app.getHttpServer()).get(path).set('If-None-Match', etag).expect(200);
+
+    // Withdrawn: a remembered cover is not confirmed.
+    mockCatalogService.getReleaseArtwork.mockResolvedValue(null);
+    await request(app.getHttpServer()).get(path).set('If-None-Match', etag).expect(404);
+  });
+
   it('GET /catalog/me/releases/:id/artwork/v:revision → preserves owner auth and version', async () => {
     mockCatalogService.getReleaseArtworkForUser.mockResolvedValue({
       data: Buffer.from('owner-artwork'),

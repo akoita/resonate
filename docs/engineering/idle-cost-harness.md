@@ -276,6 +276,7 @@ changes, and the same table measured again, are in the
 ## Related
 
 - [Load-cost harness](load-cost-harness.md): CPU spent in every browser process while a page opens
+- [Playing-cost harness](playing-cost-harness.md): what the app costs while music plays
 
 - `web/scripts/measure-idle-cost.mjs`: the probe
 - [Home performance harness](home-performance-harness.md): load-time metrics (LCP, CLS, bytes)

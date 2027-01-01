@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 import SocialShare from "../../components/social/SocialShare";
 import { hasMixerStems, releaseIdFromStreamUrl, type ShareableTrack } from "../../lib/listeningShare";
+import { ImmersiveProgress, PlayerScrubber } from "../../components/player/PlayerScrubber";
 import { usePlayer } from "../../lib/playerContext";
 import { formatDuration } from "../../lib/metadataExtractor";
 import { deleteLibraryTrackAPI, getTrack, getRelease, getPlayerTrackActions, type PlayerTrackAction, type PlayerTrackActionsResponse } from "../../lib/api";
@@ -86,7 +87,6 @@ function PlayerContent() {
   const trackId = searchParams.get("trackId");
 
   const {
-    segmentLoop,
     currentTrack,
     isPlaying,
     togglePlay,
@@ -94,10 +94,6 @@ function PlayerContent() {
     prevTrack,
     shuffle,
     repeatMode,
-    progress,
-    currentTime,
-    duration,
-    seek,
     volume,
     muted,
     setVolume,
@@ -144,43 +140,6 @@ function PlayerContent() {
   const [savingTrack, setSavingTrack] = useState(false);
   const [launchingRemix, setLaunchingRemix] = useState(false);
   const actionImpressionKeyRef = useRef<string | null>(null);
-
-  // Local state for seeking
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragValue, setDragValue] = useState(0);
-
-  const formatTime = (seconds: number) => {
-    if (isNaN(seconds)) return "0:00";
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, "0")}`;
-  };
-
-  const handleSeekStart = (e: React.PointerEvent<HTMLInputElement>) => {
-    setIsDragging(true);
-    setDragValue(progress);
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const handleSeekChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const nextProgress = parseFloat(e.target.value);
-    setDragValue(nextProgress);
-    // Keyboard changes do not emit pointer-up, so commit them immediately.
-    if (!isDragging) {
-      seek(nextProgress);
-    }
-  };
-
-  const handleSeekEnd = (e: React.PointerEvent<HTMLInputElement>) => {
-    seek(dragValue);
-    e.currentTarget.releasePointerCapture(e.pointerId);
-
-    // Small delay to prevent jitter where the UI jumps back to old progress
-    // before the audio engine reports the new time
-    setTimeout(() => {
-      setIsDragging(false);
-    }, 200);
-  };
 
   const handleVolume = (e: React.ChangeEvent<HTMLInputElement>) => {
     setVolume(parseFloat(e.target.value) / 100);
@@ -508,11 +467,7 @@ function PlayerContent() {
     >
       {/* Immersive keeps a hairline of progress on the bottom edge, so the
         * console can recede without taking the playhead with it. */}
-      {immersive.active && (
-        <div className="immersive-progress" aria-hidden="true">
-          <span style={{ transform: `scaleX(${Math.max(0, Math.min(100, progress || 0)) / 100})` }} />
-        </div>
-      )}
+      {immersive.active && <ImmersiveProgress />}
 
       {songParts ? <SongStage key={actionTrackId} song={songParts} artworkUrl={stageArtworkUrl} /> : null}
 
@@ -689,32 +644,7 @@ function PlayerContent() {
               </button>
             </div>
 
-            <div className="player-progress" style={{ marginBottom: "var(--space-2)" }}>
-              <div className="studio-label" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: "2px" }}>
-                <span>{tPlayerPage("progress")}</span>
-                {currentTrack ? (
-                  <span>{formatTime(isDragging ? (dragValue / 100) * duration : currentTime)} / {formatTime(duration)}</span>
-                ) : null}
-              </div>
-              {/* The A–B marker sits on the scrub track itself, so the highlight reads against the playhead. */}
-              <div className="player-range-wrap">
-              {segmentLoop && duration > 0 && <div className="segment-timeline" aria-label={tPlayerPage("loopRange", { start: segmentLoop.start.toFixed(1), end: segmentLoop.end.toFixed(1) })}><span style={{ marginLeft: `${segmentLoop.start / duration * 100}%`, width: `${(segmentLoop.end - segmentLoop.start) / duration * 100}%` }} /></div>}
-              <input
-                className="player-range"
-                type="range"
-                min="0"
-                max="100"
-                step="0.1"
-                value={currentTrack ? (isDragging ? dragValue : (progress || 0)) : 0}
-                disabled={!currentTrack}
-                onPointerDown={handleSeekStart}
-                onChange={handleSeekChange}
-                onPointerUp={handleSeekEnd}
-                aria-label={tPlayerPage("position")}
-                aria-valuetext={`${formatTime(isDragging ? (dragValue / 100) * duration : currentTime)} of ${formatTime(duration)}`}
-              />
-              </div>
-            </div>
+            <PlayerScrubber />
 
             <div className={`console-gain ${muted ? "is-muted" : ""}`}>
               <div className="studio-label console-gain__label">{tPlayerPage("volume")}</div>
