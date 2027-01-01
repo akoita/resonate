@@ -85,10 +85,6 @@ over any authorized stem. Three things make it rights-clean and usable:
   splits need a splits contract that is not yet built; tracked on
   [#891](https://github.com/akoita/resonate/issues/891).
 
-The legacy in-memory remix module remains only as the deprecated
-`POST /remix/create` compatibility shim and is slated for removal with the
-frontend slices.
-
 Remix and contributor credential boundaries are documented in
 [Remix And Contributor Credential Boundaries](../rfc/remix-contributor-credential-boundaries.md).
 Contributor recognition should start as off-chain, publication-scoped
@@ -203,8 +199,6 @@ from the JWT, never the request body.
   `replace_stem` with a stem; a stem-less `replace_stem` returns 400 "Pick the
   stem to replace first"). The derived transform runs through the same
   validation as an explicit one, and an explicit `stemTransform` always wins.
-- API (deprecated): `POST /remix/create` and `GET /remix/:remixId` — legacy
-  in-memory experiment kept for compatibility until #894+.
 - Data: `RemixProject` and `RemixProjectStem` Prisma models with creator,
   source track, stems, license context, prompt, mode, generation metadata,
   attribution, and export-policy placeholders.

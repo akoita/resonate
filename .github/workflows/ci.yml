@@ -97,6 +97,10 @@ jobs:
       - name: Workflow step scripts stay under GitHub's length limit
         run: python3 .github/scripts/check-workflow-step-size.py
 
+      # Files nothing imports, and files that outgrow their size limit.
+      - name: No unused or oversized source files
+        run: python3 .github/scripts/check-code-health.py
+
       - name: No lint needed for docs-only changes
         if: needs.changes.outputs.docs_only == 'true'
         run: echo "Docs-only change detected; skipping backend/web lint."

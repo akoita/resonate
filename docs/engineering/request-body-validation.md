@@ -65,7 +65,7 @@ class-typed before this change. "Converted" routes now take a class DTO.
 | agents | reputation feedback (1) | Already validated in handler |
 | recommendations | set preferences (1) | Converted (`preferences.dto.ts`) |
 | recommendations | taste memory settings, signal control (2) | Already validated in service |
-| remix | legacy create (1) | Converted (`remix-legacy.dto.ts`) |
+| remix | legacy create (1) | Removed 2026-12-31 with the in-memory remix service |
 | remix | generate draft (1) | Already validated (constraints validator, service) |
 | generation | artwork prompt (1) | Converted (`generation.dto.ts`) |
 | wallet | fund, budget, provider, refresh, paymaster, reset paymaster, session key, validate, agent enable/activate/disable/rotate/purchase (13) | Converted (`wallet.dto.ts`); `BigInt()` fields of agent purchase left undecorated |

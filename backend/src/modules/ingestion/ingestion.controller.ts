@@ -2,7 +2,6 @@ import {
   BadRequestException,
   Body,
   Controller,
-  Get,
   Headers,
   InternalServerErrorException,
   Param,
@@ -136,22 +135,4 @@ export class IngestionController {
     return this.ingestionService.cancelProcessing(releaseId, req.user?.userId);
   }
 
-  @UseGuards(AuthGuard("jwt"))
-  @Get("status/:trackId")
-  status(@Param("trackId") trackId: string) {
-    return this.ingestionService.getStatus(trackId);
-  }
-
-  /**
-   * @deprecated Use POST /ingestion/upload with multipart form data for real processing.
-   * This endpoint is retained for backwards compatibility and testing with mock processing.
-   */
-  @UseGuards(AuthGuard("jwt"))
-  @Post("enqueue")
-  enqueue(
-    @Body() body: { artistId: string; fileUris: string[]; metadata?: any },
-    @Request() req: any,
-  ) {
-    return this.ingestionService.enqueueUpload({ ...body, userId: req.user?.userId });
-  }
 }

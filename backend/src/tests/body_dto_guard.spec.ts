@@ -165,10 +165,6 @@ sv(
   ],
   "Typed `any`: ShowsService normalizes each field (normalizeCampaignBase, optionalText, optionalJsonObject, validate* helpers). Its input surface is large; a DTO per route is tracked as a follow-up.",
 );
-sv(
-  ["IngestionController.enqueue"],
-  "Deprecated route: IngestionService.enqueueUpload checks artistId and fileUris.",
-);
 
 function isClass(type: unknown): boolean {
   return (

@@ -46,7 +46,6 @@ import {
   type AgentSessionRequest,
   type AgentSessionTempoRange,
 } from "../agents/agent_session_request";
-import { catalogScopeCacheTag } from "../../db/catalog_scope";
 
 export interface AgentPreferences {
   mood?: string;
@@ -120,8 +119,6 @@ export const MAX_REMEMBERED_SESSIONS = 5000;
 @Injectable()
 export class SessionsService {
   private readonly logger = new Logger(SessionsService.name);
-  private playlistCache = new Map<string, { items: unknown[]; cachedAt: number }>();
-  private readonly playlistTtlMs = 15_000;
   private agentPreferences = new Map<string, AgentPreferences>();
   private recentTrackIds = new Map<string, string[]>();
 
@@ -612,22 +609,6 @@ export class SessionsService {
       ...(artist ? { artistName: artist.name, artistKeys: artist.keys } : {}),
     };
     return { current, sessionArtists: [...byName.values()] };
-  }
-
-  async getPlaylist(limit = 10) {
-    const cappedLimit = Math.min(Math.max(limit, 1), 50);
-    const cacheKey = `playlist:${cappedLimit}${catalogScopeCacheTag()}`;
-    const cached = this.playlistCache.get(cacheKey);
-    if (cached && Date.now() - cached.cachedAt < this.playlistTtlMs) {
-      return { items: cached.items };
-    }
-    const items = await prisma.track.findMany({
-      orderBy: { createdAt: "desc" },
-      take: cappedLimit,
-      include: { stems: { where: { isCurrent: true } } },
-    });
-    this.playlistCache.set(cacheKey, { items, cachedAt: Date.now() });
-    return { items };
   }
 
   /**

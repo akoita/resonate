@@ -19,8 +19,6 @@ import {
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import type { Response } from "express";
-import { RemixService } from "./remix.service";
-import { CreateLegacyRemixDto } from "./remix-legacy.dto";
 import { RemixEligibilityService } from "./remix-eligibility.service";
 import {
   RemixProjectService,
@@ -63,7 +61,6 @@ const GENERATION_ERROR_STATUS: Record<RemixGenerationErrorCode, number> = {
 @Controller("remix")
 export class RemixController {
   constructor(
-    private readonly remixService: RemixService,
     private readonly eligibilityService: RemixEligibilityService,
     private readonly projectService: RemixProjectService,
     private readonly workerPrewarmService: RemixWorkerPrewarmService,
@@ -447,28 +444,6 @@ export class RemixController {
     this.sendDownloadResponse(download, res);
   }
 
-  /**
-   * Legacy compatibility endpoint. Creates an in-memory remix record for the
-   * early event-flow experiment. Durable remix work must use
-   * POST /remix/projects; this endpoint is slated for removal with the Remix
-   * Studio frontend slices (#894+).
-   */
-  @UseGuards(AuthGuard("jwt"))
-  @Post("create")
-  create(
-    @Req() req: any,
-    @Body() body: CreateLegacyRemixDto,
-  ) {
-    return this.remixService.createRemix({
-      // Creator identity always comes from the JWT, never the request body.
-      creatorId: req.user.userId,
-      sourceTrackId: body.sourceTrackId,
-      stemIds: body.stemIds,
-      title: body.title,
-    });
-  }
-
-  /** Legacy compatibility read for the in-memory remix experiment. */
   @UseGuards(AuthGuard("jwt"))
   @Post("projects/:id/lyria4/quote")
   @HttpCode(200)
@@ -584,13 +559,6 @@ export class RemixController {
       range,
       res,
     );
-  }
-
-  /** Legacy compatibility read for the in-memory remix experiment. */
-  @UseGuards(AuthGuard("jwt"))
-  @Get(":remixId")
-  get(@Param("remixId") remixId: string) {
-    return this.remixService.getRemix(remixId);
   }
 
   private sendAudioResponse(
