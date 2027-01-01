@@ -165,7 +165,8 @@ describe("credited-artist serializers stay routed through the helper (#1492)", (
   // discovery surface must import the shared helper.
   const ROUTED_FILES = [
     "catalog/discovery-popularity.service.ts",
-    "catalog/catalog.service.ts",
+    "catalog/catalog-mcp-search.ts",
+    "catalog/catalog-release-fields.ts",
     "punchline/punchline-drop.service.ts",
     "punchline/punchline-collect.service.ts",
     "punchline/punchline-unlock.service.ts",

@@ -28,12 +28,9 @@ import {
   type RemixFxEqBandId,
   type RemixFxRecipe,
 } from "../modules/remix/remix-fx";
-import {
-  buildChannelProbeArgs,
-  buildStemMixFfmpegArgs,
-  stemProFilters,
-  type StemMixFfmpegInput,
-} from "../modules/remix/stem-audio-mixer";
+import { buildChannelProbeArgs } from "../modules/remix/stem-mix-conform";
+import { buildStemMixFfmpegArgs, stemProFilters } from "../modules/remix/stem-mix-filters";
+import { type StemMixFfmpegInput } from "../modules/remix/stem-mix-types";
 
 type ProFixture = {
   schemaVersion: string;

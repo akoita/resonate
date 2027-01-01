@@ -21,7 +21,7 @@ import { RemixProjectService } from "../modules/remix/remix-project.service";
 import { stubGenerationCredits } from "./e2e-helpers";
 import { HttpException } from "@nestjs/common";
 import { StubRemixGenerationProvider } from "../modules/remix/remix-generation.provider";
-import { REMIX_RENDER_AUDIO_POLICY } from "../modules/remix/stem-audio-mixer";
+import { REMIX_RENDER_AUDIO_POLICY } from "../modules/remix/stem-mix-filters";
 
 const TEST_PREFIX = `remix_${Date.now()}_`;
 

@@ -27,12 +27,11 @@ import {
 import {
   buildMasterFadeVolumeExpression,
   buildStemMixFfmpegArgs,
-  buildStretchDecodeArgs,
   stretchedSourceSegments,
-  stretchMixInputs,
   structureRuns,
-  type StemMixFfmpegInput,
-} from "../modules/remix/stem-audio-mixer";
+} from "../modules/remix/stem-mix-filters";
+import { buildStretchDecodeArgs, stretchMixInputs } from "../modules/remix/stem-mix-conform";
+import { type StemMixFfmpegInput } from "../modules/remix/stem-mix-types";
 import { dominantHz } from "./remix-stretch-test-signals";
 
 function filterOf(args: string[]): string {

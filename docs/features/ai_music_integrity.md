@@ -325,7 +325,7 @@ independently from this disclosure and promotion slice.
   `backend/src/modules/catalog/catalog.controller.ts` and
   `backend/src/modules/catalog/catalog.service.ts`.
 - Native provenance: `backend/src/modules/generation/generation.service.ts`
-  and `backend/src/modules/remix/remix-project.service.ts`.
+  and `backend/src/modules/remix/remix-draft-output.ts`.
 - Catalog attestation (#2252):
   `backend/src/modules/catalog/ai-disclosure-attestation.ts` (classification
   and apply logic), reading the enrichment ids stored by

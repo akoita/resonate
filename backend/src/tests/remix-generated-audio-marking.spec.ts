@@ -12,10 +12,7 @@ import type { EncryptionService } from "../modules/encryption/encryption.service
 import type { StorageProvider } from "../modules/storage/storage_provider";
 import { GENERATED_AUDIO_OUTPUT_PATHS } from "../modules/remix/generated-audio-outputs";
 import { buildPartEncodeArgs } from "../modules/remix/remix-part-conform";
-import {
-  assertDraftMarkedForRelease,
-  exportAiDisclosure,
-} from "../modules/remix/remix-project.service";
+import { assertDraftMarkedForRelease, exportAiDisclosure } from "../modules/remix/remix-draft-metadata";
 import {
   AI_GENERATED_AUDIO_TAGS,
   aiGeneratedTagArgs,
@@ -24,7 +21,8 @@ import {
   REMIX_WATERMARK_EMBED_ATTEMPTS,
   UNMARKED_DRAFT_REFUSAL,
 } from "../modules/remix/remix-watermark";
-import { buildMasterEncodeArgs, FfmpegStemAudioMixer } from "../modules/remix/stem-audio-mixer";
+import { buildMasterEncodeArgs } from "../modules/remix/stem-mix-filters";
+import { FfmpegStemAudioMixer } from "../modules/remix/stem-audio-mixer";
 
 const KEY = "key 00112233445566778899aabbccddeeff";
 const KEYED = { REMIX_WATERMARK_KEY: KEY, REMIX_WATERMARK_KEY_ID: "k1" } as NodeJS.ProcessEnv;

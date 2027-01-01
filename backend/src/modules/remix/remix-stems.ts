@@ -9,11 +9,8 @@
  * warmth, loudness). All stems start at 0 and run the mix's length, so they
  * line up in a DAW and sum to the dry pre-master mix.
  */
-import {
-  REMIX_STEM_TAP_AUDIO_POLICY,
-  REMIX_STEM_TAP_DSP_VERSION,
-  type StemTapLayer,
-} from "./stem-audio-mixer";
+import { REMIX_STEM_TAP_AUDIO_POLICY, REMIX_STEM_TAP_DSP_VERSION } from "./stem-mix-filters";
+import { type StemTapLayer } from "./stem-mix-types";
 
 export const REMIX_STEMS_SCHEMA_VERSION = "resonate-stems/v1";
 

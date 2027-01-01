@@ -35,15 +35,10 @@ import {
   writePartTrackWav,
   type PartPlacementSpan,
 } from "../modules/remix/remix-parts";
-import {
-  mixInputStretchStage,
-  type StemMixFfmpegInput,
-} from "../modules/remix/stem-audio-mixer";
+import { mixInputStretchStage } from "../modules/remix/stem-mix-conform";
+import { type StemMixFfmpegInput } from "../modules/remix/stem-mix-types";
 import { deriveRemixAiDisclosure } from "../modules/catalog/ai-disclosure.policy";
-import {
-  groundingWithAiParts,
-  renderIncludesAiParts,
-} from "../modules/remix/remix-project.service";
+import { groundingWithAiParts, renderIncludesAiParts } from "../modules/remix/remix-draft-metadata";
 
 const FIXTURE_PATH = join(
   __dirname,

@@ -25,11 +25,8 @@ MAX_LINES = 2000
 # split; do not raise one, move code out instead.
 LONG_FILES = {
     "backend/src/modules/analytics/analytics_domain_event_bridge.service.ts": 2100,
-    "backend/src/modules/catalog/catalog.service.ts": 4800,
     "backend/src/modules/contracts/contracts.service.ts": 3700,
     "backend/src/modules/contracts/metadata.controller.ts": 2800,
-    "backend/src/modules/remix/remix-project.service.ts": 5300,
-    "backend/src/modules/remix/stem-audio-mixer.ts": 2500,
     "backend/src/modules/shows/shows.service.ts": 4000,
     "backend/src/scripts/scene_scout_acceptance.ts": 2100,
     "backend/src/tests/catalog.integration.spec.ts": 3200,

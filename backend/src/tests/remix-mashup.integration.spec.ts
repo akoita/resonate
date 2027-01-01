@@ -16,10 +16,8 @@ import {
 import { prisma } from "../db/prisma";
 import { EventBus } from "../modules/shared/event_bus";
 import { RemixEligibilityService } from "../modules/remix/remix-eligibility.service";
-import {
-  RemixProjectService,
-  type RemixGenerationJobData,
-} from "../modules/remix/remix-project.service";
+import { RemixProjectService } from "../modules/remix/remix-project.service";
+import { type RemixGenerationJobData } from "../modules/remix/remix-project.types";
 import {
   RemixEntitlementsService,
   type RemixEntitlementDecision,

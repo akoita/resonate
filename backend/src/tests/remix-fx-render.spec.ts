@@ -15,12 +15,9 @@ import {
   writeImpulseWav,
   type RemixFxRecipe,
 } from "../modules/remix/remix-fx";
-import {
-  AFIR_UNITY_GAIN_OPTIONS,
-  buildStemMixFfmpegArgs,
-  resolveAfirUnityGainOptions,
-  type StemMixFfmpegInput,
-} from "../modules/remix/stem-audio-mixer";
+import { AFIR_UNITY_GAIN_OPTIONS, buildStemMixFfmpegArgs } from "../modules/remix/stem-mix-filters";
+import { resolveAfirUnityGainOptions } from "../modules/remix/stem-mix-conform";
+import { type StemMixFfmpegInput } from "../modules/remix/stem-mix-types";
 
 const LOUDNORM = "loudnorm=I=-14:LRA=11:TP=-1.5";
 

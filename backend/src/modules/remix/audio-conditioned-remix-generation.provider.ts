@@ -13,7 +13,7 @@ import {
   type StemRenderAuthorization,
   stemTransformPromptLead,
 } from "./remix-generation.provider";
-import { type StemAudioMixer } from "./stem-audio-mixer";
+import { type StemAudioMixer } from "./stem-mix-types";
 import {
   REMIX_FX_DSP_VERSION,
   REMIX_FX_DYN_DSP_VERSION,

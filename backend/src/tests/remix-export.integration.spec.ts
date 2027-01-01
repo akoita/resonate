@@ -22,10 +22,8 @@ import { ConflictException, ForbiddenException } from "@nestjs/common";
 import { prisma } from "../db/prisma";
 import { EventBus } from "../modules/shared/event_bus";
 import { RemixEligibilityService } from "../modules/remix/remix-eligibility.service";
-import {
-  RemixProjectService,
-  type RemixDraftExport,
-} from "../modules/remix/remix-project.service";
+import { RemixProjectService } from "../modules/remix/remix-project.service";
+import { type RemixDraftExport } from "../modules/remix/remix-project.types";
 import { stubGenerationCredits } from "./e2e-helpers";
 import { REMIX_POLICY_VERSION } from "../modules/remix/remix-eligibility.policy";
 import { StubRemixGenerationProvider } from "../modules/remix/remix-generation.provider";

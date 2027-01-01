@@ -1,7 +1,7 @@
 import { FfmpegLayeredRemixRenderer } from "../modules/remix/remix-layered-renderer";
 import { RemixGenerationProviderError } from "../modules/remix/remix-generation.provider";
-import type { StemAudioMixer } from "../modules/remix/stem-audio-mixer";
-import { REMIX_RENDER_AUDIO_POLICY } from "../modules/remix/stem-audio-mixer";
+import type { StemAudioMixer } from "../modules/remix/stem-mix-types";
+import { REMIX_RENDER_AUDIO_POLICY } from "../modules/remix/stem-mix-filters";
 import type { StorageProvider } from "../modules/storage/storage_provider";
 
 describe("FfmpegLayeredRemixRenderer (#1209)", () => {

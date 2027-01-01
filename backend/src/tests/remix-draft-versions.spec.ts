@@ -2,10 +2,7 @@
  * Draft versions (#1320) — pure unit tests for the archive helpers.
  */
 
-import {
-  archiveEntryFromProject,
-  previousDraftsFromMetadata,
-} from "../modules/remix/remix-project.service";
+import { archiveEntryFromProject, previousDraftsFromMetadata } from "../modules/remix/remix-draft-metadata";
 
 const completedProject = (overrides: Record<string, unknown> = {}) => ({
   generationJobId: "job-1",

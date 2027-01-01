@@ -22,7 +22,7 @@ import {
 } from "../modules/remix/remix-automation";
 import { timelineDownbeats } from "../modules/remix/remix-cues";
 import { structureTimeline } from "../modules/remix/remix-structure";
-import { buildStemMixFfmpegArgs } from "../modules/remix/stem-audio-mixer";
+import { buildStemMixFfmpegArgs } from "../modules/remix/stem-mix-filters";
 
 const FIXTURE_PATH = join(
   __dirname,

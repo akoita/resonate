@@ -25,10 +25,8 @@ import {
 import { Lyria4AccompanimentJobService } from "./lyria4-accompaniment-job.service";
 import { EntitlementsModule } from "../entitlements/entitlements.module";
 import { RemixEntitlementsService } from "./remix-entitlements";
-import {
-  REMIX_GENERATION_QUEUE,
-  RemixProjectService,
-} from "./remix-project.service";
+import { REMIX_GENERATION_QUEUE } from "./remix-project.types";
+import { RemixProjectService } from "./remix-project.service";
 import {
   REMIX_GENERATION_PROVIDER,
   StubRemixGenerationProvider,
@@ -48,11 +46,8 @@ import {
   FfmpegLayeredRemixRenderer,
   REMIX_LAYERED_RENDERER,
 } from "./remix-layered-renderer";
-import {
-  FfmpegStemAudioMixer,
-  STEM_AUDIO_MIXER,
-  type StemAudioMixer,
-} from "./stem-audio-mixer";
+import { FfmpegStemAudioMixer, STEM_AUDIO_MIXER } from "./stem-audio-mixer";
+import { type StemAudioMixer } from "./stem-mix-types";
 
 @Module({
   imports: [

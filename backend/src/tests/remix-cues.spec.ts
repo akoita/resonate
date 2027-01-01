@@ -24,7 +24,7 @@ import {
   type RemixCues,
 } from "../modules/remix/remix-cues";
 import { structureTimeline } from "../modules/remix/remix-structure";
-import { djExportState } from "../modules/remix/remix-project.service";
+import { djExportState } from "../modules/remix/remix-draft-metadata";
 
 const FIXTURE_PATH = join(__dirname, "../modules/remix/remix-cues-v1.parity.json");
 const EPS = 1e-9;

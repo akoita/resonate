@@ -9,7 +9,7 @@ import {
   type StemArrangementEntry,
   type StemRenderAuthorization,
 } from "./remix-generation.provider";
-import { type StemAudioMixer } from "./stem-audio-mixer";
+import { type StemAudioMixer } from "./stem-mix-types";
 import type { RemixRenderFx } from "./remix-fx";
 import type { RemixRenderStructure } from "./remix-structure";
 import type { RemixRenderBeat } from "./remix-beat";

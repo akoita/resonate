@@ -24,11 +24,10 @@ import {
   AFIR_UNITY_GAIN_OPTIONS,
   buildMasterFadeVolumeExpression,
   buildStemMixFfmpegArgs,
-  resolveAfirUnityGainOptions,
   structureRuns,
-  type StemMixFfmpegFx,
-  type StemMixFfmpegInput,
-} from "../modules/remix/stem-audio-mixer";
+} from "../modules/remix/stem-mix-filters";
+import { resolveAfirUnityGainOptions } from "../modules/remix/stem-mix-conform";
+import { type StemMixFfmpegFx, type StemMixFfmpegInput } from "../modules/remix/stem-mix-types";
 
 const LOUDNORM = "loudnorm=I=-14:LRA=11:TP=-1.5";
 const NORMALIZE = "aresample=48000,aformat=sample_fmts=fltp";

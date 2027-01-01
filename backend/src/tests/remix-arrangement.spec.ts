@@ -15,7 +15,7 @@ import {
   REMIX_STEM_ARRANGEMENT_SCHEMA_VERSION,
   validateStemArrangementInput,
 } from "../modules/remix/remix-arrangement";
-import { buildStemMixFfmpegArgs } from "../modules/remix/stem-audio-mixer";
+import { buildStemMixFfmpegArgs } from "../modules/remix/stem-mix-filters";
 
 const features = (overrides: Record<string, unknown> = {}) => ({
   audioFeatures: {

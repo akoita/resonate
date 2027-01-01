@@ -21,12 +21,8 @@ import {
   masterFadeRamps,
   structureTimeline,
 } from "../modules/remix/remix-structure";
-import {
-  buildMasterFadeVolumeExpression,
-  buildStemMixFfmpegArgs,
-  type StemMixFfmpegFx,
-  type StemMixFfmpegInput,
-} from "../modules/remix/stem-audio-mixer";
+import { buildMasterFadeVolumeExpression, buildStemMixFfmpegArgs } from "../modules/remix/stem-mix-filters";
+import { type StemMixFfmpegFx, type StemMixFfmpegInput } from "../modules/remix/stem-mix-types";
 
 const LOUDNORM = "loudnorm=I=-14:LRA=11:TP=-1.5";
 const NORMALIZE = "aresample=48000,aformat=sample_fmts=fltp";

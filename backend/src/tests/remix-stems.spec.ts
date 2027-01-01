@@ -22,11 +22,9 @@ import {
   stemsManifest,
   type RenderedStemFile,
 } from "../modules/remix/remix-stems";
-import {
-  buildStemMixFfmpegArgs,
-  stemTapLayer,
-  type StemMixFfmpegInput,
-} from "../modules/remix/stem-audio-mixer";
+import { buildStemMixFfmpegArgs } from "../modules/remix/stem-mix-filters";
+import { stemTapLayer } from "../modules/remix/stem-mix-metadata";
+import { type StemMixFfmpegInput } from "../modules/remix/stem-mix-types";
 
 const FFMPEG =
   spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
