@@ -6,6 +6,7 @@ import { MarkX402RefundedDto } from "./x402-refund-reconciliation.dto";
 import { X402RefundReconciliationService } from "./x402-refund-reconciliation.service";
 import { RequireStepUp } from "../admin_step_up/require_step_up.decorator";
 import { AdminAudit, auditBody, auditRef } from "../admin_audit/admin_audit.interceptor";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Operator surface for reconciling `refund_due` x402 settlements (#1506).
@@ -37,7 +38,7 @@ export class X402RefundReconciliationController {
   markRefunded(
     @Param("id") id: string,
     @Body() body: MarkX402RefundedDto,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.reconciliation.markRefunded(
       id,

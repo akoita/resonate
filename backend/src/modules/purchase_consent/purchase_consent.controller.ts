@@ -3,6 +3,7 @@ import { AuthGuard } from "@nestjs/passport";
 import { LinkPurchaseConsentDto, RecordPurchaseConsentDto } from "./purchase_consent.dto";
 import { PurchaseConsentService } from "./purchase_consent.service";
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Immediate-delivery consent at checkout (#1776). The wording is public so the
@@ -19,21 +20,21 @@ export class PurchaseConsentController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get()
-  list(@Req() req: any) {
+  list(@Req() req: SignedInRequest) {
     return this.consents.listForUser(req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @RequireSurface("stemPurchases")
   @Post()
-  record(@Req() req: any, @Body() body: RecordPurchaseConsentDto) {
+  record(@Req() req: SignedInRequest, @Body() body: RecordPurchaseConsentDto) {
     return this.consents.record(req.user.userId, body);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @HttpCode(200)
   @Post(":id/link")
-  link(@Req() req: any, @Param("id") id: string, @Body() body: LinkPurchaseConsentDto) {
+  link(@Req() req: SignedInRequest, @Param("id") id: string, @Body() body: LinkPurchaseConsentDto) {
     return this.consents.link(req.user.userId, id, body);
   }
 }

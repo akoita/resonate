@@ -206,7 +206,7 @@ describe("RemixDescribeController (#3148)", () => {
       directives: [{ kind: "vibe", id: "club", phrase: "groovy" }],
     });
     // No listener on the request: no model call.
-    await controller.read({}, { text: "something new" });
+    await controller.read({} as any, { text: "something new" });
     expect(requests).toHaveLength(1);
   });
 });

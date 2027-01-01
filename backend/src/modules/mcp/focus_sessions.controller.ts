@@ -3,8 +3,7 @@ import { AuthGuard } from "@nestjs/passport";
 import { CatalogService } from "../catalog/catalog.service";
 import { FocusSessionError, FocusSessionsService } from "./focus_sessions.service";
 import { catalogArtistLinks, creditedArtistUrl, type CreditedArtist } from "./mcp_artist_credit";
-
-type AuthedRequest = { user: { userId: string } };
+import type { SignedInRequest } from "../auth/request_user";
 
 const ID_PATTERN = /^[0-9a-f-]{36}$/i;
 
@@ -25,14 +24,14 @@ export class FocusSessionsController {
 
   @Get("current")
   @UseGuards(AuthGuard("jwt"))
-  async current(@Req() req: AuthedRequest) {
+  async current(@Req() req: SignedInRequest) {
     return { session: await this.focus.current(req.user.userId, this.artistUrl) };
   }
 
   @Post(":id/stop")
   @HttpCode(200)
   @UseGuards(AuthGuard("jwt"))
-  async stop(@Param("id") id: string, @Req() req: AuthedRequest) {
+  async stop(@Param("id") id: string, @Req() req: SignedInRequest) {
     if (!ID_PATTERN.test(id)) throw new BadRequestException("Invalid focus session id");
     try {
       return { session: await this.focus.end(req.user.userId, "stopped_by_listener", id, this.artistUrl) };

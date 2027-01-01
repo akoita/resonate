@@ -17,6 +17,7 @@ import { AdminAudit, auditBody, auditBoolean, auditRef } from "../admin_audit/ad
 import { prisma } from "../../db/prisma";
 import { getUploadAllowance, resolveUploadLimits, setUploadLimitsLifted } from "./upload_limits";
 import { SetUploadLimitsDto } from "./trust.dto";
+import type { SignedInRequest } from "../auth/request_user";
 
 @Controller("api/trust")
 export class TrustController {
@@ -36,7 +37,7 @@ export class TrustController {
    */
   @Get("me/payout-eligibility")
   @UseGuards(AuthGuard("jwt"))
-  async getMyPayoutEligibility(@Request() req: any) {
+  async getMyPayoutEligibility(@Request() req: SignedInRequest) {
     return this.payoutEligibilityService.checkForUser(req.user.userId);
   }
 
@@ -48,7 +49,7 @@ export class TrustController {
    */
   @Get("me/upload-limits")
   @UseGuards(AuthGuard("jwt"))
-  async getMyUploadLimits(@Request() req: any) {
+  async getMyUploadLimits(@Request() req: SignedInRequest) {
     const artist = await prisma.artist.findUnique({
       where: { userId: req.user.userId },
       select: { id: true },
@@ -70,7 +71,7 @@ export class TrustController {
   async setUploadLimits(
     @Param("artistId") artistId: string,
     @Body() body: SetUploadLimitsDto,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     const result = await setUploadLimitsLifted(artistId, body.lifted, req.user.userId);
     return { ...result, allowance: await getUploadAllowance(artistId) };

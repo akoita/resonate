@@ -16,6 +16,7 @@ import {
 import { MaintenanceService } from "./maintenance.service";
 import { AdminAudit, auditBody, auditBoolean, auditCode, auditNumber, auditRef } from "../admin_audit/admin_audit.interceptor";
 import { RequireStepUp } from "../admin_step_up/require_step_up.decorator";
+import type { SignedInRequest } from "../auth/request_user";
 
 @Controller("admin")
 export class MaintenanceController {
@@ -174,7 +175,7 @@ export class MaintenanceController {
     },
   }))
   async resolveCommunityModerationReport(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("reportId") reportId: string,
     @Body() body: ResolveCommunityModerationReportDto,
   ) {

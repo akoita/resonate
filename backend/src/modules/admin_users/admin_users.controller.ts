@@ -3,6 +3,7 @@ import { AuthGuard } from "@nestjs/passport";
 import { Roles } from "../auth/roles.decorator";
 import { ListAdminUsersQueryDto } from "./admin_users.dto";
 import { AdminUsersService } from "./admin_users.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Operator users directory, overview and detail (#2166).
@@ -33,7 +34,7 @@ export class AdminUsersController {
   @UseGuards(AuthGuard("jwt"))
   @Roles("admin", "operator")
   @Get(":id")
-  detail(@Req() req: any, @Param("id") id: string) {
+  detail(@Req() req: SignedInRequest, @Param("id") id: string) {
     // #2920: the address on file is for admins; an operator sees only that one exists.
     return this.users.detail(req.user.userId as string, id, new Date(), { showEmailAddress: req.user.role === "admin" });
   }

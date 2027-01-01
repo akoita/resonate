@@ -1,6 +1,7 @@
 import { Controller, Get, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { UsageService } from "./usage.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 @Controller("usage")
 export class UsageController {
@@ -12,8 +13,8 @@ export class UsageController {
    */
   @UseGuards(AuthGuard("jwt"))
   @Get("summary")
-  async summary(@Req() req: any) {
-    const userId = req.user?.userId || req.user?.id || req.user?.sub;
+  async summary(@Req() req: SignedInRequest) {
+    const userId = req.user.userId;
     return this.usageService.getSummary(userId);
   }
 }

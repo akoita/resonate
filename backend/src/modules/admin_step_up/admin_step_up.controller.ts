@@ -4,6 +4,7 @@ import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
 import { VerifyAdminStepUpDto } from "./admin_step_up.dto";
 import { AdminStepUpService } from "./admin_step_up.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Step-up confirmation for destructive admin actions (#2173). Open to the roles
@@ -19,7 +20,7 @@ export class AdminStepUpController {
   @Roles("admin", "operator")
   @HttpCode(200)
   @Post("challenge")
-  challenge(@Req() req: any) {
+  challenge(@Req() req: SignedInRequest) {
     return this.stepUp.challenge(req.user.userId as string);
   }
 
@@ -27,7 +28,7 @@ export class AdminStepUpController {
   @Roles("admin", "operator")
   @HttpCode(200)
   @Post("verify")
-  verify(@Req() req: any, @Body() body: VerifyAdminStepUpDto) {
+  verify(@Req() req: SignedInRequest, @Body() body: VerifyAdminStepUpDto) {
     return this.stepUp.verify(req.user.userId as string, body);
   }
 }

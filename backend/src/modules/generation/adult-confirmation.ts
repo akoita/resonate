@@ -14,6 +14,7 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { Equals } from "class-validator";
 import { prisma } from "../../db/prisma";
+import type { SignedInRequest } from "../auth/request_user";
 
 export const ADULT_CONFIRMATION_REQUIRED = "adult_confirmation_required";
 
@@ -66,13 +67,13 @@ export class AdultConfirmationController {
   constructor(private readonly confirmations: AdultConfirmationService) {}
 
   @Get()
-  async status(@Req() req: { user: { userId: string } }) {
+  async status(@Req() req: SignedInRequest) {
     return { confirmedAt: await this.confirmations.confirmedAt(req.user.userId) };
   }
 
   @Post()
   @HttpCode(200)
-  async confirm(@Req() req: { user: { userId: string } }, @Body() _body: ConfirmAdultDto) {
+  async confirm(@Req() req: SignedInRequest, @Body() _body: ConfirmAdultDto) {
     return { confirmedAt: await this.confirmations.confirm(req.user.userId) };
   }
 }

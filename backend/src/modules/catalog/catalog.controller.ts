@@ -42,6 +42,7 @@ import {
 } from "./discovery-popularity.service";
 import { AdminAudit, auditBody, auditRef } from "../admin_audit/admin_audit.interceptor";
 import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
+import type { MaybeSignedInRequest, SignedInRequest } from "../auth/request_user";
 
 function parsePopularityWindow(value?: string): PopularityWindow | undefined {
   if (value === undefined || value === "") return undefined;
@@ -84,7 +85,7 @@ export class CatalogController {
   reviewCreditIdentity(
     @Param("creditId") creditId: string,
     @Body() body: { artistId?: unknown; note?: unknown },
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.catalogService.reviewCreditIdentity(
       creditId,
@@ -242,7 +243,7 @@ export class CatalogController {
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
     @Headers("range") range: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Res() res: Response,
   ) {
     // The owner hears the rendition like everyone else once it exists; until
@@ -283,7 +284,7 @@ export class CatalogController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("me")
-  listMe(@Request() req: any) {
+  listMe(@Request() req: SignedInRequest) {
     return this.catalogService.listByUserId(req.user.userId);
   }
 
@@ -291,7 +292,7 @@ export class CatalogController {
   @Get("me/releases/:releaseId")
   getMyRelease(
     @Param("releaseId") releaseId: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.catalogService.getReleaseForUser(releaseId, req.user.userId);
   }
@@ -310,7 +311,7 @@ export class CatalogController {
   withdrawRelease(
     @Param("releaseId") releaseId: string,
     @Body() body: { reason?: string } | undefined,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.catalogService.withdrawRelease(releaseId, req.user.userId, {
       reason: body?.reason,
@@ -323,7 +324,7 @@ export class CatalogController {
   @HttpCode(200)
   restoreRelease(
     @Param("releaseId") releaseId: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.catalogService.restoreRelease(releaseId, req.user.userId);
   }
@@ -332,7 +333,7 @@ export class CatalogController {
   @Get("me/releases/:releaseId/artwork")
   async getMyReleaseArtwork(
     @Param("releaseId") releaseId: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
     const artwork = await this.catalogService.getReleaseArtworkForUser(
@@ -355,7 +356,7 @@ export class CatalogController {
   async getVersionedMyReleaseArtwork(
     @Param("releaseId") releaseId: string,
     @Param("artworkRevision") artworkRevision: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
     const artwork = await this.catalogService.getReleaseArtworkForUser(
@@ -377,7 +378,7 @@ export class CatalogController {
   @UseGuards(AuthGuard("jwt"))
   @Post()
   create(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: CreateReleaseDto,
   ) {
     return this.catalogService.createRelease({
@@ -435,7 +436,7 @@ export class CatalogController {
   @UseGuards(OptionalJwtAuthGuard)
   @Get("tracks/:trackId/actions")
   getTrackActions(
-    @Request() req: any,
+    @Request() req: MaybeSignedInRequest,
     @Param("trackId") trackId: string,
     @Query("reason") reason?: string | string[],
     @Query("reasons") reasons?: string,
@@ -471,7 +472,7 @@ export class CatalogController {
   @UseGuards(OptionalJwtAuthGuard)
   @Get("tracks/:trackId/about")
   async getTrackAbout(
-    @Request() req: any,
+    @Request() req: MaybeSignedInRequest,
     @Param("trackId") trackId: string,
     @Query("sessionId") sessionId?: string,
   ) {
@@ -493,7 +494,7 @@ export class CatalogController {
   updateRelease(
     @Param("releaseId") releaseId: string,
     @Body() body: UpdateReleaseDto,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     // Owner-scoped: the service verifies release.artist.userId === userId.
     return this.catalogService.updateRelease(releaseId, req.user.userId, body);
@@ -505,7 +506,7 @@ export class CatalogController {
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
     @Body() body: unknown,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.catalogService.updateTrackMetadata(releaseId, trackId, req.user.userId, body);
   }
@@ -529,7 +530,7 @@ export class CatalogController {
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
     @Body() body: UpdateTrackDescriptorDto,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.catalogService.updateTrackDescriptor(releaseId, trackId, req.user.userId, body);
   }
@@ -545,7 +546,7 @@ export class CatalogController {
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
     @Body() body: SetTrackArtistNoteDto,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.catalogService.setTrackArtistNote(releaseId, trackId, req.user.userId, body);
   }
@@ -561,7 +562,7 @@ export class CatalogController {
   draftTrackArtistNote(
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.catalogService.draftTrackArtistNote(releaseId, trackId, req.user.userId);
   }
@@ -571,7 +572,7 @@ export class CatalogController {
   deleteTrackArtistNote(
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.catalogService.deleteTrackArtistNote(releaseId, trackId, req.user.userId);
   }
@@ -580,7 +581,7 @@ export class CatalogController {
   @Delete("releases/:releaseId")
   deleteRelease(
     @Param("releaseId") releaseId: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.catalogService.deleteRelease(releaseId, req.user.userId);
   }
@@ -594,7 +595,7 @@ export class CatalogController {
   async updateArtwork(
     @Param("releaseId") releaseId: string,
     @UploadedFiles() files: { artwork?: Express.Multer.File[] },
-    @Request() req: any
+    @Request() req: SignedInRequest
   ) {
     const artwork = files.artwork?.[0];
     if (!artwork) throw new BadRequestException("No artwork file provided");

@@ -41,6 +41,7 @@ import { BoundedMemoryStorage } from "../shared/bounded-memory.storage";
 import { AdminAudit, auditBody, auditCode, auditRef } from "../admin_audit/admin_audit.interceptor";
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
 import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
+import type { MaybeSignedInRequest, SignedInRequest } from "../auth/request_user";
 
 @Controller("shows")
 export class ShowsController {
@@ -77,32 +78,32 @@ export class ShowsController {
   // #949: operator/owner-scoped read (sensitive authority evidence + disputes).
   @UseGuards(AuthGuard("jwt"))
   @Get("campaigns/:id/manage")
-  getManagedCampaign(@Param("id") id: string, @Request() req: any) {
+  getManagedCampaign(@Param("id") id: string, @Request() req: SignedInRequest) {
     return this.showsService.getManagedCampaign(this.actorFromRequest(req), id);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("campaigns/:id/community")
-  getCampaignCommunity(@Param("id") id: string, @Request() req: any) {
+  getCampaignCommunity(@Param("id") id: string, @Request() req: SignedInRequest) {
     return this.communityRoomsService.getShowCampaignCommunity(req.user.userId, id, req.user.role);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("campaigns/:id/community/join")
-  joinCampaignCommunity(@Param("id") id: string, @Request() req: any) {
+  joinCampaignCommunity(@Param("id") id: string, @Request() req: SignedInRequest) {
     return this.communityRoomsService.joinShowCampaignCommunity(req.user.userId, id);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("campaigns/:id/community/city-interest/join")
-  joinCampaignCityInterest(@Param("id") id: string, @Request() req: any) {
+  joinCampaignCityInterest(@Param("id") id: string, @Request() req: SignedInRequest) {
     return this.communityRoomsService.joinShowCampaignCityDemand(req.user.userId, id);
   }
 
   /** #2668: this campaign's mode and the caller's own declaration, if signed in. */
   @UseGuards(OptionalJwtAuthGuard)
   @Get("campaigns/:id/interest")
-  getInterest(@Param("id") id: string, @Request() req: any) {
+  getInterest(@Param("id") id: string, @Request() req: MaybeSignedInRequest) {
     return this.showInterestService.getState(id, req.user?.userId ?? null);
   }
 
@@ -110,20 +111,20 @@ export class ShowsController {
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 30, ttl: hours(1) } })
   @Put("campaigns/:id/interest")
-  declareInterest(@Param("id") id: string, @Request() req: any, @Body() body: DeclareShowInterestDto) {
+  declareInterest(@Param("id") id: string, @Request() req: SignedInRequest, @Body() body: DeclareShowInterestDto) {
     return this.showInterestService.declare(this.actorFromRequest(req), id, body);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Delete("campaigns/:id/interest")
-  withdrawInterest(@Param("id") id: string, @Request() req: any) {
+  withdrawInterest(@Param("id") id: string, @Request() req: SignedInRequest) {
     return this.showInterestService.withdraw(this.actorFromRequest(req), id);
   }
 
   /** #2668: counts by city for the campaign's artist or an operator (minimum-group rule applied). */
   @UseGuards(AuthGuard("jwt"))
   @Get("campaigns/:id/interest/summary")
-  getInterestSummary(@Param("id") id: string, @Request() req: any) {
+  getInterestSummary(@Param("id") id: string, @Request() req: SignedInRequest) {
     return this.showInterestService.summary(this.actorFromRequest(req), id);
   }
 
@@ -131,7 +132,7 @@ export class ShowsController {
   @UseGuards(AuthGuard("jwt"))
   @HttpCode(200)
   @Post("campaigns/:id/mode")
-  setCampaignMode(@Param("id") id: string, @Request() req: any, @Body() body: SetShowCampaignModeDto) {
+  setCampaignMode(@Param("id") id: string, @Request() req: SignedInRequest, @Body() body: SetShowCampaignModeDto) {
     return this.showInterestService.setMode(this.actorFromRequest(req), id, body.mode);
   }
 
@@ -139,7 +140,7 @@ export class ShowsController {
   @Post("campaigns/:id/community/updates")
   createCampaignUpdate(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.communityRoomsService.createShowCampaignUpdate(this.actorFromRequest(req), id, body);
@@ -187,7 +188,7 @@ export class ShowsController {
   @UseGuards(AuthGuard("jwt"))
   @Get("me/pledges")
   getMyPledges(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Query("walletAddress") walletAddress?: string,
     @Query("chainId") chainId?: string,
   ) {
@@ -199,13 +200,13 @@ export class ShowsController {
 
   @UseGuards(AuthGuard("jwt"))
   @Post("signals")
-  createSignal(@Request() req: any, @Body() body: any) {
+  createSignal(@Request() req: SignedInRequest, @Body() body: any) {
     return this.showsService.createSignal(this.actorFromRequest(req), body);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("campaigns")
-  createCampaign(@Request() req: any, @Body() body: any) {
+  createCampaign(@Request() req: SignedInRequest, @Body() body: any) {
     return this.showsService.createDraftCampaign(this.actorFromRequest(req), body);
   }
 
@@ -213,7 +214,7 @@ export class ShowsController {
   @Patch("campaigns/:id")
   updateCampaign(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.updateDraftCampaign(this.actorFromRequest(req), id, body);
@@ -242,7 +243,7 @@ export class ShowsController {
   )
   uploadCampaignVisuals(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @UploadedFiles() files: {
       hero?: Express.Multer.File[];
       card?: Express.Multer.File[];
@@ -260,7 +261,7 @@ export class ShowsController {
   @Patch("campaigns/:id/visuals/order")
   reorderCampaignVisuals(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.reorderCampaignVisuals(this.actorFromRequest(req), id, {
@@ -274,7 +275,7 @@ export class ShowsController {
   replaceCampaignVisual(
     @Param("id") id: string,
     @Param("visualRef") visualRef: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @UploadedFile() visual?: Express.Multer.File,
   ) {
     return this.showsService.replaceCampaignVisual(this.actorFromRequest(req), id, visualRef, visual ?? null);
@@ -285,7 +286,7 @@ export class ShowsController {
   deleteCampaignVisual(
     @Param("id") id: string,
     @Param("visualRef") visualRef: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.showsService.deleteCampaignVisual(this.actorFromRequest(req), id, visualRef);
   }
@@ -294,7 +295,7 @@ export class ShowsController {
   @Post("campaigns/:id/request-authority")
   requestAuthority(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.requestAuthority(this.actorFromRequest(req), id, body);
@@ -306,7 +307,7 @@ export class ShowsController {
   @AdminAudit("show_authority.approved", (c) => ({ detail: { campaignId: auditRef(c.params.id) } }))
   approveAuthority(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.approveAuthority(this.actorFromRequest(req), id, body);
@@ -318,7 +319,7 @@ export class ShowsController {
   @AdminAudit("show_authority.rejected", (c) => ({ detail: { campaignId: auditRef(c.params.id) } }))
   rejectAuthority(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.rejectAuthority(this.actorFromRequest(req), id, body);
@@ -330,7 +331,7 @@ export class ShowsController {
   @AdminAudit("show_authority.revoked", (c) => ({ detail: { campaignId: auditRef(c.params.id) } }))
   revokeAuthority(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.revokeAuthority(this.actorFromRequest(req), id, body);
@@ -342,7 +343,7 @@ export class ShowsController {
   @AdminAudit("show_authority.expired", (c) => ({ detail: { campaignId: auditRef(c.params.id) } }))
   expireAuthority(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.expireAuthority(this.actorFromRequest(req), id, body);
@@ -352,7 +353,7 @@ export class ShowsController {
   @Post("campaigns/:id/activate")
   activateCampaign(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.activateCampaign(this.actorFromRequest(req), id, body);
@@ -364,7 +365,7 @@ export class ShowsController {
   @AdminAudit("show_campaign.chain_resynced", (c) => ({ detail: { campaignId: auditRef(c.params.id) } }))
   resyncCampaignFromChain(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.showsService.resyncCampaignFromChain(this.actorFromRequest(req), id);
   }
@@ -376,7 +377,7 @@ export class ShowsController {
   @Roles("admin", "operator")
   @Get("operator/reconciliation-mismatches")
   listReconciliationMismatches(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Query("contractCampaignId") contractCampaignId?: string,
     @Query("sinceMinutes") sinceMinutes?: string,
     @Query("limit") limit?: string,
@@ -394,7 +395,7 @@ export class ShowsController {
   @Roles("admin", "operator")
   @Get("operator/unclaimed-refunds")
   listUnclaimedRefunds(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Query("campaignId") campaignId?: string,
   ) {
     return this.refundReminders.getUnclaimedRefunds(this.actorFromRequest(req), {
@@ -408,7 +409,7 @@ export class ShowsController {
   @AdminAudit("show_reconciliation.acknowledged", (c) => ({ detail: { contractCampaignId: auditRef(c.params.contractCampaignId) } }))
   acknowledgeReconciliationMismatch(
     @Param("contractCampaignId") contractCampaignId: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.acknowledgeReconciliationMismatch(
@@ -424,7 +425,7 @@ export class ShowsController {
   @AdminAudit("show_reconciliation.acknowledgement_removed", (c) => ({ detail: { contractCampaignId: auditRef(c.params.contractCampaignId) } }))
   removeReconciliationAcknowledgement(
     @Param("contractCampaignId") contractCampaignId: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.removeReconciliationAcknowledgement(
@@ -442,7 +443,7 @@ export class ShowsController {
   @AdminAudit("show_campaign.onchain_discovered", (c) => ({ detail: { campaignId: auditRef(c.params.id) } }))
   discoverOnChainCampaign(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.showsService.discoverOnChainCampaign(this.actorFromRequest(req), id);
   }
@@ -452,7 +453,7 @@ export class ShowsController {
   @Post("campaigns/:id/pledges/intent")
   createPledgeIntent(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.createPledgeIntent(this.actorFromRequest(req), id, body);
@@ -462,7 +463,7 @@ export class ShowsController {
   @Post("pledges/:id/confirm")
   confirmPledge(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.confirmPledge(this.actorFromRequest(req), id, body);
@@ -474,7 +475,7 @@ export class ShowsController {
   @Post("pledges/:id/refund/confirm")
   confirmPledgeRefund(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.confirmPledgeRefund(this.actorFromRequest(req), id, body);
@@ -484,7 +485,7 @@ export class ShowsController {
   @Post("campaigns/:id/cancel")
   cancelCampaign(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.cancelCampaign(this.actorFromRequest(req), id, body);
@@ -497,7 +498,7 @@ export class ShowsController {
   @AdminAudit("show_campaign.booking_confirmed", (c) => ({ detail: { campaignId: auditRef(c.params.id) } }))
   confirmBooking(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.confirmBooking(this.actorFromRequest(req), id, body);
@@ -510,7 +511,7 @@ export class ShowsController {
   @AdminAudit("show_campaign.fulfillment_confirmed", (c) => ({ detail: { campaignId: auditRef(c.params.id) } }))
   confirmFulfillment(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.confirmFulfillment(this.actorFromRequest(req), id, body);
@@ -523,7 +524,7 @@ export class ShowsController {
   @AdminAudit("show_dispute.opened", (c) => ({ detail: { campaignId: auditRef(c.params.id) } }))
   initiateDispute(
     @Param("id") id: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.initiateDispute(this.actorFromRequest(req), id, body);
@@ -543,7 +544,7 @@ export class ShowsController {
   resolveDispute(
     @Param("id") id: string,
     @Param("disputeId") disputeId: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: any,
   ) {
     return this.showsService.resolveDispute(this.actorFromRequest(req), id, disputeId, body);

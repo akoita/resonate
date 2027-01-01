@@ -2,8 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Put, Request, UseGuards
 import { AuthGuard } from "@nestjs/passport";
 import { FollowArtistDto } from "./artist_follow.dto";
 import { ArtistFollowService } from "./artist_follow.service";
-
-type AuthenticatedRequest = { user: { userId: string } };
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Follow state for the signed-in listener (#1968). Every route is scoped to
@@ -16,14 +15,14 @@ export class ArtistFollowController {
   constructor(private readonly followService: ArtistFollowService) {}
 
   @Get(":artistId/follow")
-  getStatus(@Request() req: AuthenticatedRequest, @Param("artistId") artistId: string) {
+  getStatus(@Request() req: SignedInRequest, @Param("artistId") artistId: string) {
     return this.followService.getStatus(req.user.userId, artistId);
   }
 
   @Put(":artistId/follow")
   @HttpCode(200)
   follow(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: SignedInRequest,
     @Param("artistId") artistId: string,
     @Body() body: FollowArtistDto,
   ) {
@@ -32,7 +31,7 @@ export class ArtistFollowController {
 
   @Delete(":artistId/follow")
   @HttpCode(200)
-  unfollow(@Request() req: AuthenticatedRequest, @Param("artistId") artistId: string) {
+  unfollow(@Request() req: SignedInRequest, @Param("artistId") artistId: string) {
     return this.followService.unfollow(req.user.userId, artistId);
   }
 }

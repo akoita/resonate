@@ -7,6 +7,7 @@ import {
   MAX_LIMIT,
   MAX_WINDOW_DAYS,
 } from "./discovery_journal.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 function parseBoundedInt(
   name: string,
@@ -33,7 +34,7 @@ export class DiscoveryJournalController {
   @Get()
   @UseGuards(AuthGuard("jwt"))
   getDiscoveries(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Query("windowDays") windowDays?: string,
     @Query("limit") limit?: string,
   ) {

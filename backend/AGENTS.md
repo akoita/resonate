@@ -138,3 +138,9 @@ All backend test files live in `backend/src/tests/`. See `backend/TESTING.md` fo
     when it strips types file by file. Use constant module names, start
     workers from `__filename`, and don't patch modules at load time. The full
     rules are in `docs/engineering/bun-aot-backend.md`.
+
+## Controllers
+
+- Type the request with `SignedInRequest` or `MaybeSignedInRequest` from
+  `src/modules/auth/request_user.ts`, not `any` or a local type. The account id
+  is always `req.user.userId`.

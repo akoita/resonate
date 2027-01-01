@@ -4,6 +4,7 @@ import { Throttle } from "@nestjs/throttler";
 import { minutes } from "../shared/rate_limits";
 import { DeliverHeldCreditsDto, StartCreditCheckoutDto } from "./credit_topup.dto";
 import { CreditTopUpService } from "./credit_topup.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Buying generation-credit packs (#1422, Stripe test mode). The checkout
@@ -17,21 +18,21 @@ export class CreditTopUpController {
   constructor(private readonly topUps: CreditTopUpService) {}
 
   @Get()
-  state(@Req() req: any) {
+  state(@Req() req: SignedInRequest) {
     return this.topUps.getState(req.user.userId);
   }
 
   @Post("checkout")
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: minutes(1) } })
-  checkout(@Req() req: any, @Body() body: StartCreditCheckoutDto) {
+  checkout(@Req() req: SignedInRequest, @Body() body: StartCreditCheckoutDto) {
     return this.topUps.startCheckout(req.user.userId, body);
   }
 
   @Post("purchases/:id/deliver-now")
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: minutes(1) } })
-  deliverNow(@Req() req: any, @Param("id") id: string, @Body() body: DeliverHeldCreditsDto) {
+  deliverNow(@Req() req: SignedInRequest, @Param("id") id: string, @Body() body: DeliverHeldCreditsDto) {
     return this.topUps.deliverHeldNow(req.user.userId, id, body);
   }
 }

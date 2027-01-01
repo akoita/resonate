@@ -7,6 +7,7 @@ import { AddEmailSignerDto, AddPasskeySignerDto, EmailSignerLookupDto, PasskeySi
 import { AddedPasskeyService } from "./added_passkey.service";
 import { AuthService } from "./auth.service";
 import { EmailSignInSignerService } from "./email_sign_in_signer.service";
+import type { SignedInRequest } from "./request_user";
 
 /**
  * The signed-in person's sign-in methods (#2877). A restricted account may
@@ -23,7 +24,7 @@ export class SignInMethodsController {
   @Get("me/sign-in-methods")
   @UseGuards(AuthGuard("jwt"))
   @AllowWhileSuspended()
-  list(@Req() req: { user: { userId: string } }) {
+  list(@Req() req: SignedInRequest) {
     return this.authService.listSignInMethods(req.user.userId);
   }
 
@@ -32,7 +33,7 @@ export class SignInMethodsController {
   @HttpCode(200)
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 10, ttl: seconds(60) } })
-  checkEmail(@Req() req: { user: { userId: string } }, @Body() body: AddEmailSignerDto) {
+  checkEmail(@Req() req: SignedInRequest, @Body() body: AddEmailSignerDto) {
     return this.emailSigners.check(req.user.userId, body);
   }
 
@@ -40,7 +41,7 @@ export class SignInMethodsController {
   @Post("me/sign-in-methods/email")
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 10, ttl: seconds(60) } })
-  addEmail(@Req() req: { user: { userId: string } }, @Body() body: AddEmailSignerDto) {
+  addEmail(@Req() req: SignedInRequest, @Body() body: AddEmailSignerDto) {
     return this.emailSigners.add(req.user.userId, body);
   }
 
@@ -48,7 +49,7 @@ export class SignInMethodsController {
   @Delete("me/sign-in-methods/email")
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 10, ttl: seconds(60) } })
-  removeEmail(@Req() req: { user: { userId: string } }) {
+  removeEmail(@Req() req: SignedInRequest) {
     return this.emailSigners.remove(req.user.userId);
   }
 
@@ -68,7 +69,7 @@ export class SignInMethodsController {
   @HttpCode(200)
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 10, ttl: seconds(60) } })
-  checkPasskey(@Req() req: { user: { userId: string } }) {
+  checkPasskey(@Req() req: SignedInRequest) {
     return this.addedPasskeys.check(req.user.userId);
   }
 
@@ -76,7 +77,7 @@ export class SignInMethodsController {
   @Post("me/sign-in-methods/passkey")
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 10, ttl: seconds(60) } })
-  addPasskey(@Req() req: { user: { userId: string } }, @Body() body: AddPasskeySignerDto) {
+  addPasskey(@Req() req: SignedInRequest, @Body() body: AddPasskeySignerDto) {
     return this.addedPasskeys.add(req.user.userId, body);
   }
 
@@ -84,7 +85,7 @@ export class SignInMethodsController {
   @Delete("me/sign-in-methods/passkey")
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 10, ttl: seconds(60) } })
-  removePasskey(@Req() req: { user: { userId: string } }) {
+  removePasskey(@Req() req: SignedInRequest) {
     return this.addedPasskeys.remove(req.user.userId);
   }
 

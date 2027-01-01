@@ -78,7 +78,7 @@ export class CatalogService implements OnModuleInit {
   async reviewCreditIdentity(
     creditId: string,
     reviewerUserId: string,
-    reviewerRole: string,
+    reviewerRole: string | undefined,
     artistId: unknown,
     note: unknown,
   ) {

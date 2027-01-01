@@ -8,6 +8,7 @@ import { RolesGuard } from "../auth/roles.guard";
 import { BroadcastNoticeDto, TargetedNoticeDto } from "./notice.dto";
 import { NoticeService } from "./notice.service";
 import { parseBroadcastNoticeInput, parseTargetedNoticeInput } from "./notice_validation";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Platform notices (#2146). Sending is operator/admin only; reading is for
@@ -21,7 +22,7 @@ export class NoticeController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get()
-  list(@Req() req: any) {
+  list(@Req() req: SignedInRequest) {
     return this.notices.listForUser(req.user.userId, req.user.role);
   }
 
@@ -38,7 +39,7 @@ export class NoticeController {
   @AllowWhileSuspended()
   @HttpCode(200)
   @Post(":id/read")
-  markRead(@Req() req: any, @Param("id") id: string) {
+  markRead(@Req() req: SignedInRequest, @Param("id") id: string) {
     return this.notices.markRead(req.user.userId, req.user.role, id);
   }
 
@@ -53,7 +54,7 @@ export class NoticeController {
   @Roles("admin", "operator")
   @RequireStepUp()
   @Post("broadcast")
-  broadcast(@Req() req: any, @Body() body: BroadcastNoticeDto) {
+  broadcast(@Req() req: SignedInRequest, @Body() body: BroadcastNoticeDto) {
     const input = assertOperatorCategory(parseBroadcastNoticeInput(body));
     return this.notices.sendBroadcast(input, { userId: req.user.userId, role: req.user.role });
   }
@@ -61,7 +62,7 @@ export class NoticeController {
   @UseGuards(AuthGuard("jwt"), RolesGuard)
   @Roles("admin", "operator")
   @Post("targeted")
-  targeted(@Req() req: any, @Body() body: TargetedNoticeDto) {
+  targeted(@Req() req: SignedInRequest, @Body() body: TargetedNoticeDto) {
     const input = assertOperatorCategory(parseTargetedNoticeInput(body));
     return this.notices.sendTargeted(input, { userId: req.user.userId, role: req.user.role });
   }

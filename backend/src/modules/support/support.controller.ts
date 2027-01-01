@@ -32,6 +32,7 @@ import {
   UpdateSupportRequestDto,
 } from "./support.dto";
 import { SupportService } from "./support.service";
+import type { MaybeSignedInRequest, SignedInRequest } from "../auth/request_user";
 
 /**
  * Support requests (#2667). Anyone may write, signed in or not; operators
@@ -48,7 +49,7 @@ export class SupportController {
   @UseGuards(OptionalJwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: hours(1) } })
   @Post("support/requests")
-  create(@Req() req: { user?: { userId?: string } }, @Body() body: CreateSupportRequestDto) {
+  create(@Req() req: MaybeSignedInRequest, @Body() body: CreateSupportRequestDto) {
     return this.support.create(req.user?.userId ?? null, body);
   }
 
@@ -62,7 +63,7 @@ export class SupportController {
   @Post("support/feedback")
   @UseInterceptors(FileInterceptor("screenshot", { limits: { fileSize: getArtworkMaxBytes(), files: 1 } }))
   createFeedback(
-    @Req() req: { user: { userId: string } },
+    @Req() req: SignedInRequest,
     @Body() body: CreateFeedbackDto,
     @UploadedFile() screenshot?: Express.Multer.File,
   ) {
@@ -99,7 +100,7 @@ export class SupportController {
     detail: { requestId: auditRef(c.params.id), status: auditCode(auditBody(c).status, SUPPORT_STATUSES) },
   }))
   @Patch("admin/support/requests/:id")
-  setStatus(@Req() req: { user: { userId: string } }, @Param("id") id: string, @Body() body: UpdateSupportRequestDto) {
+  setStatus(@Req() req: SignedInRequest, @Param("id") id: string, @Body() body: UpdateSupportRequestDto) {
     return this.support.setStatus(id, body.status, req.user.userId);
   }
 }

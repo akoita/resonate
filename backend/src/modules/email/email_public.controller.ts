@@ -22,6 +22,7 @@ import { MAX_SNS_BODY_BYTES, parseSnsEnvelope, snsTokenMatches } from "./email_s
 import { EmailSnsService } from "./email_sns.service";
 import { verifyWebhookSignature } from "./email_tokens";
 import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
+import type { MaybeSignedInRequest, WithHttp } from "../auth/request_user";
 
 const MAX_WEBHOOK_EVENTS = 1000;
 
@@ -71,7 +72,7 @@ export class EmailPublicController {
   @Post("webhook")
   @HttpCode(200)
   @Throttle({ default: { limit: 120, ttl: minutes(1) } })
-  async webhook(@Req() req: any) {
+  async webhook(@Req() req: WithHttp<MaybeSignedInRequest>) {
     const secret = this.config.webhookSecret;
     if (!secret) {
       throw new ServiceUnavailableException({ code: "webhook_unavailable", message: "Webhook is not configured" });
@@ -93,7 +94,7 @@ export class EmailPublicController {
   @Post("webhook/sns/:token")
   @HttpCode(200)
   @Throttle({ default: { limit: 120, ttl: minutes(1) } })
-  async snsWebhook(@Param("token") token: string, @Req() req: any) {
+  async snsWebhook(@Param("token") token: string, @Req() req: MaybeSignedInRequest) {
     if (!this.config.isSnsWebhookEnabled() || !snsTokenMatches(token, this.config.snsWebhookToken)) {
       throw new NotFoundException();
     }

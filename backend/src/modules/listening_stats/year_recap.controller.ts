@@ -4,6 +4,7 @@ import { Throttle } from "@nestjs/throttler";
 import { minutes, trackByUser } from "../shared/rate_limits";
 import { defaultRecapYear, recapYears, SHARE_TOKEN_PATTERN } from "./year_recap.aggregate";
 import { YearRecapService } from "./year_recap.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 export function parseRecapYear(raw: unknown, now: Date = new Date()): number {
   if (raw === undefined || raw === "") return defaultRecapYear(now);
@@ -38,13 +39,13 @@ export class YearRecapController {
 
   @Get()
   @UseGuards(AuthGuard("jwt"))
-  getRecap(@Req() req: any, @Query("year") year?: string) {
+  getRecap(@Req() req: SignedInRequest, @Query("year") year?: string) {
     return this.recaps.getRecap(req.user.userId, { year: parseRecapYear(year) });
   }
 
   @Get("artist")
   @UseGuards(AuthGuard("jwt"))
-  getArtistRecap(@Req() req: any, @Query("year") year?: string, @Query("artistId") artistId?: string) {
+  getArtistRecap(@Req() req: SignedInRequest, @Query("year") year?: string, @Query("artistId") artistId?: string) {
     return this.recaps.getArtistRecap(req.user.userId, {
       year: parseRecapYear(year),
       artistId: parseArtistId(artistId),
@@ -54,25 +55,25 @@ export class YearRecapController {
   @Post("share")
   @UseGuards(AuthGuard("jwt"))
   @HttpCode(200)
-  createShare(@Req() req: any, @Query("year") year?: string) {
+  createShare(@Req() req: SignedInRequest, @Query("year") year?: string) {
     return this.recaps.createShare(req.user.userId, parseRecapYear(year));
   }
 
   @Get("share")
   @UseGuards(AuthGuard("jwt"))
-  async getShare(@Req() req: any, @Query("year") year?: string) {
+  async getShare(@Req() req: SignedInRequest, @Query("year") year?: string) {
     return { share: await this.recaps.getShare(req.user.userId, parseRecapYear(year)) };
   }
 
   @Delete("share")
   @UseGuards(AuthGuard("jwt"))
-  revokeShare(@Req() req: any, @Query("year") year?: string) {
+  revokeShare(@Req() req: SignedInRequest, @Query("year") year?: string) {
     return this.recaps.revokeShare(req.user.userId, parseRecapYear(year));
   }
 
   @Get("playlist")
   @UseGuards(AuthGuard("jwt"))
-  async getYearPlaylist(@Req() req: any, @Query("year") year?: string) {
+  async getYearPlaylist(@Req() req: SignedInRequest, @Query("year") year?: string) {
     return { playlist: await this.recaps.getYearPlaylist(req.user.userId, parseRecapYear(year)) };
   }
 
@@ -81,7 +82,7 @@ export class YearRecapController {
   @UseGuards(AuthGuard("jwt"))
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: minutes(1), getTracker: trackByUser } })
-  saveYearPlaylist(@Req() req: any, @Query("year") year?: string) {
+  saveYearPlaylist(@Req() req: SignedInRequest, @Query("year") year?: string) {
     return this.recaps.saveYearPlaylist(req.user.userId, parseRecapYear(year));
   }
 

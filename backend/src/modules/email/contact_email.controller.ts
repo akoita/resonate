@@ -6,6 +6,7 @@ import { hours, trackByUser } from "../shared/rate_limits";
 import { ContactEmailService } from "./contact_email.service";
 import { ContactEmailPreferencesDto, SetContactEmailDto, SignInEmailProofDto } from "./email.dto";
 import { emailOfSignIn, signInEmailProofConfig } from "./sign_in_email_proof";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Tracked per person (see `trackByUser`). These limits are a second layer; the
@@ -26,7 +27,7 @@ export class ContactEmailController {
   constructor(private readonly contactEmail: ContactEmailService) {}
 
   @Get()
-  get(@Req() req: any) {
+  get(@Req() req: SignedInRequest) {
     return this.contactEmail.getState(req.user.userId);
   }
 
@@ -34,7 +35,7 @@ export class ContactEmailController {
   @AllowWhileSuspended()
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: hours(1), getTracker: perUser } })
-  set(@Req() req: any, @Body() body: SetContactEmailDto) {
+  set(@Req() req: SignedInRequest, @Body() body: SetContactEmailDto) {
     return this.contactEmail.setAddress(req.user.userId, body.address);
   }
 
@@ -48,7 +49,7 @@ export class ContactEmailController {
   @Post("from-sign-in")
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: hours(1), getTracker: perUser } })
-  async fromSignIn(@Req() req: any, @Body() body: SignInEmailProofDto) {
+  async fromSignIn(@Req() req: SignedInRequest, @Body() body: SignInEmailProofDto) {
     const config = signInEmailProofConfig();
     if (!config) {
       throw new ServiceUnavailableException({ code: "not_configured", message: "Not available on this deployment" });
@@ -62,21 +63,21 @@ export class ContactEmailController {
   @AllowWhileSuspended()
   @HttpCode(200)
   @Throttle({ default: { limit: 3, ttl: hours(1), getTracker: perUser } })
-  resend(@Req() req: any) {
+  resend(@Req() req: SignedInRequest) {
     return this.contactEmail.resend(req.user.userId);
   }
 
   @Delete()
   @AllowWhileSuspended()
   @HttpCode(204)
-  async remove(@Req() req: any) {
+  async remove(@Req() req: SignedInRequest) {
     await this.contactEmail.remove(req.user.userId);
   }
 
   @Put("preferences")
   @AllowWhileSuspended()
   @HttpCode(200)
-  setPreferences(@Req() req: any, @Body() body: ContactEmailPreferencesDto) {
+  setPreferences(@Req() req: SignedInRequest, @Body() body: ContactEmailPreferencesDto) {
     return this.contactEmail.setPreferences(req.user.userId, body.optOuts);
   }
 }

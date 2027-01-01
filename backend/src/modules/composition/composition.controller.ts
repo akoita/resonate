@@ -5,9 +5,7 @@ import { OptionalJwtAuthGuard } from "../auth/optional-jwt.guard";
 import { Roles } from "../auth/roles.decorator";
 import { SaveCompositionDto } from "./composition.dto";
 import { CompositionService } from "./composition.service";
-
-type AuthedRequest = { user: { userId: string; role?: string } };
-type OptionalRequest = { user?: { userId?: string; role?: string } };
+import type { MaybeSignedInRequest, SignedInRequest } from "../auth/request_user";
 
 /**
  * Composition details per track (#2669): writers, publisher, work code and the
@@ -24,7 +22,7 @@ export class CompositionController {
    */
   @UseGuards(OptionalJwtAuthGuard)
   @Get("catalog/releases/:releaseId/composition")
-  get(@Req() req: OptionalRequest, @Param("releaseId") releaseId: string) {
+  get(@Req() req: MaybeSignedInRequest, @Param("releaseId") releaseId: string) {
     return this.composition.getForRelease(releaseId, { userId: req.user?.userId, role: req.user?.role });
   }
 
@@ -32,7 +30,7 @@ export class CompositionController {
   @UseGuards(AuthGuard("jwt"))
   @Put("catalog/releases/:releaseId/tracks/:trackId/composition")
   save(
-    @Req() req: AuthedRequest,
+    @Req() req: SignedInRequest,
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
     @Body() body: SaveCompositionDto,
@@ -44,7 +42,7 @@ export class CompositionController {
   @UseGuards(AuthGuard("jwt"))
   @HttpCode(200)
   @Post("catalog/releases/:releaseId/tracks/:trackId/composition/copy")
-  copy(@Req() req: AuthedRequest, @Param("releaseId") releaseId: string, @Param("trackId") trackId: string) {
+  copy(@Req() req: SignedInRequest, @Param("releaseId") releaseId: string, @Param("trackId") trackId: string) {
     return this.composition.copyToRelease(releaseId, trackId, req.user.userId);
   }
 

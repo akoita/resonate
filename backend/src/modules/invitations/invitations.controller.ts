@@ -5,6 +5,7 @@ import { seconds } from "../shared/rate_limits";
 import { OptionalJwtAuthGuard } from "../auth/optional-jwt.guard";
 import { InvitationCodeDto, JoinWaitlistDto } from "./invitations.dto";
 import { InvitationsService } from "./invitations.service";
+import type { MaybeSignedInRequest, SignedInRequest } from "../auth/request_user";
 
 /**
  * Public side of invitation-only registration (#2662): what mode sign-up is
@@ -31,27 +32,27 @@ export class InvitationsController {
   @UseGuards(AuthGuard("jwt"))
   @Post("invitations/redeem")
   @Throttle({ default: { limit: 10, ttl: seconds(60) } })
-  redeem(@Request() req: any, @Body() body: InvitationCodeDto) {
+  redeem(@Request() req: SignedInRequest, @Body() body: InvitationCodeDto) {
     return this.invitations.redeemForExistingAccount(req.user.userId, body.code);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("invitations/mine")
-  listMine(@Request() req: any) {
+  listMine(@Request() req: SignedInRequest) {
     return this.invitations.listMine(req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("invitations/mine")
   @Throttle({ default: { limit: 10, ttl: seconds(60) } })
-  createMine(@Request() req: any) {
+  createMine(@Request() req: SignedInRequest) {
     return this.invitations.createMine(req.user.userId);
   }
 
   @UseGuards(OptionalJwtAuthGuard)
   @Post("waitlist")
   @Throttle({ default: { limit: 5, ttl: seconds(60) } })
-  joinWaitlist(@Request() req: any, @Body() body: JoinWaitlistDto) {
+  joinWaitlist(@Request() req: MaybeSignedInRequest, @Body() body: JoinWaitlistDto) {
     return this.invitations.joinWaitlist(body, req.user?.userId);
   }
 }

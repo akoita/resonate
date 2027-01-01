@@ -8,6 +8,7 @@ import { CreateGenerationDto, CreateGenerationQuoteDto, CreateComplementaryDto, 
 import { getArtworkMaxBytes } from '../shared/artwork-validation';
 import { AdultConfirmedGuard } from './adult-confirmation';
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
+import type { SignedInRequest } from "../auth/request_user";
 
 @Controller('generation')
 export class GenerationController {
@@ -21,9 +22,9 @@ export class GenerationController {
   @Post('quote')
   async quote(
     @Body() dto: CreateGenerationQuoteDto,
-    @Req() req: any,
+    @Req() req: SignedInRequest,
   ) {
-    const userId = req.user?.userId || req.user?.id || req.user?.sub;
+    const userId = req.user.userId;
     return this.generationService.quoteGenerationForCaller(dto, userId);
   }
 
@@ -38,9 +39,9 @@ export class GenerationController {
   @Throttle({ default: { limit: 5, ttl: seconds(60) } })
   async create(
     @Body() dto: CreateGenerationDto,
-    @Req() req: any,
+    @Req() req: SignedInRequest,
   ) {
-    const userId = req.user?.userId || req.user?.id || req.user?.sub;
+    const userId = req.user.userId;
     return this.generationService.createGenerationForCaller(dto, userId);
   }
 
@@ -51,9 +52,9 @@ export class GenerationController {
   @Get('tracks/:trackId/versions')
   async trackVersions(
     @Param('trackId') trackId: string,
-    @Req() req: any,
+    @Req() req: SignedInRequest,
   ) {
-    const userId = req.user?.userId || req.user?.id || req.user?.sub;
+    const userId = req.user.userId;
     return this.generationService.listTrackVersionsForCaller(trackId, userId);
   }
 
@@ -63,11 +64,11 @@ export class GenerationController {
   @UseGuards(AuthGuard('jwt'))
   @Get('mine')
   async listMine(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
-    const userId = req.user?.userId || req.user?.id || req.user?.sub;
+    const userId = req.user.userId;
     return this.generationService.listUserGenerations(
       userId,
       limit ? parseInt(limit, 10) : 50,
@@ -80,8 +81,8 @@ export class GenerationController {
    */
   @UseGuards(AuthGuard('jwt'))
   @Get('analytics')
-  async analytics(@Req() req: any) {
-    const userId = req.user?.userId || req.user?.id || req.user?.sub;
+  async analytics(@Req() req: SignedInRequest) {
+    const userId = req.user.userId;
     return this.generationService.getAnalytics(userId);
   }
 
@@ -109,9 +110,9 @@ export class GenerationController {
   @Throttle({ default: { limit: 5, ttl: seconds(60) } })
   async generateComplementary(
     @Body() dto: CreateComplementaryDto,
-    @Req() req: any,
+    @Req() req: SignedInRequest,
   ) {
-    const userId = req.user?.userId || req.user?.id || req.user?.sub;
+    const userId = req.user.userId;
     return this.generationService.generateComplementaryStem(
       dto.trackId,
       dto.stemType,
@@ -137,10 +138,10 @@ export class GenerationController {
   async publish(
     @Param('trackId') trackId: string,
     @Body() dto: PublishGenerationDto,
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    const userId = req.user?.userId || req.user?.id || req.user?.sub;
+    const userId = req.user.userId;
     return this.generationService.publishGeneration(trackId, dto, userId, file);
   }
 

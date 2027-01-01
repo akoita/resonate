@@ -23,6 +23,7 @@ import { parseByteRange } from "../storage/byte_range";
 import { TRACK_INTRO_MAX_UPLOAD_BYTES } from "./track_artist_intro";
 import { TrackArtistIntroService } from "./track_artist_intro.service";
 import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
+import type { SignedInRequest } from "../auth/request_user";
 
 /** Short and private: a taken-down intro must stop playing at once. */
 const INTRO_CACHE_CONTROL = "private, max-age=60";
@@ -72,14 +73,14 @@ export class TrackArtistIntroController {
     @Param("trackId") trackId: string,
     @UploadedFiles() files: { intro?: Express.Multer.File[] } | undefined,
     @Body("ownVoice") ownVoice: unknown,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.intros.setIntro(releaseId, trackId, req.user.userId, files?.intro?.[0], ownVoice);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Delete("releases/:releaseId/tracks/:trackId/intro")
-  deleteIntro(@Param("releaseId") releaseId: string, @Param("trackId") trackId: string, @Request() req: any) {
+  deleteIntro(@Param("releaseId") releaseId: string, @Param("trackId") trackId: string, @Request() req: SignedInRequest) {
     return this.intros.deleteIntro(releaseId, trackId, req.user.userId);
   }
 
@@ -90,7 +91,7 @@ export class TrackArtistIntroController {
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
     @Headers("range") range: string | undefined,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Res() res: Response,
   ) {
     const data = await this.intros.getOwnerAudio(releaseId, trackId, req.user.userId);

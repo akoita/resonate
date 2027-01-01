@@ -5,6 +5,7 @@ import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
 import { AccountStatusService } from "./account_status.service";
 import { CloseAccountDto, SuspendAccountDto, UnsuspendAccountDto } from "./accounts.dto";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * The signed-in person's own account state, for the app-shell banner. Read
@@ -16,7 +17,7 @@ export class AccountController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("status")
-  status(@Req() req: any) {
+  status(@Req() req: SignedInRequest) {
     return this.accounts.getOwnStatus(req.user.userId);
   }
 }
@@ -49,7 +50,7 @@ export class AdminAccountsController {
   @RequireStepUp()
   @HttpCode(200)
   @Post(":userId/suspend")
-  suspend(@Req() req: any, @Param("userId") userId: string, @Body() body: SuspendAccountDto) {
+  suspend(@Req() req: SignedInRequest, @Param("userId") userId: string, @Body() body: SuspendAccountDto) {
     return this.accounts.suspend(this.actor(req), userId, body ?? {});
   }
 
@@ -57,7 +58,7 @@ export class AdminAccountsController {
   @Roles("admin")
   @HttpCode(200)
   @Post(":userId/unsuspend")
-  unsuspend(@Req() req: any, @Param("userId") userId: string, @Body() body: UnsuspendAccountDto) {
+  unsuspend(@Req() req: SignedInRequest, @Param("userId") userId: string, @Body() body: UnsuspendAccountDto) {
     return this.accounts.unsuspend(this.actor(req), userId, body ?? {});
   }
 
@@ -66,7 +67,7 @@ export class AdminAccountsController {
   @RequireStepUp()
   @HttpCode(200)
   @Post(":userId/close")
-  close(@Req() req: any, @Param("userId") userId: string, @Body() body: CloseAccountDto) {
+  close(@Req() req: SignedInRequest, @Param("userId") userId: string, @Body() body: CloseAccountDto) {
     return this.accounts.close(this.actor(req), userId, body ?? {});
   }
 }

@@ -13,6 +13,7 @@ import {
   ReleaseOpenToEveryoneDto,
 } from "./catalog_access.dto";
 import { CatalogAccessService } from "./catalog_access.service";
+import type { MaybeSignedInRequest, SignedInRequest } from "../auth/request_user";
 
 /** A viewer's own full catalog access (#2836). */
 @Controller("catalog-access")
@@ -22,14 +23,14 @@ export class CatalogAccessController {
   /** Works signed out too: tells the page whether anything is hidden from this viewer. */
   @UseGuards(OptionalJwtAuthGuard)
   @Get("me")
-  me(@Request() req: any) {
+  me(@Request() req: MaybeSignedInRequest) {
     return this.access.getMine(req.user?.userId ?? null, req.user?.role ?? null);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 5, ttl: seconds(60) } })
   @Post("request")
-  request(@Request() req: any) {
+  request(@Request() req: SignedInRequest) {
     return this.access.request(req.user.userId, req.user.role);
   }
 }
@@ -54,7 +55,7 @@ export class AdminCatalogAccessController {
     targetUserId: auditRef(c.params.userId) ?? null,
     detail: { decision: auditCode((c.body as any)?.decision, CATALOG_ACCESS_DECISIONS) },
   }))
-  decide(@Request() req: any, @Param("userId") userId: string, @Body() body: CatalogAccessDecisionDto) {
+  decide(@Request() req: SignedInRequest, @Param("userId") userId: string, @Body() body: CatalogAccessDecisionDto) {
     return this.access.decide(userId, body.decision, req.user.userId);
   }
 

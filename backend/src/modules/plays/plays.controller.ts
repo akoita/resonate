@@ -2,8 +2,7 @@ import { Body, Controller, HttpCode, Post, Request, UseGuards } from "@nestjs/co
 import { AuthGuard } from "@nestjs/passport";
 import { FinishPlayDto, StartPlayDto } from "./plays.dto";
 import { PlaysService } from "./plays.service";
-
-type AuthenticatedRequest = { user: { userId: string } };
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Counted plays (#3012). Both routes act for the JWT subject only. They are
@@ -16,13 +15,13 @@ export class PlaysController {
 
   @Post("start")
   @HttpCode(200)
-  start(@Request() req: AuthenticatedRequest, @Body() body: StartPlayDto) {
+  start(@Request() req: SignedInRequest, @Body() body: StartPlayDto) {
     return this.plays.start(req.user.userId, body);
   }
 
   @Post("finish")
   @HttpCode(200)
-  finish(@Request() req: AuthenticatedRequest, @Body() body: FinishPlayDto) {
+  finish(@Request() req: SignedInRequest, @Body() body: FinishPlayDto) {
     return this.plays.finish(req.user.userId, body);
   }
 }
