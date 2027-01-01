@@ -37,12 +37,10 @@ const ALLOWED_PAINT_ANIMATIONS = new Set<string>([
   "review-queue-shimmer",
   "shimmer",
   // Active-state or one-off surfaces, not on the idle Home/player path.
-  "agent-pulse",
   "bg-shine",
   "commLivePulse",
   "pulse-dot",
   "pulse-dot-green",
-  "pulse-glow",
   "punchline-preview-pulse",
   "shows-eq-pulse",
   "sonic-pulse-ring",

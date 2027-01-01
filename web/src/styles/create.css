@@ -411,12 +411,6 @@
   cursor: default;
 }
 
-/* 8. The Ignition Button */
-.generate-section {
-  display: flex;
-  justify-content: stretch;
-}
-
 .generate-btn {
   width: 100%;
   padding: 24px;

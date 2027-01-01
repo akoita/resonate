@@ -40,25 +40,12 @@
   animation: aid-fade-in 0.35s ease;
 }
 
-.aid-page-header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 4px;
-}
-
 .aid-page-title {
   font-size: 2rem;
   font-weight: 800;
   letter-spacing: -0.03em;
   margin: 0;
   line-height: 1.1;
-}
-
-.aid-page-subtitle {
-  font-size: 0.875rem;
-  color: var(--r-on-surface-muted);
-  margin: 0;
 }
 
 /* ── Command Center bar ─────────────────────────────────── */
@@ -74,11 +61,6 @@
   padding: 18px 22px;
   backdrop-filter: blur(12px);
 }
-
-.aid-command-identity { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
-.aid-command-stats    { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; flex-wrap: wrap; }
-.aid-command-mode     { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
-.aid-command-cta      { flex: 0 0 auto; }
 
 .aid-command > .aid-orb {
   position: relative;
@@ -123,16 +105,6 @@
 }
 
 /* ── Orb ────────────────────────────────────────────────── */
-.aid-orb-wrap {
-  position: relative;
-  width: 60px;
-  height: 60px;
-  flex-shrink: 0;
-}
-.aid-orb-wrap--sm {
-  width: 44px;
-  height: 44px;
-}
 
 .aid-orb {
   width: 100%;
@@ -140,28 +112,14 @@
   border-radius: 50%;
   background: var(--r-surface-highest);
 }
-.aid-orb-wrap {
-  isolation: isolate;
-}
-.aid-orb-wrap:has(+ *) .aid-orb,
-.aid-command-identity .aid-orb {
-  --aid-pulse-scale: calc(42 / 30);
-}
-.aid-orb-wrap--sm .aid-orb {
-  --aid-pulse-scale: calc(34 / 22);
-}
 /* Pulsing orbs: the ring replaces the static glow, as the box-shadow
  * animation used to. It sits behind the orb (z-index -1 inside the nearest
  * stacking context: the isolated wrap, or the blurred command bar). */
-.aid-command > .aid-orb,
-.aid-orb-wrap:has(+ *) .aid-orb,
-.aid-command-identity .aid-orb {
+.aid-command > .aid-orb {
   position: relative;
   box-shadow: none;
 }
-.aid-command > .aid-orb::after,
-.aid-orb-wrap:has(+ *) .aid-orb::after,
-.aid-command-identity .aid-orb::after {
+.aid-command > .aid-orb::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -195,39 +153,8 @@
 /* ── Identity text ──────────────────────────────────────── */
 .aid-identity-text   { display: flex; flex-direction: column; gap: 4px; }
 .aid-agent-name      { font-size: 1rem; font-weight: 700; color: #F5F5F5; }
-.aid-identity-meta   { display: flex; align-items: center; gap: 6px; }
-
-.aid-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.06);
-  color: var(--r-on-surface-muted);
-  border: 1px solid rgba(255,255,255,0.1);
-}
-.aid-status-pill.active {
-  background: rgba(34,197,94,0.15);
-  color: #4ade80;
-  border-color: rgba(74,222,128,0.3);
-}
 
 /* ── Stat pills ─────────────────────────────────────────── */
-.aid-stat-pill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 12px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.08);
-  color: #F5F5F5;
-  font-size: 0.8rem;
-}
-.aid-stat-value { font-weight: 700; color: #F5F5F5; }
 .aid-stat-label { color: var(--r-on-surface-muted); font-size: 0.75rem; }
 
 /* ── Mode segmented control ─────────────────────────────── */
@@ -235,36 +162,6 @@
   font-size: 0.75rem;
   color: var(--r-on-surface-muted);
   font-weight: 500;
-}
-.aid-mode-seg {
-  display: flex;
-  min-width: 0;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 10px;
-  overflow: hidden;
-}
-.aid-mode-btn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 14px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--r-on-surface-muted);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  justify-content: center;
-  min-height: 32px;
-  white-space: nowrap;
-  transition: background 0.18s, color 0.18s;
-}
-.aid-mode-btn:hover { color: #F5F5F5; background: rgba(255,255,255,0.06); }
-.aid-mode-btn.active {
-  background: var(--r-selected);
-  color: var(--r-primary-soft);
-  font-weight: 600;
 }
 
 /* ── Toggle button ──────────────────────────────────────── */
@@ -300,14 +197,6 @@
 }
 .aid-toggle-btn.stop:hover { background: rgba(239,68,68,0.25); }
 
-/* ── Presets strip ──────────────────────────────────────── */
-.aid-presets-strip {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.aid-bottom-panel { width: 100%; }
 
 /* ── Base card ──────────────────────────────────────────── */
 .aid-card {
@@ -330,43 +219,15 @@
 /* card variants */
 .aid-card--status   { border-top: 2px solid var(--ds-outline-variant); }
 .aid-card--up-next{ border-top: 2px solid var(--ds-outline-variant); }
-.aid-card--finance  { border-top: 2px solid rgba(52,211,153,0.4); }
 .aid-card--taste    { border-top: 2px solid rgba(251,146,60,0.4); }
 .aid-card--history  { border-top: 2px solid rgba(148,163,184,0.3); }
 
 /* ── Status card specifics ──────────────────────────────── */
-.aid-sc-header { display: flex; align-items: center; gap: 12px; }
 .aid-sc-name   { font-size: 0.95rem; font-weight: 700; color: #F5F5F5; margin: 0; }
-.aid-sc-vibes  { display: flex; flex-wrap: wrap; gap: 6px; }
-.aid-sc-mode   { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 .aid-card--status .aid-toggle-btn {
   width: 100%;
   margin-top: auto;
-}
-
-.aid-sc-stats {
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.aid-sc-stat {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 10px 8px;
-  gap: 2px;
-}
-.aid-sc-stat-val { font-size: 1.1rem; font-weight: 800; color: #F5F5F5; }
-.aid-sc-stat-lbl { font-size: 0.68rem; color: var(--r-on-surface-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-.aid-sc-stat-divider {
-  width: 1px;
-  background: rgba(255,255,255,0.08);
-  margin: 8px 0;
 }
 
 /* ── Live badge ─────────────────────────────────────────── */
@@ -527,14 +388,8 @@ a.aid-un-artist:focus-visible { outline: 2px solid var(--r-secondary-soft); outl
     width: 100%;
   }
 
-  .aid-command-actions .aid-mode-seg,
   .aid-command-actions .aid-toggle-btn {
     flex: 1 1 0;
-  }
-
-  .aid-command-actions .aid-mode-btn {
-    flex: 1 1 0;
-    padding-inline: 10px;
   }
 }
 
@@ -552,26 +407,8 @@ a.aid-un-artist:focus-visible { outline: 2px solid var(--r-secondary-soft); outl
     align-items: stretch;
   }
 
-  .aid-command-actions .aid-mode-seg {
-    width: 100%;
-    flex: 0 0 auto;
-  }
-
   .aid-command-actions .aid-toggle-btn {
     width: 100%;
     flex: 0 0 auto;
-  }
-
-  .aid-sc-mode {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .aid-sc-mode .aid-mode-seg {
-    width: 100%;
-  }
-
-  .aid-sc-mode .aid-mode-btn {
-    flex: 1 1 0;
   }
 }

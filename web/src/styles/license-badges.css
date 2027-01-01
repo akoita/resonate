@@ -12,45 +12,6 @@
   flex-wrap: wrap;
 }
 
-.license-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 10px;
-  font-size: 11px;
-  font-weight: 600;
-  backdrop-filter: blur(8px);
-  transition: all 0.2s ease;
-}
-
-.license-badge--remix {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--r-on-surface-variant);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.license-badge--personal {
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--r-on-surface-variant);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-}
-
-.license-badge--commercial {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.2);
-}
-
-.license-badge__icon {
-  font-size: 10px;
-  line-height: 1;
-}
-
-.license-badge__price {
-  font-weight: 700;
-}
-
 /* ---- License Type Selector (BuyModal) ---- */
 
 .license-selector {
@@ -229,19 +190,6 @@
   margin-bottom: 4px;
 }
 
-.licensing-tier__price {
-  font-size: 22px;
-  font-weight: 800;
-  color: #fff;
-  margin-bottom: 8px;
-}
-
-.licensing-tier__price small {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-muted);
-}
-
 .licensing-tier__desc {
   font-size: 12px;
   color: var(--color-muted);
@@ -285,13 +233,6 @@
   margin-bottom: 0;
 }
 
-/* Track accordion */
-.licensing-info__tracks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
 .licensing-info__track-group {
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.02);
@@ -304,43 +245,6 @@
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-.licensing-info__track-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: var(--space-4, 1.5rem);
-  background: transparent;
-  border: none;
-  color: var(--text-primary, #fff);
-  cursor: pointer;
-  transition: background 0.2s ease;
-  font-family: inherit;
-}
-
-.licensing-info__track-header:hover {
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.licensing-info__track-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.licensing-info__chevron {
-  font-size: 0.7rem;
-  color: var(--text-secondary, #94a3b8);
-  width: 16px;
-  text-align: center;
-}
-
-.licensing-info__track-name-btn {
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: -0.01em;
-}
-
 .licensing-info__track-count {
   font-size: 0.8rem;
   color: var(--text-secondary, #94a3b8);
@@ -348,9 +252,4 @@
   padding: 4px 12px;
   background: rgba(255, 255, 255, 0.05);
   border-radius: 20px;
-}
-
-.licensing-info__track-body {
-  padding: 0 var(--space-4, 1.5rem) var(--space-4, 1.5rem);
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
 }
