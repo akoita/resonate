@@ -46,7 +46,7 @@ const REVIEWED: Record<string, string> = {
     "The profile the signed-in artist just created.",
   "src/app/artist/[id]/page.tsx|artistProfileHref(artist.id)":
     "The artist page linking to itself.",
-  "src/lib/shows.ts|artistProfileHref(campaign.artistId)":
+  "src/lib/shows/campaign.ts|artistProfileHref(campaign.artistId)":
     "A show campaign belongs to the artist profile that runs it.",
   "src/components/punchline/PunchlineCollectModule.tsx|`/artist/${encodeURIComponent(drop.artistId)}":
     "Not a name link: it opens the Community tab of the profile that owns the drop, shown only after that same profile's holder room was found (#3131).",

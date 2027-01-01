@@ -15,7 +15,7 @@ the `src/lib` file passes the browser's (`billingCurrency.ts`, `crates.ts`).
 | Module | What it holds |
 | --- | --- |
 | `api/request.ts` | API request core, `ApiRequestError`, error wording |
-| `api/types.ts` | API request and response types (re-exported by `src/lib/api.ts`) |
+| `api/types.ts`, `api/types/` | API request and response types, one file per area (re-exported by `src/lib/api.ts`) |
 | `api/client.ts` | `createResonateApi`: listener endpoints (sign-in, catalog, follows, playlists, library, play events, search) bound to one origin |
 | `api/auth.ts`, `catalog.ts`, `follows.ts`, `playlists.ts`, `library.ts`, `playback.ts`, `search.ts` | Those endpoint groups; `src/lib/api.ts` re-exports them under their old names |
 | `api/constants.ts` | Constant lists those types are built from (stem types, stats windows) |

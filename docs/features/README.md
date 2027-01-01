@@ -196,5 +196,5 @@ user-facing or developer-facing capability, then add it here.
 
 When the change is **user-facing**, also update the in-app
 [User Guide](user_manual.md) (`/help`) in the same PR — edit the matching
-article in `web/src/lib/help/content.ts` so the end-user manual stays in sync
+article in `web/src/lib/help/articles/` so the end-user manual stays in sync
 with what the catalog records.

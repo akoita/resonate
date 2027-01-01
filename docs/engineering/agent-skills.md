@@ -111,7 +111,7 @@ migration mapping.
 
 `writing-resonate-user-guide` is a Resonate-only style skill, not a router: it
 holds the house style for the in-app User Guide (`/help`), so every agent that
-touches `web/src/lib/help/content.ts` writes useful, concise, structured,
+touches `web/src/lib/help/articles/` writes useful, concise, structured,
 illustrated articles instead of appending sentences to the nearest paragraph.
 `web/src/lib/help/style.test.ts` enforces its length limits on every article.
 

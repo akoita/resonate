@@ -9,7 +9,7 @@ import {
   saveSnapshot,
   snapshotSlotForKey,
 } from "./remixSnapshots";
-import { studioShortcutAction } from "./RemixStudioEditor";
+import { studioShortcutAction } from "./remixStudioStatus";
 
 const edit = (muted: boolean) => ({ gainDb: null, muted, sections: null });
 

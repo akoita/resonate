@@ -11,7 +11,7 @@ import {
   type RemixPart,
   type RemixPartRole,
 } from "../../lib/remixParts";
-import { peaksToSvgPath } from "./RemixSessionLanes";
+import { peaksToSvgPath } from "./remixLaneModel";
 
 /**
  * "Add a part" (#1901): the primary AI path of the Create panel. The

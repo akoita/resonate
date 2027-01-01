@@ -24,7 +24,7 @@ const LEGACY_FILES = new Set([
   "components/shows/CampaignDetailHero.tsx",
   "lib/previewMeasures.ts",
   "lib/resonanceStory.ts",
-  "lib/shows.ts",
+  "lib/shows/campaign.ts",
 ]);
 
 const SRC = path.resolve(__dirname, "..");

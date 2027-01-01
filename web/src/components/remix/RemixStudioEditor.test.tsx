@@ -5,36 +5,41 @@ import {
   describeAvailableStemAction,
   describeGenerateAvailability,
   describeStemTransform,
-  formatDraftCost,
   draftKindLabel,
   stemTransformForGenerate,
   describePublishAvailability,
   describeExportAvailability,
-  mashupErrorText,
   EXPORT_RIGHTS_REQUIRED_REASON,
   generationErrorMessage,
   groundingDescription,
   publishConfirmMessage,
-  buildProjectPatch,
-  clampGainDb,
   classifyProjectLoadError,
   describeSourceRights,
-  doublingReferenceStemIds,
-  effectsBpm,
-  initialEdits,
-  isFullMixStemType,
-  normalizeAiTarget,
-  previewMeterDb,
-  projectMusicalSummary,
-  referenceStemIds,
-  RemixGenerationAttributionBadge,
-  RemixSellCta,
-  RemixStudioEditor,
   remixGenerationFailureMessage,
   remixGenerationIsActive,
   remixGenerationPlayableOutputUri,
   remixGenerationStatus,
   saveStatusLabel,
+  REMOVE_PART_CONFIRM_MESSAGE,
+  AUTOSAVE_DELAY_MS,
+  SAVING_LATEST_CHANGES_REASON,
+  shouldAutosave,
+  studioShortcutAction,
+  transportLoopLabel,
+  describeResetAvailability,
+  RESET_ORIGINAL_CONFIRM_MESSAGE,
+  RESET_ORIGINAL_CONFIRM_TITLE,
+} from "./remixStudioStatus";
+import { formatDraftCost, clampGainDb, isFullMixStemType, RemixStudioEditor } from "./RemixStudioEditor";
+import {
+  mashupErrorText,
+  buildProjectPatch,
+  doublingReferenceStemIds,
+  effectsBpm,
+  initialEdits,
+  normalizeAiTarget,
+  projectMusicalSummary,
+  referenceStemIds,
   stemPreviewStates,
   stemDisplayName,
   editsTimeline,
@@ -46,25 +51,21 @@ import {
   lanePartsFor,
   partTakeIdsInUse,
   AUDITION_PART_ID,
-  REMOVE_PART_CONFIRM_MESSAGE,
   applyDescribedEdits,
   describedLaneSnapshot,
   undoDescribedEdits,
   projectStructure,
   structureEditStateFor,
-  AUTOSAVE_DELAY_MS,
   editsAfterSave,
-  SAVING_LATEST_CHANGES_REASON,
-  shouldAutosave,
-  studioShortcutAction,
-  transportLoopLabel,
-  describeResetAvailability,
   editsAreOriginal,
   originalEdits,
-  RESET_ORIGINAL_CONFIRM_MESSAGE,
-  RESET_ORIGINAL_CONFIRM_TITLE,
+} from "./remixStudioEdits";
+import {
+  previewMeterDb,
+  RemixGenerationAttributionBadge,
+  RemixSellCta,
   ProModeSwitch,
-} from "./RemixStudioEditor";
+} from "./RemixStudioParts";
 import type { RemixEligibilityResponse } from "../../lib/api";
 import {
   applyVibe,
@@ -79,7 +80,7 @@ import {
   stemPreviewGain,
 } from "../../lib/remixAudioPreview";
 import RemixStudioPage from "../../app/remix/studio/[projectId]/page";
-import { blockActionResult } from "./RemixSessionLanes";
+import { blockActionResult } from "./remixLaneModel";
 import { REMIX_STRUCTURE_SCHEMA_VERSION_V1 } from "../../lib/remixStructure";
 import { describeRemix } from "../../lib/remixDescribe";
 import {

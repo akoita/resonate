@@ -13,29 +13,26 @@ import {
   blockActionResult,
   blockMenuEntries,
   isRepeatBlock,
-  LaneBlockMenu,
   laneColumns,
   nextMenuIndex,
   sectionPlaceLabel,
   slicePeaks,
   laneHasFx,
-  LaneFxRow,
-  LaneProStrip,
   normalizeSections,
   peaksToSvgPath,
-  RemixSessionLanes,
   sectionColumnLabels,
   sectionMask,
   timelineSeconds,
   toggleInSet,
-  PartLaneRow,
   tilePeaks,
   stemTypeNote,
   type LaneBeat,
   type LanePart,
   type LaneStem,
-  type RemixSessionLanesProps,
-} from "./RemixSessionLanes";
+} from "./remixLaneModel";
+import { LaneBlockMenu, PartLaneRow } from "./RemixLaneRows";
+import { LaneFxRow, LaneProStrip } from "./RemixLaneTools";
+import { RemixSessionLanes, type RemixSessionLanesProps } from "./RemixSessionLanes";
 
 const SECTION = 16; // 8 bars at 120 BPM
 

@@ -5,10 +5,8 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useAuth } from "../../../../components/auth/AuthProvider";
-import {
-  classifyProjectLoadError,
-  RemixStudioEditor,
-} from "../../../../components/remix/RemixStudioEditor";
+import { classifyProjectLoadError } from "../../../../components/remix/remixStudioStatus";
+import { RemixStudioEditor } from "../../../../components/remix/RemixStudioEditor";
 import { getRemixProject, type RemixProject } from "../../../../lib/api";
 import { useRecordRecentView } from "../../../../components/home/RecordRecentView";
 
