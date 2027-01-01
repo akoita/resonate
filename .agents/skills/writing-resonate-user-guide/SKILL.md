@@ -3,7 +3,7 @@ name: writing-resonate-user-guide
 description: >-
   House style for the in-app User Guide (`/help`): useful, concise, structured,
   illustrated. Use whenever you add or edit an article in
-  `web/src/lib/help/content.ts`, including the one-line updates a feature PR
+  `web/src/lib/help/articles/`, including the one-line updates a feature PR
   makes. Do NOT use for developer docs under `docs/`, UI microcopy, marketing
   copy, or legal text.
 license: MIT

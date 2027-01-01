@@ -14,7 +14,7 @@ import {
   undoLabel,
   type MixEdits,
 } from "./remixEditHistory";
-import { studioShortcutAction } from "./RemixStudioEditor";
+import { studioShortcutAction } from "./remixStudioStatus";
 
 const NAMES = { drums: "Drums", vocals: "Vocals" };
 

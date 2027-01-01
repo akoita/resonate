@@ -28,15 +28,17 @@ import {
   BeatMakerView,
   type BeatMakerViewProps,
   formatBeatGroove,
+} from "./RemixBeatMaker";
+import {
   DESCRIBE_APPLIED_NOTE,
   DESCRIBE_IDEA_KEYS,
   DESCRIBE_PRIVACY_NOTE,
   DescribeRemixView,
   describeProposal,
   type DescribeRemixViewProps,
+} from "./RemixDescribe";
+import {
   formatSongLength,
-  structureShapeOptions,
-  structureShapeResult,
   primaryActionable,
   primaryClickHandler,
   REMIX_STUDIO_LOCKED_NOTE,
@@ -48,15 +50,18 @@ import {
   EXPERIMENTAL_AI_NOTE,
   PARTS_RENDER_NOTE,
   switchCreateSide,
+  type RemixCreatePanelProps,
+} from "./RemixCreatePanel";
+import { structureShapeOptions, structureShapeResult } from "./RemixShapeSection";
+import {
   KEEP_PITCH_HINT,
   KEY_HIGHEST_TITLE,
   KEY_LOWEST_TITLE,
   TEMPO_KEY_FAILED_NOTE,
   tempoKeyPreparingLabel,
   TempoKeyView,
-  type RemixCreatePanelProps,
   type TempoKeyViewProps,
-} from "./RemixCreatePanel";
+} from "./RemixTempoKey";
 
 const noop = () => undefined;
 

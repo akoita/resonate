@@ -4,7 +4,7 @@ import { useKnownText } from "../../i18n/CatalogProvider";
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { peaksToSvgPath } from "./RemixSessionLanes";
+import { peaksToSvgPath } from "./remixLaneModel";
 import {
   MOOD_KEY_STEP,
   PLAY_VIBES,

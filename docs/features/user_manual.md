@@ -53,7 +53,7 @@ from the developer-facing `docs/` (RFCs, architecture, feature specs).
 - Blocks: `paragraph`, `steps`, `list`, `definitions`, `table` (a small
   comparison grid, first column as row headers), `subheading` (an h3 inside a
   section), `callout`, `figure` and `audio`.
-- Add or edit an article in `web/src/lib/help/content.ts`. The shape is in
+- Add or edit an article in `web/src/lib/help/articles/`. The shape is in
   `web/src/lib/help/types.ts`; categories/personas are in
   `web/src/lib/help/taxonomy.ts`.
 - Articles render automatically — `/help/[slug]` is statically generated from

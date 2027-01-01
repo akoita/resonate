@@ -5,7 +5,7 @@ import {
   describeExportAvailability,
   describePublishAvailability,
   ARTIST_APPROVAL_NEEDED_REASON,
-} from "../components/remix/RemixStudioEditor";
+} from "../components/remix/remixStudioStatus";
 
 const artist = { id: "a1", displayName: "Nova" };
 const row = (status: "pending" | "approved" | "declined", reason: string | null = null) => ({

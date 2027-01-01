@@ -5,7 +5,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { formatDraftCost } from "../../lib/remixFormat";
 import { provenanceChip } from "../../lib/remixIntent";
-import { peaksToSvgPath } from "./RemixSessionLanes";
+import { peaksToSvgPath } from "./remixLaneModel";
 import { activeLocale } from "../../i18n/format";
 import type { Translator } from "../../i18n/translator";
 

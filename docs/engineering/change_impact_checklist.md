@@ -68,7 +68,7 @@ Update when relevant:
 - feature page under `docs/features/`
 - `docs/features/README.md`
 - the in-app **User Guide** (`/help`) for user-facing changes — edit the
-  matching article in `web/src/lib/help/content.ts` and refresh screenshots via
+  matching article in `web/src/lib/help/articles/` and refresh screenshots via
   `web/scripts/capture-help-screenshots.mjs` (keep `web/src/lib/help/help.test.ts`
   green)
 - route-level or component tests

@@ -10,7 +10,7 @@ import {
   REMIX_VIBES,
   type RemixFxRecipe,
 } from "../../lib/remixFx";
-import type { ProjectEdits } from "./RemixStudioEditor";
+import type { ProjectEdits } from "./remixStudioEdits";
 
 /** The edits undo and redo restore. */
 export type MixEdits = Pick<ProjectEdits, "stems" | "effects" | "structure" | "beat" | "parts">;

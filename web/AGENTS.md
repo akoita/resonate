@@ -13,7 +13,7 @@
 
 When a change materially adds, changes, exposes, hides, or removes something a
 listener, artist, producer, curator, or operator can see or do, update the
-matching `/help` article in `src/lib/help/content.ts` in the same branch.
+matching `/help` article in `src/lib/help/articles/` in the same branch.
 
 - Follow the guide's house style in
   `.agents/skills/writing-resonate-user-guide/SKILL.md` (useful, concise,
