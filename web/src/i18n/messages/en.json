@@ -5867,7 +5867,7 @@
     },
     "removing": "Removing...",
     "remove": "Remove address",
-    "lead": "<strong>{CONTACT_EMAIL_PROMISE}</strong> Every notice also stays in the app, with or without an address. If you sign in with an email code, we add that address here. It is linked to your account, and so to your wallet, in our records only: never public, never on-chain. Removing it here doesn't change how you sign in, and signing in with a code adds it again.",
+    "lead": "<strong>{CONTACT_EMAIL_PROMISE}</strong> Every notice also stays in the app, with or without an address. If you sign in with an email code, we add that address here. It is linked to your account, and so to your wallet, in our records only: never public, never on-chain. Removing it here stops the emails and doesn't change how you sign in. It stays removed until you add an address again.",
     "sendConfirmation": "Send confirmation",
     "confirmHint": "We will email a link to confirm it. Nothing is sent to an address you have not confirmed.",
     "stoppedLine": "{reason} Notices still reach you in the app.",

@@ -69,8 +69,8 @@ the dates. Listening never requires this.
   your wallet, our own records connect the address to your wallet's on-chain
   activity.
 - **Changing or removing it.** You can do both in Settings under Email notices,
-  at any time. This changes where notices go, not how you sign in. If you sign
-  in with a code again after removing the address, it is saved again.
+  at any time. This changes where notices go, not how you sign in. An address
+  you removed stays removed: signing in does not add it back.
 - **Delivery.** We keep a log of the notice emails sent to you (category,
   status and dates, not the text) for 180 days. If an address bounces or reports
   our mail as unwanted, we stop sending to it and tell you in the app.
@@ -302,9 +302,7 @@ We use service providers who process data on our instructions. They cover:
 - verification that an account belongs to a real person, where it is asked for;
 - error monitoring.
 
-Pages also load an icon font from Google, which receives your IP address when
-your browser asks for it. Write to us for the current list of providers and
-where each one processes data.
+Write to us for the current list of providers and where each one processes data.
 
 Some are established outside the European Economic Area. Where that is so,
 transfers rely on the European Commission's standard contractual clauses or
@@ -394,8 +392,5 @@ confirmed address.
 8. **Sign-in address after erasure.** Erasing an account removes our records.
    The wallet provider's own record of the sign-in address is not removed
    automatically. Until it is, the policy asks the person to write in.
-9. **Removed notice address.** Signing in with a code saves the address again
-   after the person removed it. The policy says so; whether that is acceptable,
-   or the removal should last, needs an answer.
-10. **Content reports.** They hold the reporter's name and email with no end
+9. **Content reports.** They hold the reporter's name and email with no end
    date. A period should be set.

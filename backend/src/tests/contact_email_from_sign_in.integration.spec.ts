@@ -16,7 +16,7 @@ import { ensureConfirmedAddressIndex } from "./contact_email_index";
 const TEST_PREFIX = `email_from_sign_in_${Date.now()}_`;
 const name = (n: string) => `${TEST_PREFIX}${n}`;
 const addressOf = (n: string) => `${TEST_PREFIX}${n}@mail.example`;
-const USERS = ["fresh", "pending_same", "pending_other", "confirmed", "disabled", "holder", "late", "erased"].map(name);
+const USERS = ["fresh", "pending_same", "pending_other", "confirmed", "disabled", "holder", "late", "erased", "removed", "removed_early"].map(name);
 
 const config = new EmailConfig({
   NODE_ENV: "test",
@@ -62,6 +62,19 @@ describe("notice address from sign-in (integration)", () => {
     expect(state.categories.filter((c) => c.enabled).every((c) => c.required)).toBe(true);
     // A second sign-in changes nothing.
     await expect(contacts.confirmFromSignIn(name("fresh"), addressOf("fresh"))).resolves.toBe("kept");
+  });
+
+  it("keeps a removed address removed until the person sets one again", async () => {
+    await expect(contacts.confirmFromSignIn(name("removed"), addressOf("removed"))).resolves.toBe("saved");
+    await contacts.remove(name("removed"));
+    await expect(contacts.confirmFromSignIn(name("removed"), addressOf("removed"))).resolves.toBe("kept");
+    expect(await row("removed")).toBeNull();
+    // Setting an address again is the person's own choice, and ends it.
+    await contacts.setAddress(name("removed"), addressOf("removed"));
+    await expect(contacts.confirmFromSignIn(name("removed"), addressOf("removed"))).resolves.toBe("saved");
+    // Nothing to remove is not a choice: the first sign-in still saves the address.
+    await contacts.remove(name("removed_early"));
+    await expect(contacts.confirmFromSignIn(name("removed_early"), addressOf("removed_early"))).resolves.toBe("saved");
   });
 
   it("confirms a pending row for the same address and keeps the person's choices", async () => {

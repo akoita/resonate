@@ -6,16 +6,16 @@ import { describe, expect, it } from "vitest";
 /**
  * Guard for the subsetted Material Symbols font (#1491).
  *
- * `app/layout.tsx` requests the Google Fonts CSS with `&icon_names=<list>`,
- * which cuts the download from ~3.96 MB (the whole variable icon set) to
- * ~25 KB. The trade-off is that Material Symbols icons are *ligatures*: the
+ * `styles/icon-font.css` serves a subset of the font, made by
+ * `npm run icons:font` from its `icon_names:` list. That cuts the download from
+ * ~3.96 MB (the whole variable icon set) to ~45 KB. The trade-off is that Material Symbols icons are *ligatures*: the
  * glyph is selected from the element's text content. If a name is not in the
  * subset there is no graceful fallback — the browser renders the literal
  * string, so a user sees the word "play_arrow" instead of a play icon.
  *
  * This test scans `web/src` for `.ms-icon` elements, collects every ligature
  * name they can render, and asserts each one is present in the `icon_names`
- * list in `layout.tsx`.
+ * list in `icon-font.css`.
  *
  * Known limits of the static scan (deliberate, documented rather than hidden):
  *  - It only reads `.ts`/`.tsx` markup. An icon name injected from CSS
@@ -28,7 +28,8 @@ import { describe, expect, it } from "vitest";
  */
 
 const SRC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const LAYOUT_FILE = path.join(SRC_DIR, "app", "layout.tsx");
+const FONT_CSS_FILE = path.join(SRC_DIR, "styles", "icon-font.css");
+const FONT_FILE = path.join(SRC_DIR, "styles", "fonts", "material-symbols-subset.woff2");
 
 const SCANNED_EXTENSIONS = [".ts", ".tsx"];
 const SKIPPED_DIRS = new Set(["node_modules", ".next", "__snapshots__"]);
@@ -45,26 +46,15 @@ const SKIPPED_FILE_PATTERN = /\.test\.tsx?$/;
 const UNSCANNABLE_ICON_NAMES: readonly string[] = [];
 
 // ---------------------------------------------------------------------------
-// layout.tsx parsing
+// icon-font.css parsing
 // ---------------------------------------------------------------------------
 
 function readDeclaredIconNames(): string[] {
-  const layout = readFileSync(LAYOUT_FILE, "utf8");
-  const href = layout.match(
-    /https:\/\/fonts\.googleapis\.com\/css2\?family=Material\+Symbols\+Outlined[^"'\s]*/,
-  )?.[0];
-  if (!href) {
-    throw new Error(
-      `No Material Symbols stylesheet URL found in ${LAYOUT_FILE}. If the icon ` +
-        `font moved, move this guard with it — see the comment above the <link> tag.`,
-    );
-  }
-  const match = href.match(/[?&]icon_names=([A-Za-z0-9_,]+)/);
+  const match = readFileSync(FONT_CSS_FILE, "utf8").match(/icon_names:\s*([a-z0-9_,]+)/);
   if (!match) {
     throw new Error(
-      `No "icon_names=" parameter in the Material Symbols URL in ${LAYOUT_FILE}. ` +
-        `The stylesheet must stay subsetted (#1491): the full variable icon font is ` +
-        `~3.96 MB and is downloaded on every route.`,
+      `No "icon_names:" list in ${FONT_CSS_FILE}. The font must stay subsetted ` +
+        `(#1491): the full variable icon font is ~3.96 MB and is downloaded on every route.`,
     );
   }
   return match[1].split(",").filter(Boolean);
@@ -290,9 +280,9 @@ describe("Material Symbols icon subset", () => {
     expect(
       missing,
       `These icons are rendered with className="ms-icon" but are missing from the ` +
-        `icon_names= subset in src/app/layout.tsx: ${missing.join(", ")}. ` +
+        `icon_names: list in src/styles/icon-font.css: ${missing.join(", ")}. ` +
         `Without them the browser paints the literal ligature text (e.g. the word ` +
-        `"play_arrow") instead of the icon. Add them to the sorted list in layout.tsx.`,
+        `"play_arrow") instead of the icon. Add them to the sorted list, then run npm run icons:font.`,
     ).toEqual([]);
   });
 
@@ -307,10 +297,10 @@ describe("Material Symbols icon subset", () => {
   });
 
   it("keeps the icon_names list sorted, de-duplicated and free of dead entries", () => {
-    expect(declared, "icon_names= in layout.tsx must be sorted alphabetically").toEqual(
+    expect(declared, "icon_names: in icon-font.css must be sorted alphabetically").toEqual(
       [...declared].sort(),
     );
-    expect(new Set(declared).size, "icon_names= in layout.tsx has duplicates").toBe(
+    expect(new Set(declared).size, "icon_names: in icon-font.css has duplicates").toBe(
       declared.length,
     );
 
@@ -318,9 +308,16 @@ describe("Material Symbols icon subset", () => {
     const unused = declared.filter((name) => !needed.has(name));
     expect(
       unused,
-      `These icons are in the icon_names= subset in src/app/layout.tsx but are no ` +
+      `These icons are in the icon_names: list in src/styles/icon-font.css but are no ` +
         `longer used anywhere: ${unused.join(", ")}. Remove them to keep the font ` +
-        `download minimal, or record them in UNSCANNABLE_ICON_NAMES in this file.`,
+        `download minimal, then run npm run icons:font, or record them in UNSCANNABLE_ICON_NAMES in this file.`,
     ).toEqual([]);
+  });
+
+  it("is a small font of our own, and the layout asks no one else for it", () => {
+    const font = readFileSync(FONT_FILE);
+    expect(font.toString("latin1", 0, 4)).toBe("wOF2");
+    expect(font.length).toBeLessThan(100_000);
+    expect(readFileSync(path.join(SRC_DIR, "app", "layout.tsx"), "utf8")).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   });
 });
