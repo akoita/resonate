@@ -25,9 +25,10 @@ here. Contact: {{OPERATOR_CONTACT_EMAIL}}.
 
 ## What we collect
 
-**Account.** Your email address, the date you joined, and the public part of
-the passkey credential your device creates. We never receive your biometric
-data — your device keeps it and only tells us that it verified you.
+**Account.** The date you joined and how you sign in. A new account normally
+starts with an email address; an account made with a passkey has none unless you
+add one. If you use a passkey, we keep its public part. We never receive your
+biometric data: your device keeps it and only tells us that it verified you.
 
 **Account activity.** The time you last signed in and the time you were last
 active, which we record at most about once an hour while you use the service.
@@ -44,28 +45,51 @@ to the provider in its own form, not to us. We keep only whether you are
 verified, the country you chose, the provider's reference for your account and
 the dates. Listening never requires this.
 
-**Optional email address for notices.** You can add an email address in
-Settings so that we also send you the platform notices that are shown in the
-app (for example a change to the terms, or a statement of reasons when an
-operator acts on your account). Your account does not need an email address;
-this one is optional, is used only for those notices and never for marketing,
-and receives nothing until you confirm it from a link we send to it. It is
-never used to sign in or to recover your account. Because your account is
-linked to your wallet, adding an address connects it, in our records only, to
-your account and so to your wallet's on-chain activity. We never publish it or
-put it on-chain, operators do not see it in the account directory, and removing
-it deletes it. You can turn off the
-optional categories (policy, incident, moderation and refund notices), change
-the address or remove it at any time. Terms and account notices are always
-sent to a confirmed address, and you can remove the address if you do not want
-them by email. We keep a log of the notice emails sent to you (category,
-status and dates, not the text) for 180 days to run delivery and fix
-problems. If your mail provider reports the address as bounced or as a
-complaint, we stop sending to it and tell you in the app.
+**Your email address.** What we do with it depends on how you gave it.
+
+- **To sign in.** You type your address and we have a 6-digit code sent to it.
+  Our wallet provider sends and checks the code and holds the address with the
+  key of your account's wallet. Your browser also remembers the last address
+  used, so that it can offer it next time; *Forget this account on this browser*
+  in the sign-in window clears it.
+- **For notices.** When you sign in with a code, we save that address as your
+  address for notices, already confirmed. If your account has no address, for
+  example because you sign in with a passkey, you can add one in Settings. It
+  then receives nothing until you open the link we send to confirm it.
+- **What we send.** Notices about the terms, your account, your purchases and
+  your own music always go to a confirmed address. Policy, incident, moderation
+  and refund notices can be switched on or off in Settings. They start off when
+  the address came from signing in. We never use the address for marketing.
+- **What else it is used for.** Keeping one account per address, your receipts
+  if you buy a plan or credits by card, and answering you when you contact
+  support.
+- **Who sees it.** We never publish it or put it on-chain, and artists do not
+  see it. Administrators can see it in your account record, and the people who
+  answer support requests see it on yours. Because your account is linked to
+  your wallet, our own records connect the address to your wallet's on-chain
+  activity.
+- **Changing or removing it.** You can do both in Settings under Email notices,
+  at any time. This changes where notices go, not how you sign in. If you sign
+  in with a code again after removing the address, it is saved again.
+- **Delivery.** We keep a log of the notice emails sent to you (category,
+  status and dates, not the text) for 180 days. If an address bounces or reports
+  our mail as unwanted, we stop sending to it and tell you in the app.
 
 **Wallet.** Your smart account address and the on-chain activity associated
 with it. See "What we cannot delete" below, because this is the part that is
 permanent.
+
+**Plays that count for artists.** When you play a published track while signed
+in, we record your account, the track, its release and artist, the times, and
+whether the play counts. We use this to report plays to artists and rights
+holders. It is part of the service and does not depend on your choice about
+usage measurement.
+
+**Your own music.** If you put your own music files online to play them on your
+devices, we store the files, their details and a fingerprint of their sound. The
+fingerprint is used only to tell you when an artist has released the same
+recording on Resonate. Nobody else can play the files, artists are not told who
+has their songs, and operators see amounts, not titles.
 
 **What you do on Resonate.** Playback, skips, saves, artist follows, playlists, searches,
 recommendations shown and chosen, purchases, pledges, collects, uploads,
@@ -97,12 +121,41 @@ personal-data export, and is deleted when you refuse usage measurement or erase
 your account. Artists receive only totals above the audience threshold.
 
 **Content you create.** Uploads, community posts and messages, disputes you
-raise, and the metadata attached to them.
+raise, and the metadata attached to them. We analyse music you publish, for
+example to separate its parts, measure its sound and compare its fingerprint
+with other recordings. Text you type to generate music, and the prompt of a
+remix, is kept with the result. If you ask an artist for a licence,
+the artist sees your request and any contact details you add to it.
+
+**What you choose to show.** Your public profile, a public playlist and a public
+link to your year in review are visible to others only when you turn them on.
+
+**Assistants you connect.** If you allow an outside AI assistant to use your
+account, we keep which assistant it is, the permissions you gave, and a log of
+their use. The assistant receives what those permissions cover, such as your
+playlists or a short summary of your taste, and its provider handles that under
+its own terms. If you sign in with Claude, we keep an identifier it gives us,
+not your name or email. You can disconnect an assistant in Settings at any time.
 
 **Payments and settlement.** Amounts, assets, counterparties, settlement status
 and the transaction references needed to prove that money moved correctly.
 
-**Support.** Whatever you send us when you contact us.
+**Support and feedback.** Whatever you send us when you contact us. Feedback
+sent with *Tell us* also carries the kind of page you were on, the app version,
+and a picture if you add one.
+
+**Waiting list and reports.** If you ask for an invitation, your email address
+and whether you are a listener or an artist. If you report content, your name,
+your email address and your explanation, which the person who uploaded it never
+sees.
+
+**Errors.** When a page fails, your browser sends us a short technical report
+with the error and the page, without your account. Where detailed error
+monitoring is switched on, the report can include a reconstruction of the page
+just before the error, with all text hidden and pictures blocked.
+
+**On your device.** Your browser keeps what the app needs to work: your
+sign-in, your language and your display choices. We set no advertising cookies.
 
 We do not store prompts, notification bodies, payment proofs, private wallet
 material, exact IP addresses, or user-agent strings in analytics.
@@ -115,14 +168,19 @@ material, exact IP addresses, or user-agent strings in analytics.
 
 | Purpose | Basis |
 | --- | --- |
-| Providing the service: accounts, playback, library, uploads | Performance of the contract |
+| Providing the service: accounts, sign-in, playback, library, uploads, your own music, support | Performance of the contract |
+| Counting plays to report them to artists and rights holders | Performance of the contract |
 | Executing pledges, purchases, licences and payouts | Performance of the contract |
 | Keeping financial, rights and tax records | Legal obligation |
 | Security, fraud prevention, abuse and rights enforcement | Legitimate interests |
 | Account administration: last sign-in and last activity, and the log of operator access to your account record | Legitimate interests |
 | Optional product analytics and personalised recommendations | Your consent |
-| Personalised yearly summaries | Your consent, separately given |
-| Sending platform notices to the optional email address you added and confirmed | Your consent (given by adding and confirming the address); the notices themselves are sent for the reasons they already exist |
+| Your year in review | Your consent to usage measurement: it is built from the plays recorded under it, when you open it |
+| Emailing required notices (terms, account, purchases, your own music) | Performance of the contract and legal obligation |
+| Emailing the other notices | Your consent, given by switching them on or by adding and confirming an address |
+| Writing to you about an invitation you asked for | Your consent |
+| Giving an assistant access to your account | Your consent |
+| Finding and fixing errors | Legitimate interests |
 
 Where we rely on consent you can withdraw it at any time, and doing so is as
 easy as giving it. Withdrawing consent does not affect processing that already
@@ -147,14 +205,12 @@ As of {{EFFECTIVE_DATE}}:
 | Control | Status |
 | --- | --- |
 | Turning optional product analytics off | Available in Settings under Privacy; the browser and server both enforce the choice. |
-| Personalised yearly summaries | Not yet offered. |
+| Your year in review | Available. It is made when you open it, and shared only if you share it. Turning usage measurement off, or resetting your taste memory, limits what it can show. |
 | Resetting or adjusting taste memory | Partially available; social taste matching is off unless you turn it on. |
+| Choosing which notices are emailed, changing or removing the address | Available in Settings under Email notices. |
+| Seeing and disconnecting assistants | Available in Settings under Connected assistants. |
 | Exporting your data | Available in Settings under Privacy as a self-service download. |
 | Deleting your data | Available in Settings under Privacy, with signature confirmation and a 30-day cancellation period. |
-
-Each row must be re-checked against the product on the day this ships and
-whenever a control becomes available. A privacy policy that claims a control
-the product does not have is a false statement, not an aspiration.
 
 ## How long we keep things
 
@@ -177,8 +233,15 @@ the product does not have is a false statement, not an aspiration.
 | Quarantined records | 30 days (personal or sensitive), 90 days (pseudonymous) |
 | Last sign-in and last activity | While your account exists; cleared when it is erased |
 | Log of operator access to your account record | Kept as audit history; it names you only by an identifier that is replaced when your account is erased |
-| Optional email address for notices, and your email preferences | Until you remove the address or your account is erased |
+| Your address for notices, and your email choices | Until you remove the address or your account is erased |
+| Your sign-in address, held by our wallet provider | As long as the provider keeps the sign-in; write to us to have it removed |
 | Log of notice emails sent to you | 180 days |
+| Counted plays | Kept as the usage record behind artist statements; your identifier in them is replaced when your account is erased |
+| Your own music files and their fingerprints | Until you remove them or your account is erased |
+| Support messages and feedback sent while signed in | Until your account is erased |
+| Support messages sent without an account | Until you ask us to delete them |
+| Waiting-list entry | Until you ask us to remove it, or the account it became is erased |
+| Reports about content | Kept as the record of the report and our decision |
 | Deletion and consent records | Kept indefinitely, so we can prove a deletion happened |
 
 Account data is kept while your account exists, then deleted as described
@@ -217,30 +280,35 @@ amount, the status — with personal fields minimised.
 
 ## What we cannot delete
 
-Two parts of Resonate are permanent and public, and no request to us can change
-that:
+**The blockchain is permanent and public.** Transactions on {{CHAIN_NAME}}, such
+as pledges, purchases, settlements, mints and the record of a release, are
+outside anyone's control, including ours. Your wallet address and its history
+stay visible, and no request to us can change that.
 
-- **The blockchain.** Transactions on Base — pledges, purchases, settlements,
-  mints — are public, permanent, and outside anyone's control, including ours.
-  Your wallet address and its history stay visible.
-- **IPFS.** Content published to IPFS is addressed by its contents and may be
-  stored by anyone. We can stop serving it; we cannot make other people forget
-  it.
-
-Consider this before publishing anything you may later want withdrawn.
+Music you withdraw stops being available on Resonate, but we cannot take back
+copies that other people already have.
 
 ## Who else processes your data
 
-We use service providers who process data on our instructions. At publication
-this list will name each provider, what it does, and where it processes:
-cloud infrastructure and the data warehouse, AI generation and analysis, the
-account-abstraction bundler and smart-account infrastructure, IPFS storage,
-human-verification, the payment provider that verifies people who get paid,
-audio processing, and observability tooling.
+We use service providers who process data on our instructions. They cover:
+
+- cloud hosting, storage and the data warehouse;
+- sign-in and wallets: the provider that sends sign-in codes and holds wallet
+  keys, and the network services that submit transactions;
+- email delivery;
+- card payments, and the identity check of people who get paid;
+- AI models that generate music, read requests and analyse tracks;
+- audio processing;
+- verification that an account belongs to a real person, where it is asked for;
+- error monitoring.
+
+Pages also load an icon font from Google, which receives your IP address when
+your browser asks for it. Write to us for the current list of providers and
+where each one processes data.
 
 Some are established outside the European Economic Area. Where that is so,
 transfers rely on the European Commission's standard contractual clauses or
-another lawful mechanism, and the list will say which.
+another lawful mechanism.
 
 Artists receive aggregate statistics about their own catalogue and audience.
 They do not receive your identity or your raw activity.
@@ -269,7 +337,10 @@ configured, if one is enabled. If the operator has also enabled the optional AI
 reading of sentences, a sentence the simple reader could not fully understand is
 sent, without your name or account identifier, to the configured AI model
 provider to be read into filters. That option is off unless the operator turns
-it on.
+it on. The same applies to what you type to describe a remix or to look for
+stems. If you speak instead of typing, your browser's own speech recognition
+turns your voice into text and may send it to the browser maker; we never
+receive the audio.
 
 Taste memory controls — resetting it, hiding individual signals — are partly
 available today, and social taste matching stays off unless you turn it on.
@@ -284,17 +355,17 @@ we hold about someone below that age. Reports can be sent to
 
 ## Changes
 
-Changes are posted here with a new effective date. An operator must not make a
-change that legally requires direct notice until it has a channel capable of
-delivering that notice.
+Changes are posted here with a new effective date. When a change matters to you,
+we also tell you in your notices in the app, and by email if you have a
+confirmed address.
 
 ---
 
 ## Questions for legal review
 
 1. **The processor list is a promise this document has to keep.** It is written
-   as "will name each provider" because several providers are currently
-   staging-only or feature-gated. Publication must replace it with the real
+   by category, with the list on request, because several providers are
+   staging-only or feature-gated. Publication should replace it with the real
    list, verified against deployment configuration, with transfer mechanisms
    named. An inaccurate processor list is worse than none.
 2. **Legitimate-interest balancing.** Security, fraud and rights enforcement
@@ -320,3 +391,11 @@ delivering that notice.
 7. **Age.** `{{MINIMUM_AGE}}` has to agree with the terms of service, and the
    age at which someone can consent to data processing may differ from the age
    at which they can spend money.
+8. **Sign-in address after erasure.** Erasing an account removes our records.
+   The wallet provider's own record of the sign-in address is not removed
+   automatically. Until it is, the policy asks the person to write in.
+9. **Removed notice address.** Signing in with a code saves the address again
+   after the person removed it. The policy says so; whether that is acceptable,
+   or the removal should last, needs an answer.
+10. **Content reports.** They hold the reporter's name and email with no end
+   date. A period should be set.

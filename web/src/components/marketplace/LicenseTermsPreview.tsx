@@ -14,7 +14,7 @@ interface LicenseTermsData {
   purpose: string;
   summary: string;
   terms: TermRow[];
-  /** Template file name (will be on IPFS once deployed) */
+  /** Name of the full licence template */
   templateName: string;
 }
 
@@ -114,14 +114,13 @@ export function LicenseTermsPreview({ licenseType, compact }: LicenseTermsPrevie
             </blockquote>
           )}
 
-          <div className="license-terms__full-link" title="Full legal template stored on IPFS">
+          <div className="license-terms__full-link">
             <span className="license-terms__full-link-icon">📋</span>
             {data.templateName}.md
-            <span className="license-terms__ipfs-badge">IPFS</span>
           </div>
 
           <p className="license-terms__disclaimer">
-            ⚠️ Framework outline — full legal template will be linked to the License NFT covenant on IPFS.
+            ⚠️ Outline only: the full licence text is still being written.
           </p>
         </div>
       )}

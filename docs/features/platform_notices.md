@@ -156,8 +156,9 @@ job schedule) is tracked outside this repository; until it is done no email
 leaves a deployment, and the API reports `available: false`.
 
 A person can add an optional **contact address** (separate from the account
-email) to also receive notices by email. It is used only for platform notices
-and is double opt-in: nothing is sent until the person confirms it from a link
+email) to also receive notices by email. An address proved at sign-in with an
+email code is saved here already confirmed (see [Email sign-in](email_sign_in.md)).
+An address typed in Settings is double opt-in: nothing is sent until the person confirms it from a link
 mailed to the address (single use, 24 hours, replaced whenever the address
 changes). `terms` and `account` notices are **required** and are always
 emailed to a confirmed address; `policy`, `incident`, `moderation` and `refund`
@@ -321,7 +322,7 @@ address, separate from the account's own email. It reads and writes
 | State | What the person sees |
 | --- | --- |
 | Unavailable | A short note that email notices are not available on this deployment, and notices still arrive in the app. An address saved earlier can still be removed. |
-| None | The promise ("Used only for platform notices. Never for marketing."), an address field and **Send confirmation**. |
+| None | The promise ("For notices, receipts and support. Never for marketing."), an address field and **Send confirmation**. |
 | Pending | The address, "Check your inbox", **Resend confirmation**, **Change address** and **Remove**. |
 | Confirmed | The address, **Change address**, **Remove**, and a toggle per category. |
 | Disabled | Why sending stopped (bounce or complaint), and a form for a different address. |
@@ -363,8 +364,8 @@ Status: `implemented` for the four prompts below
 Revenue line: vision-neutral readiness infrastructure (ADR-BM-6). No fee,
 split, price or payout change.
 
-Email stays **optional**: Resonate is wallet-first, so no role is ever required
-to add one. Instead a small card offers it where it clearly helps
+New accounts normally start with an email address. For an account without one,
+such as a passkey account, adding it stays **optional**: a small card offers it where it clearly helps
 (`components/email/EmailPromptCard.tsx`, rules and words in `lib/emailPrompt.ts`).
 It is a dismissible card, never a modal or a gate.
 

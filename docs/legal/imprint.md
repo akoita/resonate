@@ -1,13 +1,13 @@
 ---
-title: "Imprint and contact"
+title: "Legal notice and contact"
 status: draft
 owner: "@akoita"
 issue: 1769
 ---
 
-# Imprint and contact
+# Legal notice and contact
 
-**Template — not any deployment's published imprint.** Whoever runs a Resonate
+**Template — not any deployment's published legal notice.** Whoever runs a Resonate
 instance is responsible for resolving these fields and having the result
 reviewed under the law that applies to that operator. Not legal advice. See
 [README](README.md).
@@ -29,8 +29,9 @@ Publication director: {{OPERATOR_PUBLICATION_DIRECTOR}}.
 
 Email: {{OPERATOR_CONTACT_EMAIL}}.
 
-For privacy requests, transaction or refund support, and legal notices, use the
-address above. Never send a private key, seed phrase, passkey, or password.
+For privacy requests, refunds and legal notices, use the address above. For help
+with the app, use [Contact support](/support). To report content, use the
+[report form](/report). Never send a private key, seed phrase, passkey, or password.
 
 ## Hosting
 

@@ -190,7 +190,7 @@ export const getStartedArticles: HelpArticle[] = [
       "Read who operates this Resonate instance, what you agree to, how your data is handled, and when an escrow pledge is refundable.",
     category: "account",
     audiences: ["everyone"],
-    keywords: ["terms", "privacy", "refund", "imprint", "contact", "legal", "data", "escrow", "pledge"],
+    keywords: ["terms", "privacy", "refund", "imprint", "legal notice", "contact", "legal", "data", "escrow", "pledge"],
     sections: [
       {
         id: "before-signing-up",
@@ -198,7 +198,7 @@ export const getStartedArticles: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The sign-up area links the Terms, Privacy Policy and Refund Policy. You can open every document without an account. The Imprint identifies and provides contact details for the operator of the instance you are using.",
+            text: "The sign-up area links the Terms, Privacy Policy and Refund Policy. You can open every document without an account. The Legal notice says who runs the instance you are using and how to reach them.",
           },
         ],
       },
@@ -214,7 +214,7 @@ export const getStartedArticles: HelpArticle[] = [
             kind: "callout",
             tone: "warning",
             title: "Some public records are permanent",
-            text: "Resonate cannot erase a confirmed public-blockchain transaction or guarantee deletion of content already published to IPFS. The Privacy Policy explains these limits before you publish or transact.",
+            text: "Resonate cannot erase a confirmed public-blockchain transaction. It stays public, with your wallet address. The Privacy Policy explains this limit before you publish or buy.",
           },
         ],
       },
@@ -229,7 +229,7 @@ export const getStartedArticles: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Claim it from the campaign with the wallet that pledged. Claiming never costs a fee.",
+              "Claim it from the campaign with the wallet that pledged. We never take a fee from a refund. The network may charge a small cost when we can't cover it for you.",
               "Not claimed yet? Resonate reminds you in your notifications when refunds open, after 7 days and after 30 days, with a link.",
             ],
           },
@@ -240,7 +240,7 @@ export const getStartedArticles: HelpArticle[] = [
       { label: "Terms of Service", href: "/terms", description: "The agreement for using this Resonate instance." },
       { label: "Privacy Policy", href: "/privacy", description: "Collection, retention, rights and permanent-data limits." },
       { label: "Refund Policy", href: "/refunds", description: "Refund conditions for pledges and other purchases." },
-      { label: "Imprint & contact", href: "/imprint", description: "Operator identity, hosting and contact details." },
+      { label: "Legal notice", href: "/imprint", description: "Operator identity, hosting and contact details." },
     ],
     related: ["getting-started", "settings-privacy", "download-your-data"],
   },
@@ -274,18 +274,19 @@ export const getStartedArticles: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Add an email address to get notices outside the app. It is optional, used only for platform notices, never for marketing or signing in. Every notice stays in the app either way.",
+            text: "If you sign in with an email code, notices already go to that address. If you sign in with a passkey, you can add one. It is never used for marketing, and every notice stays in the app either way.",
           },
           {
             kind: "list",
             items: [
-              "It links the address to your account, and so your wallet, in our records only: never shown publicly or put on-chain. Removing it deletes it.",
+              "It links the address to your account, and so your wallet, in our records only: never shown publicly or put on-chain.",
+              "Removing it here stops the emails and doesn't change how you sign in. Signing in with an email code adds it again.",
             ],
           },
           {
             kind: "steps",
             items: [
-              "Open Settings and choose Email notices.",
+              "To add or change it, open Settings and choose Email notices.",
               "Enter your address and choose Send confirmation.",
               "Open the link in the email we send. It works for 24 hours; if it expires, choose Resend confirmation.",
               "Once it is confirmed, choose which kinds of notice to receive by email.",
@@ -299,7 +300,7 @@ export const getStartedArticles: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Right after you create your account, Resonate offers once: Send confirmation link, or Skip for now. A small card may also offer it:",
+            text: "If your account has no address, Resonate offers once, right after you create it: Send confirmation link, or Skip for now. A small card may also offer it:",
           },
           {
             kind: "list",
@@ -321,7 +322,7 @@ export const getStartedArticles: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Nothing is emailed to an address until you confirm it. Changing the address means confirming the new one, and until you do, notices reach you in the app only. Remove the address in the same place at any time.",
+            text: "Nothing is emailed to an address until you confirm it; signing in with an emailed code counts as confirming. Changing the address means confirming the new one, and until you do, notices reach you in the app only. Remove the address in the same place at any time.",
           },
           {
             kind: "callout",
@@ -478,7 +479,7 @@ export const getStartedArticles: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "There is no in-app appeal yet. To contest a suspension or closure, contact support using the details on the Imprint & contact page, and quote the date in your notice.",
+            text: "There is no in-app appeal yet. To contest a suspension or closure, contact support using the details on the Legal notice page, and quote the date in your notice.",
           },
         ],
       },
@@ -508,7 +509,7 @@ export const getStartedArticles: HelpArticle[] = [
     ],
     appLinks: [
       { label: "Users (admins)", href: "/admin/users", description: "Find a person, open their record, and suspend, lift or close their account.", audience: "operator" },
-      { label: "Imprint & contact", href: "/imprint", description: "How to reach support to appeal." },
+      { label: "Legal notice", href: "/imprint", description: "How to reach support to appeal." },
     ],
     related: ["platform-notices", "download-your-data", "delete-your-account", "admin-users"],
   },
@@ -597,7 +598,7 @@ export const getStartedArticles: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Email addresses are not shown. Many accounts only have a placeholder; a confirmed contact address will be added separately.",
+              "Email addresses are not shown in the list. Only admins see a person's address, in their record.",
               "Possible duplicate means another account exists for the same wallet written with different capital letters. Those are being merged, so check both before acting on one.",
             ],
           },

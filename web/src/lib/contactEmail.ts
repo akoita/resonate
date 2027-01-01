@@ -14,7 +14,7 @@ import {
 /** The longest address the server accepts. */
 export const CONTACT_EMAIL_MAX_LENGTH = 254;
 
-export const CONTACT_EMAIL_PROMISE = "Used only for platform notices. Never for marketing.";
+export const CONTACT_EMAIL_PROMISE = "For notices, receipts and support. Never for marketing.";
 
 /** What each category covers, in the words a person would use. */
 export const EMAIL_CATEGORY_DESCRIPTIONS: Record<PlatformNoticeCategory, string> = {

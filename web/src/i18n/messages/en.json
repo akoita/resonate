@@ -124,7 +124,7 @@
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
       "refunds": "Refund Policy",
-      "imprint": "Imprint & Contact",
+      "imprint": "Legal Notice",
       "contactSupport": "Contact Support",
       "reportRespond": "Notices About Your Tracks",
       "report": "Report Content",
@@ -810,7 +810,7 @@
     "terms": "Terms",
     "privacy": "Privacy",
     "refunds": "Refunds",
-    "contact": "Contact",
+    "legalNotice": "Legal notice",
     "contactSupport": "Contact support",
     "report": "Report content"
   },
@@ -1824,7 +1824,7 @@
   },
   "InviteSignup": {
     "codeCheckFailed": "The code could not be checked. Please try again.",
-    "lead": "Resonate is open by invitation during the preview. Your account is protected by a passkey on this device: no password, nothing to install.",
+    "lead": "Resonate is open by invitation during the preview. There is no password to remember and nothing to install.",
     "checkCode": "Check code",
     "legal": "By creating an account, you agree to the <link>Terms</link> and acknowledge the <link2>Privacy Policy</link2> and <link3>Refund Policy</link3>.",
     "onList": "You’re on the waiting list",
@@ -5080,7 +5080,7 @@
       "emailNotices": {
         "label": "Email notices",
         "eyebrow": "Platform notices",
-        "description": "An optional address for notices from Resonate. Never marketing."
+        "description": "The address we send notices to. Never marketing."
       },
       "language": {
         "label": "Language",
@@ -5178,7 +5178,7 @@
     "getPaidLead": "Before anyone can earn money on Resonate, our payment provider checks who they are. Listeners who only listen never need this.",
     "notificationsLead": "Choose which dispute and marketplace events you want to hear about.",
     "signInLead": "What this account signs in with, when it was added and when it was last used.",
-    "emailLead": "Get important notices from Resonate by email as well as in the app: changes to the terms, incidents, and decisions about your account. Entirely optional.",
+    "emailLead": "Get important notices from Resonate by email as well as in the app: changes to the terms, incidents, and decisions about your account. You can change or remove the address at any time.",
     "helpLead": "Tips are remembered in this browser only; Resonate never records which ones you saw. The full User Guide is always in Help.",
     "troubleshooting": {
       "lead": "If sign-in or data looks wrong after an update, reset this browser's saved session and start fresh. This only clears local data on this device — your passkey is never deleted and still controls any account it created, and nothing on-chain is affected.",
@@ -5200,9 +5200,9 @@
       "title": "Delete your account and your data?",
       "permanent": "This is permanent. Once it runs it cannot be undone, and we cannot bring your account or your data back.",
       "wait": "Nothing happens for 30 days. Signing in at any point before then cancels the deletion — that is how you stop this if you change your mind, or if you did not ask for it.",
-      "stays": "Some things stay. We keep the records the law obliges us to keep. Entries written to the blockchain and files stored on IPFS live outside Resonate, are public by design, and stay where they are.",
+      "stays": "Some things stay. We keep the records the law obliges us to keep. Entries written to the blockchain live outside Resonate, are public by design, and stay where they are.",
       "music": "If you have released music, it stops streaming on Resonate. People who bought something from you keep it.",
-      "passkey": "Next, your passkey will ask you to sign — that is how we know this is really you."
+      "passkey": "Next, your account signs the request, so we know this is really you. If you use a passkey, your device asks for it."
     },
     "notScheduled": "Deletion not scheduled",
     "failedStart": "Something went wrong on our side before we could start. Nothing has changed. Please try again in a moment.",
@@ -5239,7 +5239,7 @@
     "waitingPasskey": "Waiting for your passkey...",
     "delete": "Delete my account",
     "deleteWait": "It does not happen straight away. We wait <strong>30 days</strong>, then delete. <strong2>Signing in at any point before then cancels it</strong2> — so a change of mind, or a request you did not make, costs you nothing more than signing in. After that it is permanent and cannot be undone.",
-    "deleteScope": "Deleting removes what Resonate keeps about you in our own systems, apart from the records we are legally obliged to keep. It does not cover files stored on IPFS or entries written to the blockchain: those live outside Resonate, are public by design, and stay where they are.",
+    "deleteScope": "Deleting removes what Resonate keeps about you in our own systems, apart from the records we are legally obliged to keep. It does not cover entries written to the blockchain: those live outside Resonate, are public by design, and stay where they are.",
     "deleteMusic": "If you have released music, it stops streaming on Resonate. People who bought something from you keep it — a purchase belongs to the person who made it, and deleting your account does not take it away from them.",
     "soon": "soon",
     "today": "today",
@@ -5805,7 +5805,7 @@
     "download": "Download my data",
     "wait": "This can take a minute if you have a lot of history. Your file will download on its own when it is ready.",
     "yours": "The file is yours to keep, read, or take anywhere else. It arrives as a .json file, which any text editor can open.",
-    "scope": "The file holds what Resonate keeps about you in our own systems. It does not include files stored on IPFS or entries written to the blockchain: those live outside Resonate, are public by design, and stay where they are. Where we keep our own copy or record of one of them, that copy is in your file."
+    "scope": "The file holds what Resonate keeps about you in our own systems. It does not include entries written to the blockchain: those live outside Resonate, are public by design, and stay where they are. Where we keep our own record of one of them, that record is in your file."
   },
   "EmailNotices": {
     "stopped": {
@@ -5826,7 +5826,7 @@
     },
     "removing": "Removing...",
     "remove": "Remove address",
-    "lead": "<strong>{CONTACT_EMAIL_PROMISE}</strong> Every notice also stays in the app, whether or not you add an address. Your account doesn't need one: adding it links the address to your account, and so to your wallet, in our records only. It is never shown publicly or put on-chain, and removing it deletes it.",
+    "lead": "<strong>{CONTACT_EMAIL_PROMISE}</strong> Every notice also stays in the app, with or without an address. If you sign in with an email code, we add that address here. It is linked to your account, and so to your wallet, in our records only: never public, never on-chain. Removing it here doesn't change how you sign in, and signing in with a code adds it again.",
     "sendConfirmation": "Send confirmation",
     "confirmHint": "We will email a link to confirm it. Nothing is sent to an address you have not confirmed.",
     "stoppedLine": "{reason} Notices still reach you in the app.",
@@ -6466,7 +6466,7 @@
     },
     "technical": {
       "title": "Technical details",
-      "body": "Your wallet is opened with your passkey, so there is no password or secret phrase to keep. You never need these details to use Resonate."
+      "body": "Your wallet opens when you sign in, so there is no password or secret phrase to keep. You never need these details to use Resonate."
     },
     "faucet": {
       "copyFailed": "Couldn't copy",
@@ -9093,7 +9093,7 @@
     "terms": "Terms",
     "privacy": "Privacy",
     "refunds": "Refunds",
-    "imprint": "Imprint & contact",
+    "imprint": "Legal notice",
     "report": "Report content"
   },
   "Flow": {

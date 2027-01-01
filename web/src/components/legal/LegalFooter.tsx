@@ -18,7 +18,7 @@ export function LegalFooter() {
         <Link href="/terms">{t("terms")}</Link>
         <Link href="/privacy">{t("privacy")}</Link>
         <Link href="/refunds">{t("refunds")}</Link>
-        <Link href="/imprint">{t("contact")}</Link>
+        <Link href="/imprint">{t("legalNotice")}</Link>
         <Link href="/support">{t("contactSupport")}</Link>
         <Link href="/report">{t("report")}</Link>
         <LanguageSelect />
