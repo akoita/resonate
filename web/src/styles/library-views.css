@@ -1,0 +1,539 @@
+/* Library tabs, grids, AI creations and hero rows.
+ * Part of globals.css, which sets the order. */
+
+/* Library tabs */
+.library-tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-4);
+  position: sticky;
+  top: 84px;
+  /* Balanced for the new header height */
+  background: rgba(28, 28, 28, 0.4);
+  backdrop-filter: blur(20px);
+  z-index: 105;
+  padding-bottom: var(--space-1);
+}
+
+.library-tab {
+  padding: var(--space-3) var(--space-4);
+  background: none;
+  border: none;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+  margin-bottom: -1px;
+}
+
+.library-tab:hover {
+  color: var(--color-text);
+}
+
+.library-tab.active {
+  color: var(--r-primary-soft);
+  border-bottom-color: var(--r-primary-soft);
+}
+
+/* Library grid view for Artists/Albums */
+.library-grid-view {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+.library-card {
+  padding: var(--space-4);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.library-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
+}
+
+.library-card-icon {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 64px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+}
+
+.library-card-artwork {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+
+.library-card-title {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: var(--space-1);
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text);
+}
+
+.library-card-meta {
+  font-size: 13px;
+  color: var(--color-muted);
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.library-card-count {
+  margin-top: var(--space-3);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--r-on-surface-variant);
+  font-weight: 600;
+}
+
+/* ---- AI Creations tab ---- */
+
+.ai-creation-card {
+  position: relative;
+}
+
+.ai-creation-icon {
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 48px;
+}
+
+.ai-creation-prompt {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+  min-height: 39px;
+}
+
+.ai-creation-actions {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  display: flex;
+  justify-content: center;
+}
+
+.ai-creation-play-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: var(--r-play);
+  color: var(--r-on-play);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s;
+}
+
+.ai-creation-play-btn:hover {
+  transform: scale(1.12);
+  box-shadow: none;
+}
+
+/* ---- AI Generation Detail Modal ---- */
+
+.ai-detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fade-in 0.2s ease;
+}
+
+.ai-detail-modal {
+  background: rgba(31, 31, 31, 0.95);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  max-width: 520px;
+  width: 90%;
+  max-height: 85vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  animation: scale-up 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes scale-up {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ai-detail-close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  background: none;
+  border: none;
+  color: var(--color-muted);
+  font-size: 18px;
+  cursor: pointer;
+  transition: color 0.15s;
+  padding: var(--space-1);
+}
+
+.ai-detail-close:hover {
+  color: var(--color-text);
+}
+
+.ai-detail-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: var(--space-5);
+  color: var(--r-on-surface);
+}
+
+.ai-detail-field {
+  margin-bottom: var(--space-4);
+}
+
+.ai-detail-label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
+
+.ai-detail-value {
+  font-size: 14px;
+  color: var(--color-text);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.ai-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  margin-bottom: var(--space-4);
+}
+
+.ai-detail-grid .ai-detail-field {
+  margin-bottom: 0;
+}
+
+.ai-detail-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ---- Analytics Strip (Create + Library) ---- */
+
+.create-analytics-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 10px 20px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.04),
+    rgba(255, 255, 255, 0.02)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  margin-top: 20px;
+  margin-bottom: 16px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.create-analytics-strip.ai-analytics-header {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.08);
+  margin-bottom: 20px;
+}
+
+.create-analytics-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 20px;
+}
+
+.create-analytics-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--r-on-surface-muted);
+  font-weight: 600;
+}
+
+.create-analytics-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
+  font-variant-numeric: tabular-nums;
+}
+
+.create-analytics-divider {
+  width: 1px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
+}
+
+/* Rate-limit color states */
+.rate-status.ok {
+  color: #4ade80;
+}
+.rate-status.low {
+  color: #fbbf24;
+}
+.rate-status.exhausted {
+  color: #f87171;
+}
+
+/* Detail view enhancements */
+.library-detail {
+  padding: var(--space-4) 0;
+}
+
+.library-detail-back {
+  margin-bottom: var(--space-6);
+}
+
+.detail-hero {
+  display: flex;
+  gap: var(--space-8);
+  align-items: flex-end;
+  margin-bottom: var(--space-8);
+  padding: var(--space-6);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  border-radius: var(--radius-xl);
+}
+
+.detail-hero-artwork {
+  width: 240px;
+  height: 240px;
+  flex-shrink: 0;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+
+.detail-hero-content {
+  flex: 1;
+}
+
+.detail-hero-label,
+.player-status-area {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-10);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.studio-label {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4em;
+  color: var(--r-on-surface-variant);
+  opacity: 0.9;
+  font-family: var(--font-mono);
+  margin-bottom: 0;
+  /* Reset for flex alignment */
+}
+
+.status-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow:
+    0 0 10px #10b981,
+    0 0 2px rgba(255, 255, 255, 0.8);
+  position: relative;
+}
+
+.status-led::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  animation: led-pulse 2s ease-in-out infinite;
+}
+
+@keyframes led-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.3;
+  }
+
+  50% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+.status-text {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  opacity: 0.9;
+}
+
+.detail-hero-title {
+  font-size: 48px;
+  font-weight: 800;
+  margin-bottom: var(--space-2);
+  line-height: 1.1;
+  color: var(--color-text);
+}
+
+.detail-hero-meta {
+  font-size: 16px;
+  color: var(--color-muted);
+}
+
+/* Playlist/album hero action row (#1419 follow-up): without an explicit rule
+   the primary "Play All" button and the inline-block share control aligned to
+   the text baseline, so they sat at different heights with awkward spacing.
+   A flex row centers them and gives a consistent gap. */
+.detail-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  flex-wrap: wrap;
+}
+
+/* Playlist/album detail hero — mobile. The base hero is a fixed 240px-artwork +
+   flex-content ROW with a 48px title and no wrapping, so on a phone the title,
+   "Play All", and share controls overflowed off the right edge (the tabs and
+   track rows already have mobile rules; this hero did not). Stack it vertically,
+   shrink + center the artwork, scale the title, and let the content take the
+   full width so nothing is clipped. Verified against the live page: no
+   horizontal overflow at 390px. */
+@media (max-width: 767px) {
+  .detail-hero {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    text-align: center;
+  }
+
+  .detail-hero-artwork {
+    width: 180px;
+    height: 180px;
+  }
+
+  .detail-hero-content {
+    flex: initial;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .detail-hero-title {
+    font-size: 32px;
+    word-break: break-word;
+  }
+
+  .detail-hero-actions {
+    justify-content: center;
+  }
+}
+
+/* Projects section in Artist view */
+.detail-section-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Detail view */
+.library-grid-view {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-6);
+  padding: var(--space-2) 0;
+}
+
+/* Detail view */
+.library-detail-title {
+  font-size: 32px;
+  font-weight: 800;
+  margin: var(--space-4) 0 var(--space-1);
+  color: var(--color-text);
+}
+
+.library-detail-meta {
+  color: var(--color-muted);
+  margin-bottom: var(--space-6);
+  font-size: 14px;
+}

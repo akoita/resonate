@@ -1,0 +1,805 @@
+/* Playlist side panel, folders and drag and drop.
+ * Part of globals.css, which sets the order. */
+
+/* ==========================================
+   GLOBAL PLAYLIST PANEL (Premium Studio Sidebar)
+   ========================================== */
+
+.app-shell {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  /* The built-in 404 page sets black text on the body in a light system theme. */
+  color: var(--color-text);
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  transition: margin-right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-shell.has-sidebar .app-main {
+  margin-right: 320px;
+}
+
+.global-playlist-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 320px;
+  background: rgba(24, 24, 24, 0.95);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0;
+  /* Clean pillar look */
+  box-shadow: -10px 0 40px rgba(0, 0, 0, 0.3);
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.global-playlist-panel.open {
+  transform: translateX(0);
+}
+
+.gpp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gpp-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+  opacity: 0.9;
+}
+
+.gpp-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.gpp-action-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.8);
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.gpp-action-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.gpp-close {
+  background: none;
+  border: none;
+  color: var(--r-on-surface-muted);
+  font-size: 1.4rem;
+  cursor: pointer;
+  padding: 0 0 0 0.5rem;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.gpp-close:hover {
+  color: #fff;
+}
+
+.gpp-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem;
+}
+
+.gpp-content::-webkit-scrollbar {
+  width: 5px;
+}
+
+.gpp-content::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.gpp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gpp-folder-group {
+  margin-bottom: 2px;
+}
+
+.gpp-folder-item,
+.gpp-item {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  gap: 0.6rem;
+}
+
+.gpp-folder-item {
+  color: rgba(255, 255, 255, 0.95);
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+.gpp-item {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.85rem;
+}
+
+.gpp-folder-item:hover,
+.gpp-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.gpp-item.nested {
+  margin-left: 1.25rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0 8px 8px 0;
+}
+
+.gpp-item.drag-over,
+.gpp-folder-item.drag-over {
+  background: rgba(var(--color-accent-rgb), 0.15) !important;
+  outline: 2px solid var(--color-accent);
+}
+
+.gpp-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  color: rgba(255, 255, 255, 0.25);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.gpp-chevron.rotated {
+  transform: rotate(90deg);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.gpp-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  color: var(--r-on-surface-variant);
+  opacity: 0.8;
+}
+
+.gpp-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Nested Tracks */
+.gpp-tracks-list {
+  margin-left: 1.25rem;
+  margin-top: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-left: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.gpp-track-item {
+  display: flex;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  gap: 0.6rem;
+  border-radius: 0 6px 6px 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.gpp-track-item.playing {
+  background: rgba(255, 255, 255, 0.05);
+  border-left: 3px solid var(--r-play);
+}
+
+.gpp-track-item.playing .gpp-track-name {
+  color: var(--r-play);
+}
+
+.gpp-track-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.gpp-track-item.dragging {
+  opacity: 0.4;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.gpp-track-drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.2);
+  cursor: grab;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.gpp-track-item:hover .gpp-track-drag-handle {
+  color: var(--r-on-surface-muted);
+}
+
+.gpp-track-drag-handle:active {
+  cursor: grabbing;
+}
+
+.gpp-track-item.empty {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.2);
+  font-style: italic;
+  padding: 0.5rem 1rem;
+}
+
+.gpp-track-info {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gpp-track-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gpp-track-artist {
+  font-size: 0.65rem;
+  color: var(--r-on-surface-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Playlist item actions (Play on hover) */
+.gpp-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transform: translateX(5px);
+  transition: all 0.2s ease;
+}
+
+.gpp-item:hover .gpp-item-actions {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.gpp-play-btn {
+  background: var(--r-play);
+  color: var(--r-on-play);
+  border: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: none;
+  transition: transform 0.2s;
+}
+
+.gpp-play-btn:hover {
+  transform: scale(1.15);
+}
+
+.gpp-play-btn svg {
+  margin-left: 1px;
+}
+
+.gpp-count {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.25);
+  font-variant-numeric: tabular-nums;
+  min-width: 1.2rem;
+  text-align: right;
+}
+
+/* Section headings: "Your playlists" and "Saved from others". */
+.gpp-section {
+  margin-top: 1rem;
+}
+
+.gpp-section-title {
+  margin: 0.25rem 0.75rem 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--r-on-surface-muted);
+}
+
+/* Playlist cover: the same mosaic the Library cards show, at row size. */
+.gpp-cover {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.gpp-cover .ng-playlist-thumb__badge {
+  display: none;
+}
+
+.gpp-cover .ng-playlist-thumb__monogram {
+  font-size: 18px;
+}
+
+.gpp-item:has(.gpp-cover) {
+  padding-block: 0.4rem;
+}
+
+.gpp-name-block {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.gpp-name-block .gpp-name {
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 600;
+}
+
+.gpp-meta {
+  font-size: 0.7rem;
+  color: var(--r-on-surface-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gpp-item.is-unavailable,
+.gpp-track-item.is-unavailable {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.gpp-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* Small track cover in an expanded playlist. */
+.gpp-track-cover {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.06);
+  background-image: var(--cover);
+  background-size: cover;
+  background-position: center;
+}
+
+.gpp-track-cover--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--r-on-surface-muted);
+}
+
+.gpp-track-item.playing .gpp-track-cover {
+  box-shadow: 0 0 0 1.5px var(--color-accent);
+}
+
+.gpp-track-item--saved {
+  padding-left: 1rem;
+}
+
+.gpp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: var(--r-on-surface-muted);
+  text-align: center;
+}
+
+.gpp-create-btn {
+  font-family: inherit;
+  margin-top: 1rem;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  border: none;
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.gpp-create-btn:hover {
+  transform: scale(1.05);
+}
+
+/* Topbar playlist button */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.topbar-playlist-btn {
+  display: flex;
+  color: var(--color-text);
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.topbar-playlist-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--r-primary-soft);
+}
+
+.topbar-playlist-btn.active {
+  background: var(--r-primary);
+  border-color: var(--r-primary-soft);
+}
+
+/* Draggable track row styling */
+.track-row[draggable="true"] {
+  cursor: grab;
+}
+
+.track-row[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+/* Track selection checkbox styles */
+.th-select,
+.track-select-cell {
+  width: 32px;
+  text-align: center;
+}
+
+.th-select input[type="checkbox"],
+.track-select-cell input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+/* Show checkboxes on hover or when tracks are selected */
+.track-table:hover .th-select input[type="checkbox"],
+.track-row:hover .track-select-cell input[type="checkbox"],
+.track-row.selected .track-select-cell input[type="checkbox"] {
+  opacity: 1;
+}
+
+/* Also show header checkbox when any track is selected */
+.track-table:has(.track-row.selected) .th-select input[type="checkbox"] {
+  opacity: 1;
+}
+
+.track-row.selected {
+  background: var(--r-selected) !important;
+}
+
+.track-row.selected:hover {
+  background: var(--r-selected) !important;
+}
+
+/* Draggable album artwork visual feedback */
+.header-artwork-container[draggable="true"]:hover {
+  transform: scale(1.02);
+  box-shadow: none;
+}
+
+.header-artwork-container:active {
+  cursor: grabbing;
+}
+
+/* Fix drag behavior for track rows */
+.track-table tbody tr {
+  cursor: pointer;
+}
+
+.track-table tbody tr:active {
+  cursor: grabbing;
+}
+
+/* Make sure draggable can be activated */
+.track-table {
+  -webkit-user-drag: element;
+}
+
+/* Visual feedback when starting drag */
+tr[draggable="true"]:hover {
+  outline: 1px dashed rgba(255, 255, 255, 0.15);
+  outline-offset: -1px;
+}
+
+/* Draggable album artwork styles */
+.draggable-album {
+  position: relative;
+  cursor: grab;
+}
+
+.draggable-album:active {
+  cursor: grabbing;
+}
+
+.draggable-album .drag-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.draggable-album:hover .drag-badge {
+  opacity: 1;
+}
+
+.playlists-header {
+  padding: 0 1rem 0.5rem;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--r-on-surface-muted);
+  font-weight: 600;
+}
+
+.playlists-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.playlist-drop-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 2px solid transparent;
+  margin: 0 0.5rem;
+  border-radius: 8px;
+}
+
+.playlist-drop-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.playlist-drop-item.drag-over {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.playlist-icon {
+  font-size: 0.9rem;
+}
+
+.playlist-name {
+  flex: 1;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.playlist-count {
+  font-size: 0.7rem;
+  color: var(--r-on-surface-muted);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 2px 6px;
+  border-radius: 10px;
+}
+
+/* Folder styles for sidebar */
+.folder-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.folder-name {
+  flex: 1;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 500;
+}
+
+.folder-count {
+  font-size: 0.7rem;
+  color: var(--r-on-surface-muted);
+}
+
+/* Nested playlists inside folders */
+.playlist-drop-item.nested {
+  padding-left: 2rem;
+}
+
+/* Split Sidebar Layout */
+.app-sidebar {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.sidebar-nav.primary {
+  flex-shrink: 0;
+}
+
+.sidebar-nav.secondary {
+  flex-shrink: 0;
+  margin-top: auto;
+  /* Push to bottom if there's space, though playlists flex-grow handles it */
+  padding-top: 0.5rem;
+}
+
+.nav-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.05);
+  margin: 0.5rem 1rem 0.5rem;
+}
+
+.empty-library-hint {
+  font-size: 0.75rem;
+  color: var(--r-on-surface-muted);
+  text-align: center;
+  padding: 1rem;
+  font-style: italic;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  margin: 0 1rem;
+}
+
+/* Ensure secondary items stay at bottom but don't squish too much */
+.sidebar-nav.secondary {
+  flex-shrink: 0;
+  margin-top: 0;
+  /* Flex grow handles spacing */
+  padding-bottom: 1rem;
+}
+
+/* Playlist Drag & Drop - Prevent Text Selection */
+.gpp-item,
+.gpp-folder-item {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* Prevent children from intercepting drag events when parent is highlighted */
+.gpp-item.drag-over * {
+  pointer-events: none;
+}
+
+/* Playlist Drag and Drop Indicators */
+.gpp-track-item.drag-before {
+  position: relative;
+}
+
+.gpp-track-item.drag-before::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--r-primary);
+  box-shadow: 0 0 8px var(--color-accent);
+  z-index: 10;
+}
+
+.gpp-track-item.drag-after {
+  position: relative;
+}
+
+.gpp-track-item.drag-after::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--r-primary);
+  box-shadow: 0 0 8px var(--color-accent);
+  z-index: 10;
+}
+
+.library-item.drag-before {
+  position: relative;
+}
+
+.library-item.drag-before::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--r-primary);
+  box-shadow: 0 0 8px var(--color-accent);
+  z-index: 10;
+}
+
+.library-item.drag-after {
+  position: relative;
+}
+
+.library-item.drag-after::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--r-primary);
+  box-shadow: 0 0 8px var(--color-accent);
+  z-index: 10;
+}

@@ -55,7 +55,7 @@ Playwright. They do not enable development login in a production server.
 ### Reduced motion
 
 When the operating system asks for reduced motion, a global rule at the end of
-`web/src/app/globals.css` makes every CSS animation play once, instantly, and
+`web/src/styles/app-notices.css` makes every CSS animation play once, instantly, and
 rest on its final frame (#2436). That stops every decorative loop (pulses,
 pings, shimmers, equalizers, spinners) and makes entrance animations instant
 without per-component rules. A loop whose final frame is not a sensible

@@ -85,7 +85,7 @@ idle-cost budget". In short:
 - always-on loops use long iterations, because each `animationiteration` event
   wakes the main thread;
 - pollers use `registerVisibleInterval` (`web/src/lib/visibleInterval.ts`);
-- `prefers-reduced-motion` is handled globally in `web/src/app/globals.css`.
+- `prefers-reduced-motion` is handled globally in `web/src/styles/app-notices.css`.
 
 `web/src/styles/animationBudget.test.ts` enforces the first rule in the unit
 suite. It scans every stylesheet and `<style jsx>` block for infinite
@@ -138,7 +138,7 @@ can see. `IdleAnimationGuard` (mounted in the root layout, logic in
 `web/src/lib/idleAnimationGuard.ts`) finds every element running an infinite
 animation, at start-up and through the bubbling `animationstart` event, and
 marks it `data-idle-paused` while an IntersectionObserver reports it out of
-view (96px margin) or the tab is hidden. One rule in `globals.css` maps the
+view (96px margin) or the tab is hidden. One rule in `app-notices.css` maps the
 attribute to `animation-play-state: paused` for the element and its
 pseudo-elements. It uses an attribute, not `Animation.pause()`, so a
 component's own CSS pause (the player marquee) keeps working once the mark is

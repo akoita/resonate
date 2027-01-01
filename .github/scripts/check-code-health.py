@@ -34,7 +34,6 @@ LONG_FILES = {
     "backend/src/scripts/scene_scout_acceptance.ts": 2100,
     "backend/src/tests/catalog.integration.spec.ts": 3200,
     "backend/src/tests/shows.service.integration.spec.ts": 2400,
-    "web/src/app/globals.css": 14200,
     "web/src/app/release/[id]/page.tsx": 4900,
     "web/src/components/agent/AgentSessionPanel.test.tsx": 2500,
     "web/src/components/remix/RemixCreatePanel.tsx": 2100,

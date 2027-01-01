@@ -1,0 +1,555 @@
+/* Reset, buttons, focus rings and small shared helpers.
+ * Part of globals.css, which sets the order. */
+
+/*
+ * Base responsive layer (#557).
+ * Keeps the viewport sane across phone / tablet / desktop so individual
+ * pages don't each have to re-solve horizontal overflow, media sizing,
+ * and touch-target minimums.
+ */
+html,
+body {
+  /* `clip` (vs `hidden`) doesn't create a new scroll container and
+   * doesn't break `position: sticky` on descendants. */
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 12000;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  font-weight: 700;
+  transform: translateY(-200%);
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+/* Touch-friendly defaults on pointer-coarse devices.
+ * Enforces the 44px minimum interactive-target rule from #557 without
+ * forcing desktop buttons to become oversized. */
+@media (pointer: coarse) {
+  button,
+  .btn,
+  [role="button"],
+  a.sidebar-link,
+  .topbar-playlist-btn,
+  .hamburger-btn,
+  .gpp-action-btn {
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+.player-bar-mixer-popover {
+  position: absolute;
+  bottom: 100px;
+  right: 20px;
+  width: 400px;
+  z-index: 2000;
+  animation: fade-in-up 0.3s ease-out;
+}
+
+.player-btn-side.active {
+  color: var(--r-primary-soft);
+  filter: none;
+}
+
+:root {
+  /*
+   * Studio / glass vocabulary aligned with the Obsidian Frequency aesthetic.
+   */
+  --studio-bg: var(--r-canvas);
+  --studio-surface: var(--r-chrome-glass);
+  --studio-surface-raised: var(--r-chrome-hover);
+  --studio-border: var(--r-chrome-border);
+  --studio-border-glow: rgba(255, 255, 255, 0.22);
+
+  --accent-glow: radial-gradient(
+    circle at center,
+    var(--r-primary) 0%,
+    transparent 70%
+  );
+  --glass-blur: blur(32px);
+  --glass-saturate: saturate(140%);
+}
+
+/* Release-page ambient mesh (#2436). The gradients live on a pre-painted
+ * layer that drifts with a composited transform; animating background-position
+ * repainted the full viewport every frame. The blobs (3–6% alpha) now drift
+ * together rather than each on its own path — the same slow wander, without
+ * the repaint. The layer is oversized so the drift never exposes an edge, and
+ * gradient sizes/positions use viewport units so they match the old 200%
+ * background on a viewport-sized box (layers at 0%, 50% and 100%). */
+@keyframes mesh-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(-3.3vw, -16.7vh, 0);
+  }
+}
+
+.mesh-gradient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background-color: var(--r-canvas);
+  pointer-events: none;
+}
+
+.mesh-gradient-bg::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -10vw;
+  width: 120vw;
+  height: 120vh;
+  background: none;
+  background-size: 200vw 200vh;
+  background-position:
+    10vw 0,
+    -40vw 0,
+    -90vw 0;
+  animation: mesh-drift 30s ease infinite;
+}
+
+.fade-in-up {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fade-in-up 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes fade-in-up {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.glass-panel {
+  background: var(--studio-surface);
+  backdrop-filter: var(--glass-blur) var(--glass-saturate);
+  border: 1px solid var(--studio-border);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-panel:hover {
+  background: var(--studio-surface-raised);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+
+.text-gradient {
+  color: var(--r-on-surface);
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.shimmer-mask {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer-mask::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.05),
+    transparent
+  );
+  animation: shimmer 2s infinite;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+/* Default headline face — every page's h1..h4 that doesn't set its own
+ * `font-family` now picks up Space Grotesk (Stitch display face). Pages
+ * that explicitly set their own font (e.g. logo marks, stylized
+ * one-offs) remain untouched because inline / local rules still win. */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Global focus-ring for inputs and interactive elements — design.md
+ * §Components → Input fields: "focus state should glow with the primary
+ * purple." Surfaces that already define their own focus state still win;
+ * this is the default for everyone else. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  border-color: var(--r-primary-soft);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.13);
+}
+
+/* `.kicker` utility — design.md §Typography kicker role. Drop this
+ * class on any nav label, section kicker, button label, or category
+ * chip that needs the wide-tracked uppercase Space Grotesk treatment.
+ * The matching `.ng-kicker` remains scoped to the `.home-ng` surface; this
+ * globally-available version lets the sidebar + other surfaces adopt it
+ * without touching .home-ng. */
+.kicker {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/*
+ * Button primitives — aligned with design.md §Components → Buttons.
+ *   Primary: solid --ds-primary fill on --ds-on-primary text, 14px radius,
+ *            translateY(-1px) on hover, subtle primary-tinted shadow.
+ *   Ghost:   6% white fill, 16% white border, 12px backdrop blur.
+ * The Button.tsx wrapper composes these; raw `.ui-btn-*` classes also
+ * work standalone for places that don't import the React primitive.
+ */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: transform 0.2s ease, filter 0.2s ease, background 0.2s ease,
+    box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ui-btn:focus-visible {
+  outline: 2px solid var(--r-focus);
+  outline-offset: 2px;
+}
+
+.ui-btn:disabled,
+.ui-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ui-btn-primary {
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  box-shadow: none;
+}
+
+.ui-btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: none;
+}
+
+.ui-btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(0);
+}
+
+/* Collection headers swap Play for Pause or Resume while that collection
+ * plays; a shared minimum width keeps the buttons beside it from shifting. */
+.collection-play-btn {
+  min-inline-size: 8rem;
+}
+
+/* Play is sound, so it takes the one accent. */
+.ui-btn-primary.collection-play-btn {
+  background: var(--r-play);
+  color: var(--r-on-play);
+}
+
+/* Ghost = glass secondary per design.md: 6% white fill, 16% white border,
+ * backdrop-blur 12px. */
+.ui-btn-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  backdrop-filter: blur(12px);
+}
+
+.ui-btn-ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+/*
+ * A button nobody styled still belongs to the app. Without this a bare
+ * <button> is drawn by the browser: a white box with black text on the dark
+ * canvas. The selector matches buttons with no class and no inline style: a
+ * button that styles itself inline is left exactly as it was, and a button in
+ * a styled-jsx file carries that file's scope class, so it is styled there. :where() keeps it at zero
+ * specificity, so any rule that styles a button still wins. It sets no
+ * display or font size, which callers already rely on. New buttons should
+ * still use <Button> or a class of their own: this is the floor, not the look.
+ */
+:where(button:not([class]):not([style])) {
+  appearance: none;
+  padding: 4px 11px;
+  border: 1px solid var(--r-outline);
+  border-radius: 999px;
+  background: var(--r-surface-high);
+  color: var(--r-on-surface);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+:where(button:not([class]):not([style])):hover:not(:disabled) {
+  background: var(--r-surface-highest);
+  border-color: var(--r-on-surface-muted);
+}
+
+:where(button:not([class]):not([style])):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* These groups style their buttons but leave the padding to the browser, and
+ * their sizes were tuned around it: they keep it. */
+:where(
+  .analytics-window-switch,
+  .artist-community-message__actions,
+  .crates-chip,
+  .library-selection-bar__queue,
+  .show-detail__operator-grid,
+  .shows-create__gallery-actions,
+  .shows-create__panel,
+  .shows-create__submit,
+  .topbar-history
+) :where(button:not([class])) {
+  padding: 1px 6px;
+}
+
+/* The same for groups that leave the corners to the browser. */
+:where(
+  .artist-community-message__actions,
+  .cohort-tile__title,
+  .library-selection-bar__queue,
+  .sidebar-item-actions
+) :where(button:not([class])) {
+  border-radius: 0;
+}
+
+/* Release page: the owner chooses between their tools and what listeners see. */
+.release-view-switch {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-block-end: 12px;
+  padding: 2px;
+  border: 1px solid var(--r-outline);
+  border-radius: 999px;
+  background: var(--r-surface-lowest);
+}
+
+.release-view-switch button {
+  min-height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--r-on-surface-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.release-view-switch button:hover {
+  color: var(--r-on-surface);
+}
+
+.release-view-switch button[aria-pressed="true"] {
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+}
+
+.release-view-note {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--r-on-surface-variant);
+}
+
+/* The small round pencil beside something its owner can edit in place. */
+.inline-edit-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 26px;
+  block-size: 26px;
+  padding: 0;
+  border: 1px solid var(--r-outline);
+  border-radius: 50%;
+  background: var(--r-surface-high);
+  color: var(--r-on-surface-variant);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.inline-edit-btn:hover:not(:disabled) {
+  background: var(--r-surface-highest);
+  border-color: var(--r-on-surface-muted);
+  color: var(--r-on-surface);
+}
+
+/* A touch target is 44px: the circle stays 26px and its hit area grows. */
+@media (pointer: coarse) {
+  .inline-edit-btn {
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  .inline-edit-btn::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+  }
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/*
+ * Universal reset lives in the lowest cascade layer (#1150). Unlayered, it
+ * outranked every rule inside @layer — including all Tailwind margin/padding
+ * utilities, which silently computed to 0 app-wide. Inside `reset` it still
+ * zeroes UA defaults but yields to layered utilities and to any plain-CSS
+ * rule (those are unlayered and always win over layers).
+ */
+@layer reset {
+  * {
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+  }
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ui-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+.ui-card-title {
+  font-weight: 600;
+  margin-bottom: var(--space-3);
+}
+
+.ui-input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.ui-tabs {
+  display: flex;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ui-tab {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.ui-tab-active {
+  background: var(--color-surface);
+}

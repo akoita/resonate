@@ -1,0 +1,436 @@
+/* Import and Settings pages, taste memory.
+ * Part of globals.css, which sets the order. */
+
+/* Import page styles */
+.import-grid {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--r-primary-soft);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.import-preview-card {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.import-label {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.text-accent {
+  color: var(--r-on-surface-variant);
+}
+
+.import-file-title {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.import-progress-bar {
+  width: 100%;
+  height: 4px;
+  background: var(--color-border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: var(--space-2);
+}
+
+.import-progress-fill {
+  height: 100%;
+  background: var(--r-primary);
+  transition: width 0.2s ease-out;
+}
+
+.import-option-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* Settings page styles */
+.settings-grid {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.settings-section {
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.settings-section:last-child {
+  border-bottom: none;
+}
+
+.settings-section-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.settings-section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.settings-source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.settings-source-info {
+  padding: var(--space-3) var(--space-4);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.settings-source-path {
+  font-weight: 500;
+  font-size: 15px;
+}
+
+.settings-source-empty {
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+.settings-source-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.settings-source-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings-source-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.settings-source-item .settings-source-info {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.settings-source-item-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.settings-scan-progress {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-md);
+}
+
+.settings-scan-file {
+  font-size: 12px;
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: var(--space-1);
+}
+
+.settings-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.settings-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+}
+
+.taste-memory-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.taste-memory-stat,
+.taste-memory-danger,
+.taste-memory-editor,
+.taste-memory-toggle {
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.035);
+  border-radius: var(--radius-md);
+}
+
+.taste-memory-stat {
+  min-height: 78px;
+  padding: var(--space-3);
+}
+
+.taste-memory-stat span,
+.taste-memory-field span {
+  display: block;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.taste-memory-stat strong {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.taste-memory-lanes {
+  margin-top: var(--space-5);
+}
+
+.taste-memory-lanes h4 {
+  margin: 0 0 var(--space-2);
+}
+
+.taste-memory-lanes p {
+  margin: var(--space-2) 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.taste-memory-lane-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.taste-memory-lane {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-4);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.taste-memory-lane strong {
+  font-size: 14px;
+}
+
+.taste-memory-lane button {
+  margin-top: auto;
+}
+
+.taste-memory-controls {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.taste-memory-toggle {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  cursor: pointer;
+}
+
+.taste-memory-toggle input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: 0 0 auto;
+  accent-color: var(--color-accent);
+}
+
+.taste-memory-toggle span {
+  display: grid;
+  gap: 4px;
+}
+
+.taste-memory-toggle strong {
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.taste-memory-toggle small,
+.taste-memory-danger p,
+.taste-memory-signal-list span,
+.taste-memory-empty {
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.taste-memory-row,
+.taste-memory-editor,
+.taste-memory-danger {
+  margin-top: var(--space-4);
+}
+
+.taste-memory-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.taste-memory-field select,
+.taste-memory-field input,
+.taste-memory-field textarea,
+.taste-memory-editor select,
+.taste-memory-editor input {
+  min-height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  background: rgba(24, 24, 24, 0.75);
+  color: var(--color-text);
+  padding: 0 var(--space-3);
+}
+
+.taste-memory-field textarea {
+  min-height: 84px;
+  padding-top: var(--space-2);
+  resize: vertical;
+}
+
+/* Taste edits: "Tell us what you want more or less of" (#1961). */
+.taste-edit {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.035);
+  border-radius: var(--radius-md);
+}
+
+.taste-drift {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.035);
+  border-radius: var(--radius-md);
+}
+
+.taste-edit-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.taste-edit-hint,
+.taste-edit-footnote,
+.taste-edit-empty,
+.taste-edit-preview-title,
+.taste-edit-row small,
+.taste-memory-declared {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.taste-edit-actions,
+.taste-edit-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.taste-edit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.taste-edit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.taste-edit-row-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.taste-edit-row-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.taste-edit-row-label input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: var(--color-accent);
+}
+
+.taste-edit-row-unmapped .taste-edit-row-label {
+  color: var(--color-muted);
+  cursor: default;
+}

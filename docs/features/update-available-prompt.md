@@ -60,4 +60,4 @@ revision, so an old client polling `/api/version` gets the new id and prompts.
 - `web/src/app/api/version/route.ts` — `GET /api/version` (no-store)
 - `web/src/hooks/useUpdateAvailable.ts` — polling hook
 - `web/src/components/system/UpdateAvailablePrompt.tsx` — the snackbar (mounted in `web/src/app/layout.tsx`)
-- `.update-prompt` styles in `web/src/app/globals.css`
+- `.update-prompt` styles in `web/src/styles/app-notices.css`
