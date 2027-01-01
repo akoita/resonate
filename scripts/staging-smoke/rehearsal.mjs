@@ -130,9 +130,19 @@ async function rawFetch(url, init, stepName) {
   }
 }
 
+const ctx = {};
+
+async function withdrawRelease(stepName) {
+  await fetchJson(`${API_BASE}/catalog/me/releases/${ctx.upload.releaseId}/withdraw`, {
+    method: "POST",
+    headers: authHeaders(ctx.artist.token),
+    body: JSON.stringify({ reason: `Staging rehearsal ${RUN_ID}` }),
+  }, stepName);
+  ctx.withdrawn = true;
+}
+
 async function main() {
   const operatorKey = req("SMOKE_WALLET_PRIVATE_KEY");
-  const ctx = {};
 
   ctx.operator = await step("operator sign-in", async () => {
     const op = await signIn(operatorKey, { role: "operator" }, "operator sign-in");
@@ -222,7 +232,9 @@ async function main() {
 
   await step("visitor reads the release", async () => {
     const release = await fetchJson(`${API_BASE}/catalog/releases/${ctx.upload.releaseId}`, {}, "visitor reads the release");
-    const text = JSON.stringify(release);
+    // Encrypted stems keep their location by design (public_stem_uri.ts): the
+    // bytes there are ciphertext, and the purchase flow needs it.
+    const text = JSON.stringify(release, (_, value) => (value?.isEncrypted === true ? { ...value, uri: undefined } : value));
     if (/storage\.googleapis\.com|gs:\/\//.test(text)) throw new Error("public release JSON exposes a storage address");
     return release.status;
   });
@@ -320,11 +332,7 @@ async function main() {
       }, "cleanup").then(() => notes.push("report rejected"), (err) => notes.push(`report left open (${err.message})`));
     }
     if (!KEEP_RELEASE) {
-      await fetchJson(`${API_BASE}/catalog/me/releases/${ctx.upload.releaseId}/withdraw`, {
-        method: "POST",
-        headers: authHeaders(ctx.artist.token),
-        body: JSON.stringify({ reason: `Staging rehearsal ${RUN_ID}` }),
-      }, "cleanup");
+      await withdrawRelease("cleanup");
       notes.push("release withdrawn");
     }
     return notes.join(", ");
@@ -341,7 +349,11 @@ function writeSummary(ok) {
   }
 }
 
-main().then(() => writeSummary(true), (err) => {
+main().then(() => writeSummary(true), async (err) => {
+  // The artist's key lives only in this run, so nobody can withdraw later.
+  if (ctx.upload && !ctx.withdrawn && !KEEP_RELEASE) {
+    await step("withdraw after a failure", () => withdrawRelease("withdraw after a failure")).catch(() => {});
+  }
   writeSummary(false);
   failAndExit(err);
 });
