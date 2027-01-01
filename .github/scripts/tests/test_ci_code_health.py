@@ -1,4 +1,4 @@
-"""The code health check finds unused files and files past their size limit."""
+"""The code health check finds unused files, files past their size limit and import loops."""
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -42,6 +42,15 @@ class CodeHealthTests(unittest.TestCase):
         self.assertEqual(health.size_problems(self.root, files, {"web/src/a.ts": health.MAX_LINES + 100}), [])
         self.assertIn("Remove it from LONG_FILES", health.size_problems(self.root, ["web/src/b.ts"], {"web/src/b.ts": 3000})[0])
         self.assertIn("does not exist", health.size_problems(self.root, [], {"web/src/gone.ts": 3000})[0])
+
+    def test_a_loop_counts_only_when_the_files_load_each_other(self):
+        self.write("web/src/a.ts", 'import {\n  one,\n  type Two,\n} from "./b";\n')
+        self.write("web/src/b.ts", 'export * from "@/c";\n')
+        self.write("web/src/c.ts", 'import "./a";\n')
+        self.write("web/src/d.ts", 'import type { E } from "./e";\nimport { type F } from "./e";\nconst later = () => import("./e");\n')
+        self.write("web/src/e.ts", 'import { d } from "./d";\nexport const path = "./d";\n')
+        loops = health.import_loops(self.root, health.source_files(self.root))
+        self.assertEqual(loops, [["web/src/a.ts", "web/src/b.ts", "web/src/c.ts", "web/src/a.ts"]])
 
     def test_the_repository_passes(self):
         self.assertEqual(health.main(), 0)
