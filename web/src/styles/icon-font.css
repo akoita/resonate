@@ -1,0 +1,18 @@
+/*
+ * Material Symbols Outlined (Apache License 2.0), cut down to the icons we use
+ * (#1491) and served from our own site, so a visitor's IP address does not go
+ * to Google.
+ *
+ * Icons are ligatures: a name missing from the font shows as a word ("play_arrow").
+ * When you add or drop an `.ms-icon`, edit this sorted list, then run
+ * `npm run icons:font`. src/lib/iconFontSubset.test.ts checks the list.
+ *
+ * icon_names: add,album,arrow_forward,auto_awesome,campaign,check,chevron_left,chevron_right,close,cloud_done,error,expand_more,folder,forum,graphic_eq,group,hourglass_top,insights,library_add,library_add_check,library_music,location_on,lock,mic,person_add,person_search,play_arrow,playlist_add,progress_activity,public,queue_music,redeem,rocket_launch,search,search_off,table_rows,tune,upload_file,visibility_off,workspace_premium
+ */
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("./fonts/material-symbols-subset.woff2") format("woff2");
+}

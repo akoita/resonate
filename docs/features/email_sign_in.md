@@ -72,7 +72,8 @@ An account opened with an emailed code uses that address for required notices
   takes the address from the answer.
 - It only fills an empty slot. An address the person set, changed or removed a
   bounce from is left alone, and an address confirmed on another account stays
-  there (#2881).
+  there (#2881). An address the person removed stays removed: `User.contactEmailRemovedAt`
+  records the choice until they set an address themselves.
 - Optional categories start off; the person turns them on in Settings → Email
   notices, and can remove the address there.
 - An account that existed before this gets its address at its next email

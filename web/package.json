@@ -13,6 +13,7 @@
     "start": "next start",
     "lint": "eslint",
     "brand:assets": "node scripts/brand-assets.mjs",
+    "icons:font": "node scripts/update-icon-font.mjs",
     "perf:home": "node scripts/measure-home-performance.mjs",
     "perf:idle": "node scripts/measure-idle-cost.mjs",
     "perf:load": "node scripts/measure-load-cost.mjs",

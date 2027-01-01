@@ -5867,7 +5867,7 @@
     },
     "removing": "Retrait…",
     "remove": "Retirer l’adresse",
-    "lead": "<strong>{CONTACT_EMAIL_PROMISE}</strong> Chaque avis reste aussi dans l’application, avec ou sans adresse. Si vous vous connectez avec un code reçu par e-mail, nous ajoutons cette adresse ici. Elle est reliée à votre compte, et donc à votre portefeuille, dans nos registres seulement : jamais publique, jamais sur la blockchain. La retirer ici ne change pas votre façon de vous connecter, et une nouvelle connexion par code l’ajoute à nouveau.",
+    "lead": "<strong>{CONTACT_EMAIL_PROMISE}</strong> Chaque avis reste aussi dans l’application, avec ou sans adresse. Si vous vous connectez avec un code reçu par e-mail, nous ajoutons cette adresse ici. Elle est reliée à votre compte, et donc à votre portefeuille, dans nos registres seulement : jamais publique, jamais sur la blockchain. La retirer ici arrête les e-mails et ne change pas votre façon de vous connecter. Elle reste retirée tant que vous n’ajoutez pas d’adresse.",
     "sendConfirmation": "Envoyer la confirmation",
     "confirmHint": "Nous enverrons un lien pour la confirmer. Rien n’est envoyé à une adresse non confirmée.",
     "stoppedLine": "{reason} Les avis vous parviennent toujours dans l’application.",

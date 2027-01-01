@@ -153,6 +153,9 @@ model User {
   confirmationSendCount       Int       @default(0)
   confirmationWindowStartedAt DateTime?
   lastConfirmationSentAt      DateTime?
+  // When the person removed their notice address. Signing in does not add one
+  // back while this is set; setting an address clears it. Cleared on erasure.
+  contactEmailRemovedAt       DateTime?
 
   @@index([lastActiveAt])
   @@index([lastSignInAt])

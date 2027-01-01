@@ -128,6 +128,7 @@ async function seed(person: Seed) {
       confirmationSendCount: 3,
       confirmationWindowStartedAt: new Date("2026-10-01T00:00:00.000Z"),
       lastConfirmationSentAt: new Date("2026-10-01T01:00:00.000Z"),
+      contactEmailRemovedAt: new Date("2026-10-01T02:00:00.000Z"),
     },
   });
   // #2169: the optional notice-email address and its delivery log.
@@ -1182,6 +1183,7 @@ describe("PersonalDataErasureService integration", () => {
       confirmationSendCount: 0,
       confirmationWindowStartedAt: null,
       lastConfirmationSentAt: null,
+      contactEmailRemovedAt: null,
     });
     expect(await prisma.user.findUnique({ where: { id: USER_B } })).toMatchObject({ confirmationSendCount: 3 });
   });
