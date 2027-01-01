@@ -37,7 +37,7 @@ export const LICENSE_PLAIN_TERMS = {
   personal:
     "For your own listening and private use. You may not publish, share or monetize anything made with the stem.",
   remix:
-    "Use the stem in a remix, mashup or new composition and publish it. Credit the original artist; the original is not re-released unmodified, and an ongoing royalty goes to the artist.",
+    "Use the stem in a remix, mashup or new composition and publish it on Resonate, with credit to the original artist. Releasing it elsewhere, selling it and publishing the stem on its own are not included.",
   commercial:
     "Use the stem in monetized content such as ads, films, podcasts, live shows and branded content, with credit as agreed.",
 } as const;

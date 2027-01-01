@@ -80,7 +80,7 @@ test.describe("Crate Digger (#1963)", () => {
 
     // License grants and the honest "no standard terms" text.
     await neon.getByText(/^License options/).click();
-    await expect(neon.getByText("Use in derivative works, publish remixes")).toBeVisible();
+    await expect(neon.getByText("Make remixes and publish them on Resonate")).toBeVisible();
     await expect(neon.getByText("Includes personal rights").first()).toBeVisible();
     const glass = lineFor("track-glass-harbour");
     await glass.getByText(/^License options/).click();
@@ -388,7 +388,7 @@ test.describe("Crate quote (#1964)", () => {
     await expect(neon.getByText("$0.50", { exact: true }).first()).toBeVisible();
     await expect(neon.getByText("Artist side $0.45")).toBeVisible();
     await expect(neon.getByText(/Platform fee \$0\.05/)).toBeVisible();
-    await expect(neon.getByText("Stream & collect — personal listening")).toBeVisible();
+    await expect(neon.getByText("Private listening and practice, with the file")).toBeVisible();
     await expect(neon.getByLabel("License for Neon Drift")).toHaveValue("personal");
 
     // A sold-out stem and an unavailable track say why, in plain words.
@@ -437,7 +437,7 @@ test.describe("Crate quote (#1964)", () => {
       stemTypes: ["vocals"],
     });
     await expect(panel(page).getByLabel("Quote total").getByText("$3.50", { exact: true })).toBeVisible();
-    await expect(quoteLine(page, "track-neon-drift").getByText("Use in derivative works, publish remixes")).toBeVisible();
+    await expect(quoteLine(page, "track-neon-drift").getByText("Make remixes and publish them on Resonate")).toBeVisible();
 
     // One more stem on another line.
     await quoteLine(page, "track-glass-harbour").getByLabel("Drums").click();

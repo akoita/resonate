@@ -46,7 +46,7 @@ export function quoteLine(
     rights: {
       licenseType: "remix",
       standardTerms: true,
-      grants: ["Use in derivative works, publish remixes", "Includes personal rights"],
+      grants: ["Make remixes and publish them on Resonate", "Includes personal rights"],
     },
     items,
     ...overrides,

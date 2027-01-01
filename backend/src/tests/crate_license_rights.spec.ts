@@ -25,9 +25,9 @@ function facts(overrides: Partial<CrateCandidateFacts> = {}): CrateCandidateFact
 
 describe("CRATE_LICENSE_RIGHTS", () => {
   it("uses the buy flow's wording for the three standard tiers", () => {
-    expect(CRATE_LICENSE_RIGHTS.personal).toEqual(["Stream & collect — personal listening"]);
+    expect(CRATE_LICENSE_RIGHTS.personal).toEqual(["Private listening and practice, with the file"]);
     expect(CRATE_LICENSE_RIGHTS.remix).toEqual([
-      "Use in derivative works, publish remixes",
+      "Make remixes and publish them on Resonate",
       "Includes personal rights",
     ]);
     expect(CRATE_LICENSE_RIGHTS.commercial).toEqual([

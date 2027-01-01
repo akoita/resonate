@@ -23,9 +23,9 @@ export type CrateStandardLicenseType = (typeof CRATE_STANDARD_LICENSE_TYPES)[num
 /** What each standard tier grants, in the buy flow's wording. */
 export const CRATE_LICENSE_RIGHTS: Readonly<Record<CrateStandardLicenseType, readonly string[]>> =
   Object.freeze({
-    personal: Object.freeze(["Stream & collect — personal listening"]),
+    personal: Object.freeze(["Private listening and practice, with the file"]),
     remix: Object.freeze([
-      "Use in derivative works, publish remixes",
+      "Make remixes and publish them on Resonate",
       "Includes personal rights",
     ]),
     commercial: Object.freeze([

@@ -2595,13 +2595,54 @@
   "Licensing": {
     "title": "Licences",
     "personal": "Personnelle",
-    "personalBody": "Écouter et collectionner, pour un usage personnel uniquement. Non transférable, non commerciale.",
+    "personalBody": "Gardez le stem officiel de l’artiste pour l’écouter et vous exercer en privé. Pas de publication.",
     "remix": "Remix",
-    "remixBody": "À utiliser dans des œuvres dérivées ; publiez des remix en citant l’artiste. Distribution non commerciale autorisée.",
+    "remixBody": "Créez des remix et publiez-les sur Resonate, en citant l’artiste. Ni sortie ailleurs, ni vente.",
     "includesPersonal": "✓ Comprend les droits personnels",
     "business": "Usage professionnel",
     "businessBody": "Publicités, films, marques, produits et autres usages professionnels n’ont pas de prix fixe.",
-    "businessHow": "Sur demande : utilisez « Demander à l’artiste » au moment de choisir une licence."
+    "businessHow": "Sur demande : utilisez « Demander à l’artiste » au moment de choisir une licence.",
+    "terms": {
+      "view": "Voir les conditions de la licence",
+      "hide": "Masquer les conditions de la licence",
+      "note": "Ces conditions et les <terms>conditions d’utilisation</terms> forment votre licence.",
+      "rows": {
+        "get": "Vous recevez",
+        "may": "Vous pouvez",
+        "mayNot": "Vous ne pouvez pas",
+        "credit": "Mention de l’artiste",
+        "duration": "Durée",
+        "transfer": "Transmission",
+        "payment": "Paiement"
+      },
+      "personal": {
+        "get": "Le stem officiel de l’artiste, sous forme de fichier à télécharger.",
+        "may": "L’écouter, l’étudier et vous exercer avec, en privé, partout dans le monde.",
+        "mayNot": "Publier, partager ou vendre le stem, ou ce que vous en tirez.",
+        "credit": "Pas nécessaire pour un usage privé.",
+        "duration": "Sans date de fin.",
+        "transfer": "Elle reste liée à votre compte. Vous ne pouvez ni la revendre ni l’accorder à d’autres.",
+        "payment": "Un seul paiement. Rien d’autre à payer ensuite."
+      },
+      "remix": {
+        "get": "Le stem dans Remix Studio, avec la licence personnelle. Un stem officiel est aussi fourni en fichier. Une partie que nous avons séparée du mix ne l’est pas.",
+        "may": "Créer en privé des remix, des mashups et de nouvelles compositions avec ce stem, et les publier sur Resonate. Certains artistes approuvent d’abord les remix faits avec l’aide de l’IA.",
+        "mayNot": "Sortir un remix en dehors de Resonate, le vendre, l’utiliser dans des publicités, des films ou d’autres projets professionnels, ni publier le stem seul.",
+        "credit": "Obligatoire. Resonate affiche le morceau et l’artiste d’origine sur votre remix.",
+        "duration": "Sans date de fin. Un remix publié est suspendu si l’artiste n’autorise plus les remix, ou si l’original est retiré.",
+        "transfer": "Elle reste liée à votre compte. Vous ne pouvez ni la revendre ni l’accorder à d’autres.",
+        "payment": "Un seul paiement. Aucune redevance ensuite."
+      },
+      "commercial": {
+        "get": "La licence remix, avec le droit d’exporter. Cette licence n’est plus vendue ; les personnes qui l’ont achetée la gardent.",
+        "may": "Exporter et vendre votre remix, et utiliser le stem dans des contenus payants : publicités, films, podcasts, spectacles.",
+        "mayNot": "Ressortir le stem seul.",
+        "credit": "Obligatoire, comme convenu avec l’artiste.",
+        "duration": "Comme indiqué lors de l’achat.",
+        "transfer": "Elle reste liée à votre compte. Vous ne pouvez ni la revendre ni l’accorder à d’autres.",
+        "payment": "Comme indiqué lors de l’achat."
+      }
+    }
   },
   "OfficialStems": {
     "change": "Changer",
@@ -7304,11 +7345,11 @@
     "licenseType": {
       "personal": {
         "label": "Personnelle (NFT)",
-        "desc": "Écouter et collectionner : écoute personnelle"
+        "desc": "Écoute et pratique en privé, avec le fichier"
       },
       "remix": {
         "label": "Licence remix",
-        "desc": "Utilisation dans des œuvres dérivées, publication de remix",
+        "desc": "Créez des remix et publiez-les sur Resonate",
         "includes": "Inclut les droits personnels"
       },
       "commercial": {
@@ -7622,7 +7663,7 @@
     "report": "Signaler ce stem",
     "tiers": {
       "label": "{tier, select, personal {Personnelle} remix {Remix} commercial {Commerciale} other {{tier}}}",
-      "description": "{tier, select, personal {Écouter et collectionner : écoute personnelle} remix {Œuvres dérivées · donne accès à Remix Studio} commercial {Publicités, films, produits, contenus monétisés} other {{tier}}}",
+      "description": "{tier, select, personal {Écoute et pratique en privé, avec le fichier} remix {Remix sur Resonate · donne accès à Remix Studio} commercial {Publicités, films, produits, contenus monétisés} other {{tier}}}",
       "buyAria": "Acheter la licence {tier, select, personal {personnelle} remix {remix} commercial {commerciale} other {}}",
       "buy": "Acheter la licence {tier, select, personal {personnelle} remix {remix} commercial {commerciale} other {}}",
       "title": "Niveaux de licence",

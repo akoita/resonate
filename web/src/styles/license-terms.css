@@ -85,16 +85,6 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.license-terms__purpose {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.55);
-  margin-bottom: 14px;
-  line-height: 1.6;
-  font-style: italic;
-  padding-left: 12px;
-  border-left: 2px solid rgba(var(--r-neutral-rgb), 0.2);
-}
-
 /* ---- Terms Table ---- */
 
 .license-terms__table {
@@ -123,13 +113,11 @@
 
 .license-terms__term {
   padding: 8px 12px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--r-on-surface-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  vertical-align: middle;
+  vertical-align: top;
+  text-align: left;
   width: 110px;
   background: rgba(255, 255, 255, 0.01);
   border-right: 1px solid rgba(255, 255, 255, 0.03);
@@ -141,51 +129,18 @@
   font-weight: 500;
   color: rgba(255, 255, 255, 0.8);
   line-height: 1.4;
-  vertical-align: middle;
+  vertical-align: top;
 }
 
-/* ---- Summary Clause ---- */
+/* ---- Closing note ---- */
 
-.license-terms__summary {
-  margin: 0 0 14px;
-  padding: 12px 16px;
-  border-left: 3px solid rgba(var(--color-accent-rgb), 0.35);
-  background: rgba(var(--color-accent-rgb), 0.04);
-  border-radius: 0 10px 10px 0;
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.6);
-  line-height: 1.7;
-  font-style: italic;
-}
-
-/* ---- Full License Link ---- */
-
-.license-terms__full-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 11px;
-  font-weight: 500;
-  font-family: 'SF Mono', 'Fira Code', monospace;
-  margin-bottom: 10px;
-}
-
-.license-terms__full-link-icon {
+.license-terms__note {
+  margin: 0;
   font-size: 12px;
+  line-height: 1.5;
+  color: var(--r-on-surface-muted);
 }
 
-/* ---- Disclaimer ---- */
-
-.license-terms__disclaimer {
-  font-size: 10px;
-  color: rgba(251, 191, 36, 0.6);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.license-terms__note a {
+  color: var(--r-primary-soft);
 }

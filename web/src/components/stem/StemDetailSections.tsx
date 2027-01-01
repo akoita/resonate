@@ -257,7 +257,7 @@ export function buildTierRows(input: {
     {
       tier: "personal" as const,
       label: "Personal",
-      description: "Stream & collect — personal listening",
+      description: "Private listening and practice, with the file",
       priceUsd: input.pricing?.basePlayPriceUsd ?? null,
     },
     {

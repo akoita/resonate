@@ -62,6 +62,7 @@ import {
 import "../../styles/license-terms.css";
 import { signedInWithAddedPasskey } from "../../lib/addedPasskey";
 import { EMAIL_QUICK_CHECKOUT_MESSAGE, signedInWithEmail } from "../../lib/hostedKernelAccount";
+import { useKnownText } from "../../i18n/CatalogProvider";
 import type { Translator } from "../../i18n/translator";
 import { BusinessUseByRequest } from "../licensing/BusinessUseByRequest";
 
@@ -215,6 +216,7 @@ export function BuyModal({
   onSuccess,
 }: BuyModalProps) {
   const t = useTranslations("Buy");
+  const say = useKnownText();
   const [amount, setAmount] = useState(1n);
   const [selectedLicense, setSelectedLicense] = useState<LicenseType>(licenseType);
   const [paymentMethod, setPaymentMethod] = useState<BuyPaymentMethod>("onchain");
@@ -757,12 +759,12 @@ export function BuyModal({
               {stemSource && (
                 <p>
                   <StemSourceBadge source={stemSource} separationModel={separationModel} />{" "}
-                  {STEM_SOURCE_DESCRIPTIONS[stemSource]}
+                  {say(STEM_SOURCE_DESCRIPTIONS[stemSource])}
                 </p>
               )}
               <p>
                 <strong>{t("licenseLine", { license: selectedLicense })}</strong>{" "}
-                {LICENSE_PLAIN_TERMS[selectedLicense]}
+                {say(LICENSE_PLAIN_TERMS[selectedLicense])}
               </p>
               {stemSource === "separated" && (
                 <p data-testid="buy-modal-no-file">{t("separatedNoFile")}</p>
@@ -770,7 +772,7 @@ export function BuyModal({
             </div>
 
             {/* License Terms Preview */}
-            <LicenseTermsPreview licenseType={selectedLicense} compact />
+            <LicenseTermsPreview licenseType={selectedLicense} />
 
             {/* Price Breakdown */}
             {activePaymentMethod === "onchain" && quote && !quoteLoading && (
