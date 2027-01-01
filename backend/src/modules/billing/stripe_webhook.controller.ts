@@ -3,6 +3,7 @@ import { Throttle } from "@nestjs/throttler";
 import { minutes } from "../shared/rate_limits";
 import { StripeWebhookService } from "./stripe_webhook.service";
 import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
+import type { MaybeSignedInRequest, WithHttp } from "../auth/request_user";
 
 /**
  * Stripe's webhook endpoint (#2407). Public (Stripe sends no session) but
@@ -20,7 +21,7 @@ export class StripeWebhookController {
   @Post("webhook")
   @HttpCode(200)
   @Throttle({ default: { limit: 300, ttl: minutes(1) } })
-  async webhook(@Req() req: any) {
+  async webhook(@Req() req: WithHttp<MaybeSignedInRequest>) {
     if (!this.webhooks.isAvailable()) {
       throw new ServiceUnavailableException({ code: "billing_unavailable", message: "Billing is not configured" });
     }

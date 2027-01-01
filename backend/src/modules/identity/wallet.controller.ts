@@ -23,6 +23,7 @@ import { WalletService } from "./wallet.service";
 import { AdminAudit, auditBody, auditNumber, auditRef } from "../admin_audit/admin_audit.interceptor";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
+import type { SignedInRequest, WithHttp } from "../auth/request_user";
 
 @Controller("wallet")
 export class WalletController {
@@ -58,7 +59,7 @@ export class WalletController {
   @RequireSurface("wallet")
   @Post("fund")
   @UseGuards(AuthGuard("jwt"))
-  async fund(@Req() req: any, @Body() body: FundWalletDto) {
+  async fund(@Req() req: SignedInRequest, @Body() body: FundWalletDto) {
     const asAdmin = this.assertOwnWalletOrAdmin(req, body?.userId);
     const result = await this.walletService.fundWallet(body);
     if (asAdmin) await this.recordAdminWalletChange(req, body.userId, "fund");
@@ -69,7 +70,7 @@ export class WalletController {
   @Post("budget")
   @UseGuards(AuthGuard("jwt"))
   async setBudget(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Body() body: SetWalletBudgetDto,
   ) {
     const asAdmin = this.assertOwnWalletOrAdmin(req, body?.userId);
@@ -98,13 +99,13 @@ export class WalletController {
 
   @Post("aa/enable")
   @UseGuards(AuthGuard("jwt"))
-  enableSmartAccount(@Req() req: any) {
+  enableSmartAccount(@Req() req: SignedInRequest) {
     return this.walletService.setProvider({ userId: req.user.userId, provider: "erc4337" });
   }
 
   @Post("aa/refresh")
   @UseGuards(AuthGuard("jwt"))
-  refreshSmartAccount(@Req() req: any) {
+  refreshSmartAccount(@Req() req: SignedInRequest) {
     return this.walletService.refreshWallet({ userId: req.user.userId, provider: "erc4337" });
   }
 
@@ -121,8 +122,8 @@ export class WalletController {
   @Get("paymaster")
   @UseGuards(AuthGuard("jwt"))
   @Roles("admin")
-  getPaymasterStatus(@Req() req: any) {
-    return this.walletService.getPaymasterStatus(req.query?.userId);
+  getPaymasterStatus(@Req() req: WithHttp<SignedInRequest>) {
+    return this.walletService.getPaymasterStatus(req.query?.userId as string | undefined);
   }
 
   @Post("paymaster/reset")
@@ -136,7 +137,7 @@ export class WalletController {
 
   @Get(":userId")
   @UseGuards(AuthGuard("jwt"))
-  get(@Req() req: any, @Param("userId") userId: string) {
+  get(@Req() req: SignedInRequest, @Param("userId") userId: string) {
     // Wallet reads return the caller's own wallet; admins may read any
     // existing wallet. The id may be the user id or the wallet address.
     return this.walletService.getWalletForCaller(req.user, userId);

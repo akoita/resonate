@@ -33,6 +33,7 @@ import { RequireSurface } from "../product_surfaces/product_surface.guard";
 import { PunchlineClipService } from "./punchline-clip.service";
 import { CLIP_CACHE_CONTROL } from "./punchline-clip-delivery";
 import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
+import type { MaybeSignedInRequest, SignedInRequest } from "../auth/request_user";
 
 /** A paid collect: generous for a person retrying, tight for a script (each call may verify a signature on-chain). */
 const SMART_ACCOUNT_COLLECT_RATE_LIMIT = { limit: 10, ttl: minutes(1) } as const;
@@ -80,7 +81,7 @@ export class PunchlineController {
   @UseGuards(AuthGuard("jwt"))
   @Post("drops")
   createDraft(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Body() body: CreateDropDto,
   ) {
     return this.dropService.createDraft(req.user.userId, {
@@ -94,7 +95,7 @@ export class PunchlineController {
   @UseGuards(AuthGuard("jwt"))
   @Patch("drops/:dropId")
   updateDraft(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("dropId") dropId: string,
     @Body() body: { title?: string | null; description?: string | null },
   ) {
@@ -108,7 +109,7 @@ export class PunchlineController {
   @UseGuards(AuthGuard("jwt"))
   @Post("drops/:dropId/moments")
   addMoment(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("dropId") dropId: string,
     @Body()
     body: {
@@ -136,7 +137,7 @@ export class PunchlineController {
   @UseGuards(AuthGuard("jwt"))
   @Patch("drops/:dropId/moments/:momentId")
   updateMoment(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("dropId") dropId: string,
     @Param("momentId") momentId: string,
     @Body()
@@ -165,7 +166,7 @@ export class PunchlineController {
   @UseGuards(AuthGuard("jwt"))
   @Delete("drops/:dropId/moments/:momentId")
   removeMoment(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("dropId") dropId: string,
     @Param("momentId") momentId: string,
   ) {
@@ -175,7 +176,7 @@ export class PunchlineController {
   /** Publish a draft: re-run the gate, extract each clip, persist, emit event. */
   @UseGuards(AuthGuard("jwt"))
   @Post("drops/:dropId/publish")
-  publish(@Req() req: any, @Param("dropId") dropId: string) {
+  publish(@Req() req: SignedInRequest, @Param("dropId") dropId: string) {
     return this.dropService.publish(req.user.userId, dropId);
   }
 
@@ -187,7 +188,7 @@ export class PunchlineController {
    */
   @UseGuards(AuthGuard("jwt"))
   @Get("me/track-drops")
-  listMyTrackDrops(@Req() req: any, @Query("trackId") trackId?: string) {
+  listMyTrackDrops(@Req() req: SignedInRequest, @Query("trackId") trackId?: string) {
     if (!trackId) {
       throw new BadRequestException("trackId query parameter is required");
     }
@@ -205,7 +206,7 @@ export class PunchlineController {
   @UseGuards(AuthGuard("jwt"))
   @Put("drops/:dropId/unlock")
   setDropUnlock(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("dropId") dropId: string,
     @Body() body: SetDropUnlockInput,
   ) {
@@ -221,7 +222,7 @@ export class PunchlineController {
   @Throttle({ default: SUGGESTED_RANGES_RATE_LIMIT })
   @Get("drops/:dropId/suggested-ranges")
   suggestRanges(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("dropId") dropId: string,
     @Query("sourceLayer") sourceLayer?: string,
   ) {
@@ -231,7 +232,7 @@ export class PunchlineController {
   /** Remove the drop's set bonus (owner + draft only). */
   @UseGuards(AuthGuard("jwt"))
   @Delete("drops/:dropId/unlock")
-  removeDropUnlock(@Req() req: any, @Param("dropId") dropId: string) {
+  removeDropUnlock(@Req() req: SignedInRequest, @Param("dropId") dropId: string) {
     return this.unlockService.removeDropUnlock(req.user.userId, dropId);
   }
 
@@ -242,7 +243,7 @@ export class PunchlineController {
    */
   @UseGuards(AuthGuard("jwt"))
   @Get("me/drops/:dropId/metrics")
-  getDropMetrics(@Req() req: any, @Param("dropId") dropId: string) {
+  getDropMetrics(@Req() req: SignedInRequest, @Param("dropId") dropId: string) {
     return this.metricsService.getDropMetrics(req.user.userId, dropId);
   }
 
@@ -252,14 +253,14 @@ export class PunchlineController {
    */
   @UseGuards(AuthGuard("jwt"))
   @Get("me/drops/:dropId/holders")
-  getDropHolders(@Req() req: any, @Param("dropId") dropId: string) {
+  getDropHolders(@Req() req: SignedInRequest, @Param("dropId") dropId: string) {
     return this.metricsService.getDropHolders(req.user.userId, dropId);
   }
 
   /** The caller's granted set rewards, revealed — collector reward state. */
   @UseGuards(AuthGuard("jwt"))
   @Get("me/unlocks")
-  listMyUnlocks(@Req() req: any) {
+  listMyUnlocks(@Req() req: SignedInRequest) {
     return this.unlockService.listMyUnlocks(req.user.userId);
   }
 
@@ -276,7 +277,7 @@ export class PunchlineController {
   @UseGuards(AuthGuard("jwt"))
   @Post("moments/:momentId/collect")
   collectMoment(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("momentId") momentId: string,
     @Body() body?: { collectorWallet?: string | null },
   ) {
@@ -288,7 +289,7 @@ export class PunchlineController {
   /** Whether the caller has earned a reserved free moment (#3144). */
   @UseGuards(AuthGuard("jwt"))
   @Get("moments/:momentId/claim-status")
-  getClaimStatus(@Req() req: any, @Param("momentId") momentId: string) {
+  getClaimStatus(@Req() req: SignedInRequest, @Param("momentId") momentId: string) {
     return this.collectService.getClaimStatus(req.user.userId, momentId);
   }
 
@@ -314,7 +315,7 @@ export class PunchlineController {
   @Throttle({ default: SMART_ACCOUNT_COLLECT_RATE_LIMIT })
   @Post("moments/:momentId/collect/smart-account")
   collectMomentWithSmartAccount(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("momentId") momentId: string,
     @Body() body: SmartAccountCollectDto,
   ) {
@@ -324,7 +325,7 @@ export class PunchlineController {
   /** The caller's owned collectibles — the inventory read (#485/#487). */
   @UseGuards(AuthGuard("jwt"))
   @Get("me/collectibles")
-  listMyCollectibles(@Req() req: any) {
+  listMyCollectibles(@Req() req: SignedInRequest) {
     return this.collectService.listMyCollectibles(req.user.userId);
   }
 
@@ -410,7 +411,7 @@ export class PunchlineController {
    */
   @UseGuards(OptionalJwtAuthGuard)
   @Get("drops/:dropId")
-  getDrop(@Req() req: any, @Param("dropId") dropId: string) {
+  getDrop(@Req() req: MaybeSignedInRequest, @Param("dropId") dropId: string) {
     return this.dropService.getDropDetail(dropId, req.user?.userId);
   }
 
@@ -423,7 +424,7 @@ export class PunchlineController {
   @SkipCatalogScope()
   @Get("moments/:momentId/clip")
   async getMomentClip(
-    @Req() req: any,
+    @Req() req: MaybeSignedInRequest,
     @Param("momentId") momentId: string,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -440,7 +441,7 @@ export class PunchlineController {
   @UseGuards(AuthGuard("jwt"))
   @Get("unlocks/:unlockId/clip")
   async getUnlockClip(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("unlockId") unlockId: string,
     @Res({ passthrough: true }) res: Response,
   ) {

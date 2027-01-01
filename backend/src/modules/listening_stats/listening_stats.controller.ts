@@ -6,6 +6,7 @@ import {
   type ListeningStatsWindow,
 } from "./listening_stats.aggregate";
 import { ListeningStatsService } from "./listening_stats.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 function parseWindow(raw: unknown): ListeningStatsWindow {
   if (raw === undefined || raw === "") return DEFAULT_LISTENING_STATS_WINDOW;
@@ -26,7 +27,7 @@ export class ListeningStatsController {
 
   @Get()
   @UseGuards(AuthGuard("jwt"))
-  getStats(@Req() req: any, @Query("days") days?: string) {
+  getStats(@Req() req: SignedInRequest, @Query("days") days?: string) {
     return this.stats.getStats(req.user.userId, { windowDays: parseWindow(days) });
   }
 }

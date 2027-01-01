@@ -6,6 +6,7 @@ import { StartSubscriptionCheckoutDto } from "./billing.dto";
 import { BillingService } from "./billing.service";
 import { SubmitWithdrawalDto } from "./contract_withdrawal.dto";
 import { ContractWithdrawalService } from "./contract_withdrawal.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * The signed-in person's Artist Pro subscription (#2407). Checkout and the
@@ -21,20 +22,20 @@ export class BillingController {
   ) {}
 
   @Get("subscription")
-  state(@Req() req: any) {
+  state(@Req() req: SignedInRequest) {
     return this.billing.getState(req.user.userId);
   }
 
   @Post("subscription/checkout")
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: minutes(1) } })
-  checkout(@Req() req: any, @Body() body: StartSubscriptionCheckoutDto) {
+  checkout(@Req() req: SignedInRequest, @Body() body: StartSubscriptionCheckoutDto) {
     return this.billing.startCheckout(req.user.userId, body);
   }
 
   /** #2594: what can be withdrawn from now, the form labels and past withdrawals. */
   @Get("withdrawals")
-  withdrawalState(@Req() req: any) {
+  withdrawalState(@Req() req: SignedInRequest) {
     return this.withdrawals.getState(req.user.userId);
   }
 
@@ -42,14 +43,14 @@ export class BillingController {
   @Post("withdrawals")
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: minutes(1) } })
-  withdraw(@Req() req: any, @Body() body: SubmitWithdrawalDto) {
+  withdraw(@Req() req: SignedInRequest, @Body() body: SubmitWithdrawalDto) {
     return this.withdrawals.withdraw(req.user.userId, body);
   }
 
   @Post("portal")
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: minutes(1) } })
-  portal(@Req() req: any) {
+  portal(@Req() req: SignedInRequest) {
     return this.billing.openPortal(req.user.userId);
   }
 }

@@ -5,6 +5,7 @@ import { seconds } from "../shared/rate_limits";
 import { EventBus } from "../shared/event_bus";
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
 import { SignupFaucetService } from "./signup_faucet.service";
+import type { SignedInRequest } from "./request_user";
 
 /**
  * Welcome test money for newcomers (staging only: the faucet refuses any
@@ -21,13 +22,13 @@ export class WelcomeFundsController {
   ) {}
 
   @Get()
-  status(@Req() req: any) {
+  status(@Req() req: SignedInRequest) {
     return this.faucet.getWelcomeFundsStatus(req.user.userId);
   }
 
   @Post()
   @Throttle({ default: { limit: 3, ttl: seconds(60) } })
-  async claim(@Req() req: any) {
+  async claim(@Req() req: SignedInRequest) {
     const result = await this.faucet.claimWelcomeFunds(req.user.userId);
     if (result.status === "sent") {
       this.eventBus.publish({

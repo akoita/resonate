@@ -4,6 +4,7 @@ import { Roles } from "../auth/roles.decorator";
 import { AdminAudit, auditBody, auditCode, auditNumber, auditRef, auditResult } from "../admin_audit/admin_audit.interceptor";
 import { CreateInvitationDto } from "./invitations.dto";
 import { InvitationsService } from "./invitations.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Operator side of invitation-only registration (#2662): create, list and
@@ -33,7 +34,7 @@ export class AdminInvitationsController {
       expiresInDays: auditNumber(auditBody(c).expiresInDays),
     },
   }))
-  create(@Request() req: any, @Body() body: CreateInvitationDto) {
+  create(@Request() req: SignedInRequest, @Body() body: CreateInvitationDto) {
     return this.invitations.create(req.user.userId, body);
   }
 
@@ -59,7 +60,7 @@ export class AdminInvitationsController {
   @AdminAudit("waitlist.entry_invited", (c) => ({
     detail: { entryId: auditRef(c.params.id), invitationId: auditRef(auditResult(c).id) },
   }))
-  invite(@Request() req: any, @Param("id") id: string) {
+  invite(@Request() req: SignedInRequest, @Param("id") id: string) {
     return this.invitations.inviteWaitlistEntry(req.user.userId, id);
   }
 

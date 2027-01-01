@@ -7,6 +7,7 @@ import { RolesGuard } from "../auth/roles.guard";
 import { EntitlementGrantsService } from "./entitlement_grants.service";
 import { CreateEntitlementGrantDto, ListEntitlementGrantsQueryDto } from "./entitlements.dto";
 import { ENTITLEMENT_GRANT_PLANS, ENTITLEMENT_GRANT_SOURCES } from "./entitlements.policy";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Admin grants of the `pro` plan (#2406, `docs/rfc/artist-pro.md` §4): for
@@ -46,7 +47,7 @@ export class AdminEntitlementGrantsController {
       },
     };
   })
-  create(@Req() req: any, @Body() dto: CreateEntitlementGrantDto) {
+  create(@Req() req: SignedInRequest, @Body() dto: CreateEntitlementGrantDto) {
     return this.grants.create(req.user.userId, dto);
   }
 
@@ -62,7 +63,7 @@ export class AdminEntitlementGrantsController {
       detail: { grantId: auditRef(c.params.id), plan: auditCode(grant.plan, ENTITLEMENT_GRANT_PLANS) },
     };
   })
-  revoke(@Req() req: any, @Param("id") id: string) {
+  revoke(@Req() req: SignedInRequest, @Param("id") id: string) {
     return this.grants.revoke(req.user.userId, id);
   }
 }

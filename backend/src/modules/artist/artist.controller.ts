@@ -32,6 +32,7 @@ import { ArtistService } from "./artist.service";
 import { ArtistEnrichmentService } from "./artist-enrichment.service";
 import { InvitationsService } from "../invitations/invitations.service";
 import { AdminAudit, auditBody, auditCode, auditRef } from "../admin_audit/admin_audit.interceptor";
+import type { SignedInRequest } from "../auth/request_user";
 
 const ARTIST_ENRICHMENT_THROTTLE = {
     default: {
@@ -68,7 +69,7 @@ export class ArtistController {
 
     @UseGuards(AuthGuard("jwt"))
     @Get("me")
-    async getMe(@Request() req: any) {
+    async getMe(@Request() req: SignedInRequest) {
         return ownerView(await this.artistService.getProfile(req.user.userId));
     }
 
@@ -86,20 +87,20 @@ export class ArtistController {
 
     @UseGuards(AuthGuard("jwt"))
     @Get("claims/me")
-    getMyClaims(@Request() req: any) {
+    getMyClaims(@Request() req: SignedInRequest) {
         return this.artistService.getMyClaims(req.user.userId);
     }
 
     @UseGuards(AuthGuard("jwt"))
     @Get(":id/settings")
-    getSettings(@Request() req: any, @Param("id") id: string) {
+    getSettings(@Request() req: SignedInRequest, @Param("id") id: string) {
         return this.artistService.getSettings(req.user.userId, id);
     }
 
     @UseGuards(AuthGuard("jwt"))
     @Patch(":id/settings")
     updateSettings(
-        @Request() req: any,
+        @Request() req: SignedInRequest,
         @Param("id") id: string,
         @Body() body: { remixConsent?: unknown; uploadsFor?: unknown },
     ) {
@@ -109,7 +110,7 @@ export class ArtistController {
     @UseGuards(AuthGuard("jwt"))
     @Patch(":id")
     async updateProfile(
-        @Request() req: any,
+        @Request() req: SignedInRequest,
         @Param("id") id: string,
         @Body()
         body: {
@@ -129,7 +130,7 @@ export class ArtistController {
     @Post(":id/image")
     @UseInterceptors(FileInterceptor("image", { limits: { fileSize: getArtworkMaxBytes(), files: 1 } }))
     async uploadImage(
-        @Request() req: any,
+        @Request() req: SignedInRequest,
         @Param("id") id: string,
         @UploadedFile() image?: Express.Multer.File,
     ) {
@@ -148,7 +149,7 @@ export class ArtistController {
     @Throttle(ARTIST_ENRICHMENT_THROTTLE)
     @UseGuards(AuthGuard("jwt"))
     @Get(":id/enrichment/candidates")
-    async getEnrichmentCandidates(@Request() req: any, @Param("id") id: string) {
+    async getEnrichmentCandidates(@Request() req: SignedInRequest, @Param("id") id: string) {
         const artist = await this.artistService.authorizeProfileEdit(req.user.userId, id);
         return this.requireArtistEnrichmentService().findCandidates(artist.displayName);
     }
@@ -158,7 +159,7 @@ export class ArtistController {
     @HttpCode(HttpStatus.OK)
     @Post(":id/enrichment/suggestions")
     async getEnrichmentSuggestions(
-        @Request() req: any,
+        @Request() req: SignedInRequest,
         @Param("id") id: string,
         @Body() body: { candidateId?: unknown },
     ) {
@@ -194,7 +195,7 @@ export class ArtistController {
     @UseGuards(AuthGuard("jwt"))
     @Post(":id/claims")
     submitClaim(
-        @Request() req: any,
+        @Request() req: SignedInRequest,
         @Param("id") id: string,
         @Body() body: { evidence?: unknown },
     ) {
@@ -203,7 +204,7 @@ export class ArtistController {
 
     @UseGuards(AuthGuard("jwt"))
     @Get(":id/claims/me")
-    getMyClaim(@Request() req: any, @Param("id") id: string) {
+    getMyClaim(@Request() req: SignedInRequest, @Param("id") id: string) {
         return this.artistService.getMyClaim(req.user.userId, id);
     }
 
@@ -211,7 +212,7 @@ export class ArtistController {
     @Roles("admin", "operator")
     @Get("claims/pending")
     @AdminAudit("artist_claims.viewed")
-    listPendingClaims(@Request() req: any) {
+    listPendingClaims(@Request() req: SignedInRequest) {
         return this.artistService.listPendingClaims(req.user.role);
     }
 
@@ -220,7 +221,7 @@ export class ArtistController {
     @Patch("claims/:claimId")
     @AdminAudit("artist_claim.reviewed", (c) => ({ detail: { claimId: auditRef(c.params.claimId), decision: auditCode(auditBody(c).decision, ["approve", "reject", "revoke"] as const) } }))
     reviewClaim(
-        @Request() req: any,
+        @Request() req: SignedInRequest,
         @Param("claimId") claimId: string,
         @Body() body: { decision?: unknown; note?: unknown },
     ) {
@@ -256,7 +257,7 @@ export class ArtistController {
     @UseGuards(AuthGuard("jwt"))
     @Post()
     async create(
-        @Request() req: any,
+        @Request() req: SignedInRequest,
         @Body() body: CreateArtistProfileDto,
     ) {
         // #2662: in invitation mode only a founding artist may set up a profile.

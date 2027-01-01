@@ -2,6 +2,7 @@ import { Controller, Get, Param, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { Roles } from "../auth/roles.decorator";
 import { AdminAgentSessionsService } from "./admin_agent_sessions.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * Operator view of one AI DJ session's raw agent events (#2259).
@@ -17,7 +18,7 @@ export class AdminAgentSessionsController {
   @UseGuards(AuthGuard("jwt"))
   @Roles("admin")
   @Get(":sessionId/events")
-  events(@Req() req: any, @Param("sessionId") sessionId: string) {
+  events(@Req() req: SignedInRequest, @Param("sessionId") sessionId: string) {
     return this.sessions.events(req.user.userId as string, sessionId);
   }
 }

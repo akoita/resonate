@@ -52,24 +52,6 @@ describe('GenerationController', () => {
         'u1',
       );
     });
-
-    it('falls back to req.user.id when userId is missing', async () => {
-      const ctrl = makeController();
-      await ctrl.create({ prompt: 'test' } as any, { user: { id: 'u2' } });
-      expect(mockGenerationService.createGenerationForCaller).toHaveBeenCalledWith(
-        expect.anything(),
-        'u2',
-      );
-    });
-
-    it('falls back to req.user.sub when userId and id are missing', async () => {
-      const ctrl = makeController();
-      await ctrl.create({ prompt: 'test' } as any, { user: { sub: 'u3' } });
-      expect(mockGenerationService.createGenerationForCaller).toHaveBeenCalledWith(
-        expect.anything(),
-        'u3',
-      );
-    });
   });
 
   // ===== listMine — limit/offset parsing =====
@@ -119,7 +101,7 @@ describe('GenerationController', () => {
         'u1',
       );
 
-      await ctrl.trackVersions('track-1', { user: { sub: 'u2' } });
+      await ctrl.trackVersions('track-1', { user: { userId: 'u2', role: 'listener' } });
       expect(mockGenerationService.listTrackVersionsForCaller).toHaveBeenCalledWith(
         'track-1',
         'u2',

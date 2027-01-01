@@ -7,6 +7,7 @@ import {
   type FeedbackKind,
   type SubmitterRole,
 } from "./agent_reputation_feedback.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 type SubmitFeedbackBody = {
   submitterRole: SubmitterRole;
@@ -37,7 +38,7 @@ export class AgentReputationFeedbackController {
   @Post()
   @UseGuards(AuthGuard("jwt"))
   async submit(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("agentConfigId") agentConfigId: string,
     @Body() body: SubmitFeedbackBody,
   ) {

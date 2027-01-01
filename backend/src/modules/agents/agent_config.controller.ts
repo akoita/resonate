@@ -69,6 +69,7 @@ import {
     StartAgentConfigSessionDto,
     UpdateAgentConfigDto,
 } from "./agent_config.dto";
+import type { SignedInRequest } from "../auth/request_user";
 
 
 /**
@@ -109,7 +110,7 @@ export class AgentConfigController {
 
     @Get()
     @UseGuards(AuthGuard("jwt"))
-    async get(@Req() req: any) {
+    async get(@Req() req: SignedInRequest) {
         const config = await prisma.agentConfig.findUnique({
             where: { userId: req.user.userId },
         });
@@ -120,7 +121,7 @@ export class AgentConfigController {
     @Post()
     @UseGuards(AuthGuard("jwt"))
     async create(
-        @Req() req: any,
+        @Req() req: SignedInRequest,
         @Body() body: CreateAgentConfigDto
     ) {
         // Ensure User record exists (JWT userId = wallet address)
@@ -151,7 +152,7 @@ export class AgentConfigController {
     @Patch()
     @UseGuards(AuthGuard("jwt"))
     async update(
-        @Req() req: any,
+        @Req() req: SignedInRequest,
         @Body() body: UpdateAgentConfigDto
     ) {
         const allowedData: {
@@ -216,7 +217,7 @@ export class AgentConfigController {
      */
     @Get("session/right-now")
     @UseGuards(AuthGuard("jwt"))
-    async getRightNow(@Req() req: any, @Query("context") context?: string): Promise<RightNowSummary> {
+    async getRightNow(@Req() req: SignedInRequest, @Query("context") context?: string): Promise<RightNowSummary> {
         if (!isRightNowContext(context)) {
             throw new BadRequestException({ reason: "invalid_listening_context" });
         }
@@ -226,7 +227,7 @@ export class AgentConfigController {
 
     @Get("session/sounds")
     @UseGuards(AuthGuard("jwt"))
-    async getSessionSounds(@Req() req: any, @Query("allowExplicit") allowExplicitQuery?: string) {
+    async getSessionSounds(@Req() req: SignedInRequest, @Query("allowExplicit") allowExplicitQuery?: string) {
         const requested =
             allowExplicitQuery === "true" ? true : allowExplicitQuery === "false" ? false : undefined;
         return (await this.soundsFor(req.user.userId, requested)).sounds;
@@ -240,7 +241,7 @@ export class AgentConfigController {
      */
     @Get("page")
     @UseGuards(AuthGuard("jwt"))
-    async getPage(@Req() req: any, @Query("context") context?: string) {
+    async getPage(@Req() req: SignedInRequest, @Query("context") context?: string) {
         const userId: string = req.user.userId;
         const failed: string[] = [];
         const part = async <T>(name: string, load: () => Promise<T>): Promise<T | null> => {
@@ -303,7 +304,7 @@ export class AgentConfigController {
 
     @Get("session/:sessionId/mix-coverage")
     @UseGuards(AuthGuard("jwt"))
-    async getMixCoverage(@Req() req: any, @Param("sessionId") sessionId: string) {
+    async getMixCoverage(@Req() req: SignedInRequest, @Param("sessionId") sessionId: string) {
         const session = await prisma.session.findFirst({
             where: { id: sessionId, userId: req.user.userId },
             select: { id: true },
@@ -316,7 +317,7 @@ export class AgentConfigController {
     @Post("signals")
     @UseGuards(AuthGuard("jwt"))
     async recordSignal(
-        @Req() req: any,
+        @Req() req: SignedInRequest,
         @Body() body: RecordAgentSignalDto
     ) {
         // Habit-only actions enter through consented analytics instrumentation,
@@ -363,7 +364,7 @@ export class AgentConfigController {
     @HttpCode(200)
     @UseGuards(AuthGuard("jwt"))
     @Throttle({ default: { limit: 20, ttl: minutes(1), getTracker: trackByUser } })
-    async parseSession(@Body() body: ParseSessionRequestDto, @Req() req?: any): Promise<AgentSessionParseResponse> {
+    async parseSession(@Body() body: ParseSessionRequestDto, @Req() req?: SignedInRequest): Promise<AgentSessionParseResponse> {
         const text = typeof body?.text === "string" ? body.text.trim() : "";
         if (!text) {
             throw new BadRequestException({ reason: "text_required" });
@@ -382,7 +383,7 @@ export class AgentConfigController {
     @UseGuards(AuthGuard("jwt"))
     @Throttle({ default: { limit: SESSION_START_LIMIT.limit, ttl: SESSION_START_LIMIT.ttl, getTracker: trackByUser } })
     async startSession(
-        @Req() req: any,
+        @Req() req: SignedInRequest,
         @Body() body?: StartAgentConfigSessionDto,
     ) {
         const config = await prisma.agentConfig.findUnique({
@@ -850,7 +851,7 @@ export class AgentConfigController {
     @AllowWhileSuspended()
     @Post("session/stop")
     @UseGuards(AuthGuard("jwt"))
-    async stopSession(@Req() req: any) {
+    async stopSession(@Req() req: SignedInRequest) {
         await prisma.agentConfig.update({
             where: { userId: req.user.userId },
             data: { isActive: false },
@@ -939,7 +940,7 @@ export class AgentConfigController {
      */
     @Get("history/summary")
     @UseGuards(AuthGuard("jwt"))
-    async getHistorySummary(@Req() req: any) {
+    async getHistorySummary(@Req() req: SignedInRequest) {
         const userId: string = req.user.userId;
         const [sessionCount, sessionsWithTracks, trackCount] = await Promise.all([
             prisma.session.count({ where: { userId } }),
@@ -956,7 +957,7 @@ export class AgentConfigController {
 
     @Get("history")
     @UseGuards(AuthGuard("jwt"))
-    async getHistory(@Req() req: any) {
+    async getHistory(@Req() req: SignedInRequest) {
         const sessions = await prisma.session.findMany({
             where: { userId: req.user.userId },
             orderBy: { startedAt: "desc" },

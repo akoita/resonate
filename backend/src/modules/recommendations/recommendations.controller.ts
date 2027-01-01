@@ -7,6 +7,7 @@ import { RecommendationsService } from "./recommendations.service";
 import { SetPreferencesDto } from "./preferences.dto";
 import { ApplyTasteEditsDto, PreviewTasteEditsDto } from "./taste_edit.dto";
 import { TasteMemoryService } from "./taste_memory.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 
 @Controller("recommendations")
@@ -20,28 +21,28 @@ export class RecommendationsController {
   /** Home feed v2 (#1454 WS-7): multi-rail personalized feed with categorical explanations. */
   @UseGuards(AuthGuard("jwt"))
   @Get(":userId/home-feed")
-  getHomeFeed(@Param("userId") userId: string, @Req() req: any) {
+  getHomeFeed(@Param("userId") userId: string, @Req() req: SignedInRequest) {
     this.assertOwnUser(userId, req);
     return this.homeFeedService.getHomeFeed(userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("preferences")
-  setPreferences(@Body() body: SetPreferencesDto, @Req() req: any) {
+  setPreferences(@Body() body: SetPreferencesDto, @Req() req: SignedInRequest) {
     this.assertOwnUser(body.userId, req);
     return this.recommendationsService.setPreferences(body.userId, body.preferences);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("taste-memory")
-  getTasteMemory(@Req() req: any) {
+  getTasteMemory(@Req() req: SignedInRequest) {
     return this.tasteMemoryService.getTasteMemory(req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Patch("taste-memory/settings")
   updateTasteMemorySettings(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Body() body: Parameters<TasteMemoryService["updateSettings"]>[1],
   ) {
     return this.tasteMemoryService.updateSettings(req.user.userId, body);
@@ -49,14 +50,14 @@ export class RecommendationsController {
 
   @UseGuards(AuthGuard("jwt"))
   @Post("taste-memory/reset")
-  resetTasteMemory(@Req() req: any) {
+  resetTasteMemory(@Req() req: SignedInRequest) {
     return this.tasteMemoryService.resetTasteMemory(req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("taste-memory/signals")
   upsertTasteSignalControl(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Body() body: Parameters<TasteMemoryService["upsertSignalControl"]>[1],
   ) {
     return this.tasteMemoryService.upsertSignalControl(req.user.userId, body);
@@ -75,13 +76,13 @@ export class RecommendationsController {
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 10, ttl: minutes(1), getTracker: trackByUser } })
   @Post("taste-memory/edits/apply")
-  applyTasteEdits(@Req() req: any, @Body() body: ApplyTasteEditsDto) {
+  applyTasteEdits(@Req() req: SignedInRequest, @Body() body: ApplyTasteEditsDto) {
     return this.tasteMemoryService.applyTasteEdits(req.user.userId, body.items);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Delete("taste-memory/signals/:controlId")
-  removeTasteSignalControl(@Req() req: any, @Param("controlId") controlId: string) {
+  removeTasteSignalControl(@Req() req: SignedInRequest, @Param("controlId") controlId: string) {
     return this.tasteMemoryService.removeSignalControl(req.user.userId, controlId);
   }
 
@@ -89,7 +90,7 @@ export class RecommendationsController {
   @Get(":userId")
   getRecommendations(
     @Param("userId") userId: string,
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Query("limit") limit?: string,
     @Query("mood") mood?: string,
     @Query("genres") genres?: string,

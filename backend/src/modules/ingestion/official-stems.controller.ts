@@ -16,6 +16,7 @@ import { cleanupIngestionMultipartRequest, IngestionMultipartStorage } from "./i
 import { IngestionMultipartInterceptor } from "./ingestion-multipart.interceptor";
 import { OfficialStemsService } from "./official-stems.service";
 import { OFFICIAL_STEM_MAX_FILE_BYTES, OFFICIAL_STEM_TYPES } from "./official-stems.validation";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * POST /ingestion/releases/:releaseId/tracks/:trackId/official-stems (#1976)
@@ -50,7 +51,7 @@ export class OfficialStemsController {
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
     @UploadedFiles() files: Record<string, Express.Multer.File[] | undefined> | undefined,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     try {
       const byType: Record<string, Express.Multer.File | undefined> = {};
@@ -88,7 +89,7 @@ export class OfficialStemsController {
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
     @Param("stemType") stemType: string,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     return this.officialStems.withdrawPart({ releaseId, trackId, stemType, userId: req.user?.userId });
   }

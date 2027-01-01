@@ -36,13 +36,13 @@ import {
 import { pseudonymousAnalyticsActorId } from "./analytics_identity";
 import { writeStructuredLog } from "../shared/structured_logging";
 import { ASK_DJ_INTENTS, ASK_DJ_ROUTE_OUTCOMES, ASK_DJ_TOPICS } from "../agents/ask_dj";
+import type { MaybeSignedInRequest, SignedInRequest } from "../auth/request_user";
 
 type PlaybackCompletedRequest = Partial<PlaybackCompletedAnalyticsInput>;
 type PlaybackLifecycleRequest = Partial<PlaybackLifecycleAnalyticsInput>;
 type ProductEventRequest = Partial<ProductAnalyticsInput> & {
   clientEventId?: unknown;
 };
-type AuthenticatedRequest = { user?: { userId?: string; role?: string } };
 type ConsentRequest = { productAnalytics?: unknown; policyVersion?: unknown; consentTextVersion?: unknown };
 
 // #1772: the basis stamped on client-emitted telemetry that was collected after
@@ -187,7 +187,7 @@ export class AnalyticsController {
   async getArtist(
     @Param("id") artistId: string,
     @Query("days") days: string | undefined,
-    @Request() req: any
+    @Request() req: SignedInRequest
   ) {
     await this.analyticsAuthorizationService.assertCanReadArtistMetrics(artistId, req.user);
     return this.analyticsService.getArtistStats(artistId, Number(days ?? 7));
@@ -196,7 +196,7 @@ export class AnalyticsController {
   @Get("agent/quality")
   async getAgentQualityDashboard(
     @Query("days") days: string | undefined,
-    @Request() req: any
+    @Request() req: SignedInRequest
   ) {
     this.analyticsAuthorizationService.assertCanReadAgentQualityDashboard(req.user);
     return this.analyticsService.getAgentQualityDashboard(Number(days ?? 30));
@@ -206,14 +206,14 @@ export class AnalyticsController {
   async getArtistDashboard(
     @Param("id") artistId: string,
     @Query("days") days: string | undefined,
-    @Request() req: any
+    @Request() req: SignedInRequest
   ) {
     await this.analyticsAuthorizationService.assertCanReadArtistMetrics(artistId, req.user);
     return this.analyticsService.getArtistDashboard(artistId, Number(days ?? 30));
   }
 
   @Post("ingest")
-  async ingest(@Body() body: AnalyticsEventInput, @Request() req: any) {
+  async ingest(@Body() body: AnalyticsEventInput, @Request() req: SignedInRequest) {
     // Habit experiment impressions are server-owned evidence. The browser
     // telemetry routes derive identity; generic ingest must not bypass that.
     if ((body?.eventName ?? body?.event_name) === "recommendation.generated" &&
@@ -233,7 +233,7 @@ export class AnalyticsController {
   @Post("playback/completed")
   async recordPlaybackCompleted(
     @Body() body: PlaybackCompletedRequest,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: MaybeSignedInRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
     const normalized = normalizePlaybackCompletedRequest(body);
@@ -254,7 +254,7 @@ export class AnalyticsController {
   @Post("playback/event")
   async recordPlaybackEvent(
     @Body() body: PlaybackLifecycleRequest,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: MaybeSignedInRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
     const normalized = normalizePlaybackLifecycleRequest(body);
@@ -274,7 +274,7 @@ export class AnalyticsController {
   @Post("product/event")
   async recordProductEvent(
     @Body() body: ProductEventRequest,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: MaybeSignedInRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
     const actorId = pseudonymousAnalyticsActorId(req.user?.userId);
@@ -300,7 +300,7 @@ export class AnalyticsController {
    * privacy choice.
    */
   @Get("consent")
-  async getConsent(@Request() req: AuthenticatedRequest) {
+  async getConsent(@Request() req: MaybeSignedInRequest) {
     const decision = await this.analyticsConsentService.getDecision(requireUserId(req));
     // `currentPolicyVersion` lets a client notice its consent text is outdated
     // before it asks the person anything.
@@ -314,7 +314,7 @@ export class AnalyticsController {
    * wording they never saw. What gets stored is always the server's constant.
    */
   @Put("consent")
-  async updateConsent(@Body() body: ConsentRequest, @Request() req: AuthenticatedRequest) {
+  async updateConsent(@Body() body: ConsentRequest, @Request() req: MaybeSignedInRequest) {
     const userId = requireUserId(req);
     if (typeof body?.productAnalytics !== "boolean") {
       throw new BadRequestException("productAnalytics must be a boolean");
@@ -354,7 +354,7 @@ function refuseClientTelemetry(res: Response) {
   return CONSENT_REFUSED_RESPONSE;
 }
 
-function requireUserId(req: AuthenticatedRequest) {
+function requireUserId(req: MaybeSignedInRequest) {
   const userId = req.user?.userId?.trim();
   if (!userId) {
     throw new UnauthorizedException("Missing authenticated user for analytics consent");

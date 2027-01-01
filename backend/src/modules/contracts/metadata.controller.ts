@@ -67,6 +67,7 @@ import { AllowWhileSuspended } from "../accounts/allow_while_suspended.decorator
 import { AdminAudit, auditBody, auditBoolean, auditCode, auditNumber, auditRef } from "../admin_audit/admin_audit.interceptor";
 import { RequireStepUp } from "../admin_step_up/require_step_up.decorator";
 import { auditAdminBranch, isAdminOrOperatorRole } from "../admin_audit/admin_branch_audit";
+import type { SignedInRequest } from "../auth/request_user";
 
 const DEFAULT_SEPOLIA_RPC_URL = "https://sepolia.drpc.org";
 const DIAGNOSTIC_CHAIN_CONFIGS: Record<number, { chain: Chain; rpcUrl: string }> = {
@@ -549,7 +550,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Get("collection/:walletAddress")
   async getCollection(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("walletAddress") walletAddress: string,
   ) {
     const access = await this.assertCanAccessCollection(req?.user, walletAddress);
@@ -866,7 +867,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Get("listings/owner/:seller")
   async getOwnerListings(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("seller") seller: string,
     @Query("chainId") chainIdStr?: string,
     @Query("lifecycle") lifecycle?: "all" | "active" | "expiring_soon" | "expired" | "sold" | "cancelled" | "stale",
@@ -1305,7 +1306,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Post("disputes")
   async fileDispute(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body()
     body: {
       tokenId: string;
@@ -1342,7 +1343,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Post("evidence/bundles")
   async createEvidenceBundle(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: RightsEvidenceBundleInput,
   ) {
     if (!body?.subjectType || !body?.subjectId || !body?.submittedByRole || !body?.purpose) {
@@ -1399,7 +1400,7 @@ export class MetadataController {
   @Post("rights-reassessments/releases/:releaseId")
   @AdminAudit("rights_reassessment.created", (c) => ({ detail: { releaseId: auditRef(c.params.releaseId) } }))
   async createRightsRouteReassessment(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("releaseId") releaseId: string,
     @Body() body: CreateRightsRouteReassessmentDto,
   ) {
@@ -1426,7 +1427,7 @@ export class MetadataController {
   @Post("rights-reassessments/audit-sample")
   @AdminAudit("rights_reassessment.audit_sampled", (c) => ({ detail: { limit: auditNumber(auditBody(c).limit) } }))
   async sampleRightsRouteAudits(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: { limit?: number; reason?: string },
   ) {
     return this.rightsRouteReassessmentService.sampleLowFrictionAudits({
@@ -1456,7 +1457,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Get("rights-reassessments/releases/:releaseId")
   async listRightsRouteReassessmentHistory(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("releaseId") releaseId: string,
   ) {
     return this.rightsRouteReassessmentService.listReleaseHistory(
@@ -1476,7 +1477,7 @@ export class MetadataController {
   @Patch("rights-reassessments/:id/review")
   @AdminAudit("rights_reassessment.reviewed", (c) => ({ detail: { reassessmentId: auditRef(c.params.id), action: auditCode(auditBody(c).action, ["apply_route", "confirm_current", "dismiss"] as const) } }))
   async reviewRightsRouteReassessment(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: ReviewRightsRouteReassessmentDto,
   ) {
@@ -1499,7 +1500,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Post("trusted-sources/link-requests")
   async submitTrustedSourceLinkRequest(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Body() body: TrustedSourceLinkRequestDto,
   ) {
     return this.trustedSourceService.submitLinkRequest({
@@ -1522,7 +1523,7 @@ export class MetadataController {
    */
   @UseGuards(AuthGuard("jwt"))
   @Get("trusted-sources/link-requests/me")
-  async listMyTrustedSourceLinkRequests(@Request() req: any) {
+  async listMyTrustedSourceLinkRequests(@Request() req: SignedInRequest) {
     return this.trustedSourceService.listMyLinkRequests(
       String(req?.user?.userId || "").toLowerCase(),
     );
@@ -1534,7 +1535,7 @@ export class MetadataController {
    */
   @UseGuards(AuthGuard("jwt"))
   @Get("trusted-sources/links/me")
-  async listMyTrustedSourceLinks(@Request() req: any) {
+  async listMyTrustedSourceLinks(@Request() req: SignedInRequest) {
     return this.trustedSourceService.listMyTrustedSourceLinks(
       String(req?.user?.userId || "").toLowerCase(),
     );
@@ -1562,7 +1563,7 @@ export class MetadataController {
   @Patch("trusted-sources/link-requests/:id/review")
   @AdminAudit("trusted_source_link.reviewed", (c) => ({ detail: { requestId: auditRef(c.params.id), action: auditCode(auditBody(c).action, ["under_review", "approve", "deny"] as const) } }))
   async reviewTrustedSourceLinkRequest(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: ReviewTrustedSourceLinkRequestDto,
   ) {
@@ -1588,7 +1589,7 @@ export class MetadataController {
   @Patch("trusted-sources/links/:id/revoke")
   @AdminAudit("trusted_source_link.revoked", (c) => ({ detail: { linkId: auditRef(c.params.id) } }))
   async revokeTrustedSourceArtistLink(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: RevokeTrustedSourceLinkDto,
   ) {
@@ -1619,7 +1620,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Get("release-rights/releases/:releaseId")
   async getLatestReleaseRightsUpgradeRequest(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("releaseId") releaseId: string,
   ) {
     return this.contractsService.getLatestReleaseRightsUpgradeRequest(
@@ -1637,7 +1638,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Post("release-rights/releases/:releaseId/request")
   async submitReleaseRightsUpgradeRequest(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("releaseId") releaseId: string,
     @Body() body: ReleaseRightsUpgradeRequestDto,
   ) {
@@ -1704,7 +1705,7 @@ export class MetadataController {
     },
   }))
   async reviewReleaseRightsUpgradeRequest(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: ReviewReleaseRightsUpgradeRequestDto,
   ) {
@@ -1738,7 +1739,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Post("disputes/:id/evidence")
   async submitEvidence(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: SubmitDisputeEvidenceDto,
   ) {
@@ -1832,7 +1833,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Patch("disputes/:id/jury-vote")
   async castJuryVote(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: CastJuryVoteDto,
   ) {
@@ -1870,7 +1871,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Get("notifications/:address")
   async getNotifications(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("address") address: string,
     @Query("limit") limitStr?: string,
     @Query("offset") offsetStr?: string,
@@ -1895,7 +1896,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @AllowWhileSuspended()
   @Patch("notifications/:id/read")
-  async markNotificationRead(@Request() req: any, @Param("id") id: string) {
+  async markNotificationRead(@Request() req: SignedInRequest, @Param("id") id: string) {
     const userId = typeof req?.user?.userId === "string" ? req.user.userId : "";
     if (!userId) {
       throw new ForbiddenException("Authentication required");
@@ -1915,7 +1916,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @AllowWhileSuspended()
   @Patch("notifications/:address/read-all")
-  async markAllNotificationsRead(@Request() req: any, @Param("address") address: string) {
+  async markAllNotificationsRead(@Request() req: SignedInRequest, @Param("address") address: string) {
     await this.assertCanAccessNotifications(req?.user, address, "write");
     return this.notificationService.markAllAsRead(address.toLowerCase());
   }
@@ -1926,7 +1927,7 @@ export class MetadataController {
    */
   @UseGuards(AuthGuard("jwt"))
   @Get("notifications/:address/preferences")
-  async getNotificationPreferences(@Request() req: any, @Param("address") address: string) {
+  async getNotificationPreferences(@Request() req: SignedInRequest, @Param("address") address: string) {
     await this.readNotificationsAccess(req, address);
     return this.notificationService.getPreferences(address.toLowerCase());
   }
@@ -1938,7 +1939,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Patch("notifications/:address/preferences")
   async updateNotificationPreferences(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("address") address: string,
     @Body() body: UpdateNotificationPreferencesDto,
   ) {
@@ -1985,7 +1986,7 @@ export class MetadataController {
   @UseGuards(AuthGuard("jwt"))
   @Post("curators/:address/verification")
   async verifyCuratorHumanity(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("address") address: string,
     @Body() body: VerifyCuratorHumanityDto,
   ) {
@@ -2455,7 +2456,7 @@ export class MetadataController {
    */
   @Post("notify-listing")
   @UseGuards(AuthGuard("jwt"))
-  async notifyListingCreated(@Request() req: any, @Body() body: {
+  async notifyListingCreated(@Request() req: SignedInRequest, @Body() body: {
     tokenId?: string;
     chainId?: number | string;
     /** Required: the listing seller, one of the caller's own addresses. */

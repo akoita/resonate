@@ -4,6 +4,7 @@ import {
   type AttestationVoucherResponse,
   AttestationVoucherService,
 } from "./attestation-voucher.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 type AttestationVoucherBody = {
   releaseId: string;
@@ -30,7 +31,7 @@ export class AttestationVoucherController {
   @UseGuards(AuthGuard("jwt"))
   async createVoucher(
     @Body() body: AttestationVoucherBody,
-    @Req() req: { user: { userId: string } },
+    @Req() req: SignedInRequest,
   ): Promise<AttestationVoucherResponse> {
     return this.attestationVoucherService.createVoucher(req.user.userId, {
       releaseId: body.releaseId,

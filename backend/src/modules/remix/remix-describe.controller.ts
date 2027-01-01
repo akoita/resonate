@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from "@nestjs/c
 import { AuthGuard } from "@nestjs/passport";
 import { ReadRemixDescriptionDto } from "./remix-describe.dto";
 import { RemixDescribeReader, type RemixDescribeReading } from "./remix-describe-reader";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * "Describe it" model reading (#3148). Signed-in listeners only: the model
@@ -22,7 +23,7 @@ export class RemixDescribeController {
   @UseGuards(AuthGuard("jwt"))
   @Post()
   @HttpCode(200)
-  read(@Req() req: any, @Body() body: ReadRemixDescriptionDto): Promise<RemixDescribeReading> {
+  read(@Req() req: SignedInRequest, @Body() body: ReadRemixDescriptionDto): Promise<RemixDescribeReading> {
     return this.reader.read(body.text, req.user?.userId);
   }
 }

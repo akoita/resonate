@@ -5,6 +5,7 @@ import { minutes } from "../shared/rate_limits";
 import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
 import { PayeeVerificationService } from "./payee_verification.service";
 import { StartPayeeOnboardingDto } from "./payee_verification.dto";
+import type { MaybeSignedInRequest, SignedInRequest, WithHttp } from "../auth/request_user";
 
 /**
  * Settings → Get paid (#2895): the caller's identity-check status and the
@@ -17,7 +18,7 @@ export class PayeeVerificationController {
 
   @Get("me")
   @UseGuards(AuthGuard("jwt"))
-  async me(@Req() req: any) {
+  async me(@Req() req: SignedInRequest) {
     return this.payees.getForUser(req.user.userId);
   }
 
@@ -25,7 +26,7 @@ export class PayeeVerificationController {
   @HttpCode(200)
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 10, ttl: minutes(1) } })
-  async start(@Req() req: any, @Body() body: StartPayeeOnboardingDto) {
+  async start(@Req() req: SignedInRequest, @Body() body: StartPayeeOnboardingDto) {
     return this.payees.startOnboarding(req.user.userId, body.country);
   }
 }
@@ -43,7 +44,7 @@ export class PayeeVerificationWebhookController {
   @Post("webhook")
   @HttpCode(200)
   @Throttle({ default: { limit: 300, ttl: minutes(1) } })
-  async webhook(@Req() req: any) {
+  async webhook(@Req() req: WithHttp<MaybeSignedInRequest>) {
     return this.payees.handleWebhook(req.rawBody, req.headers?.["stripe-signature"]);
   }
 }

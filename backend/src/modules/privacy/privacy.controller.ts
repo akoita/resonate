@@ -25,8 +25,7 @@ import { writeStructuredLog } from "../shared/structured_logging";
 import { AllowWhileSuspended } from "../accounts/allow_while_suspended.decorator";
 import { SubscriptionLifecycleService } from "../billing/subscription_lifecycle.service";
 import { AccountClosureRequestDto } from "./privacy.dto";
-
-type AuthenticatedRequest = { user?: { userId?: string; role?: string } };
+import type { MaybeSignedInRequest } from "../auth/request_user";
 
 /**
  * A closure request as the account holder sees it.
@@ -90,7 +89,7 @@ export class PrivacyController {
   })
   @UseGuards(AuthGuard("jwt"))
   @Get("export")
-  async exportPersonalData(@Request() req: AuthenticatedRequest, @Res() res: Response) {
+  async exportPersonalData(@Request() req: MaybeSignedInRequest, @Res() res: Response) {
     const userId = requireUserId(req);
 
     // Resolve before any byte is written: once the document starts streaming
@@ -139,7 +138,7 @@ export class PrivacyController {
   @Throttle({ default: { limit: 10, ttl: hours(1), getTracker: trackByUser } })
   @UseGuards(AuthGuard("jwt"))
   @Post("account/closure/challenge")
-  async requestAccountClosureChallenge(@Request() req: AuthenticatedRequest) {
+  async requestAccountClosureChallenge(@Request() req: MaybeSignedInRequest) {
     const userId = requireUserId(req);
     return this.closureStepUp.challenge(userId);
   }
@@ -170,7 +169,7 @@ export class PrivacyController {
   @UseGuards(AuthGuard("jwt"))
   @Post("account/closure")
   async requestAccountClosure(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: MaybeSignedInRequest,
     @Body() body: AccountClosureRequestDto,
   ) {
     const userId = requireUserId(req);
@@ -210,7 +209,7 @@ export class PrivacyController {
    */
   @UseGuards(AuthGuard("jwt"))
   @Get("account/closure")
-  async getAccountClosure(@Request() req: AuthenticatedRequest) {
+  async getAccountClosure(@Request() req: MaybeSignedInRequest) {
     const userId = requireUserId(req);
     const request = await this.closureService.findPending(userId);
     return { request: closureView(request), windowDays: ACCOUNT_CLOSURE_WINDOW_DAYS };
@@ -231,7 +230,7 @@ export class PrivacyController {
    */
   @UseGuards(AuthGuard("jwt"))
   @Delete("account/closure")
-  async cancelAccountClosure(@Request() req: AuthenticatedRequest) {
+  async cancelAccountClosure(@Request() req: MaybeSignedInRequest) {
     const userId = requireUserId(req);
     const cancelled = await this.closureService.cancel(userId);
 
@@ -252,7 +251,7 @@ export class PrivacyController {
   }
 }
 
-function requireUserId(req: AuthenticatedRequest) {
+function requireUserId(req: MaybeSignedInRequest) {
   const userId = req.user?.userId?.trim();
   if (!userId) {
     throw new UnauthorizedException("Missing authenticated user for this privacy request");

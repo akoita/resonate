@@ -1,6 +1,7 @@
 import { Controller, Get, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { AgentStemQualityService } from "./agent_stem_quality.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 @Controller("agents/curator")
 export class AgentCuratorController {
@@ -8,7 +9,7 @@ export class AgentCuratorController {
 
   @Post("stems/:stemId/quality")
   @UseGuards(AuthGuard("jwt"))
-  analyzeStemQuality(@Req() req: any, @Param("stemId") stemId: string) {
+  analyzeStemQuality(@Req() req: SignedInRequest, @Param("stemId") stemId: string) {
     return this.stemQualityService.analyzeStem({
       userId: req.user.userId,
       stemId,

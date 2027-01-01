@@ -22,6 +22,7 @@ import {
 import { GenerationCreditsService } from "./generation-credits.service";
 import { AdminAudit, auditBody, auditCode, auditNumber, auditRef, auditResult } from "../admin_audit/admin_audit.interceptor";
 import { RequireStepUp } from "../admin_step_up/require_step_up.decorator";
+import type { SignedInRequest } from "../auth/request_user";
 
 /**
  * The global ValidationPipe (#1888) already rejects DTO violations; this
@@ -48,13 +49,13 @@ export class CreditsController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("balance")
-  getBalance(@Request() req: any) {
+  getBalance(@Request() req: SignedInRequest) {
     return this.credits.getBalance(req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("request")
-  async request(@Request() req: any, @Body(validate) dto: RequestCreditsDto) {
+  async request(@Request() req: SignedInRequest, @Body(validate) dto: RequestCreditsDto) {
     await this.credits.requestOperatorCredits(req.user.userId, dto.note);
     return { status: "notified" };
   }
@@ -95,7 +96,7 @@ export class CreditsController {
     detail: { requestId: auditRef(c.params.id), amountCents: auditNumber(auditBody(c).amountCents) },
   }))
   grantRequest(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("id") id: string,
     @Body(validate) dto: GrantCreditRequestDto,
   ) {
@@ -115,7 +116,7 @@ export class CreditsController {
     detail: { requestId: auditRef(c.params.id) },
   }))
   dismissRequest(
-    @Request() req: any,
+    @Request() req: SignedInRequest,
     @Param("id") id: string,
     @Body(validate) dto: DismissCreditRequestDto,
   ) {

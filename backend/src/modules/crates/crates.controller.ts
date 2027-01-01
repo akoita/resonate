@@ -30,6 +30,7 @@ import { CreateCrateQuoteDto, SettleCrateQuoteDto } from "./crate_quote.dto";
 import type { CrateQuoteDto } from "./crate_quote.dto";
 import { CratesService } from "./crates.service";
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
+import type { SignedInRequest } from "../auth/request_user";
 
 
 /**
@@ -56,7 +57,7 @@ export class CratesController {
   @Throttle({ default: { limit: 20, ttl: minutes(1), getTracker: trackByUser } })
   @Post("requests")
   createRequest(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Body() body: CreateCrateRequestDto,
   ): Promise<CreateCrateResponse> {
     return this.crates.createFromRequest(req.user.userId, body);
@@ -65,14 +66,14 @@ export class CratesController {
   /** The signed-in user's own crates, newest update first (max 50). */
   @UseGuards(AuthGuard("jwt"))
   @Get()
-  listCrates(@Req() req: any): Promise<ListCratesResponse> {
+  listCrates(@Req() req: SignedInRequest): Promise<ListCratesResponse> {
     return this.crates.listCrates(req.user.userId);
   }
 
   /** The signed-in user's own crate; anyone else's is a 404. */
   @UseGuards(AuthGuard("jwt"))
   @Get(":id")
-  getCrate(@Req() req: any, @Param("id") id: string): Promise<GetCrateResponse> {
+  getCrate(@Req() req: SignedInRequest, @Param("id") id: string): Promise<GetCrateResponse> {
     return this.crates.getCrate(req.user.userId, id);
   }
 
@@ -84,7 +85,7 @@ export class CratesController {
   @Throttle({ default: { limit: 20, ttl: minutes(1), getTracker: trackByUser } })
   @Patch(":id")
   updateCrate(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: UpdateCrateDto,
   ): Promise<GetCrateResponse> {
@@ -100,7 +101,7 @@ export class CratesController {
   @Throttle({ default: { limit: 20, ttl: minutes(1), getTracker: trackByUser } })
   @Delete(":id")
   @HttpCode(204)
-  deleteCrate(@Req() req: any, @Param("id") id: string): Promise<void> {
+  deleteCrate(@Req() req: SignedInRequest, @Param("id") id: string): Promise<void> {
     return this.crates.deleteCrate(req.user.userId, id);
   }
 
@@ -112,7 +113,7 @@ export class CratesController {
   @Throttle({ default: { limit: 20, ttl: minutes(1), getTracker: trackByUser } })
   @Post(":id/items")
   addItem(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: AddCrateItemDto,
   ): Promise<GetCrateResponse> {
@@ -127,7 +128,7 @@ export class CratesController {
   @Throttle({ default: { limit: 20, ttl: minutes(1), getTracker: trackByUser } })
   @Post(":id/items/:trackId/swap")
   swapItem(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("trackId") trackId: string,
   ): Promise<SwapCrateItemResponse> {
@@ -144,7 +145,7 @@ export class CratesController {
   @RequireSurface("stemPurchases")
   @Post(":id/quote")
   createQuote(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: CreateCrateQuoteDto,
   ): Promise<CrateQuoteDto> {
@@ -155,7 +156,7 @@ export class CratesController {
   @UseGuards(AuthGuard("jwt"))
   @Get(":id/quotes/:quoteId")
   getQuote(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("quoteId") quoteId: string,
   ): Promise<CrateQuoteDto> {
@@ -171,7 +172,7 @@ export class CratesController {
   @Throttle({ default: { limit: 20, ttl: minutes(1), getTracker: trackByUser } })
   @Post(":id/quotes/:quoteId/settle")
   async settleQuote(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("quoteId") quoteId: string,
     @Body() body: SettleCrateQuoteDto,
@@ -191,7 +192,7 @@ export class CratesController {
   @UseGuards(AuthGuard("jwt"))
   @Throttle({ default: { limit: 20, ttl: minutes(1), getTracker: trackByUser } })
   @Get(":id/export/manifest")
-  exportManifest(@Req() req: any, @Param("id") id: string): Promise<CrateExportManifestDto> {
+  exportManifest(@Req() req: SignedInRequest, @Param("id") id: string): Promise<CrateExportManifestDto> {
     return this.crateExports.getManifest(req.user.userId, id);
   }
 
@@ -209,7 +210,7 @@ export class CratesController {
   @Post(":id/export")
   @HttpCode(200)
   async exportCrate(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: ExportCrateDto,
     @Res({ passthrough: true }) res: { set(headers: Record<string, string | number>): unknown },

@@ -21,6 +21,7 @@ import {
   REMIX_WATERMARK_EVIDENCE_SUBJECT_TYPES,
   RemixWatermarkDetectionService,
 } from "./remix-watermark-detection.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 const DETECTION_STATUSES = ["pending", "processing", "matched", "no_match", "failed"] as const;
 
@@ -87,7 +88,7 @@ export class RemixWatermarkAdminController {
     };
   })
   attach(
-    @Req() req: { user: { userId: string } },
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() dto: AttachRemixWatermarkEvidenceDto,
   ) {

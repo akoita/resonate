@@ -5,6 +5,7 @@ import { AuthGuard } from "@nestjs/passport";
 import { SkipThrottle } from "@nestjs/throttler";
 import { AssistantOAuthService } from "./assistant_oauth.service";
 import { AssistantTasteService } from "./assistant_taste.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 /** Body of `PATCH /assistant-auth/connections/:id/taste` (#2810). */
 export class TasteSharingDto {
@@ -28,8 +29,6 @@ export class AllowAssistantDto {
   @Matches(TICKET_PATTERN)
   claudeTicket?: string;
 }
-
-type AuthedRequest = { user: { userId: string } };
 
 const UID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const ID_PATTERN = /^[0-9a-f-]{36}$/i;
@@ -100,7 +99,7 @@ export class AssistantAuthController {
 
   @Post("interactions/:uid/allow")
   @UseGuards(AuthGuard("jwt"))
-  async allow(@Param("uid") uid: string, @Body() body: AllowAssistantDto, @Req() req: AuthedRequest) {
+  async allow(@Param("uid") uid: string, @Body() body: AllowAssistantDto, @Req() req: SignedInRequest) {
     const checked = checkedUid(uid);
     const claudeSubject = body?.claudeTicket
       ? await this.oauth.claudeSubjectForSignedIn(checked, body.claudeTicket, req.user.userId).catch(() => undefined)
@@ -110,13 +109,13 @@ export class AssistantAuthController {
 
   @Post("interactions/:uid/cancel")
   @UseGuards(AuthGuard("jwt"))
-  cancel(@Param("uid") uid: string, @Req() req: AuthedRequest) {
+  cancel(@Param("uid") uid: string, @Req() req: SignedInRequest) {
     return this.oauth.denyInteraction(checkedUid(uid), req.user.userId);
   }
 
   @Get("connections")
   @UseGuards(AuthGuard("jwt"))
-  async connections(@Req() req: AuthedRequest) {
+  async connections(@Req() req: SignedInRequest) {
     return {
       available: this.oauth.enabled,
       connections: await this.oauth.listConnections(req.user.userId),
@@ -126,20 +125,20 @@ export class AssistantAuthController {
   /** Exactly what a connected assistant with taste summary access receives (#2810). */
   @Get("taste-preview")
   @UseGuards(AuthGuard("jwt"))
-  tastePreview(@Req() req: AuthedRequest) {
+  tastePreview(@Req() req: SignedInRequest) {
     return this.taste.summaryFor(req.user.userId);
   }
 
   @Patch("connections/:id/taste")
   @UseGuards(AuthGuard("jwt"))
-  setTasteSharing(@Param("id") id: string, @Body() body: TasteSharingDto, @Req() req: AuthedRequest) {
+  setTasteSharing(@Param("id") id: string, @Body() body: TasteSharingDto, @Req() req: SignedInRequest) {
     if (!ID_PATTERN.test(id)) throw new BadRequestException("Invalid connection id");
     return this.oauth.setTasteSharing(req.user.userId, id, body.enabled);
   }
 
   @Delete("connections/:id")
   @UseGuards(AuthGuard("jwt"))
-  disconnect(@Param("id") id: string, @Req() req: AuthedRequest) {
+  disconnect(@Param("id") id: string, @Req() req: SignedInRequest) {
     if (!ID_PATTERN.test(id)) throw new BadRequestException("Invalid connection id");
     return this.oauth.disconnect(req.user.userId, id);
   }

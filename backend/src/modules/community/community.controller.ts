@@ -5,6 +5,7 @@ import { CommunityDiscordBridgeService } from "./community_discord_bridge.servic
 import { CommunityEligibilityService } from "./community_eligibility.service";
 import { CommunityRoomsService } from "./community_rooms.service";
 import { CommunityService } from "./community.service";
+import type { SignedInRequest } from "../auth/request_user";
 
 @Controller("community")
 export class CommunityController {
@@ -18,13 +19,13 @@ export class CommunityController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("profile/me")
-  getMyProfile(@Req() req: any) {
+  getMyProfile(@Req() req: SignedInRequest) {
     return this.communityService.getMyProfile(req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Patch("profile/me")
-  updateMyProfile(@Req() req: any, @Body() body: Parameters<CommunityService["updateMyProfile"]>[1]) {
+  updateMyProfile(@Req() req: SignedInRequest, @Body() body: Parameters<CommunityService["updateMyProfile"]>[1]) {
     return this.communityService.updateMyProfile(req.user.userId, body);
   }
 
@@ -35,32 +36,32 @@ export class CommunityController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("badges/me")
-  getMyBadges(@Req() req: any) {
+  getMyBadges(@Req() req: SignedInRequest) {
     return this.communityEligibilityService.listMyBadges(req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("benefits/me")
-  getMyBenefits(@Req() req: any) {
+  getMyBenefits(@Req() req: SignedInRequest) {
     return this.communityEligibilityService.listMyBenefits(req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("benefits/:benefitRuleId/redeem")
-  redeemBenefit(@Req() req: any, @Param("benefitRuleId") benefitRuleId: string) {
+  redeemBenefit(@Req() req: SignedInRequest, @Param("benefitRuleId") benefitRuleId: string) {
     return this.communityEligibilityService.redeemBenefit(req.user.userId, benefitRuleId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("artists/:artistId/benefit-rules")
-  listArtistBenefitRules(@Req() req: any, @Param("artistId") artistId: string) {
+  listArtistBenefitRules(@Req() req: SignedInRequest, @Param("artistId") artistId: string) {
     return this.communityEligibilityService.listArtistBenefitRules(actorFromRequest(req), artistId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("artists/:artistId/benefit-rules")
   createArtistBenefitRule(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("artistId") artistId: string,
     @Body() body: Parameters<CommunityEligibilityService["createArtistBenefitRule"]>[2],
   ) {
@@ -70,7 +71,7 @@ export class CommunityController {
   @UseGuards(AuthGuard("jwt"))
   @Post("artists/:artistId/benefit-rules/:ruleId/pause")
   pauseArtistBenefitRule(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("artistId") artistId: string,
     @Param("ruleId") ruleId: string,
   ) {
@@ -80,7 +81,7 @@ export class CommunityController {
   @UseGuards(AuthGuard("jwt"))
   @Post("artists/:artistId/benefit-rules/:ruleId/expire")
   expireArtistBenefitRule(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("artistId") artistId: string,
     @Param("ruleId") ruleId: string,
   ) {
@@ -89,7 +90,7 @@ export class CommunityController {
 
   @UseGuards(AuthGuard("jwt"))
   @Post("artists/:artistId/rooms/enable")
-  enableArtistCommunity(@Req() req: any, @Param("artistId") artistId: string) {
+  enableArtistCommunity(@Req() req: SignedInRequest, @Param("artistId") artistId: string) {
     return this.communityRoomsService.enableArtistCommunity(req.user.userId, artistId);
   }
 
@@ -100,14 +101,14 @@ export class CommunityController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("artists/:artistId/discord/manage")
-  getArtistDiscordBridge(@Req() req: any, @Param("artistId") artistId: string) {
+  getArtistDiscordBridge(@Req() req: SignedInRequest, @Param("artistId") artistId: string) {
     return this.communityDiscordBridgeService.getArtistBridge(req.user.userId, artistId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("artists/:artistId/discord/connect")
   connectArtistDiscordBridge(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("artistId") artistId: string,
     @Body() body: Parameters<CommunityDiscordBridgeService["connectArtistBridge"]>[2],
   ) {
@@ -116,20 +117,20 @@ export class CommunityController {
 
   @UseGuards(AuthGuard("jwt"))
   @Post("artists/:artistId/discord/disconnect")
-  disconnectArtistDiscordBridge(@Req() req: any, @Param("artistId") artistId: string) {
+  disconnectArtistDiscordBridge(@Req() req: SignedInRequest, @Param("artistId") artistId: string) {
     return this.communityDiscordBridgeService.disconnectArtistBridge(req.user.userId, artistId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("artists/:artistId/discord/test")
-  testArtistDiscordBridge(@Req() req: any, @Param("artistId") artistId: string) {
+  testArtistDiscordBridge(@Req() req: SignedInRequest, @Param("artistId") artistId: string) {
     return this.communityDiscordBridgeService.testArtistBridge(req.user.userId, artistId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("artists/:artistId/discord/role-mappings")
   upsertArtistDiscordRoleMapping(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("artistId") artistId: string,
     @Body() body: Parameters<CommunityDiscordBridgeService["upsertRoleMapping"]>[2],
   ) {
@@ -138,14 +139,14 @@ export class CommunityController {
 
   @UseGuards(AuthGuard("jwt"))
   @Post("artists/:artistId/discord/sync-roles")
-  syncArtistDiscordRoles(@Req() req: any, @Param("artistId") artistId: string) {
+  syncArtistDiscordRoles(@Req() req: SignedInRequest, @Param("artistId") artistId: string) {
     return this.communityDiscordBridgeService.syncRoles(req.user.userId, artistId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("artists/:artistId/discord/retry/:attemptId")
   retryArtistDiscordAttempt(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("artistId") artistId: string,
     @Param("attemptId") attemptId: string,
   ) {
@@ -159,74 +160,74 @@ export class CommunityController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("artists/:artistId/rooms/me")
-  listMyArtistRooms(@Req() req: any, @Param("artistId") artistId: string) {
+  listMyArtistRooms(@Req() req: SignedInRequest, @Param("artistId") artistId: string) {
     return this.communityRoomsService.listArtistRooms(artistId, req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("cohorts/suggestions")
-  listCohortSuggestions(@Req() req: any) {
+  listCohortSuggestions(@Req() req: SignedInRequest) {
     return this.communityCohortService.listSuggestions(req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("cohorts/:cohortId")
-  getCohortDetail(@Req() req: any, @Param("cohortId") cohortId: string) {
+  getCohortDetail(@Req() req: SignedInRequest, @Param("cohortId") cohortId: string) {
     return this.communityCohortService.getCohortDetail(req.user.userId, cohortId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("cohorts/:cohortId/room")
-  getCohortRoom(@Req() req: any, @Param("cohortId") cohortId: string) {
+  getCohortRoom(@Req() req: SignedInRequest, @Param("cohortId") cohortId: string) {
     return this.communityRoomsService.getCohortRoom(req.user.userId, cohortId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("cohorts/:cohortId/room/join")
-  joinCohortRoom(@Req() req: any, @Param("cohortId") cohortId: string) {
+  joinCohortRoom(@Req() req: SignedInRequest, @Param("cohortId") cohortId: string) {
     return this.communityRoomsService.joinCohortRoom(req.user.userId, cohortId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("cohorts/:cohortId/join")
-  joinCohort(@Req() req: any, @Param("cohortId") cohortId: string) {
+  joinCohort(@Req() req: SignedInRequest, @Param("cohortId") cohortId: string) {
     return this.communityCohortService.joinCohort(req.user.userId, cohortId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("cohorts/:cohortId/leave")
-  leaveCohort(@Req() req: any, @Param("cohortId") cohortId: string) {
+  leaveCohort(@Req() req: SignedInRequest, @Param("cohortId") cohortId: string) {
     return this.communityCohortService.leaveCohort(req.user.userId, cohortId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("cohorts/:cohortId/hide")
-  hideCohort(@Req() req: any, @Param("cohortId") cohortId: string) {
+  hideCohort(@Req() req: SignedInRequest, @Param("cohortId") cohortId: string) {
     return this.communityCohortService.hideCohort(req.user.userId, cohortId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("rooms/:roomId/join")
-  joinRoom(@Req() req: any, @Param("roomId") roomId: string) {
+  joinRoom(@Req() req: SignedInRequest, @Param("roomId") roomId: string) {
     return this.communityRoomsService.joinRoom(req.user.userId, roomId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("rooms/:roomId/leave")
-  leaveRoom(@Req() req: any, @Param("roomId") roomId: string) {
+  leaveRoom(@Req() req: SignedInRequest, @Param("roomId") roomId: string) {
     return this.communityRoomsService.leaveRoom(req.user.userId, roomId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("rooms/:roomId/messages")
-  listMessages(@Req() req: any, @Param("roomId") roomId: string) {
+  listMessages(@Req() req: SignedInRequest, @Param("roomId") roomId: string) {
     return this.communityRoomsService.listMessages(req.user.userId, roomId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("rooms/:roomId/messages")
   createMessage(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("roomId") roomId: string,
     @Body() body: Parameters<CommunityRoomsService["createMessage"]>[2],
   ) {
@@ -236,7 +237,7 @@ export class CommunityController {
   @UseGuards(AuthGuard("jwt"))
   @Post("messages/:messageId/report")
   reportMessage(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("messageId") messageId: string,
     @Body() body: Parameters<CommunityRoomsService["reportMessage"]>[2],
   ) {
@@ -245,14 +246,14 @@ export class CommunityController {
 
   @UseGuards(AuthGuard("jwt"))
   @Delete("messages/:messageId")
-  deleteMessage(@Req() req: any, @Param("messageId") messageId: string) {
+  deleteMessage(@Req() req: SignedInRequest, @Param("messageId") messageId: string) {
     return this.communityRoomsService.deleteMessage(req.user.userId, messageId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("rooms/:roomId/members/:userId/moderate")
   moderateMember(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("roomId") roomId: string,
     @Param("userId") userId: string,
     @Body() body: Parameters<CommunityRoomsService["moderateMember"]>[3],
@@ -263,7 +264,7 @@ export class CommunityController {
   @UseGuards(AuthGuard("jwt"))
   @Patch("rooms/:roomId/status")
   updateRoomStatus(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("roomId") roomId: string,
     @Body() body: Parameters<CommunityRoomsService["updateRoomStatus"]>[2],
   ) {

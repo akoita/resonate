@@ -25,6 +25,7 @@ import {
 import { stemContentType, stemDownloadFileName } from '../shared/stem-media';
 import { LICENSE_WITHOUT_FILE_REFUSAL } from '../shared/stem-source';
 import { isAesEncryptionMetadata, lookupStemAtUri } from './stem-uri-lookup';
+import type { SignedInRequest } from "../auth/request_user";
 
 @Controller('encryption')
 export class EncryptionController {
@@ -75,7 +76,7 @@ export class EncryptionController {
     @UseGuards(AuthGuard('jwt'))
     async decrypt(
         @Body() body: DecryptRequestDto,
-        @Req() req: any,
+        @Req() req: SignedInRequest,
         @Res({ passthrough: true }) res: Response,
     ) {
         const { uri, authSig } = body;
@@ -158,7 +159,7 @@ export class EncryptionController {
     @UseGuards(AuthGuard('jwt'))
     async download(
         @Body() body: DownloadRequestDto,
-        @Req() req: any,
+        @Req() req: SignedInRequest,
         @Res({ passthrough: true }) res: Response,
     ) {
         const { stemId, walletAddress } = body;

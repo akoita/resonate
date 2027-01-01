@@ -47,6 +47,7 @@ import {
   UpdateLyria4JobDecisionDto,
   VerifyLyria4PreservationDto,
 } from "./lyria4-pilot.dto";
+import type { SignedInRequest } from "../auth/request_user";
 
 const GENERATION_ERROR_STATUS: Record<RemixGenerationErrorCode, number> = {
   provider_disabled: 503,
@@ -75,7 +76,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Get("eligibility")
   checkEligibility(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Query("trackId") trackId?: string,
     @Query("stemIds") stemIds?: string,
     /** Mashups (#2560): the second source; each stem is checked against its own track. */
@@ -120,7 +121,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Post("projects")
   createProject(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Body() body: CreateRemixProjectDto,
   ) {
     return this.projectService.createProject({
@@ -135,14 +136,14 @@ export class RemixController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("projects")
-  listProjects(@Req() req: any) {
+  listProjects(@Req() req: SignedInRequest) {
     return this.projectService.listProjects(req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("projects/:id/draft-audio")
   async getDraftAudio(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Headers("range") range: string,
     @Res() res: Response,
@@ -165,7 +166,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Delete("projects/:id/drafts/:jobId")
   deleteDraftVersion(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("jobId") jobId: string,
   ) {
@@ -176,7 +177,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Get("projects/:id/mashup-candidates")
   listMashupCandidates(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Query("q") q?: string,
   ) {
@@ -185,7 +186,7 @@ export class RemixController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("projects/:id")
-  getProject(@Req() req: any, @Param("id") id: string) {
+  getProject(@Req() req: SignedInRequest, @Param("id") id: string) {
     this.workerPrewarmService.prewarm();
     return this.projectService.getProject(req.user.userId, id);
   }
@@ -193,7 +194,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Patch("projects/:id")
   updateProject(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: UpdateRemixProjectDto,
   ) {
@@ -203,7 +204,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Post("projects/:id/generate")
   async generateDraft(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body()
     body: {
@@ -281,7 +282,7 @@ export class RemixController {
   @Post("projects/:id/parts/generate")
   @HttpCode(202)
   async generateParts(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: GeneratePartsDto,
   ) {
@@ -312,7 +313,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Get("projects/:id/parts/takes/:takeId/audio")
   async getPartTakeAudio(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("takeId") takeId: string,
     @Headers("range") range: string,
@@ -333,7 +334,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Delete("projects/:id/parts/takes/:takeId")
   deletePartTake(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("takeId") takeId: string,
   ) {
@@ -348,7 +349,7 @@ export class RemixController {
   /** #2682: who must approve this remix and where its current version stands. */
   @UseGuards(AuthGuard("jwt"))
   @Get("projects/:id/approval")
-  getApprovalState(@Req() req: any, @Param("id") id: string) {
+  getApprovalState(@Req() req: SignedInRequest, @Param("id") id: string) {
     return this.approvalService.projectState(req.user.userId, id);
   }
 
@@ -356,7 +357,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Post("projects/:id/approval")
   requestApproval(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: RequestRemixApprovalDto,
   ) {
@@ -368,7 +369,7 @@ export class RemixController {
   /** #2682: approval requests for the artists this account answers for. */
   @UseGuards(AuthGuard("jwt"))
   @Get("approvals")
-  listIncomingApprovals(@Req() req: any, @Query("status") status?: string) {
+  listIncomingApprovals(@Req() req: SignedInRequest, @Query("status") status?: string) {
     return this.approvalService.listIncoming(req.user.userId, status || undefined);
   }
 
@@ -376,7 +377,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Get("approvals/:id/audio")
   async getApprovalAudio(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Headers("range") range: string,
     @Res() res: Response,
@@ -390,7 +391,7 @@ export class RemixController {
   @Post("approvals/:id/decision")
   @HttpCode(200)
   decideApproval(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: DecideRemixApprovalDto,
   ) {
@@ -399,7 +400,7 @@ export class RemixController {
 
   @UseGuards(AuthGuard("jwt"))
   @Post("projects/:id/publish")
-  publishProject(@Req() req: any, @Param("id") id: string) {
+  publishProject(@Req() req: SignedInRequest, @Param("id") id: string) {
     return this.projectService.publishProject(req.user.userId, id);
   }
 
@@ -412,7 +413,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Post("projects/:id/export")
   async exportDraft(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Res() res: Response,
     @Body() body?: ExportRemixDraftDto,
@@ -445,7 +446,7 @@ export class RemixController {
   @Post("projects/:id/lyria4/quote")
   @HttpCode(200)
   createLyria4Quote(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: CreateLyria4QuoteDto,
   ) {
@@ -455,7 +456,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Post("projects/:id/lyria4/jobs")
   enqueueLyria4Job(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Body() body: EnqueueLyria4JobDto,
   ) {
@@ -464,14 +465,14 @@ export class RemixController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("projects/:id/lyria4/jobs")
-  listLyria4Jobs(@Req() req: any, @Param("id") id: string) {
+  listLyria4Jobs(@Req() req: SignedInRequest, @Param("id") id: string) {
     return this.requireLyria4JobService().listJobs(req.user.userId, id);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("projects/:id/lyria4/jobs/:jobId")
   getLyria4Job(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("jobId") jobId: string,
   ) {
@@ -481,7 +482,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Patch("projects/:id/lyria4/jobs/:jobId/decision")
   setLyria4JobDecision(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("jobId") jobId: string,
     @Body() body: UpdateLyria4JobDecisionDto,
@@ -498,7 +499,7 @@ export class RemixController {
   @Post("projects/:id/lyria4/jobs/:jobId/verify-preservation")
   @HttpCode(200)
   verifyLyria4JobPreservation(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("jobId") jobId: string,
     @Body() body: VerifyLyria4PreservationDto,
@@ -515,7 +516,7 @@ export class RemixController {
   @Post("projects/:id/lyria4/jobs/:jobId/cancel")
   @HttpCode(200)
   cancelLyria4Job(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("jobId") jobId: string,
   ) {
@@ -526,7 +527,7 @@ export class RemixController {
   @Post("projects/:id/lyria4/jobs/:jobId/reconcile")
   @HttpCode(200)
   reconcileLyria4Job(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("jobId") jobId: string,
   ) {
@@ -540,7 +541,7 @@ export class RemixController {
   @UseGuards(AuthGuard("jwt"))
   @Get("projects/:id/lyria4/jobs/:jobId/audio")
   async getLyria4JobAudio(
-    @Req() req: any,
+    @Req() req: SignedInRequest,
     @Param("id") id: string,
     @Param("jobId") jobId: string,
     @Headers("range") range: string,

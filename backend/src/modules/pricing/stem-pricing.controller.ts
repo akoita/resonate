@@ -18,6 +18,7 @@ import {
   BatchUpsertStemPricingBodyDto,
   StemPricingBodyDto,
 } from "./stem-pricing.dto";
+import type { SignedInRequest } from "../auth/request_user";
 
 @Controller("api/stem-pricing")
 export class StemPricingController {
@@ -75,7 +76,7 @@ export class StemPricingController {
   upsertPricing(
     @Param("stemId") stemId: string,
     @Body() dto: StemPricingBodyDto,
-    @Req() req: { user: { userId: string } },
+    @Req() req: SignedInRequest,
   ) {
     return this.pricingService.upsertPricing(stemId, req.user.userId, dto);
   }
@@ -88,7 +89,7 @@ export class StemPricingController {
   @Post("batch")
   batchUpdate(
     @Body() body: BatchStemPricingBodyDto,
-    @Req() req: { user: { userId: string } },
+    @Req() req: SignedInRequest,
   ) {
     const { releaseId, source, ...dto } = body;
     return this.pricingService.batchUpdateByRelease(
@@ -107,7 +108,7 @@ export class StemPricingController {
   @Post("batch-upsert")
   batchUpsertByMap(
     @Body() body: BatchUpsertStemPricingBodyDto,
-    @Req() req: { user: { userId: string } },
+    @Req() req: SignedInRequest,
   ) {
     return this.pricingService.batchUpsertByMap(
       body.releaseId,

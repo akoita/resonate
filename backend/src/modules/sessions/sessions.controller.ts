@@ -13,6 +13,7 @@ import { AgentAskDto, AgentNextDto, AgentSteerDto, PlayTrackDto, StartSessionDto
 import { SessionsService } from "./sessions.service";
 import { AskDjService } from "./ask_dj.service";
 import { minutes, SESSION_START_LIMIT, trackByUser } from "../shared/rate_limits";
+import type { MaybeSignedInRequest } from "../auth/request_user";
 
 @Controller("sessions")
 export class SessionsController {
@@ -31,7 +32,7 @@ export class SessionsController {
   @Post("start")
   start(
     @Body() body: StartSessionDto,
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.sessionsService.startSession({ ...body, userId: authenticatedUserId(req) });
   }
@@ -39,7 +40,7 @@ export class SessionsController {
   @UseGuards(AuthGuard("jwt"))
   @AllowWhileSuspended()
   @Post("stop")
-  stop(@Body() body: StopSessionDto, @Request() req: AuthenticatedPlaybackRequest) {
+  stop(@Body() body: StopSessionDto, @Request() req: MaybeSignedInRequest) {
     return this.sessionsService.stopSession(authenticatedUserId(req), body?.sessionId);
   }
 
@@ -47,7 +48,7 @@ export class SessionsController {
   @Post("play")
   play(
     @Body() body: PlayTrackDto,
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     // Only these fields are read from the body.
     return this.sessionsService.playTrack(authenticatedUserId(req), {
@@ -64,7 +65,7 @@ export class SessionsController {
   @Post("agent/next")
   agentNext(
     @Body() body: AgentNextDto,
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.sessionsService.agentNext({ ...body, userId: authenticatedUserId(req) });
   }
@@ -75,7 +76,7 @@ export class SessionsController {
   @Post("agent/steer")
   agentSteer(
     @Body() body: AgentSteerDto,
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.sessionsService.steerSession({
       sessionId: body.sessionId,
@@ -93,7 +94,7 @@ export class SessionsController {
   @Post("agent/ask")
   agentAsk(
     @Body() body: AgentAskDto,
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     if (!this.askDjService) throw new ServiceUnavailableException("Ask the DJ is unavailable");
     return this.askDjService.ask({
@@ -106,7 +107,7 @@ export class SessionsController {
 
   @UseGuards(AuthGuard("jwt"))
   @Get("playback/capabilities")
-  playbackCapabilities(@Request() req: AuthenticatedPlaybackRequest) {
+  playbackCapabilities(@Request() req: MaybeSignedInRequest) {
     return this.playbackIntents().capabilitiesForOwner(authenticatedUserId(req));
   }
 
@@ -121,7 +122,7 @@ export class SessionsController {
       expiresAt?: unknown;
       rateLimitPerMinute?: unknown;
     },
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.playbackIntents().createCapability(authenticatedUserId(req), {
       scopes: Array.isArray(body.scopes) ? body.scopes as any : undefined,
@@ -138,7 +139,7 @@ export class SessionsController {
   @Post("playback/capabilities/:capabilityId/revoke")
   revokePlaybackCapability(
     @Param("capabilityId") capabilityId: string,
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.playbackIntents().revokeCapability(authenticatedUserId(req), capabilityId);
   }
@@ -156,7 +157,7 @@ export class SessionsController {
       currentTrackId?: unknown;
       state?: unknown;
     },
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.playbackIntents().registerDevice(authenticatedUserId(req), {
       deviceId: typeof body.deviceId === "string" ? body.deviceId : undefined,
@@ -180,7 +181,7 @@ export class SessionsController {
       initiator?: unknown;
       sessionId?: unknown;
     },
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.playbackIntents().resolve(authenticatedUserId(req), {
       query: typeof body.query === "string" ? body.query : undefined,
@@ -196,7 +197,7 @@ export class SessionsController {
   @Post("playback/queue")
   queuePlaybackIntent(
     @Body() body: PlaybackCommandRequestBody,
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.playbackIntents().requestQueue(authenticatedUserId(req), sanitizePlaybackCommandBody(body));
   }
@@ -206,7 +207,7 @@ export class SessionsController {
   @Post("playback/play")
   playPlaybackIntent(
     @Body() body: PlaybackCommandRequestBody,
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.playbackIntents().requestPlay(authenticatedUserId(req), sanitizePlaybackCommandBody(body));
   }
@@ -216,7 +217,7 @@ export class SessionsController {
   @Post("playback/control")
   controlPlaybackIntent(
     @Body() body: PlaybackCommandRequestBody & { action?: unknown },
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.playbackIntents().requestControl(authenticatedUserId(req), {
       ...sanitizePlaybackCommandBody(body),
@@ -237,7 +238,7 @@ export class SessionsController {
       currentTrackId?: unknown;
       reason?: unknown;
     },
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.playbackIntents().confirmCommand(authenticatedUserId(req), {
       commandId,
@@ -253,7 +254,7 @@ export class SessionsController {
   @Get("playback/status")
   playbackStatus(
     @Query("commandId") commandId: string | undefined,
-    @Request() req: AuthenticatedPlaybackRequest,
+    @Request() req: MaybeSignedInRequest,
   ) {
     return this.playbackIntents().status(authenticatedUserId(req), commandId);
   }
@@ -266,8 +267,6 @@ export class SessionsController {
   }
 }
 
-type AuthenticatedPlaybackRequest = { user?: { userId?: string; sub?: string } };
-
 type PlaybackCommandRequestBody = {
   trackIds?: unknown;
   deviceId?: unknown;
@@ -278,8 +277,8 @@ type PlaybackCommandRequestBody = {
   agentOriginated?: unknown;
 };
 
-function authenticatedUserId(req: AuthenticatedPlaybackRequest) {
-  const userId = req.user?.userId || req.user?.sub;
+function authenticatedUserId(req: MaybeSignedInRequest) {
+  const userId = req.user?.userId;
   if (!userId) {
     throw new Error("Authenticated user id is missing");
   }

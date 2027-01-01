@@ -23,6 +23,7 @@ import {
   IngestionMultipartStorage,
 } from "./ingestion-multipart.storage";
 import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
+import type { SignedInRequest } from "../auth/request_user";
 
 @Controller("ingestion")
 export class IngestionController {
@@ -41,7 +42,7 @@ export class IngestionController {
   async upload(
     @UploadedFiles() files: { files?: Express.Multer.File[], artwork?: Express.Multer.File[] },
     @Body() body: UploadFormDto,
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ): Promise<unknown> {
     try {
       let metadata = body.metadata;
@@ -80,7 +81,7 @@ export class IngestionController {
     @Param("releaseId") releaseId: string,
     @Param("trackId") trackId: string,
     @UploadedFiles() files: { file?: Express.Multer.File[] },
-    @Request() req: any,
+    @Request() req: SignedInRequest,
   ) {
     try {
       const file = files?.file?.[0];
@@ -125,13 +126,13 @@ export class IngestionController {
 
   @UseGuards(AuthGuard("jwt"))
   @Post("retry/:releaseId")
-  retry(@Param("releaseId") releaseId: string, @Request() req: any) {
+  retry(@Param("releaseId") releaseId: string, @Request() req: SignedInRequest) {
     return this.ingestionService.retryRelease(releaseId, req.user?.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))
   @Post("cancel/:releaseId")
-  cancel(@Param("releaseId") releaseId: string, @Request() req: any) {
+  cancel(@Param("releaseId") releaseId: string, @Request() req: SignedInRequest) {
     return this.ingestionService.cancelProcessing(releaseId, req.user?.userId);
   }
 
