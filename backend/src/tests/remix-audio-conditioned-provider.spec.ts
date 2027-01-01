@@ -29,7 +29,7 @@ import {
   RemixGenerationProviderError,
   type RemixGenerationInput,
 } from "../modules/remix/remix-generation.provider";
-import type { StemAudioMixer } from "../modules/remix/stem-audio-mixer";
+import type { StemAudioMixer } from "../modules/remix/stem-mix-types";
 import { REMIX_POLICY_VERSION } from "../modules/remix/remix-eligibility.policy";
 import type { StorageProvider } from "../modules/storage/storage_provider";
 

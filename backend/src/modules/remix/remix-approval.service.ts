@@ -16,7 +16,7 @@ import {
   draftMimeTypeFromUri,
   draftOutputUriFromMetadata,
   previousDraftsFromMetadata,
-} from "./remix-project.service";
+} from "./remix-draft-metadata";
 
 /**
  * Artist approval of one AI-assisted remix version (#2682).

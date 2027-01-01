@@ -3,10 +3,10 @@ import { Injectable, Logger, Optional } from "@nestjs/common";
 import { Job } from "bullmq";
 import {
   REMIX_GENERATION_QUEUE,
-  RemixProjectService,
   type RemixGenerationJobData,
   type RemixPartTakeJobData,
-} from "./remix-project.service";
+} from "./remix-project.types";
+import { RemixProjectService } from "./remix-project.service";
 import {
   LYRIA4_ACCOMPANIMENT_JOB,
   Lyria4AccompanimentJobService,

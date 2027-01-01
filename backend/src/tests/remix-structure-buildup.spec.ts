@@ -42,7 +42,7 @@ import {
   BUILDUP_STAGE_FRAME_SAMPLES,
   buildBuildUpStageGraph,
   buildStemMixFfmpegArgs,
-} from "../modules/remix/stem-audio-mixer";
+} from "../modules/remix/stem-mix-filters";
 
 type Fixture = {
   schemaVersion: string;

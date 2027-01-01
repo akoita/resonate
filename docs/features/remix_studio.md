@@ -1975,7 +1975,7 @@ Code & tests:
   `backend/src/modules/encryption/providers/aes_encryption_provider.ts`
   (`remix-render-authorized` purpose),
   `backend/src/modules/remix/stem-audio-mixer.ts` (decrypt boundary + cleanup),
-  `backend/src/modules/remix/remix-project.service.ts` (worker-time re-check +
+  `backend/src/modules/remix/remix-draft-generation.ts` (worker-time re-check +
   audit events).
 - Tests: `backend/src/tests/encryption-render-decrypt.spec.ts` (strict
   decryption unit tests incl. no-cache + fail-closed),

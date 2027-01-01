@@ -20,11 +20,7 @@ import {
   createAcompressorState,
   processAcompressor,
 } from "../modules/remix/remix-punch-compressor";
-import {
-  buildFxStemMixFilter,
-  punchCompressorFilter,
-  stemProFilters,
-} from "../modules/remix/stem-audio-mixer";
+import { buildFxStemMixFilter, punchCompressorFilter, stemProFilters } from "../modules/remix/stem-mix-filters";
 import {
   DYN_FIXTURE_PATH,
   DYN_PUNCH_POINTS,

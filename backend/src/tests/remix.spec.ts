@@ -1,7 +1,4 @@
-import {
-  draftMimeTypeFromMetadata,
-  draftMimeTypeFromUri,
-} from "../modules/remix/remix-project.service";
+import { draftMimeTypeFromMetadata, draftMimeTypeFromUri } from "../modules/remix/remix-draft-metadata";
 
 describe("draftMimeTypeFromUri (#1165 review fix)", () => {
   it("derives the stored draft's mime from its URI instead of assuming mpeg", () => {

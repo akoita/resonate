@@ -17,14 +17,9 @@ import {
   partPlacementSpans,
   writePartTrackWav,
 } from "../modules/remix/remix-parts";
-import {
-  buildStemMixFfmpegArgs,
-  mixInputStretchStage,
-  stemMixReverbSends,
-  stretchMixInputs,
-  type StemMixFfmpegFx,
-  type StemMixFfmpegInput,
-} from "../modules/remix/stem-audio-mixer";
+import { buildStemMixFfmpegArgs, stemMixReverbSends } from "../modules/remix/stem-mix-filters";
+import { mixInputStretchStage, stretchMixInputs } from "../modules/remix/stem-mix-conform";
+import { type StemMixFfmpegFx, type StemMixFfmpegInput } from "../modules/remix/stem-mix-types";
 
 const LOUDNORM = "loudnorm=I=-14:LRA=11:TP=-1.5";
 const NORMALIZE = "aresample=48000,aformat=sample_fmts=fltp";

@@ -62,13 +62,13 @@ import {
   timelineDurationSec,
   type RemixStructureBlock,
 } from "../../src/modules/remix/remix-structure";
+import { resolveAfirUnityGainOptions } from "../../src/modules/remix/stem-mix-conform";
 import {
   REMIX_RENDER_AUDIO_POLICY,
   buildStemMixFfmpegArgs,
-  resolveAfirUnityGainOptions,
   stemMixReverbSends,
-  type StemMixFfmpegInput,
-} from "../../src/modules/remix/stem-audio-mixer";
+} from "../../src/modules/remix/stem-mix-filters";
+import type { StemMixFfmpegInput } from "../../src/modules/remix/stem-mix-types";
 // The studio's own recipe builders (pure TypeScript, no browser APIs).
 import { applyVibe } from "../../../web/src/lib/remixFx";
 import { identityBlocks, shortEdit } from "../../../web/src/lib/remixStructure";
@@ -420,7 +420,7 @@ async function main(): Promise<void> {
         licence: "Project-generated; no third-party audio. Same licence as this repository.",
       },
       render: {
-        graph: "buildStemMixFfmpegArgs (backend/src/modules/remix/stem-audio-mixer.ts)",
+        graph: "buildStemMixFfmpegArgs (backend/src/modules/remix/stem-mix-filters.ts)",
         loudnessPolicy: `${policy.schemaVersion}: ${policy.targetLufs} LUFS, LRA ${policy.loudnessRangeLufs}, true peak ${policy.truePeakDbtp} dBTP`,
         outputBitrateKbps: GUIDE_BITRATE_KBPS,
         sampleRateHz: policy.outputSampleRateHz,

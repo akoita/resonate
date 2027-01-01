@@ -26,6 +26,8 @@ const RESOLVER_FALLBACK = /accountDisplayName\s*:\s*[\w?.]*release\??\.artist\??
 /** Files allowed to read the account label directly, and why. */
 const ALLOWED: Record<string, string> = {
   "catalog/catalog.service.ts":
+    "The artist note suggestion receives the account label next to the credited name",
+  "catalog/catalog-track-details.ts":
     "About this track receives the account label separately; track_about.ts shows it only when nothing is credited and uses it to link the account's own profile",
   "catalog/ai-disclosure-attestation.ts":
     "AI disclosure attestation review lists the account that declared the release",

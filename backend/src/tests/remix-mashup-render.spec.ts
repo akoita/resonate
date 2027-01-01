@@ -23,8 +23,8 @@ import {
   mixInputConformStage,
   mixInputStretchStage,
   stretchMixInputs,
-  type StemMixFfmpegInput,
-} from "../modules/remix/stem-audio-mixer";
+} from "../modules/remix/stem-mix-conform";
+import { type StemMixFfmpegInput } from "../modules/remix/stem-mix-types";
 
 const features = (tempoBpm: number, firstBeatSec: number, durationSeconds = 64) => ({
   audioFeatures: {

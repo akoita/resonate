@@ -1,5 +1,5 @@
 import { prisma } from "../../db/prisma";
-import { PUBLIC_RELEASE_WHERE } from "../catalog/catalog.service";
+import { PUBLIC_RELEASE_WHERE } from "../catalog/catalog-release-fields";
 import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
 import { AI_PROMOTIONAL_ELIGIBILITY_WHERE } from "../catalog/ai-disclosure.policy";
 import { discoveryPopularityConfigFromEnv } from "../catalog/discovery-popularity.math";

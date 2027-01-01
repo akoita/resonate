@@ -32,7 +32,7 @@ import {
   structureTimeline,
   type RemixStructureBlock,
 } from "../../src/modules/remix/remix-structure";
-import { BUILDUP_STAGE_FRAME_SAMPLES } from "../../src/modules/remix/stem-audio-mixer";
+import { BUILDUP_STAGE_FRAME_SAMPLES } from "../../src/modules/remix/stem-mix-filters";
 
 const path = join(
   __dirname,

@@ -93,7 +93,7 @@ export const GENERATED_AUDIO_OUTPUT_PATHS: readonly GeneratedAudioOutputPath[] =
   {
     id: "ai-part-take",
     what: "AI part take (one instrument, 4 or 8 bars)",
-    source: "remix/remix-project.service.ts",
+    source: "remix/remix-part-takes.ts",
     uploads: 1,
     routes: ["GET /remix/projects/:id/parts/takes/:takeId/audio"],
     marking: "file_tags",
@@ -111,7 +111,7 @@ export const GENERATED_AUDIO_OUTPUT_PATHS: readonly GeneratedAudioOutputPath[] =
   {
     id: "published-remix",
     what: "Published remix audio",
-    source: "remix/remix-project.service.ts",
+    source: "remix/remix-draft-output.ts",
     uploads: 1,
     routes: [],
     marking: "inherits_draft_mark",
@@ -120,7 +120,7 @@ export const GENERATED_AUDIO_OUTPUT_PATHS: readonly GeneratedAudioOutputPath[] =
   {
     id: "draft-export",
     what: "Export audio, DJ extended export and stems export",
-    source: "remix/remix-project.service.ts",
+    source: "remix/remix-draft-output.ts",
     uploads: 0,
     routes: ["POST /remix/projects/:id/export", "POST /remix/projects/:id/export (stems)"],
     marking: "inherits_draft_mark",
@@ -129,7 +129,7 @@ export const GENERATED_AUDIO_OUTPUT_PATHS: readonly GeneratedAudioOutputPath[] =
   {
     id: "draft-playback",
     what: "Draft playback in the studio",
-    source: "remix/remix-project.service.ts",
+    source: "remix/remix-draft-output.ts",
     uploads: 0,
     routes: ["GET /remix/projects/:id/draft-audio"],
     marking: "studio_playback",

@@ -19,7 +19,7 @@ import {
   buildMasterEncodeArgs,
   buildStemMixFfmpegArgs,
   buildStemTapEncodeArgs,
-} from "../modules/remix/stem-audio-mixer";
+} from "../modules/remix/stem-mix-filters";
 
 const KEY = "key 00112233445566778899aabbccddeeff";
 

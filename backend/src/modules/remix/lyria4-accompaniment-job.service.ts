@@ -44,7 +44,7 @@ import {
   type Lyria4PilotGrantSnapshot,
 } from "./lyria4-pilot-eligibility.policy";
 import { Lyria4PilotEligibilityService } from "./lyria4-pilot-eligibility.service";
-import { REMIX_GENERATION_QUEUE } from "./remix-project.service";
+import { REMIX_GENERATION_QUEUE } from "./remix-project.types";
 import { AI_GENERATED_AUDIO_TAGS } from "./remix-watermark";
 
 const execFileAsync = promisify(execFile);

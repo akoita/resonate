@@ -26,10 +26,8 @@ import { execFileSync } from "child_process";
 import { prisma } from "../db/prisma";
 import { EventBus } from "../modules/shared/event_bus";
 import { RemixEligibilityService } from "../modules/remix/remix-eligibility.service";
-import {
-  RemixProjectService,
-  type RemixPartTakeJobData,
-} from "../modules/remix/remix-project.service";
+import { RemixProjectService } from "../modules/remix/remix-project.service";
+import { type RemixPartTakeJobData } from "../modules/remix/remix-project.types";
 import {
   RemixGenerationProviderError,
   StubRemixGenerationProvider,

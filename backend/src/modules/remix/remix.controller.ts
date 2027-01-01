@@ -20,11 +20,8 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import type { Response } from "express";
 import { RemixEligibilityService } from "./remix-eligibility.service";
-import {
-  RemixProjectService,
-  REMIX_EXPORT_VARIANTS,
-  type RemixExportVariant,
-} from "./remix-project.service";
+import { RemixProjectService } from "./remix-project.service";
+import { REMIX_EXPORT_VARIANTS, type RemixExportVariant } from "./remix-project.types";
 import { RemixWorkerPrewarmService } from "./remix-worker-prewarm.service";
 import {
   RemixGenerationProviderError,

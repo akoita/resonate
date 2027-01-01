@@ -10,14 +10,9 @@ import type { RemixRenderFx } from "./remix-fx";
 import type { RemixRenderStructure } from "./remix-structure";
 import type { RemixRenderBeat } from "./remix-beat";
 import type { RemixRenderParts } from "./remix-parts";
-import {
-  REMIX_STEM_TAP_AUDIO_POLICY,
-  buildStemMixFfmpegArgs,
-  type StemArrangementEntry,
-  type StemAudioMixer,
-  type StemMixOptions,
-  type StemTapSink,
-} from "./stem-audio-mixer";
+import { REMIX_STEM_TAP_AUDIO_POLICY, buildStemMixFfmpegArgs } from "./stem-mix-filters";
+import { type StemArrangementEntry } from "./stem-audio-mixer";
+import { type StemAudioMixer, type StemMixOptions, type StemTapSink } from "./stem-mix-types";
 import {
   renderedStemsRecord,
   stemFileName,

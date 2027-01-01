@@ -5,10 +5,8 @@ import { join } from "path";
 import { buildStemMixFfmpegArgs } from "../modules/remix/remix-stem-mix.renderer";
 import { FfmpegStemMixRenderer } from "../modules/remix/remix-stem-mix.renderer";
 import { RemixGenerationProviderError } from "../modules/remix/remix-generation.provider";
-import {
-  REMIX_RENDER_AUDIO_POLICY,
-  type StemAudioMixer,
-} from "../modules/remix/stem-audio-mixer";
+import { REMIX_RENDER_AUDIO_POLICY } from "../modules/remix/stem-mix-filters";
+import { type StemAudioMixer } from "../modules/remix/stem-mix-types";
 import type { StorageProvider } from "../modules/storage/storage_provider";
 
 describe("buildStemMixFfmpegArgs (#1189/#1210)", () => {

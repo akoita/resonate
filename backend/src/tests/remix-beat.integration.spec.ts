@@ -17,10 +17,8 @@ import { BadRequestException, ConflictException } from "@nestjs/common";
 import { prisma } from "../db/prisma";
 import { EventBus } from "../modules/shared/event_bus";
 import { RemixEligibilityService } from "../modules/remix/remix-eligibility.service";
-import {
-  RemixProjectService,
-  type RemixGenerationJobData,
-} from "../modules/remix/remix-project.service";
+import { RemixProjectService } from "../modules/remix/remix-project.service";
+import { type RemixGenerationJobData } from "../modules/remix/remix-project.types";
 import { BEAT_NEEDS_TEMPO_ERROR } from "../modules/remix/remix-beat";
 import { stubGenerationCredits } from "./e2e-helpers";
 

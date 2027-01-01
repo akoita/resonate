@@ -20,10 +20,8 @@ import {
   stemEqStages,
   type RemixFxStem,
 } from "../modules/remix/remix-fx";
-import {
-  buildStemMixFfmpegArgs,
-  probeAudioChannels,
-} from "../modules/remix/stem-audio-mixer";
+import { buildStemMixFfmpegArgs } from "../modules/remix/stem-mix-filters";
+import { probeAudioChannels } from "../modules/remix/stem-mix-conform";
 
 const SAMPLE_RATE = 48_000;
 /** 9600 samples: a whole number of periods of every test tone. */

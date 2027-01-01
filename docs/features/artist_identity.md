@@ -52,7 +52,7 @@ trackArtist → joined main-role credits → primaryArtist → accountDisplayNam
 
 ### Surfaces routed through the helper (Phase A)
 
-`catalog.service.ts` (`publicArtistCreditName`), `discovery-popularity.service.ts`
+`catalog-release-fields.ts` (`publicArtistCreditName`), `discovery-popularity.service.ts`
 (Trending + Top Artists), `recommendations.service.ts`, `home-feed.service.ts`
 (`new_from_artists` + `exploration` rails), `punchline-drop.service.ts`
 (featured drops), `punchline-collect.service.ts` + `punchline-unlock.service.ts`
