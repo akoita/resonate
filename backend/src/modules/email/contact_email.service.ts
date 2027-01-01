@@ -155,11 +155,14 @@ export class ContactEmailService {
       disabledReason: null,
     };
     // Opt-outs deliberately survive an address change (they are not in `reset`).
-    const row = await prisma.contactEmail.upsert({
-      where: { userId },
-      create: { userId, ...reset },
-      update: reset,
-    });
+    const [row] = await prisma.$transaction([
+      prisma.contactEmail.upsert({
+        where: { userId },
+        create: { userId, ...reset },
+        update: reset,
+      }),
+      prisma.user.update({ where: { id: userId }, data: { contactEmailRemovedAt: null }, select: { id: true } }),
+    ]);
     return this.sendConfirmation(row, token.raw);
   }
 
@@ -266,9 +269,18 @@ export class ContactEmailService {
     return this.toState(updated);
   }
 
-  /** Delete the person's address and all of its preferences. Idempotent. */
+  /**
+   * Delete the person's address and all of its preferences. Idempotent. The
+   * choice is remembered, so the next email sign-in does not add it back.
+   */
   async remove(userId: string): Promise<void> {
-    await prisma.contactEmail.deleteMany({ where: { userId } });
+    await prisma.$transaction([
+      prisma.user.updateMany({
+        where: { id: userId, contactEmail: { isNot: null } },
+        data: { contactEmailRemovedAt: this.clock() },
+      }),
+      prisma.contactEmail.deleteMany({ where: { userId } }),
+    ]);
   }
 
   /**
@@ -327,8 +339,9 @@ export class ContactEmailService {
    * the address (`emailOfSignIn`), which proves the same thing as opening an
    * emailed link, so no second email is sent.
    *
-   * Only fills an empty slot: an address the person confirmed, changed to, or
-   * that was disabled after a bounce or complaint is theirs to manage and is
+   * Only fills an empty slot, and not one the person emptied: after they remove
+   * their address it stays removed until they set one. An address the person
+   * confirmed, changed to, or that was disabled after a bounce or complaint is theirs to manage and is
    * left alone. Optional categories start off; the required ones (terms,
    * account, purchase) are what "notices by default" means. An address already
    * confirmed on another account is left there (#2881).
@@ -336,8 +349,12 @@ export class ContactEmailService {
   async confirmFromSignIn(userId: string, address: string): Promise<"saved" | "kept" | "in_use"> {
     const trimmed = address.trim();
     const normalized = normalizeAddress(trimmed);
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { erasedAt: true } });
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { erasedAt: true, contactEmailRemovedAt: true },
+    });
     if (!user || user.erasedAt) throw new NotFoundException("Account not found");
+    if (user.contactEmailRemovedAt) return "kept";
 
     const existing = await prisma.contactEmail.findUnique({ where: { userId } });
     // A pending row for this same address is the person waiting on a link they no longer need.

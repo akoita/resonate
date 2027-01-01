@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+// The icon font, served by us (no request to Google from a visitor's browser).
+import "../styles/icon-font.css";
 // Loaded after globals.css so the Obsidian Frequency identity refresh
 // reliably wins ties over the base chrome / aid / vault rules defined
 // inline in globals.css and the aid-*.css imports.
@@ -164,26 +166,6 @@ export default async function RootLayout({
         {/* The page's messages, before any app code runs; cached until they change (i18n/catalogScript.ts). */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts -- hydration reads it */}
         <script src={catalogScriptUrl(locale)} />
-        {/* Material Symbols icon font — used by the Stitch-designed home.
-         * Lives in the root layout so it applies app-wide; the lint rule
-         * flags page-scoped font links, not root-layout ones.
-         *
-         * SUBSETTED (#1491): `&icon_names=` restricts the download to the
-         * glyphs we actually render. The unsubsetted variable font is
-         * ~3.96 MB (51% of a cold Home page); this subset is ~25 KB.
-         *
-         * IMPORTANT: if you add `<span className="ms-icon">some_icon</span>` to any
-         * component, you MUST add `some_icon` to the sorted list below.
-         * Material Symbols icons are ligatures, so a missing glyph does not
-         * fall back gracefully — the literal text ("some_icon") renders in
-         * the UI instead of an icon. The guard test at
-         * web/src/lib/iconFontSubset.test.ts scans src/ for `.ms-icon`
-         * ligature names and fails when one is missing from this URL. */}
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,album,arrow_forward,auto_awesome,campaign,check,chevron_left,chevron_right,close,cloud_done,error,expand_more,folder,forum,graphic_eq,group,hourglass_top,insights,library_add,library_add_check,library_music,location_on,lock,mic,person_add,person_search,play_arrow,playlist_add,progress_activity,public,queue_music,redeem,rocket_launch,search,search_off,table_rows,tune,upload_file,visibility_off,workspace_premium&display=swap"
-        />
       </head>
       <body>
         {/* The locale comes from src/i18n/request.ts, the messages from the catalog script in <head>. */}

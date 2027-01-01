@@ -280,7 +280,7 @@ export const getStartedArticles: HelpArticle[] = [
             kind: "list",
             items: [
               "It links the address to your account, and so your wallet, in our records only: never shown publicly or put on-chain.",
-              "Removing it here stops the emails and doesn't change how you sign in. Signing in with an email code adds it again.",
+              "Removing it here stops the emails and doesn't change how you sign in. It stays removed until you add an address again.",
             ],
           },
           {

@@ -1029,6 +1029,7 @@ export class PersonalDataErasureService {
         confirmationSendCount: 0,
         confirmationWindowStartedAt: null,
         lastConfirmationSentAt: null,
+        contactEmailRemovedAt: null,
         // #3000: so is the 18+ confirmation.
         adultConfirmedAt: null,
         // #3081: and an operator's block on adding own music.
