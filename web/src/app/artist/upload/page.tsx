@@ -7,7 +7,7 @@ import type { Address } from "viem";
 import ArtistGate from "../../../components/auth/ArtistGate";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
-import { useZeroDev } from "../../../components/auth/ZeroDevProviderClient";
+import { useWalletClient } from "../../../hooks/useWalletClient";
 import EmailPromptCard from "../../../components/email/EmailPromptCard";
 import { ArtistAutocomplete } from "../../../components/ui/ArtistAutocomplete";
 import { Button } from "../../../components/ui/Button";
@@ -126,7 +126,7 @@ function UploadStudio() {
   const format = useFormatter();
   const router = useRouter();
   const { token, address, userId, smartAccountAddress, openAccount } = useAuth();
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const byEmail = useSyncExternalStore(subscribeNothing, () => signedInWithEmail(), () => false);
   const { addToast } = useToast();
   const { surfaces } = useProductSurfaces();

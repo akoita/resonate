@@ -14,15 +14,15 @@ import {
   addedPasskeyRecord,
   addedPasskeyValidator,
   installedPasskey,
-  passkeyRemoveData,
   waitForPasskey,
 } from "../../lib/addedPasskey";
+import { passkeyRemoveData } from "../../lib/validatorRemoval";
 import { sponsorsFee } from "../../lib/feeSponsorship";
 import { getPasskeyRpId, getPasskeyServerUrl } from "../../lib/passkeyConfig";
 import { newPasskeyName } from "../../lib/passkeyDevice";
 import { sendContractTransaction } from "../../hooks/useContracts";
 import { useAuth } from "../auth/AuthProvider";
-import { useZeroDev } from "../auth/ZeroDevProviderClient";
+import { useWalletClient } from "../../hooks/useWalletClient";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 
@@ -104,7 +104,7 @@ type Props = {
 export default function AddPasskeySignIn({ token, hasPasskey, onChanged }: Props) {
   const t = useTranslations("SignInMethods");
   const { address, kernelAccount } = useAuth();
-  const { publicClient, chainId, projectId } = useZeroDev();
+  const { publicClient, chainId, projectId } = useWalletClient();
   const [step, setStep] = useState<AddPasskeyStep>("idle");
   const [problem, setProblem] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);

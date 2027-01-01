@@ -24,7 +24,7 @@ import {
 import { rememberedPasskeyKey } from "../../lib/passkeyDevice";
 import { sendContractTransaction } from "../../hooks/useContracts";
 import { useAuth } from "../auth/AuthProvider";
-import { useZeroDev } from "../auth/ZeroDevProviderClient";
+import { useWalletClient } from "../../hooks/useWalletClient";
 import { Button } from "../ui/Button";
 
 /** Changing how you sign in is one of the actions Resonate pays the network fee for. */
@@ -139,7 +139,7 @@ type Props = {
 export default function AddEmailSignIn({ token, onAdded, replacing = false }: Props) {
   const ids = useId();
   const { address, kernelAccount } = useAuth();
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [step, setStep] = useState<AddEmailStep>(replacing ? "email" : "idle");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");

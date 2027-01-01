@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Address } from "viem";
 import { useAuth } from "../auth/AuthProvider";
-import { useZeroDev } from "../auth/ZeroDevProviderClient";
+import { useWalletClient } from "../../hooks/useWalletClient";
 import { sendBatchContractTransactions } from "../../hooks/useContracts";
 import { createCrateQuote, settleCrateQuote } from "../../lib/api";
 import { getContractAddresses } from "../../lib/contracts";
@@ -116,7 +116,7 @@ export function CrateQuotePanel({
   const t = useTranslations("Crates");
   const say = useKnownText();
   const { token, address, kernelAccount, smartAccountAddress } = useAuth();
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const buyer = resolveBuyerAddress({
     kernelAddress: (kernelAccount?.address as string | undefined) ?? null,
     smartAccountAddress,

@@ -9,7 +9,7 @@ import { addEmailProblem, emailSignerRemoveData, installedEmailSigner, waitForEm
 import { MAIN_KEY_VALIDATOR } from "../../lib/addedPasskey";
 import { sendContractTransaction } from "../../hooks/useContracts";
 import { useAuth } from "../auth/AuthProvider";
-import { useZeroDev } from "../auth/ZeroDevProviderClient";
+import { useWalletClient } from "../../hooks/useWalletClient";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 
@@ -79,7 +79,7 @@ type Props = {
 export default function ManageEmailSignIn({ token, canReplace, onChanged }: Props) {
   const t = useTranslations("SignInMethods");
   const { address, kernelAccount } = useAuth();
-  const { publicClient, chainId } = useZeroDev();
+  const { publicClient, chainId } = useWalletClient();
   const [step, setStep] = useState<ManageEmailStep>("idle");
   const [intent, setIntent] = useState<ManageEmailIntent | null>(null);
   const [confirming, setConfirming] = useState<ManageEmailIntent | null>(null);

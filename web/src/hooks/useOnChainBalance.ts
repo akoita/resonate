@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useZeroDev } from "../components/auth/ZeroDevProviderClient";
+import { useWalletClient } from "./useWalletClient";
 import { formatEther } from "viem";
 import { registerVisibleInterval } from "../lib/visibleInterval";
 
@@ -11,7 +11,7 @@ import { registerVisibleInterval } from "../lib/visibleInterval";
  * Raise `refreshKey` to read it again at once.
  */
 export function useOnChainBalance(address: string | null | undefined, refreshKey = 0) {
-  const { publicClient } = useZeroDev();
+  const { publicClient } = useWalletClient();
   const [balance, setBalance] = useState<bigint | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

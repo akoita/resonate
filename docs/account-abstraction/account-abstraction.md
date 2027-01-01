@@ -225,7 +225,8 @@ not a migration or production deployment path.
 | File                                                                       | Layer     | Responsibility                                           |
 | -------------------------------------------------------------------------- | --------- | -------------------------------------------------------- |
 | `web/src/components/auth/AuthProvider.tsx`                                 | Frontend  | Smart account creation, auth flow, passkey/mock signer   |
-| `web/src/components/auth/ZeroDevProviderClient.tsx`                        | Frontend  | ZeroDev SDK config, chain/RPC setup                      |
+| `web/src/components/auth/ZeroDevProviderClient.tsx` | Frontend | ZeroDev project and chain id, on every page |
+| `web/src/lib/publicClient.ts` | Frontend | Chain and RPC setup; loaded on demand (`walletOnDemand.ts`) or by `useWalletClient` |
 | `backend/src/modules/identity/wallet.controller.ts`                        | Backend   | REST API (20+ endpoints)                                 |
 | `backend/src/modules/identity/wallet.service.ts`                           | Backend   | Wallet CRUD, budget tracking, deployment                 |
 | `backend/src/modules/identity/wallet_providers/erc4337_wallet_provider.ts` | Backend   | ERC-4337 address generation                              |

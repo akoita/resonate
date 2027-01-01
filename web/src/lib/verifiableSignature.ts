@@ -1,4 +1,5 @@
-import { isErc6492Signature, serializeErc6492Signature, type Hex } from "viem";
+import type { Hex } from "viem";
+import { loadWalletTools } from "./walletOnDemand";
 
 /** The parts of a smart account this needs; a Kernel account has all of them. */
 export type SigningAccount = {
@@ -19,6 +20,7 @@ export type SigningAccount = {
  * signature is returned when the account cannot say how it would be deployed.
  */
 export async function signVerifiableMessage(account: SigningAccount, message: string): Promise<Hex> {
+  const { isErc6492Signature, serializeErc6492Signature } = await loadWalletTools();
   const signature = await account.signMessage({ message });
   if (isErc6492Signature(signature)) return signature;
   if (!account.isDeployed || !account.getFactoryArgs) return signature;

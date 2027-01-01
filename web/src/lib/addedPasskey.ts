@@ -6,7 +6,7 @@
  * then on either one can sign in and pay; the account address is unchanged.
  * The main key can remove the passkey again the same way.
  */
-import { concatHex, encodeFunctionData, type Address, type Hex, type PublicClient } from "viem";
+import type { Address, PublicClient } from "viem";
 import { getKernelAccountConfig } from "./accountAbstraction";
 import type { PasskeyPublicKey } from "./passkeyDevice";
 
@@ -28,23 +28,6 @@ export function addedPasskeyProofMessage(accountAddress: string, issuedAt: strin
   return `Resonate: add this passkey to my account\nAccount: ${accountAddress.toLowerCase()}\nIssued At: ${issuedAt}`;
 }
 
-/** Kernel's identifier of a validator: type byte 0x01, then its address. */
-const validatorId = (validator: Address) => concatHex(["0x01", validator]);
-
-const UNINSTALL_VALIDATION_ABI = [
-  {
-    type: "function",
-    name: "uninstallValidation",
-    stateMutability: "payable",
-    inputs: [
-      { name: "vId", type: "bytes21" },
-      { name: "deinitData", type: "bytes" },
-      { name: "hookDeinitData", type: "bytes" },
-    ],
-    outputs: [],
-  },
-] as const;
-
 const WEBAUTHN_VALIDATOR_ABI = [
   {
     type: "function",
@@ -57,20 +40,6 @@ const WEBAUTHN_VALIDATOR_ABI = [
     ],
   },
 ] as const;
-
-/** The call the account makes on itself so `validator` stops signing for it. */
-export function validatorRemoveData(validator: Address): Hex {
-  return encodeFunctionData({
-    abi: UNINSTALL_VALIDATION_ABI,
-    functionName: "uninstallValidation",
-    args: [validatorId(validator), "0x", "0x"],
-  });
-}
-
-/** The call that removes the added passkey from the account. */
-export function passkeyRemoveData(validator: Address = ADDED_PASSKEY_VALIDATOR): Hex {
-  return validatorRemoveData(validator);
-}
 
 /** The passkey public key the validator holds for `account` today, or null. */
 export async function installedPasskey(

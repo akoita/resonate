@@ -8,7 +8,8 @@
  * removal, then adding the new address.
  */
 import { concatHex, encodeAbiParameters, encodeFunctionData, zeroAddress, type Address, type Hex, type PublicClient } from "viem";
-import { MAIN_KEY_VALIDATOR, validatorRemoveData } from "./addedPasskey";
+import { MAIN_KEY_VALIDATOR } from "./addedPasskey";
+import { validatorRemoveData } from "./validatorRemoval";
 
 /** `execute(bytes32,bytes)`: what the second key is allowed to call, like every payment. */
 export const EXECUTE_SELECTOR = "0xe9ae5c53" as const;

@@ -1,11 +1,11 @@
-import { arbitrumSepolia, base, baseSepolia, mainnet, sepolia } from "viem/chains";
-
-const CHAIN_EXPLORERS = new Map<number, string>(
-  [mainnet, sepolia, base, baseSepolia, arbitrumSepolia].map((chain) => [
-    chain.id,
-    chain.blockExplorers.default.url,
-  ]),
-);
+/** Written out, not read from the wallet library: Home loads this. explorer.test.ts keeps them the same. */
+export const CHAIN_EXPLORERS: ReadonlyMap<number, string> = new Map([
+  [1, "https://etherscan.io"],
+  [11155111, "https://sepolia.etherscan.io"],
+  [8453, "https://basescan.org"],
+  [84532, "https://sepolia.basescan.org"],
+  [421614, "https://sepolia.arbiscan.io"],
+]);
 const LOCAL_CHAIN_IDS = new Set([31337, 1337]);
 
 function configuredChainId(value: string | null | undefined) {

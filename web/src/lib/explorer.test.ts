@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getChainExplorerAddressUrl, getChainExplorerContractUrl } from "./explorer";
+import { arbitrumSepolia, base, baseSepolia, mainnet, sepolia } from "viem/chains";
+import { CHAIN_EXPLORERS, getChainExplorerAddressUrl, getChainExplorerContractUrl } from "./explorer";
 
 const ADDRESS = "0xd7035cf620c09653542b75a9b95bbec1514d8b23";
+
+it("names the same explorers as the wallet library", () => {
+  const chains = [mainnet, sepolia, base, baseSepolia, arbitrumSepolia];
+  expect([...CHAIN_EXPLORERS]).toEqual(chains.map((chain) => [chain.id, chain.blockExplorers.default.url]));
+});
 
 describe("getChainExplorerAddressUrl", () => {
   beforeEach(() => {

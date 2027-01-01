@@ -7,8 +7,9 @@
  * uses like any other. The wallet kit is loaded on demand, so pages that never
  * sign in with email do not pay for it.
  */
-import { sha256, stringToBytes, type LocalAccount } from "viem";
+import type { LocalAccount } from "viem";
 import { getPasskeyRpId, getZeroDevProjectId } from "./passkeyConfig";
+import { loadWalletTools } from "./walletOnDemand";
 
 /** The part of the wallet kit this module uses; injectable for tests. */
 export type HostedWalletSdk = {
@@ -251,7 +252,7 @@ export function openGoogleWindow(host: Pick<Window, "open" | "screenX" | "screen
  * not trusted to choose which key Google signs in: a page for another key
  * would hand that key the account.
  */
-export function checkGoogleLoginUrl(loginUrl: string, publicKey: string): string {
+export async function checkGoogleLoginUrl(loginUrl: string, publicKey: string): Promise<string> {
   let parsed: URL;
   try {
     parsed = new URL(loginUrl);
@@ -260,6 +261,7 @@ export function checkGoogleLoginUrl(loginUrl: string, publicKey: string): string
   }
   if (parsed.protocol !== "https:" || parsed.host !== GOOGLE_HOST) throw new Error("not Google's sign-in page");
   const nonce = parsed.searchParams.get("nonce");
+  const { sha256, stringToBytes } = await loadWalletTools();
   const expected = sha256(stringToBytes(publicKey.replace(/^0x/, "").toLowerCase())).replace(/^0x/, "");
   if (!nonce || nonce.toLowerCase() !== expected) throw new Error("sign-in page is not for this browser");
   return parsed.href;
@@ -383,7 +385,7 @@ export async function signInWithGoogle(
     returnTo.searchParams.set("oauth_provider", "google");
     returnTo.searchParams.set(ATTEMPT_PARAM, attempt);
     const loginUrl = await sdk.client.getOAuthLoginUrl({ provider: "google", projectId, publicKey, returnTo: returnTo.href });
-    popup.location.href = checkGoogleLoginUrl(loginUrl, publicKey);
+    popup.location.href = await checkGoogleLoginUrl(loginUrl, publicKey);
     const sessionId = await waitForGoogleReturn({ popup, origin, attempt, timeoutMs, signal });
     if (signal?.aborted) throw cancelledError();
     await sdk.auth({ type: "oauth", provider: "google", sessionId });
