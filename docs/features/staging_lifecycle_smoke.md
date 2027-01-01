@@ -152,12 +152,14 @@ and an invited listener take, with throwaway accounts (#2672):
 | Profile and agreement | artist | `POST /artists`, then the current participation agreement |
 | Upload | artist | 6 seconds of generated random notes (original, so rights-clean, and new on every run so the duplicate check passes), AI disclosure "none" |
 | Processing | artist | The release reaches `ready` or `published` within `PROCESSING_TIMEOUT_S` |
-| Read the release | visitor | Public release JSON, with no storage address in it |
+| Read the release | visitor | Public release JSON, with no storage address in it, except for encrypted stems, which keep theirs on purpose |
 | Stream | new listener | The stream answers audio (waits out `503 rendition_not_ready`) |
 | Owner playback | artist | The owner's stream route answers audio; the summary counts storage locations left in the owner's JSON |
 | Stems | visitor | The public release lists the separated stems (vocals, drums, bass, other), not the original alone ([#3111](https://github.com/akoita/resonate/issues/3111)), and every stem it lists plays through its backend route, signed out |
+| AI DJ | listener | A session starts with first picks, then stops |
+| Remix | artist | Remixing their own track is refused only because a new upload is under monitoring; when it is allowed, a project is created and opened again. Nothing is rendered |
 | Report and support | visitor | A rights report and a support request, signed out |
-| Cleanup | operator, artist | Report rejected with a step-up proof; release withdrawn unless `keep_release` |
+| Cleanup | operator, artist | Report rejected with a step-up proof; release withdrawn unless `keep_release`, also when an earlier step failed |
 
 It uses the same `contracts-staging` environment as the smoke above
 (`STAGING_API_BASE`, `SMOKE_WALLET_PRIVATE_KEY`). Each run takes one

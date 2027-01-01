@@ -7,6 +7,8 @@
 //                participation agreement, uploads a short generated tune
 //                (rights-clean), waits for processing
 //   listener  -> signs up with the invite, streams the track
+//   listener  -> starts and stops an AI DJ session
+//   artist    -> asks to remix their own track (no AI render, no cost)
 //   visitor   -> signed out: reads the release, files a rights report and a
 //                support request
 //   cleanup   -> operator rejects the report, artist withdraws the release
@@ -130,9 +132,19 @@ async function rawFetch(url, init, stepName) {
   }
 }
 
+const ctx = {};
+
+async function withdrawRelease(stepName) {
+  await fetchJson(`${API_BASE}/catalog/me/releases/${ctx.upload.releaseId}/withdraw`, {
+    method: "POST",
+    headers: authHeaders(ctx.artist.token),
+    body: JSON.stringify({ reason: `Staging rehearsal ${RUN_ID}` }),
+  }, stepName);
+  ctx.withdrawn = true;
+}
+
 async function main() {
   const operatorKey = req("SMOKE_WALLET_PRIVATE_KEY");
-  const ctx = {};
 
   ctx.operator = await step("operator sign-in", async () => {
     const op = await signIn(operatorKey, { role: "operator" }, "operator sign-in");
@@ -222,7 +234,9 @@ async function main() {
 
   await step("visitor reads the release", async () => {
     const release = await fetchJson(`${API_BASE}/catalog/releases/${ctx.upload.releaseId}`, {}, "visitor reads the release");
-    const text = JSON.stringify(release);
+    // Encrypted stems keep their location by design (public_stem_uri.ts): the
+    // bytes there are ciphertext, and the purchase flow needs it.
+    const text = JSON.stringify(release, (_, value) => (value?.isEncrypted === true ? { ...value, uri: undefined } : value));
     if (/storage\.googleapis\.com|gs:\/\//.test(text)) throw new Error("public release JSON exposes a storage address");
     return release.status;
   });
@@ -281,6 +295,40 @@ async function main() {
     return results.join(", ");
   });
 
+  await step("listener starts the AI DJ", async () => {
+    const call = (path, body) => fetchJson(`${API_BASE}/agents/config${path}`, {
+      method: "POST",
+      headers: authHeaders(ctx.listener.token),
+      body: JSON.stringify(body),
+    }, "listener starts the AI DJ");
+    await call("", { name: "Rehearsal DJ", vibes: ["Chill"], monthlyCapUsd: 1 });
+    const session = await call("/session", {});
+    if (session.status !== "started" || session.failed) throw new Error(`session did not start: ${JSON.stringify(session).slice(0, 200)}`);
+    await call("/session/stop", {});
+    return `${session.firstTrackIds.length} first picks${session.refining ? ", more on the way" : ""}`;
+  });
+
+  await step("artist asks to remix their track", async () => {
+    const name = "artist asks to remix their track";
+    const headers = authHeaders(ctx.artist.token);
+    const eligibility = await fetchJson(`${API_BASE}/remix/eligibility?trackId=${track.id}`, { headers }, name);
+    if (!eligibility.allowed) {
+      // A new artist's upload starts under monitoring, which closes remixing.
+      const codes = eligibility.reasons.map((reason) => reason.code);
+      if (codes.join() !== "source_under_monitoring") throw new Error(`refused for ${codes.join(", ")}`);
+      return "refused while the new upload is under monitoring, as expected";
+    }
+    const stemIds = track.stems.filter((stem) => stem.type !== "original").slice(0, 2).map((stem) => stem.id);
+    const project = await fetchJson(`${API_BASE}/remix/projects`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ sourceTrackId: track.id, stemIds, title: `Rehearsal remix ${RUN_ID}` }),
+    }, name);
+    const opened = await fetchJson(`${API_BASE}/remix/projects/${project.id}`, { headers }, name);
+    if (opened.id !== project.id) throw new Error("the remix project could not be opened again");
+    return `project created with ${stemIds.length} stems`;
+  });
+
   ctx.report = await step("visitor files a rights report", async () => {
     const report = await fetchJson(`${API_BASE}/api/dmca/report`, {
       method: "POST",
@@ -320,11 +368,7 @@ async function main() {
       }, "cleanup").then(() => notes.push("report rejected"), (err) => notes.push(`report left open (${err.message})`));
     }
     if (!KEEP_RELEASE) {
-      await fetchJson(`${API_BASE}/catalog/me/releases/${ctx.upload.releaseId}/withdraw`, {
-        method: "POST",
-        headers: authHeaders(ctx.artist.token),
-        body: JSON.stringify({ reason: `Staging rehearsal ${RUN_ID}` }),
-      }, "cleanup");
+      await withdrawRelease("cleanup");
       notes.push("release withdrawn");
     }
     return notes.join(", ");
@@ -341,7 +385,11 @@ function writeSummary(ok) {
   }
 }
 
-main().then(() => writeSummary(true), (err) => {
+main().then(() => writeSummary(true), async (err) => {
+  // The artist's key lives only in this run, so nobody can withdraw later.
+  if (ctx.upload && !ctx.withdrawn && !KEEP_RELEASE) {
+    await step("withdraw after a failure", () => withdrawRelease("withdraw after a failure")).catch(() => {});
+  }
   writeSummary(false);
   failAndExit(err);
 });
